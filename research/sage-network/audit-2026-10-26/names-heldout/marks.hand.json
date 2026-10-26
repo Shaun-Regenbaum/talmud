@@ -1,819 +1,819 @@
 {
- "model": "hand reading, 2026-10-26",
- "sample": "sample.json",
- "labels": {
-  "bavli|Berakhot|24a|3": {
-   "id": "bavli|Berakhot|24a|3",
-   "mentions": [
-    {
-     "text": "בר קפרא",
-     "kind": "sage",
-     "sure": true
+  "model": "hand reading, 2026-10-26",
+  "sample": "sample.json",
+  "labels": {
+    "bavli|Berakhot|24a|3": {
+      "id": "bavli|Berakhot|24a|3",
+      "mentions": [
+        {
+          "text": "בר קפרא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רב שישא בריה דרב אידי",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
     },
-    {
-     "text": "רב שישא בריה דרב אידי",
-     "kind": "sage",
-     "sure": true
+    "bavli|Ketubot|46b|3": {
+      "id": "bavli|Ketubot|46b|3",
+      "mentions": [
+        {
+          "text": "רבי יהודה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "bavli|Chagigah|3b|8": {
+      "id": "bavli|Chagigah|3b|8",
+      "mentions": [
+        {
+          "text": "יוסי",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' אלעזר",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "bavli|Yoma|60b|4": {
+      "id": "bavli|Yoma|60b|4",
+      "mentions": [
+        {
+          "text": "ר' עקיבא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' יהודה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "bavli|Shabbat|61a|1": {
+      "id": "bavli|Shabbat|61a|1",
+      "mentions": [
+        {
+          "text": "רב הונא",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "bavli|Beitzah|15b|15": {
+      "id": "bavli|Beitzah|15b|15",
+      "mentions": [
+        {
+          "text": "רבי אליעזר",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי יהושע",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "bavli|Avodah Zarah|60a|3": {
+      "id": "bavli|Avodah Zarah|60a|3",
+      "mentions": [
+        {
+          "text": "רב פפא",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "bavli|Kiddushin|60b|4": {
+      "id": "bavli|Kiddushin|60b|4",
+      "mentions": [],
+      "links": []
+    },
+    "midrash-aggadah|Midrash Tehillim|22|9": {
+      "id": "midrash-aggadah|Midrash Tehillim|22|9",
+      "mentions": [
+        {
+          "text": "רבי חייא בר אבא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי שמעון בן חלפתא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' חייא",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-aggadah|Midrash Tehillim|1|12": {
+      "id": "midrash-aggadah|Midrash Tehillim|1|12",
+      "mentions": [
+        {
+          "text": "ר' ברכיה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' שמואל בר נחמני",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' זעירא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' יהושע",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-aggadah|Midrash Tehillim|11|1": {
+      "id": "midrash-aggadah|Midrash Tehillim|11|1",
+      "mentions": [
+        {
+          "text": "אחא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "אחא",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-vayishlach-29|1": {
+      "id": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-vayishlach-29|1",
+      "mentions": [
+        {
+          "text": "ר' שמואל בר נחמן",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-shemot-27|3": {
+      "id": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-shemot-27|3",
+      "mentions": [
+        {
+          "text": "רבי שמעון בר יוחאי",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-aggadah|Ruth Rabbah (Lerner)|7|12:2": {
+      "id": "midrash-aggadah|Ruth Rabbah (Lerner)|7|12:2",
+      "mentions": [
+        {
+          "text": "רב",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "לוי",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' שמואל [בר נחמן]",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-behar-9|2": {
+      "id": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-behar-9|2",
+      "mentions": [],
+      "links": []
+    },
+    "midrash-aggadah|Shemot Rabbah|18|3": {
+      "id": "midrash-aggadah|Shemot Rabbah|18|3",
+      "mentions": [],
+      "links": []
+    },
+    "midrash-halakhah|Sifrei Devarim|134|5": {
+      "id": "midrash-halakhah|Sifrei Devarim|134|5",
+      "mentions": [
+        {
+          "text": "רבי שמעון",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|18a|20:20": {
+      "id": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|18a|20:20",
+      "mentions": [
+        {
+          "text": "ר' מאיר",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' ישמעאל",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-halakhah|Midrash Tannaim on Deuteronomy|11|22:33": {
+      "id": "midrash-halakhah|Midrash Tannaim on Deuteronomy|11|22:33",
+      "mentions": [],
+      "links": []
+    },
+    "midrash-halakhah|Sifrei Devarim|144|2": {
+      "id": "midrash-halakhah|Sifrei Devarim|144|2",
+      "mentions": [
+        {
+          "text": "רבי יהודה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-halakhah|Sifrei Zuta|18a|11:4:4": {
+      "id": "midrash-halakhah|Sifrei Zuta|18a|11:4:4",
+      "mentions": [],
+      "links": []
+    },
+    "midrash-halakhah|Sifrei Zuta|9b|11:33:2": {
+      "id": "midrash-halakhah|Sifrei Zuta|9b|11:33:2",
+      "mentions": [
+        {
+          "text": "ר' יהושע בן קרחה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' יוסי",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|13:5": {
+      "id": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|13:5",
+      "mentions": [],
+      "links": []
+    },
+    "midrash-halakhah|Sifrei Zuta|14b|15:28:1": {
+      "id": "midrash-halakhah|Sifrei Zuta|14b|15:28:1",
+      "mentions": [],
+      "links": []
+    },
+    "minor-tractates|Avot DeRabbi Natan, Recension B|32|21": {
+      "id": "minor-tractates|Avot DeRabbi Natan, Recension B|32|21",
+      "mentions": [
+        {
+          "text": "רבי יהודה הנשיא",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "minor-tractates|Tractate Soferim|13|4": {
+      "id": "minor-tractates|Tractate Soferim|13|4",
+      "mentions": [
+        {
+          "text": "יוסי בר חנינא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' הושעי'",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' אבא בר' זבדא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רב",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "minor-tractates|Tractate Derekh Eretz Rabbah|11|13": {
+      "id": "minor-tractates|Tractate Derekh Eretz Rabbah|11|13",
+      "mentions": [
+        {
+          "text": "ר\"מ",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר\"מ",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "minor-tractates|Tractate Derekh Eretz Zuta|10|2": {
+      "id": "minor-tractates|Tractate Derekh Eretz Zuta|10|2",
+      "mentions": [
+        {
+          "text": "יוסי",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "minor-tractates|Tractate Soferim|12|10": {
+      "id": "minor-tractates|Tractate Soferim|12|10",
+      "mentions": [
+        {
+          "text": "ר' זעירא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' ירמיה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רב",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "minor-tractates|Avot DeRabbi Natan|3|10": {
+      "id": "minor-tractates|Avot DeRabbi Natan|3|10",
+      "mentions": [
+        {
+          "text": "בנימין הצדיק",
+          "kind": "person",
+          "sure": true
+        },
+        {
+          "text": "בנימין הצדיק",
+          "kind": "person",
+          "sure": true
+        },
+        {
+          "text": "בנימין הצדיק",
+          "kind": "person",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "minor-tractates|Tractate Tzitzit|1|3": {
+      "id": "minor-tractates|Tractate Tzitzit|1|3",
+      "mentions": [
+        {
+          "text": "יוסי בר יהודה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "minor-tractates|Tractate Gerim|3|8": {
+      "id": "minor-tractates|Tractate Gerim|3|8",
+      "mentions": [],
+      "links": []
+    },
+    "mishnah|Mishnah Maasrot|3|8": {
+      "id": "mishnah|Mishnah Maasrot|3|8",
+      "mentions": [
+        {
+          "text": "רבי שמעון",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "mishnah|Mishnah Meilah|5|3": {
+      "id": "mishnah|Mishnah Meilah|5|3",
+      "mentions": [
+        {
+          "text": "רבי",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "mishnah|Mishnah Ketubot|12|4": {
+      "id": "mishnah|Mishnah Ketubot|12|4",
+      "mentions": [
+        {
+          "text": "רבי מאיר",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבן גמליאל",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "mishnah|Mishnah Kelim|28|2": {
+      "id": "mishnah|Mishnah Kelim|28|2",
+      "mentions": [
+        {
+          "text": "רבי אליעזר",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי יהושע",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי עקיבה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "mishnah|Mishnah Bava Metzia|9|5": {
+      "id": "mishnah|Mishnah Bava Metzia|9|5",
+      "mentions": [
+        {
+          "text": "רבי יהודה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "mishnah|Mishnah Ketubot|7|2": {
+      "id": "mishnah|Mishnah Ketubot|7|2",
+      "mentions": [
+        {
+          "text": "רבי יהודה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "mishnah|Mishnah Peah|4|8": {
+      "id": "mishnah|Mishnah Peah|4|8",
+      "mentions": [],
+      "links": []
+    },
+    "mishnah|Mishnah Shevuot|6|7": {
+      "id": "mishnah|Mishnah Shevuot|6|7",
+      "mentions": [],
+      "links": []
+    },
+    "tosefta|Tosefta Sotah|1|7": {
+      "id": "tosefta|Tosefta Sotah|1|7",
+      "mentions": [
+        {
+          "text": "ר' יהודה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "tosefta|Tosefta Maasrot|2|3": {
+      "id": "tosefta|Tosefta Maasrot|2|3",
+      "mentions": [
+        {
+          "text": "ר' מאיר",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' מאיר",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' מאיר",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "tosefta|Tosefta Bikkurim|2|7": {
+      "id": "tosefta|Tosefta Bikkurim|2|7",
+      "mentions": [
+        {
+          "text": "ר' יוסה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "tosefta|Tosefta Mikvaot|7|5": {
+      "id": "tosefta|Tosefta Mikvaot|7|5",
+      "mentions": [
+        {
+          "text": "ר\"ע",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' יוחנן בן נורי",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' יהודה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' יוחנן בן נורי",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "tosefta|Tosefta Kiddushin|1|6": {
+      "id": "tosefta|Tosefta Kiddushin|1|6",
+      "mentions": [
+        {
+          "text": "ר' מאיר",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' שמעון בן לעזר",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' מאיר",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "tosefta|Tosefta Ketubot|4|5": {
+      "id": "tosefta|Tosefta Ketubot|4|5",
+      "mentions": [
+        {
+          "text": "רבן שמעון בן גמליאל",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "tosefta|Tosefta Shekalim|3|10": {
+      "id": "tosefta|Tosefta Shekalim|3|10",
+      "mentions": [],
+      "links": []
+    },
+    "tosefta|Tosefta Ketubot|8|7": {
+      "id": "tosefta|Tosefta Ketubot|8|7",
+      "mentions": [],
+      "links": []
+    },
+    "yerushalmi|Jerusalem Talmud Moed Katan|2|1:5": {
+      "id": "yerushalmi|Jerusalem Talmud Moed Katan|2|1:5",
+      "mentions": [
+        {
+          "text": "רבי יודה בר פזי",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי יוחנן",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי יודה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' יוסה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' יודה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי יודה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' חיננה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי יודה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "yerushalmi|Jerusalem Talmud Ketubot|6|3:2": {
+      "id": "yerushalmi|Jerusalem Talmud Ketubot|6|3:2",
+      "mentions": [
+        {
+          "text": "רבי יוסי בן חנינה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי יוסה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי חייה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי יסא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' אימי",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי יוסי בן חנינה",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "yerushalmi|Jerusalem Talmud Challah|2|1:15": {
+      "id": "yerushalmi|Jerusalem Talmud Challah|2|1:15",
+      "mentions": [
+        {
+          "text": "ר' יעקב בר אחא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' יעקב בר רב יצחק",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "yerushalmi|Jerusalem Talmud Yoma|2|2:9": {
+      "id": "yerushalmi|Jerusalem Talmud Yoma|2|2:9",
+      "mentions": [
+        {
+          "text": "יוחנן",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "בן עזאי",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "מנא",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "yerushalmi|Jerusalem Talmud Bava Kamma|2|5:2": {
+      "id": "yerushalmi|Jerusalem Talmud Bava Kamma|2|5:2",
+      "mentions": [
+        {
+          "text": "יוחנן",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "yerushalmi|Jerusalem Talmud Berakhot|7|2:6": {
+      "id": "yerushalmi|Jerusalem Talmud Berakhot|7|2:6",
+      "mentions": [
+        {
+          "text": "שמואל בר שילת",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רב",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "ר' שמואל בר שילת",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי אבינא",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "זעירא",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
+    },
+    "yerushalmi|Jerusalem Talmud Makkot|1|5:2": {
+      "id": "yerushalmi|Jerusalem Talmud Makkot|1|5:2",
+      "mentions": [],
+      "links": []
+    },
+    "yerushalmi|Jerusalem Talmud Maaser Sheni|2|4:1": {
+      "id": "yerushalmi|Jerusalem Talmud Maaser Sheni|2|4:1",
+      "mentions": [
+        {
+          "text": "רבי מאיר",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי עקיבה",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "רבי טרפון",
+          "kind": "sage",
+          "sure": true
+        },
+        {
+          "text": "שמאי",
+          "kind": "sage",
+          "sure": true
+        }
+      ],
+      "links": []
     }
-   ],
-   "links": []
   },
-  "bavli|Ketubot|46b|3": {
-   "id": "bavli|Ketubot|46b|3",
-   "mentions": [
-    {
-     "text": "רבי יהודה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "bavli|Chagigah|3b|8": {
-   "id": "bavli|Chagigah|3b|8",
-   "mentions": [
-    {
-     "text": "יוסי",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' אלעזר",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "bavli|Yoma|60b|4": {
-   "id": "bavli|Yoma|60b|4",
-   "mentions": [
-    {
-     "text": "ר' עקיבא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' יהודה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "bavli|Shabbat|61a|1": {
-   "id": "bavli|Shabbat|61a|1",
-   "mentions": [
-    {
-     "text": "רב הונא",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "bavli|Beitzah|15b|15": {
-   "id": "bavli|Beitzah|15b|15",
-   "mentions": [
-    {
-     "text": "רבי אליעזר",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי יהושע",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "bavli|Avodah Zarah|60a|3": {
-   "id": "bavli|Avodah Zarah|60a|3",
-   "mentions": [
-    {
-     "text": "רב פפא",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "bavli|Kiddushin|60b|4": {
-   "id": "bavli|Kiddushin|60b|4",
-   "mentions": [],
-   "links": []
-  },
-  "midrash-aggadah|Midrash Tehillim|22|9": {
-   "id": "midrash-aggadah|Midrash Tehillim|22|9",
-   "mentions": [
-    {
-     "text": "רבי חייא בר אבא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי שמעון בן חלפתא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' חייא",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-aggadah|Midrash Tehillim|1|12": {
-   "id": "midrash-aggadah|Midrash Tehillim|1|12",
-   "mentions": [
-    {
-     "text": "ר' ברכיה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' שמואל בר נחמני",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' זעירא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' יהושע",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-aggadah|Midrash Tehillim|11|1": {
-   "id": "midrash-aggadah|Midrash Tehillim|11|1",
-   "mentions": [
-    {
-     "text": "אחא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "אחא",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-vayishlach-29|1": {
-   "id": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-vayishlach-29|1",
-   "mentions": [
-    {
-     "text": "ר' שמואל בר נחמן",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-shemot-27|3": {
-   "id": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-shemot-27|3",
-   "mentions": [
-    {
-     "text": "רבי שמעון בר יוחאי",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-aggadah|Ruth Rabbah (Lerner)|7|12:2": {
-   "id": "midrash-aggadah|Ruth Rabbah (Lerner)|7|12:2",
-   "mentions": [
-    {
-     "text": "רב",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "לוי",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' שמואל [בר נחמן]",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-behar-9|2": {
-   "id": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-behar-9|2",
-   "mentions": [],
-   "links": []
-  },
-  "midrash-aggadah|Shemot Rabbah|18|3": {
-   "id": "midrash-aggadah|Shemot Rabbah|18|3",
-   "mentions": [],
-   "links": []
-  },
-  "midrash-halakhah|Sifrei Devarim|134|5": {
-   "id": "midrash-halakhah|Sifrei Devarim|134|5",
-   "mentions": [
-    {
-     "text": "רבי שמעון",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|18a|20:20": {
-   "id": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|18a|20:20",
-   "mentions": [
-    {
-     "text": "ר' מאיר",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' ישמעאל",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-halakhah|Midrash Tannaim on Deuteronomy|11|22:33": {
-   "id": "midrash-halakhah|Midrash Tannaim on Deuteronomy|11|22:33",
-   "mentions": [],
-   "links": []
-  },
-  "midrash-halakhah|Sifrei Devarim|144|2": {
-   "id": "midrash-halakhah|Sifrei Devarim|144|2",
-   "mentions": [
-    {
-     "text": "רבי יהודה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-halakhah|Sifrei Zuta|18a|11:4:4": {
-   "id": "midrash-halakhah|Sifrei Zuta|18a|11:4:4",
-   "mentions": [],
-   "links": []
-  },
-  "midrash-halakhah|Sifrei Zuta|9b|11:33:2": {
-   "id": "midrash-halakhah|Sifrei Zuta|9b|11:33:2",
-   "mentions": [
-    {
-     "text": "ר' יהושע בן קרחה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' יוסי",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|13:5": {
-   "id": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|13:5",
-   "mentions": [],
-   "links": []
-  },
-  "midrash-halakhah|Sifrei Zuta|14b|15:28:1": {
-   "id": "midrash-halakhah|Sifrei Zuta|14b|15:28:1",
-   "mentions": [],
-   "links": []
-  },
-  "minor-tractates|Avot DeRabbi Natan, Recension B|32|21": {
-   "id": "minor-tractates|Avot DeRabbi Natan, Recension B|32|21",
-   "mentions": [
-    {
-     "text": "רבי יהודה הנשיא",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "minor-tractates|Tractate Soferim|13|4": {
-   "id": "minor-tractates|Tractate Soferim|13|4",
-   "mentions": [
-    {
-     "text": "יוסי בר חנינא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' הושעי'",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' אבא בר' זבדא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רב",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "minor-tractates|Tractate Derekh Eretz Rabbah|11|13": {
-   "id": "minor-tractates|Tractate Derekh Eretz Rabbah|11|13",
-   "mentions": [
-    {
-     "text": "ר\"מ",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר\"מ",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "minor-tractates|Tractate Derekh Eretz Zuta|10|2": {
-   "id": "minor-tractates|Tractate Derekh Eretz Zuta|10|2",
-   "mentions": [
-    {
-     "text": "יוסי",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "minor-tractates|Tractate Soferim|12|10": {
-   "id": "minor-tractates|Tractate Soferim|12|10",
-   "mentions": [
-    {
-     "text": "ר' זעירא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' ירמיה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רב",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "minor-tractates|Avot DeRabbi Natan|3|10": {
-   "id": "minor-tractates|Avot DeRabbi Natan|3|10",
-   "mentions": [
-    {
-     "text": "בנימין הצדיק",
-     "kind": "person",
-     "sure": true
-    },
-    {
-     "text": "בנימין הצדיק",
-     "kind": "person",
-     "sure": true
-    },
-    {
-     "text": "בנימין הצדיק",
-     "kind": "person",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "minor-tractates|Tractate Tzitzit|1|3": {
-   "id": "minor-tractates|Tractate Tzitzit|1|3",
-   "mentions": [
-    {
-     "text": "יוסי בר יהודה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "minor-tractates|Tractate Gerim|3|8": {
-   "id": "minor-tractates|Tractate Gerim|3|8",
-   "mentions": [],
-   "links": []
-  },
-  "mishnah|Mishnah Maasrot|3|8": {
-   "id": "mishnah|Mishnah Maasrot|3|8",
-   "mentions": [
-    {
-     "text": "רבי שמעון",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "mishnah|Mishnah Meilah|5|3": {
-   "id": "mishnah|Mishnah Meilah|5|3",
-   "mentions": [
-    {
-     "text": "רבי",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "mishnah|Mishnah Ketubot|12|4": {
-   "id": "mishnah|Mishnah Ketubot|12|4",
-   "mentions": [
-    {
-     "text": "רבי מאיר",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבן גמליאל",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "mishnah|Mishnah Kelim|28|2": {
-   "id": "mishnah|Mishnah Kelim|28|2",
-   "mentions": [
-    {
-     "text": "רבי אליעזר",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי יהושע",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי עקיבה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "mishnah|Mishnah Bava Metzia|9|5": {
-   "id": "mishnah|Mishnah Bava Metzia|9|5",
-   "mentions": [
-    {
-     "text": "רבי יהודה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "mishnah|Mishnah Ketubot|7|2": {
-   "id": "mishnah|Mishnah Ketubot|7|2",
-   "mentions": [
-    {
-     "text": "רבי יהודה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "mishnah|Mishnah Peah|4|8": {
-   "id": "mishnah|Mishnah Peah|4|8",
-   "mentions": [],
-   "links": []
-  },
-  "mishnah|Mishnah Shevuot|6|7": {
-   "id": "mishnah|Mishnah Shevuot|6|7",
-   "mentions": [],
-   "links": []
-  },
-  "tosefta|Tosefta Sotah|1|7": {
-   "id": "tosefta|Tosefta Sotah|1|7",
-   "mentions": [
-    {
-     "text": "ר' יהודה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "tosefta|Tosefta Maasrot|2|3": {
-   "id": "tosefta|Tosefta Maasrot|2|3",
-   "mentions": [
-    {
-     "text": "ר' מאיר",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' מאיר",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' מאיר",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "tosefta|Tosefta Bikkurim|2|7": {
-   "id": "tosefta|Tosefta Bikkurim|2|7",
-   "mentions": [
-    {
-     "text": "ר' יוסה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "tosefta|Tosefta Mikvaot|7|5": {
-   "id": "tosefta|Tosefta Mikvaot|7|5",
-   "mentions": [
-    {
-     "text": "ר\"ע",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' יוחנן בן נורי",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' יהודה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' יוחנן בן נורי",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "tosefta|Tosefta Kiddushin|1|6": {
-   "id": "tosefta|Tosefta Kiddushin|1|6",
-   "mentions": [
-    {
-     "text": "ר' מאיר",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' שמעון בן לעזר",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' מאיר",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "tosefta|Tosefta Ketubot|4|5": {
-   "id": "tosefta|Tosefta Ketubot|4|5",
-   "mentions": [
-    {
-     "text": "רבן שמעון בן גמליאל",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "tosefta|Tosefta Shekalim|3|10": {
-   "id": "tosefta|Tosefta Shekalim|3|10",
-   "mentions": [],
-   "links": []
-  },
-  "tosefta|Tosefta Ketubot|8|7": {
-   "id": "tosefta|Tosefta Ketubot|8|7",
-   "mentions": [],
-   "links": []
-  },
-  "yerushalmi|Jerusalem Talmud Moed Katan|2|1:5": {
-   "id": "yerushalmi|Jerusalem Talmud Moed Katan|2|1:5",
-   "mentions": [
-    {
-     "text": "רבי יודה בר פזי",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי יוחנן",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי יודה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' יוסה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' יודה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי יודה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' חיננה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי יודה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "yerushalmi|Jerusalem Talmud Ketubot|6|3:2": {
-   "id": "yerushalmi|Jerusalem Talmud Ketubot|6|3:2",
-   "mentions": [
-    {
-     "text": "רבי יוסי בן חנינה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי יוסה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי חייה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי יסא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' אימי",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי יוסי בן חנינה",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "yerushalmi|Jerusalem Talmud Challah|2|1:15": {
-   "id": "yerushalmi|Jerusalem Talmud Challah|2|1:15",
-   "mentions": [
-    {
-     "text": "ר' יעקב בר אחא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' יעקב בר רב יצחק",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "yerushalmi|Jerusalem Talmud Yoma|2|2:9": {
-   "id": "yerushalmi|Jerusalem Talmud Yoma|2|2:9",
-   "mentions": [
-    {
-     "text": "יוחנן",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "בן עזאי",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "מנא",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "yerushalmi|Jerusalem Talmud Bava Kamma|2|5:2": {
-   "id": "yerushalmi|Jerusalem Talmud Bava Kamma|2|5:2",
-   "mentions": [
-    {
-     "text": "יוחנן",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "yerushalmi|Jerusalem Talmud Berakhot|7|2:6": {
-   "id": "yerushalmi|Jerusalem Talmud Berakhot|7|2:6",
-   "mentions": [
-    {
-     "text": "שמואל בר שילת",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רב",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "ר' שמואל בר שילת",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי אבינא",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "זעירא",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  },
-  "yerushalmi|Jerusalem Talmud Makkot|1|5:2": {
-   "id": "yerushalmi|Jerusalem Talmud Makkot|1|5:2",
-   "mentions": [],
-   "links": []
-  },
-  "yerushalmi|Jerusalem Talmud Maaser Sheni|2|4:1": {
-   "id": "yerushalmi|Jerusalem Talmud Maaser Sheni|2|4:1",
-   "mentions": [
-    {
-     "text": "רבי מאיר",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי עקיבה",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "רבי טרפון",
-     "kind": "sage",
-     "sure": true
-    },
-    {
-     "text": "שמאי",
-     "kind": "sage",
-     "sure": true
-    }
-   ],
-   "links": []
-  }
- },
- "dropped": [],
- "spend": 0.0,
- "tokensIn": 0,
- "tokensOut": 0,
- "calls": 0
+  "dropped": [],
+  "spend": 0.0,
+  "tokensIn": 0,
+  "tokensOut": 0,
+  "calls": 0
 }

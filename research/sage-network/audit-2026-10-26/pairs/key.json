@@ -1,2030 +1,2030 @@
 {
-"seed": 20261026,
-"missing": [],
-"items": {
-"000": {
-"key": "bavli|Avodah Zarah|20b|7|33|44",
-"group": "kin-dir"
-},
-"001": {
-"key": "midrash-aggadah|Shir HaShirim Rabbah|2|14:2|501|515",
-"group": "cheap"
-},
-"002": {
-"key": "bavli|Zevachim|91b|4|7|44",
-"group": "open"
-},
-"003": {
-"key": "bavli|Berakhot|35a|4|78|88",
-"group": "kin-dir"
-},
-"004": {
-"key": "midrash-aggadah|Midrash Tehillim|100|1|17|30",
-"group": "cheap"
-},
-"005": {
-"key": "bavli|Avodah Zarah|16a|2|123|135",
-"group": "open"
-},
-"006": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|3|4:12|304|326",
-"group": "kin-dir"
-},
-"007": {
-"key": "bavli|Bava Kamma|16a|20|30|58",
-"group": "open"
-},
-"008": {
-"key": "yerushalmi|Jerusalem Talmud Terumot|1|4:3|177|196",
-"group": "open"
-},
-"009": {
-"key": "yerushalmi|Jerusalem Talmud Kilayim|4|6:4|29|48",
-"group": "open"
-},
-"010": {
-"key": "tosefta|Tosefta Sheviit|5|1|48|52",
-"group": "cheap"
-},
-"011": {
-"key": "bavli|Avodah Zarah|60b|10|4|15",
-"group": "kin-dir"
-},
-"012": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|7|2:5|152|176",
-"group": "kin-dir"
-},
-"013": {
-"key": "yerushalmi|Jerusalem Talmud Kilayim|3|6:2|4|19",
-"group": "open"
-},
-"014": {
-"key": "bavli|Ketubot|50b|5|14|29",
-"group": "kin-dir"
-},
-"015": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|11a|21:7|1068|1085",
-"group": "cheap"
-},
-"016": {
-"key": "midrash-aggadah|Pesikta Rabbati|15|1|2648|2667",
-"group": "cheap"
-},
-"017": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|3|5:19|234|255",
-"group": "open"
-},
-"018": {
-"key": "bavli|Bava Batra|10b|14|70|106",
-"group": "open"
-},
-"019": {
-"key": "midrash-halakhah|Sifra|sifra-vayikra-dibbura-dechovah-chapter-7|9|4|15",
-"group": "cheap"
-},
-"020": {
-"key": "midrash-halakhah|Sifrei Zuta|8a|6:21:3|74|87",
-"group": "kin-dir"
-},
-"021": {
-"key": "midrash-aggadah|Kohelet Rabbah|5|11:3|0|24",
-"group": "kin-dir"
-},
-"022": {
-"key": "yerushalmi|Jerusalem Talmud Gittin|7|1:3|149|156",
-"group": "open"
-},
-"023": {
-"key": "tosefta|Tosefta Yevamot|12|9|68|104",
-"group": "open"
-},
-"024": {
-"key": "yerushalmi|Jerusalem Talmud Bava Kamma|4|2:3|329|341",
-"group": "open"
-},
-"025": {
-"key": "bavli|Zevachim|116b|4|64|80",
-"group": "open"
-},
-"026": {
-"key": "yerushalmi|Jerusalem Talmud Nazir|5|1:6|407|415",
-"group": "open"
-},
-"027": {
-"key": "yerushalmi|Jerusalem Talmud Sukkah|5|3:4|514|542",
-"group": "open"
-},
-"028": {
-"key": "tosefta|Tosefta Sukkah|2|2|185|206",
-"group": "open"
-},
-"029": {
-"key": "yerushalmi|Jerusalem Talmud Nedarim|2|4:4|387|400",
-"group": "cheap"
-},
-"030": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|1|1:11|92|116",
-"group": "open"
-},
-"031": {
-"key": "bavli|Eruvin|100a|2|72|96",
-"group": "cheap"
-},
-"032": {
-"key": "tosefta|Tosefta Eduyot|1|7|206|235",
-"group": "cheap"
-},
-"033": {
-"key": "yerushalmi|Jerusalem Talmud Yevamot|4|2:3|1306|1321",
-"group": "open"
-},
-"034": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|18a|18:2|46|75",
-"group": "cheap"
-},
-"035": {
-"key": "bavli|Sanhedrin|42a|12|4|28",
-"group": "open"
-},
-"036": {
-"key": "bavli|Zevachim|62b|5|31|54",
-"group": "open"
-},
-"037": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Yishmael|mekhilta-derabbi-yishmael-tractate-vayehi-beshalach-4|20|0|18",
-"group": "cheap"
-},
-"038": {
-"key": "bavli|Eruvin|75a|13|128|147",
-"group": "open"
-},
-"039": {
-"key": "bavli|Chullin|98a|10|110|144",
-"group": "open"
-},
-"040": {
-"key": "bavli|Berakhot|18b|14|252|269",
-"group": "kin-dir"
-},
-"041": {
-"key": "yerushalmi|Jerusalem Talmud Pesachim|2|3:5|280|300",
-"group": "open"
-},
-"042": {
-"key": "bavli|Bava Batra|136b|1|4|27",
-"group": "cheap"
-},
-"043": {
-"key": "bavli|Ketubot|101a|6|19|31",
-"group": "open"
-},
-"044": {
-"key": "bavli|Temurah|24a|24|19|24",
-"group": "kin-dir"
-},
-"045": {
-"key": "yerushalmi|Jerusalem Talmud Bava Kamma|4|1:3|223|260",
-"group": "open"
-},
-"046": {
-"key": "bavli|Eruvin|96a|8|44|58",
-"group": "open"
-},
-"047": {
-"key": "bavli|Eruvin|53a|15|79|107",
-"group": "kin-dir"
-},
-"048": {
-"key": "midrash-aggadah|Midrash Tehillim|8|2|2916|2925",
-"group": "open"
-},
-"049": {
-"key": "yerushalmi|Jerusalem Talmud Terumot|1|1:5|93|111",
-"group": "kin-dir"
-},
-"050": {
-"key": "tosefta|Tosefta Kelim Metzia|5|7|304|320",
-"group": "open"
-},
-"051": {
-"key": "yerushalmi|Jerusalem Talmud Peah|3|1:9|36|46",
-"group": "kin-dir"
-},
-"052": {
-"key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|6:6|558|583",
-"group": "kin-dir"
-},
-"053": {
-"key": "bavli|Nazir|50b|5|4|11",
-"group": "cheap"
-},
-"054": {
-"key": "yerushalmi|Jerusalem Talmud Yevamot|16|6:2|4|21",
-"group": "kin-dir"
-},
-"055": {
-"key": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-ki-tavo-4|1|743|760",
-"group": "kin-dir"
-},
-"056": {
-"key": "bavli|Menachot|2b|6|32|37",
-"group": "open"
-},
-"057": {
-"key": "midrash-aggadah|Pesikta DeRav Kahana|24|14|5|24",
-"group": "cheap"
-},
-"058": {
-"key": "bavli|Bava Metzia|60b|4|73|93",
-"group": "open"
-},
-"059": {
-"key": "bavli|Taanit|29b|11|190|223",
-"group": "cheap"
-},
-"060": {
-"key": "bavli|Chullin|76a|3|21|28",
-"group": "cheap"
-},
-"061": {
-"key": "bavli|Berakhot|26a|1|95|117",
-"group": "kin-dir"
-},
-"062": {
-"key": "bavli|Bava Kamma|72a|8|131|148",
-"group": "open"
-},
-"063": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|2|2:4|153|177",
-"group": "open"
-},
-"064": {
-"key": "midrash-halakhah|Sifrei Zuta|14b|5:13:4|173|184",
-"group": "cheap"
-},
-"065": {
-"key": "bavli|Gittin|66b|12|67|77",
-"group": "open"
-},
-"066": {
-"key": "bavli|Niddah|31b|6|5|17",
-"group": "kin-dir"
-},
-"067": {
-"key": "bavli|Kiddushin|65b|9|10|26",
-"group": "kin-dir"
-},
-"068": {
-"key": "midrash-aggadah|Midrash Tehillim|104|3|539|553",
-"group": "cheap"
-},
-"069": {
-"key": "bavli|Shevuot|47a|4|133|140",
-"group": "open"
-},
-"070": {
-"key": "bavli|Shabbat|128a|6|4|35",
-"group": "open"
-},
-"071": {
-"key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|10:7|157|168",
-"group": "kin-dir"
-},
-"072": {
-"key": "midrash-aggadah|Pesikta DeRav Kahana|27|1|403|413",
-"group": "kin-dir"
-},
-"073": {
-"key": "bavli|Eruvin|13a|8|10|26",
-"group": "kin-dir"
-},
-"074": {
-"key": "yerushalmi|Jerusalem Talmud Ketubot|6|3:3|0|17",
-"group": "cheap"
-},
-"075": {
-"key": "midrash-halakhah|Sifra|sifra-tazria-parashat-negaim-section-2|6|131|142",
-"group": "kin-dir"
-},
-"076": {
-"key": "bavli|Shabbat|17a|8|90|100",
-"group": "cheap"
-},
-"077": {
-"key": "bavli|Eruvin|12a|8|72|90",
-"group": "open"
-},
-"078": {
-"key": "bavli|Tamid|27b|13|1|35",
-"group": "open"
-},
-"079": {
-"key": "mishnah|Mishnah Bava Metzia|3|12|54|83",
-"group": "open"
-},
-"080": {
-"key": "midrash-halakhah|Sifrei Bamidbar|117|2|3261|3274",
-"group": "open"
-},
-"081": {
-"key": "midrash-halakhah|Sifrei Zuta|3a|5:13:4|240|269",
-"group": "cheap"
-},
-"082": {
-"key": "midrash-aggadah|Vayikra Rabbah|22|4|223|236",
-"group": "cheap"
-},
-"083": {
-"key": "yerushalmi|Jerusalem Talmud Bava Metzia|4|1:2|79|84",
-"group": "kin-dir"
-},
-"084": {
-"key": "mishnah|Pirkei Avot|2|8|136|163",
-"group": "kin-dir"
-},
-"085": {
-"key": "midrash-aggadah|Midrash Tehillim|105|3|338|354",
-"group": "kin-dir"
-},
-"086": {
-"key": "midrash-aggadah|Seder Olam Zutta|10|1|2031|2060",
-"group": "kin-dir"
-},
-"087": {
-"key": "bavli|Sanhedrin|77a|2|0|22",
-"group": "kin-dir"
-},
-"088": {
-"key": "midrash-halakhah|Sifrei Zuta|9b|7:3:1|130|165",
-"group": "open"
-},
-"089": {
-"key": "yerushalmi|Jerusalem Talmud Beitzah|1|11:3|135|145",
-"group": "open"
-},
-"090": {
-"key": "bavli|Bava Batra|61b|10|18|36",
-"group": "kin-dir"
-},
-"091": {
-"key": "bavli|Yoma|86a|10|4|36",
-"group": "open"
-},
-"092": {
-"key": "bavli|Shabbat|129a|14|15|27",
-"group": "cheap"
-},
-"093": {
-"key": "yerushalmi|Jerusalem Talmud Bava Batra|2|3:2|160|175",
-"group": "kin-dir"
-},
-"094": {
-"key": "bavli|Yoma|37a|8|9|14",
-"group": "kin-dir"
-},
-"095": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9b|14:17|683|693",
-"group": "cheap"
-},
-"096": {
-"key": "tosefta|Tosefta Sotah|6|3|48|63",
-"group": "kin-dir"
-},
-"097": {
-"key": "bavli|Kiddushin|72a|7|107|127",
-"group": "open"
-},
-"098": {
-"key": "yerushalmi|Jerusalem Talmud Kiddushin|1|2:3|256|270",
-"group": "kin-dir"
-},
-"099": {
-"key": "bavli|Shabbat|133b|4|20|37",
-"group": "kin-dir"
-},
-"100": {
-"key": "yerushalmi|Jerusalem Talmud Maaser Sheni|5|5:20|18|28",
-"group": "open"
-},
-"101": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|1|8:3|4|33",
-"group": "open"
-},
-"102": {
-"key": "bavli|Ketubot|14b|6|4|27",
-"group": "cheap"
-},
-"103": {
-"key": "bavli|Bava Batra|46b|2|134|156",
-"group": "open"
-},
-"104": {
-"key": "yerushalmi|Jerusalem Talmud Pesachim|10|1:3|339|346",
-"group": "kin-dir"
-},
-"105": {
-"key": "midrash-aggadah|Shir HaShirim Rabbah|8|12:1|42|54",
-"group": "cheap"
-},
-"106": {
-"key": "yerushalmi|Jerusalem Talmud Shevuot|2|4:2|73|97",
-"group": "open"
-},
-"107": {
-"key": "yerushalmi|Jerusalem Talmud Demai|7|4:4|184|195",
-"group": "kin-dir"
-},
-"108": {
-"key": "yerushalmi|Jerusalem Talmud Taanit|1|1:1|28|63",
-"group": "cheap"
-},
-"109": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|2|4:2|241|263",
-"group": "open"
-},
-"110": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|4|10:5|228|257",
-"group": "kin-dir"
-},
-"111": {
-"key": "midrash-aggadah|Kohelet Rabbah|4|3:1|93|111",
-"group": "kin-dir"
-},
-"112": {
-"key": "bavli|Eruvin|9b|12|29|51",
-"group": "cheap"
-},
-"113": {
-"key": "yerushalmi|Jerusalem Talmud Taanit|4|5:6|4|10",
-"group": "kin-dir"
-},
-"114": {
-"key": "bavli|Sukkah|22a|3|12|27",
-"group": "open"
-},
-"115": {
-"key": "midrash-halakhah|Sifrei Zuta|4a|6:10:1|33|63",
-"group": "cheap"
-},
-"116": {
-"key": "bavli|Shabbat|75a|7|27|45",
-"group": "cheap"
-},
-"117": {
-"key": "bavli|Yoma|47b|2|4|14",
-"group": "open"
-},
-"118": {
-"key": "bavli|Bava Metzia|107a|7|22|26",
-"group": "kin-dir"
-},
-"119": {
-"key": "bavli|Shabbat|81a|5|138|171",
-"group": "kin-dir"
-},
-"120": {
-"key": "bavli|Bava Metzia|7b|16|4|18",
-"group": "open"
-},
-"121": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|15|2:3|229|253",
-"group": "open"
-},
-"122": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|6|3:5|33|49",
-"group": "open"
-},
-"123": {
-"key": "bavli|Niddah|36b|20|8|14",
-"group": "kin-dir"
-},
-"124": {
-"key": "yerushalmi|Jerusalem Talmud Yoma|2|1:7|29|41",
-"group": "kin-dir"
-},
-"125": {
-"key": "bavli|Shabbat|86a|5|108|140",
-"group": "open"
-},
-"126": {
-"key": "yerushalmi|Jerusalem Talmud Pesachim|6|2:3|4|22",
-"group": "open"
-},
-"127": {
-"key": "midrash-aggadah|Pesikta DeRav Kahana|28|4|50|60",
-"group": "open"
-},
-"128": {
-"key": "tosefta|Tosefta Bava Kamma|4|6|397|414",
-"group": "cheap"
-},
-"129": {
-"key": "bavli|Berakhot|17a|17|35|46",
-"group": "open"
-},
-"130": {
-"key": "yerushalmi|Jerusalem Talmud Sanhedrin|3|9:21|631|658",
-"group": "open"
-},
-"131": {
-"key": "yerushalmi|Jerusalem Talmud Peah|4|6:4|187|211",
-"group": "open"
-},
-"132": {
-"key": "midrash-aggadah|Midrash Shmuel|5|5|0|14",
-"group": "cheap"
-},
-"133": {
-"key": "yerushalmi|Jerusalem Talmud Orlah|3|4:3|0|11",
-"group": "open"
-},
-"134": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|10|10:1|22|36",
-"group": "cheap"
-},
-"135": {
-"key": "midrash-aggadah|Shemot Rabbah|1|32|1056|1074",
-"group": "kin-dir"
-},
-"136": {
-"key": "bavli|Shabbat|139b|8|77|86",
-"group": "kin-dir"
-},
-"137": {
-"key": "bavli|Eruvin|72a|8|19|30",
-"group": "kin-dir"
-},
-"138": {
-"key": "bavli|Sanhedrin|36b|1|25|41",
-"group": "kin-dir"
-},
-"139": {
-"key": "bavli|Chullin|121b|6|47|69",
-"group": "cheap"
-},
-"140": {
-"key": "bavli|Sotah|40a|10|17|34",
-"group": "open"
-},
-"141": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|2b|16:22|73|109",
-"group": "cheap"
-},
-"142": {
-"key": "bavli|Zevachim|20a|15|4|16",
-"group": "open"
-},
-"143": {
-"key": "bavli|Chullin|50a|14|27|53",
-"group": "kin-dir"
-},
-"144": {
-"key": "yerushalmi|Jerusalem Talmud Ketubot|9|1:12|3|23",
-"group": "cheap"
-},
-"145": {
-"key": "bavli|Eruvin|57b|10|9|14",
-"group": "cheap"
-},
-"146": {
-"key": "yerushalmi|Jerusalem Talmud Chagigah|1|8:14|0|13",
-"group": "cheap"
-},
-"147": {
-"key": "bavli|Kiddushin|33b|16|7|34",
-"group": "kin-dir"
-},
-"148": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|10|10:3|312|326",
-"group": "kin-dir"
-},
-"149": {
-"key": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-chukat-15|4|673|687",
-"group": "cheap"
-},
-"150": {
-"key": "minor-tractates|Avot DeRabbi Natan|14|6|12|55",
-"group": "kin-dir"
-},
-"151": {
-"key": "bavli|Gittin|67a|6|74|79",
-"group": "kin-dir"
-},
-"152": {
-"key": "yerushalmi|Jerusalem Talmud Shekalim|1|1:14|132|173",
-"group": "kin-dir"
-},
-"153": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|7|1:5|15|49",
-"group": "open"
-},
-"154": {
-"key": "midrash-aggadah|Ruth Rabbah (Lerner)|1|7:1|2321|2334",
-"group": "cheap"
-},
-"155": {
-"key": "yerushalmi|Jerusalem Talmud Orlah|2|6:4|272|283",
-"group": "kin-dir"
-},
-"156": {
-"key": "bavli|Menachot|53a|13|43|66",
-"group": "kin-dir"
-},
-"157": {
-"key": "bavli|Temurah|25b|13|9|25",
-"group": "open"
-},
-"158": {
-"key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|6:6|601|626",
-"group": "kin-dir"
-},
-"159": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|1|6:4|88|113",
-"group": "open"
-},
-"160": {
-"key": "midrash-aggadah|Bamidbar Rabbah|11|2|4026|4043",
-"group": "open"
-},
-"161": {
-"key": "yerushalmi|Jerusalem Talmud Avodah Zarah|3|2:4|285|296",
-"group": "open"
-},
-"162": {
-"key": "bavli|Avodah Zarah|58a|1|6|20",
-"group": "kin-dir"
-},
-"163": {
-"key": "bavli|Zevachim|59a|10|95|100",
-"group": "kin-dir"
-},
-"164": {
-"key": "midrash-aggadah|Shir HaShirim Rabbah|1|1:11|879|913",
-"group": "kin-dir"
-},
-"165": {
-"key": "yerushalmi|Jerusalem Talmud Beitzah|5|2:9|610|624",
-"group": "open"
-},
-"166": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|12:49|146|158",
-"group": "kin-dir"
-},
-"167": {
-"key": "bavli|Bava Metzia|57a|2|139|159",
-"group": "open"
-},
-"168": {
-"key": "bavli|Bava Batra|128a|7|8|17",
-"group": "cheap"
-},
-"169": {
-"key": "yerushalmi|Jerusalem Talmud Yoma|2|1:7|295|310",
-"group": "kin-dir"
-},
-"170": {
-"key": "bavli|Megillah|19b|2|4|20",
-"group": "cheap"
-},
-"171": {
-"key": "bavli|Berakhot|23a|20|4|21",
-"group": "cheap"
-},
-"172": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|3|5:10|402|423",
-"group": "open"
-},
-"173": {
-"key": "bavli|Berakhot|5a|16|8|45",
-"group": "kin-dir"
-},
-"174": {
-"key": "yerushalmi|Jerusalem Talmud Sukkah|3|7:2|80|90",
-"group": "kin-dir"
-},
-"175": {
-"key": "midrash-aggadah|Shir HaShirim Rabbah|3|11:1|1687|1701",
-"group": "open"
-},
-"176": {
-"key": "midrash-aggadah|Pesikta DeRav Kahana|1|3|1058|1073",
-"group": "open"
-},
-"177": {
-"key": "yerushalmi|Jerusalem Talmud Sanhedrin|5|2:4|1135|1150",
-"group": "open"
-},
-"178": {
-"key": "yerushalmi|Jerusalem Talmud Ketubot|9|1:12|679|687",
-"group": "open"
-},
-"179": {
-"key": "bavli|Chullin|109b|5|16|25",
-"group": "cheap"
-},
-"180": {
-"key": "tosefta|Tosefta Kelim Kamma|6|9|507|521",
-"group": "kin-dir"
-},
-"181": {
-"key": "bavli|Chullin|111b|14|42|55",
-"group": "open"
-},
-"182": {
-"key": "tosefta|Tosefta Arakhin|1|2|263|267",
-"group": "cheap"
-},
-"183": {
-"key": "bavli|Avodah Zarah|46b|9|4|43",
-"group": "kin-dir"
-},
-"184": {
-"key": "bavli|Chullin|6a|12|71|88",
-"group": "open"
-},
-"185": {
-"key": "yerushalmi|Jerusalem Talmud Ketubot|4|8:11|0|27",
-"group": "open"
-},
-"186": {
-"key": "bavli|Berakhot|15b|14|18|38",
-"group": "cheap"
-},
-"187": {
-"key": "tosefta|Tosefta Negaim|7|11|245|254",
-"group": "cheap"
-},
-"188": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|6|5:4|379|396",
-"group": "cheap"
-},
-"189": {
-"key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|5:2|108|127",
-"group": "kin-dir"
-},
-"190": {
-"key": "tosefta|Tosefta Ta'anit|1|5|318|323",
-"group": "kin-dir"
-},
-"191": {
-"key": "bavli|Shevuot|15b|14|22|33",
-"group": "kin-dir"
-},
-"192": {
-"key": "bavli|Bava Batra|123b|2|10|19",
-"group": "cheap"
-},
-"193": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|11a|19:9|976|996",
-"group": "open"
-},
-"194": {
-"key": "midrash-halakhah|Sifrei Zuta|4b|6:24:1|784|822",
-"group": "open"
-},
-"195": {
-"key": "bavli|Sotah|9b|22|19|28",
-"group": "kin-dir"
-},
-"196": {
-"key": "bavli|Nedarim|66b|4|53|80",
-"group": "open"
-},
-"197": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|1|9:2|152|163",
-"group": "kin-dir"
-},
-"198": {
-"key": "yerushalmi|Jerusalem Talmud Shekalim|5|4:2|58|71",
-"group": "kin-dir"
-},
-"199": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|3|1:9|19|33",
-"group": "cheap"
-},
-"200": {
-"key": "bavli|Niddah|8a|17|23|49",
-"group": "open"
-},
-"201": {
-"key": "yerushalmi|Jerusalem Talmud Gittin|6|1:9|350|362",
-"group": "open"
-},
-"202": {
-"key": "bavli|Nedarim|31b|4|68|91",
-"group": "cheap"
-},
-"203": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|6|2:14|0|23",
-"group": "cheap"
-},
-"204": {
-"key": "yerushalmi|Jerusalem Talmud Shekalim|4|4:6|232|248",
-"group": "cheap"
-},
-"205": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|3|4:5|21|38",
-"group": "open"
-},
-"206": {
-"key": "bavli|Shabbat|129b|14|4|16",
-"group": "open"
-},
-"207": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|2|9:3|212|217",
-"group": "open"
-},
-"208": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|7|2:34|144|161",
-"group": "kin-dir"
-},
-"209": {
-"key": "bavli|Menachot|79a|12|34|52",
-"group": "open"
-},
-"210": {
-"key": "bavli|Bava Batra|135b|9|124|146",
-"group": "kin-dir"
-},
-"211": {
-"key": "bavli|Gittin|34b|3|304|313",
-"group": "open"
-},
-"212": {
-"key": "yerushalmi|Jerusalem Talmud Maaser Sheni|5|2:17|145|172",
-"group": "kin-dir"
-},
-"213": {
-"key": "midrash-halakhah|Sifrei Zuta|5a|10:35:3|1038|1054",
-"group": "cheap"
-},
-"214": {
-"key": "bavli|Chullin|43b|11|256|277",
-"group": "open"
-},
-"215": {
-"key": "bavli|Sukkah|34a|2|41|49",
-"group": "cheap"
-},
-"216": {
-"key": "mishnah|Mishnah Kelim|25|7|84|108",
-"group": "open"
-},
-"217": {
-"key": "bavli|Shabbat|12b|2|59|94",
-"group": "kin-dir"
-},
-"218": {
-"key": "bavli|Berakhot|45b|18|16|30",
-"group": "cheap"
-},
-"219": {
-"key": "bavli|Temurah|14b|3|4|33",
-"group": "kin-dir"
-},
-"220": {
-"key": "bavli|Bava Batra|129b|7|7|20",
-"group": "kin-dir"
-},
-"221": {
-"key": "bavli|Eruvin|13b|5|4|36",
-"group": "kin-dir"
-},
-"222": {
-"key": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-vaera-17|3|233|248",
-"group": "kin-dir"
-},
-"223": {
-"key": "bavli|Ketubot|21b|9|87|108",
-"group": "kin-dir"
-},
-"224": {
-"key": "midrash-halakhah|Sifrei Zuta|5a|6:21:3|74|87",
-"group": "kin-dir"
-},
-"225": {
-"key": "bavli|Shabbat|81b|1|77|110",
-"group": "open"
-},
-"226": {
-"key": "yerushalmi|Jerusalem Talmud Yevamot|12|6:5|245|259",
-"group": "open"
-},
-"227": {
-"key": "bavli|Ketubot|62b|3|55|64",
-"group": "open"
-},
-"228": {
-"key": "bavli|Moed Katan|8b|9|45|59",
-"group": "open"
-},
-"229": {
-"key": "yerushalmi|Jerusalem Talmud Chagigah|1|7:6|39|64",
-"group": "kin-dir"
-},
-"230": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|12:4|450|459",
-"group": "cheap"
-},
-"231": {
-"key": "yerushalmi|Jerusalem Talmud Rosh Hashanah|2|5:2|321|327",
-"group": "open"
-},
-"232": {
-"key": "yerushalmi|Jerusalem Talmud Bava Batra|2|10:3|160|168",
-"group": "cheap"
-},
-"233": {
-"key": "yerushalmi|Jerusalem Talmud Sukkah|2|1:3|31|43",
-"group": "kin-dir"
-},
-"234": {
-"key": "bavli|Sanhedrin|36a|6|30|40",
-"group": "kin-dir"
-},
-"235": {
-"key": "bavli|Chullin|57a|3|4|17",
-"group": "cheap"
-},
-"236": {
-"key": "midrash-aggadah|Ruth Rabbah (Lerner)|2|10:2|70|87",
-"group": "kin-dir"
-},
-"237": {
-"key": "midrash-aggadah|Shir HaShirim Rabbah|3|7:2|430|453",
-"group": "cheap"
-},
-"238": {
-"key": "bavli|Bava Kamma|81b|11|4|16",
-"group": "kin-dir"
-},
-"239": {
-"key": "bavli|Sukkah|11a|2|16|29",
-"group": "cheap"
-},
-"240": {
-"key": "yerushalmi|Jerusalem Talmud Ketubot|1|10:6|161|197",
-"group": "kin-dir"
-},
-"241": {
-"key": "bavli|Pesachim|6b|12|4|17",
-"group": "cheap"
-},
-"242": {
-"key": "bavli|Berakhot|13b|19|107|112",
-"group": "kin-dir"
-},
-"243": {
-"key": "bavli|Beitzah|28a|11|88|93",
-"group": "kin-dir"
-},
-"244": {
-"key": "yerushalmi|Jerusalem Talmud Moed Katan|1|10:4|92|123",
-"group": "kin-dir"
-},
-"245": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|8b|23:16|1038|1048",
-"group": "cheap"
-},
-"246": {
-"key": "bavli|Bava Kamma|88a|21|33|73",
-"group": "kin-dir"
-},
-"247": {
-"key": "yerushalmi|Jerusalem Talmud Niddah|1|3:5|569|587",
-"group": "kin-dir"
-},
-"248": {
-"key": "bavli|Niddah|63b|7|44|65",
-"group": "open"
-},
-"249": {
-"key": "tosefta|Tosefta Arakhin|3|2|277|291",
-"group": "open"
-},
-"250": {
-"key": "bavli|Pesachim|35a|12|202|219",
-"group": "open"
-},
-"251": {
-"key": "yerushalmi|Jerusalem Talmud Rosh Hashanah|1|2:4|205|216",
-"group": "cheap"
-},
-"252": {
-"key": "bavli|Yevamot|102a|4|13|25",
-"group": "cheap"
-},
-"253": {
-"key": "yerushalmi|Jerusalem Talmud Niddah|2|1:6|408|422",
-"group": "kin-dir"
-},
-"254": {
-"key": "bavli|Sanhedrin|22b|2|18|28",
-"group": "kin-dir"
-},
-"255": {
-"key": "mishnah|Mishnah Yadayim|4|4|120|149",
-"group": "open"
-},
-"256": {
-"key": "yerushalmi|Jerusalem Talmud Shekalim|2|5:6|325|348",
-"group": "open"
-},
-"257": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|17|7:2|186|203",
-"group": "open"
-},
-"258": {
-"key": "bavli|Bava Metzia|110a|10|59|86",
-"group": "cheap"
-},
-"259": {
-"key": "mishnah|Mishnah Shabbat|6|8|26|37",
-"group": "cheap"
-},
-"260": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|6|8:3|222|237",
-"group": "open"
-},
-"261": {
-"key": "bavli|Moed Katan|19b|11|74|112",
-"group": "open"
-},
-"262": {
-"key": "yerushalmi|Jerusalem Talmud Niddah|2|1:6|354|368",
-"group": "kin-dir"
-},
-"263": {
-"key": "yerushalmi|Jerusalem Talmud Maaser Sheni|5|1:6|134|176",
-"group": "open"
-},
-"264": {
-"key": "yerushalmi|Jerusalem Talmud Yoma|1|5:8|0|8",
-"group": "kin-dir"
-},
-"265": {
-"key": "bavli|Chullin|19a|18|33|45",
-"group": "open"
-},
-"266": {
-"key": "bavli|Shabbat|83a|1|217|234",
-"group": "open"
-},
-"267": {
-"key": "bavli|Chullin|85a|9|8|28",
-"group": "open"
-},
-"268": {
-"key": "bavli|Ketubot|77b|6|70|95",
-"group": "open"
-},
-"269": {
-"key": "bavli|Yevamot|18b|12|9|44",
-"group": "open"
-},
-"270": {
-"key": "bavli|Zevachim|71b|10|4|32",
-"group": "cheap"
-},
-"271": {
-"key": "bavli|Avodah Zarah|75a|1|0|27",
-"group": "open"
-},
-"272": {
-"key": "bavli|Megillah|19b|5|5|24",
-"group": "cheap"
-},
-"273": {
-"key": "bavli|Taanit|29b|3|143|169",
-"group": "open"
-},
-"274": {
-"key": "tosefta|Tosefta Demai|6|7|5|33",
-"group": "kin-dir"
-},
-"275": {
-"key": "midrash-aggadah|Midrash Tehillim|9|1|329|338",
-"group": "kin-dir"
-},
-"276": {
-"key": "bavli|Chullin|4a|2|0|16",
-"group": "open"
-},
-"277": {
-"key": "yerushalmi|Jerusalem Talmud Kiddushin|3|13:4|396|409",
-"group": "open"
-},
-"278": {
-"key": "bavli|Ketubot|30a|2|7|32",
-"group": "open"
-},
-"279": {
-"key": "midrash-aggadah|Pesikta DeRav Kahana|20|6|131|140",
-"group": "kin-dir"
-},
-"280": {
-"key": "bavli|Gittin|4a|2|96|109",
-"group": "open"
-},
-"281": {
-"key": "bavli|Ketubot|103b|11|97|102",
-"group": "kin-dir"
-},
-"282": {
-"key": "bavli|Eruvin|86a|11|48|74",
-"group": "open"
-},
-"283": {
-"key": "midrash-aggadah|Midrash Tehillim|105|1|25|44",
-"group": "kin-dir"
-},
-"284": {
-"key": "bavli|Keritot|5a|29|48|61",
-"group": "open"
-},
-"285": {
-"key": "yerushalmi|Jerusalem Talmud Gittin|8|3:6|72|88",
-"group": "open"
-},
-"286": {
-"key": "bavli|Beitzah|38a|4|4|19",
-"group": "cheap"
-},
-"287": {
-"key": "bavli|Makkot|12a|2|20|33",
-"group": "cheap"
-},
-"288": {
-"key": "yerushalmi|Jerusalem Talmud Gittin|7|1:3|184|191",
-"group": "open"
-},
-"289": {
-"key": "bavli|Shevuot|36b|19|50|87",
-"group": "kin-dir"
-},
-"290": {
-"key": "midrash-aggadah|Pesikta Rabbati|15|1|1361|1379",
-"group": "cheap"
-},
-"291": {
-"key": "bavli|Bekhorot|45a|4|124|140",
-"group": "cheap"
-},
-"292": {
-"key": "midrash-aggadah|Kohelet Rabbah|9|10:2|109|131",
-"group": "kin-dir"
-},
-"293": {
-"key": "bavli|Ketubot|4a|8|4|29",
-"group": "kin-dir"
-},
-"294": {
-"key": "tosefta|Tosefta Shabbat|12|12|257|286",
-"group": "kin-dir"
-},
-"295": {
-"key": "bavli|Makkot|6a|3|52|66",
-"group": "open"
-},
-"296": {
-"key": "bavli|Sanhedrin|70a|16|4|18",
-"group": "kin-dir"
-},
-"297": {
-"key": "yerushalmi|Jerusalem Talmud Yoma|8|1:5|390|412",
-"group": "open"
-},
-"298": {
-"key": "bavli|Shabbat|50a|12|58|83",
-"group": "open"
-},
-"299": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|2|7:4|400|412",
-"group": "kin-dir"
-},
-"300": {
-"key": "bavli|Gittin|18a|13|111|156",
-"group": "kin-dir"
-},
-"301": {
-"key": "bavli|Yevamot|67b|1|77|89",
-"group": "open"
-},
-"302": {
-"key": "yerushalmi|Jerusalem Talmud Nazir|5|1:9|130|156",
-"group": "open"
-},
-"303": {
-"key": "bavli|Chullin|6b|5|5|34",
-"group": "kin-dir"
-},
-"304": {
-"key": "midrash-aggadah|Ruth Rabbah (Lerner)|2|1:1|59|73",
-"group": "kin-dir"
-},
-"305": {
-"key": "midrash-aggadah|Devarim Rabbah|7|11|147|164",
-"group": "kin-dir"
-},
-"306": {
-"key": "bavli|Eruvin|12a|21|126|142",
-"group": "open"
-},
-"307": {
-"key": "bavli|Gittin|86b|16|5|17",
-"group": "kin-dir"
-},
-"308": {
-"key": "bavli|Arakhin|16a|4|11|25",
-"group": "kin-dir"
-},
-"309": {
-"key": "yerushalmi|Jerusalem Talmud Kilayim|7|4:3|33|42",
-"group": "open"
-},
-"310": {
-"key": "yerushalmi|Jerusalem Talmud Chagigah|2|1:6|213|237",
-"group": "open"
-},
-"311": {
-"key": "yerushalmi|Jerusalem Talmud Bava Batra|10|1:6|218|221",
-"group": "open"
-},
-"312": {
-"key": "midrash-aggadah|Seder Olam Zutta|10|1|2501|2513",
-"group": "kin-dir"
-},
-"313": {
-"key": "bavli|Ketubot|75a|13|64|103",
-"group": "kin-dir"
-},
-"314": {
-"key": "yerushalmi|Jerusalem Talmud Yoma|6|6:5|328|343",
-"group": "kin-dir"
-},
-"315": {
-"key": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-beshalach-2|2|25|35",
-"group": "open"
-},
-"316": {
-"key": "yerushalmi|Jerusalem Talmud Niddah|1|4:5|290|314",
-"group": "cheap"
-},
-"317": {
-"key": "yerushalmi|Jerusalem Talmud Sanhedrin|6|5:2|159|179",
-"group": "kin-dir"
-},
-"318": {
-"key": "yerushalmi|Jerusalem Talmud Sanhedrin|1|2:34|185|199",
-"group": "cheap"
-},
-"319": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|9|2:18|184|201",
-"group": "open"
-},
-"320": {
-"key": "bavli|Chullin|67a|8|27|35",
-"group": "cheap"
-},
-"321": {
-"key": "bavli|Ketubot|23a|18|6|12",
-"group": "kin-dir"
-},
-"322": {
-"key": "mishnah|Mishnah Kelim|2|4|166|186",
-"group": "cheap"
-},
-"323": {
-"key": "bavli|Shabbat|98a|2|143|151",
-"group": "cheap"
-},
-"324": {
-"key": "bavli|Yoma|6b|4|51|67",
-"group": "kin-dir"
-},
-"325": {
-"key": "yerushalmi|Jerusalem Talmud Yevamot|11|2:5|122|127",
-"group": "cheap"
-},
-"326": {
-"key": "bavli|Shabbat|116b|9|47|65",
-"group": "kin-dir"
-},
-"327": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|9|2:18|14|35",
-"group": "open"
-},
-"328": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|6|9:8|14|46",
-"group": "open"
-},
-"329": {
-"key": "bavli|Yevamot|97a|20|73|84",
-"group": "cheap"
-},
-"330": {
-"key": "bavli|Bava Metzia|17b|2|4|21",
-"group": "cheap"
-},
-"331": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|9|1:4|1284|1299",
-"group": "kin-dir"
-},
-"332": {
-"key": "yerushalmi|Jerusalem Talmud Challah|1|3:7|211|226",
-"group": "cheap"
-},
-"333": {
-"key": "bavli|Niddah|63b|12|161|172",
-"group": "cheap"
-},
-"334": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|1|1:10|385|399",
-"group": "open"
-},
-"335": {
-"key": "bavli|Sotah|30b|15|1|19",
-"group": "kin-dir"
-},
-"336": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|3|2:3|71|84",
-"group": "cheap"
-},
-"337": {
-"key": "tosefta|Tosefta Horayot|1|6|83|91",
-"group": "kin-dir"
-},
-"338": {
-"key": "yerushalmi|Jerusalem Talmud Shekalim|5|1:6|246|286",
-"group": "open"
-},
-"339": {
-"key": "yerushalmi|Jerusalem Talmud Pesachim|4|9:3|292|301",
-"group": "cheap"
-},
-"340": {
-"key": "bavli|Sanhedrin|74a|12|4|15",
-"group": "cheap"
-},
-"341": {
-"key": "bavli|Pesachim|72a|12|99|123",
-"group": "open"
-},
-"342": {
-"key": "bavli|Sanhedrin|36a|7|31|41",
-"group": "kin-dir"
-},
-"343": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|5|4:7|4|12",
-"group": "kin-dir"
-},
-"344": {
-"key": "bavli|Berakhot|42a|7|32|51",
-"group": "open"
-},
-"345": {
-"key": "bavli|Pesachim|116b|9|75|96",
-"group": "open"
-},
-"346": {
-"key": "bavli|Gittin|20b|13|13|37",
-"group": "open"
-},
-"347": {
-"key": "bavli|Sukkah|23a|5|72|83",
-"group": "cheap"
-},
-"348": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|14|1:2|343|368",
-"group": "open"
-},
-"349": {
-"key": "yerushalmi|Jerusalem Talmud Avodah Zarah|1|2:6|122|134",
-"group": "cheap"
-},
-"350": {
-"key": "bavli|Sotah|49a|11|0|26",
-"group": "kin-dir"
-},
-"351": {
-"key": "bavli|Ketubot|39a|9|17|23",
-"group": "kin-dir"
-},
-"352": {
-"key": "bavli|Bava Batra|104b|2|8|13",
-"group": "cheap"
-},
-"353": {
-"key": "bavli|Bava Batra|97b|10|10|24",
-"group": "kin-dir"
-},
-"354": {
-"key": "midrash-aggadah|Kohelet Rabbah|7|8:1|1113|1125",
-"group": "cheap"
-},
-"355": {
-"key": "midrash-aggadah|Eikhah Rabbah|1|51|2255|2265",
-"group": "open"
-},
-"356": {
-"key": "bavli|Ketubot|35a|1|48|59",
-"group": "cheap"
-},
-"357": {
-"key": "yerushalmi|Jerusalem Talmud Bikkurim|1|9:3|23|61",
-"group": "open"
-},
-"358": {
-"key": "bavli|Pesachim|13b|14|1|6",
-"group": "kin-dir"
-},
-"359": {
-"key": "yerushalmi|Jerusalem Talmud Challah|4|4:5|5|10",
-"group": "kin-dir"
-},
-"360": {
-"key": "yerushalmi|Jerusalem Talmud Terumot|1|1:11|258|282",
-"group": "open"
-},
-"361": {
-"key": "bavli|Berakhot|58b|11|220|234",
-"group": "kin-dir"
-},
-"362": {
-"key": "bavli|Avodah Zarah|37b|8|31|63",
-"group": "kin-dir"
-},
-"363": {
-"key": "midrash-halakhah|Sifrei Zuta|5a|5:13:4|214|240",
-"group": "cheap"
-},
-"364": {
-"key": "yerushalmi|Jerusalem Talmud Demai|4|1:6|336|367",
-"group": "kin-dir"
-},
-"365": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|9|2:18|88|105",
-"group": "open"
-},
-"366": {
-"key": "yerushalmi|Jerusalem Talmud Beitzah|5|2:9|243|256",
-"group": "kin-dir"
-},
-"367": {
-"key": "bavli|Shevuot|35b|5|129|145",
-"group": "open"
-},
-"368": {
-"key": "bavli|Zevachim|87a|6|12|44",
-"group": "open"
-},
-"369": {
-"key": "midrash-aggadah|Ruth Rabbah|2|1|32|46",
-"group": "kin-dir"
-},
-"370": {
-"key": "bavli|Eruvin|43b|18|39|49",
-"group": "open"
-},
-"371": {
-"key": "yerushalmi|Jerusalem Talmud Pesachim|3|7:6|0|13",
-"group": "kin-dir"
-},
-"372": {
-"key": "yerushalmi|Jerusalem Talmud Yevamot|4|11:4|300|319",
-"group": "kin-dir"
-},
-"373": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|6|6:3|72|88",
-"group": "kin-dir"
-},
-"374": {
-"key": "yerushalmi|Jerusalem Talmud Yevamot|2|8:2|205|228",
-"group": "open"
-},
-"375": {
-"key": "yerushalmi|Jerusalem Talmud Sotah|7|1:3|216|247",
-"group": "open"
-},
-"376": {
-"key": "midrash-aggadah|Ruth Rabbah|2|5|281|288",
-"group": "kin-dir"
-},
-"377": {
-"key": "yerushalmi|Jerusalem Talmud Maaser Sheni|4|4:3|0|13",
-"group": "cheap"
-},
-"378": {
-"key": "bavli|Zevachim|27a|7|4|51",
-"group": "open"
-},
-"379": {
-"key": "yerushalmi|Jerusalem Talmud Demai|6|6:2|542|573",
-"group": "open"
-},
-"380": {
-"key": "bavli|Yevamot|58a|8|10|28",
-"group": "kin-dir"
-},
-"381": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|1|10:5|492|507",
-"group": "kin-dir"
-},
-"382": {
-"key": "yerushalmi|Jerusalem Talmud Maasrot|1|5:4|0|9",
-"group": "kin-dir"
-},
-"383": {
-"key": "bavli|Chullin|12a|11|202|219",
-"group": "kin-dir"
-},
-"384": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|11|2:2|238|250",
-"group": "cheap"
-},
-"385": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|19|6:2|41|75",
-"group": "open"
-},
-"386": {
-"key": "tosefta|Tosefta Terumot|6|5|72|91",
-"group": "kin-dir"
-},
-"387": {
-"key": "bavli|Pesachim|18a|6|84|99",
-"group": "kin-dir"
-},
-"388": {
-"key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|6:4|118|129",
-"group": "kin-dir"
-},
-"389": {
-"key": "yerushalmi|Jerusalem Talmud Kiddushin|1|4:10|1378|1396",
-"group": "kin-dir"
-},
-"390": {
-"key": "bavli|Gittin|63b|22|4|11",
-"group": "cheap"
-},
-"391": {
-"key": "bavli|Kiddushin|76b|14|143|156",
-"group": "cheap"
-},
-"392": {
-"key": "yerushalmi|Jerusalem Talmud Kiddushin|4|6:6|100|124",
-"group": "open"
-},
-"393": {
-"key": "bavli|Sukkah|16b|6|51|70",
-"group": "kin-dir"
-},
-"394": {
-"key": "bavli|Berakhot|30a|2|14|27",
-"group": "cheap"
-},
-"395": {
-"key": "bavli|Eruvin|86b|10|56|75",
-"group": "kin-dir"
-},
-"396": {
-"key": "yerushalmi|Jerusalem Talmud Taanit|1|6:5|21|52",
-"group": "kin-dir"
-},
-"397": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|3|4:3|150|161",
-"group": "open"
-},
-"398": {
-"key": "bavli|Eruvin|91a|9|18|26",
-"group": "open"
-},
-"399": {
-"key": "yerushalmi|Jerusalem Talmud Avodah Zarah|4|1:9|145|156",
-"group": "kin-dir"
-},
-"400": {
-"key": "bavli|Bava Batra|141a|6|77|105",
-"group": "open"
-},
-"401": {
-"key": "bavli|Pesachim|13a|2|48|71",
-"group": "open"
-},
-"402": {
-"key": "bavli|Bekhorot|34a|7|4|17",
-"group": "open"
-},
-"403": {
-"key": "yerushalmi|Jerusalem Talmud Moed Katan|3|5:26|283|295",
-"group": "open"
-},
-"404": {
-"key": "yerushalmi|Jerusalem Talmud Chagigah|3|2:8|298|312",
-"group": "kin-dir"
-},
-"405": {
-"key": "yerushalmi|Jerusalem Talmud Orlah|1|3:11|405|420",
-"group": "kin-dir"
-},
-"406": {
-"key": "yerushalmi|Jerusalem Talmud Challah|2|1:6|66|86",
-"group": "open"
-},
-"407": {
-"key": "bavli|Bekhorot|2b|19|50|56",
-"group": "kin-dir"
-},
-"408": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|3|2:5|577|583",
-"group": "open"
-},
-"409": {
-"key": "bavli|Menachot|74b|2|4|13",
-"group": "open"
-},
-"410": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|10|6:2|223|237",
-"group": "cheap"
-},
-"411": {
-"key": "bavli|Sukkah|22a|3|0|12",
-"group": "open"
-},
-"412": {
-"key": "bavli|Zevachim|10a|5|53|71",
-"group": "open"
-},
-"413": {
-"key": "midrash-aggadah|Pesikta DeRav Kahana|11|9|1194|1214",
-"group": "cheap"
-},
-"414": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|9|2:18|339|356",
-"group": "open"
-},
-"415": {
-"key": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-mishpatim-6|6|0|13",
-"group": "kin-dir"
-},
-"416": {
-"key": "bavli|Sanhedrin|36b|1|8|16",
-"group": "kin-dir"
-},
-"417": {
-"key": "bavli|Bava Kamma|51a|3|33|41",
-"group": "open"
-},
-"418": {
-"key": "bavli|Gittin|62a|3|5|28",
-"group": "kin-dir"
-},
-"419": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|1|11:7|300|334",
-"group": "open"
-},
-"420": {
-"key": "bavli|Sotah|10b|12|38|54",
-"group": "kin-dir"
-},
-"421": {
-"key": "yerushalmi|Jerusalem Talmud Niddah|1|3:7|290|308",
-"group": "kin-dir"
-},
-"422": {
-"key": "midrash-halakhah|Sifrei Zuta|6a|30:14:1|668|703",
-"group": "open"
-},
-"423": {
-"key": "midrash-aggadah|Bamidbar Rabbah|3|7|1841|1862",
-"group": "kin-dir"
-},
-"424": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|2b|16:29|833|869",
-"group": "cheap"
-},
-"425": {
-"key": "bavli|Chullin|88a|8|25|43",
-"group": "cheap"
-},
-"426": {
-"key": "midrash-aggadah|Ruth Rabbah|7|11|986|999",
-"group": "cheap"
-},
-"427": {
-"key": "yerushalmi|Jerusalem Talmud Orlah|1|5:5|8|21",
-"group": "open"
-},
-"428": {
-"key": "bavli|Taanit|30b|11|4|16",
-"group": "cheap"
-},
-"429": {
-"key": "yerushalmi|Jerusalem Talmud Pesachim|1|8:9|145|162",
-"group": "open"
-},
-"430": {
-"key": "yerushalmi|Jerusalem Talmud Taanit|3|9:4|27|65",
-"group": "open"
-},
-"431": {
-"key": "yerushalmi|Jerusalem Talmud Horayot|3|5:9|24|40",
-"group": "cheap"
-},
-"432": {
-"key": "yerushalmi|Jerusalem Talmud Maasrot|1|3:4|91|107",
-"group": "kin-dir"
-},
-"433": {
-"key": "yerushalmi|Jerusalem Talmud Ketubot|12|5:4|90|102",
-"group": "open"
-},
-"434": {
-"key": "bavli|Keritot|9a|29|10|28",
-"group": "cheap"
-},
-"435": {
-"key": "bavli|Chullin|6a|12|0|10",
-"group": "open"
-},
-"436": {
-"key": "tosefta|Tosefta Bekhorot|5|2|52|63",
-"group": "cheap"
-},
-"437": {
-"key": "yerushalmi|Jerusalem Talmud Sotah|9|11:10|27|41",
-"group": "open"
-},
-"438": {
-"key": "midrash-aggadah|Midrash Shmuel|17|4|549|569",
-"group": "open"
-},
-"439": {
-"key": "yerushalmi|Jerusalem Talmud Kilayim|4|6:4|364|383",
-"group": "open"
-},
-"440": {
-"key": "bavli|Yevamot|64b|21|4|23",
-"group": "kin-dir"
-},
-"441": {
-"key": "midrash-aggadah|Pesikta DeRav Kahana|10|8|1561|1568",
-"group": "kin-dir"
-},
-"442": {
-"key": "yerushalmi|Jerusalem Talmud Yoma|7|3:3|204|211",
-"group": "kin-dir"
-},
-"443": {
-"key": "yerushalmi|Jerusalem Talmud Chagigah|3|7:4|160|164",
-"group": "open"
-},
-"444": {
-"key": "bavli|Gittin|76b|19|34|40",
-"group": "open"
-},
-"445": {
-"key": "bavli|Sukkah|32b|10|14|28",
-"group": "open"
-},
-"446": {
-"key": "bavli|Chullin|115b|16|18|43",
-"group": "open"
-},
-"447": {
-"key": "bavli|Shabbat|67a|10|30|37",
-"group": "open"
-},
-"448": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|12a|17:8|1144|1170",
-"group": "cheap"
-},
-"449": {
-"key": "yerushalmi|Jerusalem Talmud Niddah|1|1:4|54|57",
-"group": "open"
-},
-"450": {
-"key": "yerushalmi|Jerusalem Talmud Eruvin|3|4:3|7|17",
-"group": "open"
-},
-"451": {
-"key": "yerushalmi|Jerusalem Talmud Pesachim|1|8:9|210|234",
-"group": "open"
-},
-"452": {
-"key": "yerushalmi|Jerusalem Talmud Horayot|3|2:32|398|426",
-"group": "kin-dir"
-},
-"453": {
-"key": "bavli|Taanit|13b|8|34|44",
-"group": "kin-dir"
-},
-"454": {
-"key": "bavli|Shabbat|147b|5|32|59",
-"group": "kin-dir"
-},
-"455": {
-"key": "bavli|Niddah|43b|13|19|24",
-"group": "kin-dir"
-},
-"456": {
-"key": "yerushalmi|Jerusalem Talmud Pesachim|7|13:4|187|196",
-"group": "open"
-},
-"457": {
-"key": "bavli|Eruvin|52b|3|51|56",
-"group": "open"
-},
-"458": {
-"key": "midrash-aggadah|Ruth Rabbah (Lerner)|4|5:1|156|177",
-"group": "cheap"
-},
-"459": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|18a|17:8|1241|1267",
-"group": "cheap"
-},
-"460": {
-"key": "bavli|Avodah Zarah|52b|15|17|22",
-"group": "kin-dir"
-},
-"461": {
-"key": "bavli|Chullin|19a|18|74|86",
-"group": "open"
-},
-"462": {
-"key": "bavli|Yevamot|25a|5|96|103",
-"group": "kin-dir"
-},
-"463": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9b|20:21|127|137",
-"group": "cheap"
-},
-"464": {
-"key": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-bereshit-24|1|292|304",
-"group": "kin-dir"
-},
-"465": {
-"key": "bavli|Shabbat|133b|3|156|174",
-"group": "kin-dir"
-},
-"466": {
-"key": "yerushalmi|Jerusalem Talmud Niddah|2|4:2|0|22",
-"group": "cheap"
-},
-"467": {
-"key": "midrash-aggadah|Seder Olam Zutta|10|1|2332|2352",
-"group": "kin-dir"
-},
-"468": {
-"key": "bavli|Yevamot|75b|15|29|45",
-"group": "open"
-},
-"469": {
-"key": "yerushalmi|Jerusalem Talmud Shabbat|19|1:4|0|13",
-"group": "cheap"
-},
-"470": {
-"key": "yerushalmi|Jerusalem Talmud Beitzah|1|10:2|119|132",
-"group": "kin-dir"
-},
-"471": {
-"key": "bavli|Moed Katan|16b|2|4|38",
-"group": "kin-dir"
-},
-"472": {
-"key": "bavli|Ketubot|56a|4|39|62",
-"group": "open"
-},
-"473": {
-"key": "midrash-aggadah|Vayikra Rabbah|27|4|365|380",
-"group": "cheap"
-},
-"474": {
-"key": "midrash-aggadah|Mishnat Rabbi Eliezer|1|2|52|70",
-"group": "kin-dir"
-},
-"475": {
-"key": "bavli|Shabbat|128a|19|0|28",
-"group": "open"
-},
-"476": {
-"key": "bavli|Nedarim|74b|8|31|52",
-"group": "kin-dir"
-},
-"477": {
-"key": "yerushalmi|Jerusalem Talmud Sotah|1|1:10|775|792",
-"group": "kin-dir"
-},
-"478": {
-"key": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-bereshit-8|2|4|21",
-"group": "cheap"
-},
-"479": {
-"key": "bavli|Chullin|8a|10|4|16",
-"group": "cheap"
-},
-"480": {
-"key": "yerushalmi|Jerusalem Talmud Yoma|2|1:7|359|370",
-"group": "kin-dir"
-},
-"481": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|2|9:3|100|105",
-"group": "open"
-},
-"482": {
-"key": "bavli|Shabbat|128a|16|40|64",
-"group": "cheap"
-},
-"483": {
-"key": "bavli|Sanhedrin|17b|4|18|23",
-"group": "kin-dir"
-},
-"484": {
-"key": "midrash-halakhah|Sifrei Zuta|6a|30:14:1|175|210",
-"group": "open"
-},
-"485": {
-"key": "yerushalmi|Jerusalem Talmud Terumot|11|2:2|118|143",
-"group": "open"
-},
-"486": {
-"key": "bavli|Berakhot|62b|12|16|33",
-"group": "kin-dir"
-},
-"487": {
-"key": "yerushalmi|Jerusalem Talmud Gittin|6|1:7|241|254",
-"group": "cheap"
-},
-"488": {
-"key": "bavli|Bava Kamma|55a|1|123|156",
-"group": "kin-dir"
-},
-"489": {
-"key": "bavli|Moed Katan|16b|21|4|23",
-"group": "cheap"
-},
-"490": {
-"key": "yerushalmi|Jerusalem Talmud Gittin|4|2:5|556|570",
-"group": "open"
-},
-"491": {
-"key": "yerushalmi|Jerusalem Talmud Ketubot|5|2:3|344|361",
-"group": "cheap"
-},
-"492": {
-"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|7b|12:49|146|158",
-"group": "kin-dir"
-},
-"493": {
-"key": "yerushalmi|Jerusalem Talmud Berakhot|1|1:29|654|662",
-"group": "kin-dir"
-},
-"494": {
-"key": "bavli|Bava Batra|33a|5|124|130",
-"group": "open"
-},
-"495": {
-"key": "bavli|Bava Batra|171b|15|8|17",
-"group": "open"
-},
-"496": {
-"key": "bavli|Pesachim|29b|8|49|60",
-"group": "open"
-},
-"497": {
-"key": "bavli|Chullin|6a|12|103|113",
-"group": "open"
-},
-"498": {
-"key": "midrash-aggadah|Seder Olam Zutta|9|1|1685|1708",
-"group": "kin-dir"
-},
-"499": {
-"key": "bavli|Megillah|22a|12|45|59",
-"group": "open"
-},
-"500": {
-"key": "yerushalmi|Jerusalem Talmud Megillah|1|5:2|150|162",
-"group": "kin-dir"
-},
-"501": {
-"key": "bavli|Meilah|9a|3|5|11",
-"group": "kin-dir"
-},
-"502": {
-"key": "bavli|Eruvin|88a|9|12|18",
-"group": "open"
-},
-"503": {
-"key": "yerushalmi|Jerusalem Talmud Terumot|9|2:3|46|59",
-"group": "cheap"
-},
-"504": {
-"key": "bavli|Bava Metzia|54b|8|79|88",
-"group": "open"
-},
-"505": {
-"key": "bavli|Horayot|13b|18|9|14",
-"group": "open"
-}
-}
+  "seed": 20261026,
+  "missing": [],
+  "items": {
+    "000": {
+      "key": "bavli|Avodah Zarah|20b|7|33|44",
+      "group": "kin-dir"
+    },
+    "001": {
+      "key": "midrash-aggadah|Shir HaShirim Rabbah|2|14:2|501|515",
+      "group": "cheap"
+    },
+    "002": {
+      "key": "bavli|Zevachim|91b|4|7|44",
+      "group": "open"
+    },
+    "003": {
+      "key": "bavli|Berakhot|35a|4|78|88",
+      "group": "kin-dir"
+    },
+    "004": {
+      "key": "midrash-aggadah|Midrash Tehillim|100|1|17|30",
+      "group": "cheap"
+    },
+    "005": {
+      "key": "bavli|Avodah Zarah|16a|2|123|135",
+      "group": "open"
+    },
+    "006": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|3|4:12|304|326",
+      "group": "kin-dir"
+    },
+    "007": {
+      "key": "bavli|Bava Kamma|16a|20|30|58",
+      "group": "open"
+    },
+    "008": {
+      "key": "yerushalmi|Jerusalem Talmud Terumot|1|4:3|177|196",
+      "group": "open"
+    },
+    "009": {
+      "key": "yerushalmi|Jerusalem Talmud Kilayim|4|6:4|29|48",
+      "group": "open"
+    },
+    "010": {
+      "key": "tosefta|Tosefta Sheviit|5|1|48|52",
+      "group": "cheap"
+    },
+    "011": {
+      "key": "bavli|Avodah Zarah|60b|10|4|15",
+      "group": "kin-dir"
+    },
+    "012": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|7|2:5|152|176",
+      "group": "kin-dir"
+    },
+    "013": {
+      "key": "yerushalmi|Jerusalem Talmud Kilayim|3|6:2|4|19",
+      "group": "open"
+    },
+    "014": {
+      "key": "bavli|Ketubot|50b|5|14|29",
+      "group": "kin-dir"
+    },
+    "015": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|11a|21:7|1068|1085",
+      "group": "cheap"
+    },
+    "016": {
+      "key": "midrash-aggadah|Pesikta Rabbati|15|1|2648|2667",
+      "group": "cheap"
+    },
+    "017": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|3|5:19|234|255",
+      "group": "open"
+    },
+    "018": {
+      "key": "bavli|Bava Batra|10b|14|70|106",
+      "group": "open"
+    },
+    "019": {
+      "key": "midrash-halakhah|Sifra|sifra-vayikra-dibbura-dechovah-chapter-7|9|4|15",
+      "group": "cheap"
+    },
+    "020": {
+      "key": "midrash-halakhah|Sifrei Zuta|8a|6:21:3|74|87",
+      "group": "kin-dir"
+    },
+    "021": {
+      "key": "midrash-aggadah|Kohelet Rabbah|5|11:3|0|24",
+      "group": "kin-dir"
+    },
+    "022": {
+      "key": "yerushalmi|Jerusalem Talmud Gittin|7|1:3|149|156",
+      "group": "open"
+    },
+    "023": {
+      "key": "tosefta|Tosefta Yevamot|12|9|68|104",
+      "group": "open"
+    },
+    "024": {
+      "key": "yerushalmi|Jerusalem Talmud Bava Kamma|4|2:3|329|341",
+      "group": "open"
+    },
+    "025": {
+      "key": "bavli|Zevachim|116b|4|64|80",
+      "group": "open"
+    },
+    "026": {
+      "key": "yerushalmi|Jerusalem Talmud Nazir|5|1:6|407|415",
+      "group": "open"
+    },
+    "027": {
+      "key": "yerushalmi|Jerusalem Talmud Sukkah|5|3:4|514|542",
+      "group": "open"
+    },
+    "028": {
+      "key": "tosefta|Tosefta Sukkah|2|2|185|206",
+      "group": "open"
+    },
+    "029": {
+      "key": "yerushalmi|Jerusalem Talmud Nedarim|2|4:4|387|400",
+      "group": "cheap"
+    },
+    "030": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|1|1:11|92|116",
+      "group": "open"
+    },
+    "031": {
+      "key": "bavli|Eruvin|100a|2|72|96",
+      "group": "cheap"
+    },
+    "032": {
+      "key": "tosefta|Tosefta Eduyot|1|7|206|235",
+      "group": "cheap"
+    },
+    "033": {
+      "key": "yerushalmi|Jerusalem Talmud Yevamot|4|2:3|1306|1321",
+      "group": "open"
+    },
+    "034": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|18a|18:2|46|75",
+      "group": "cheap"
+    },
+    "035": {
+      "key": "bavli|Sanhedrin|42a|12|4|28",
+      "group": "open"
+    },
+    "036": {
+      "key": "bavli|Zevachim|62b|5|31|54",
+      "group": "open"
+    },
+    "037": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Yishmael|mekhilta-derabbi-yishmael-tractate-vayehi-beshalach-4|20|0|18",
+      "group": "cheap"
+    },
+    "038": {
+      "key": "bavli|Eruvin|75a|13|128|147",
+      "group": "open"
+    },
+    "039": {
+      "key": "bavli|Chullin|98a|10|110|144",
+      "group": "open"
+    },
+    "040": {
+      "key": "bavli|Berakhot|18b|14|252|269",
+      "group": "kin-dir"
+    },
+    "041": {
+      "key": "yerushalmi|Jerusalem Talmud Pesachim|2|3:5|280|300",
+      "group": "open"
+    },
+    "042": {
+      "key": "bavli|Bava Batra|136b|1|4|27",
+      "group": "cheap"
+    },
+    "043": {
+      "key": "bavli|Ketubot|101a|6|19|31",
+      "group": "open"
+    },
+    "044": {
+      "key": "bavli|Temurah|24a|24|19|24",
+      "group": "kin-dir"
+    },
+    "045": {
+      "key": "yerushalmi|Jerusalem Talmud Bava Kamma|4|1:3|223|260",
+      "group": "open"
+    },
+    "046": {
+      "key": "bavli|Eruvin|96a|8|44|58",
+      "group": "open"
+    },
+    "047": {
+      "key": "bavli|Eruvin|53a|15|79|107",
+      "group": "kin-dir"
+    },
+    "048": {
+      "key": "midrash-aggadah|Midrash Tehillim|8|2|2916|2925",
+      "group": "open"
+    },
+    "049": {
+      "key": "yerushalmi|Jerusalem Talmud Terumot|1|1:5|93|111",
+      "group": "kin-dir"
+    },
+    "050": {
+      "key": "tosefta|Tosefta Kelim Metzia|5|7|304|320",
+      "group": "open"
+    },
+    "051": {
+      "key": "yerushalmi|Jerusalem Talmud Peah|3|1:9|36|46",
+      "group": "kin-dir"
+    },
+    "052": {
+      "key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|6:6|558|583",
+      "group": "kin-dir"
+    },
+    "053": {
+      "key": "bavli|Nazir|50b|5|4|11",
+      "group": "cheap"
+    },
+    "054": {
+      "key": "yerushalmi|Jerusalem Talmud Yevamot|16|6:2|4|21",
+      "group": "kin-dir"
+    },
+    "055": {
+      "key": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-ki-tavo-4|1|743|760",
+      "group": "kin-dir"
+    },
+    "056": {
+      "key": "bavli|Menachot|2b|6|32|37",
+      "group": "open"
+    },
+    "057": {
+      "key": "midrash-aggadah|Pesikta DeRav Kahana|24|14|5|24",
+      "group": "cheap"
+    },
+    "058": {
+      "key": "bavli|Bava Metzia|60b|4|73|93",
+      "group": "open"
+    },
+    "059": {
+      "key": "bavli|Taanit|29b|11|190|223",
+      "group": "cheap"
+    },
+    "060": {
+      "key": "bavli|Chullin|76a|3|21|28",
+      "group": "cheap"
+    },
+    "061": {
+      "key": "bavli|Berakhot|26a|1|95|117",
+      "group": "kin-dir"
+    },
+    "062": {
+      "key": "bavli|Bava Kamma|72a|8|131|148",
+      "group": "open"
+    },
+    "063": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|2|2:4|153|177",
+      "group": "open"
+    },
+    "064": {
+      "key": "midrash-halakhah|Sifrei Zuta|14b|5:13:4|173|184",
+      "group": "cheap"
+    },
+    "065": {
+      "key": "bavli|Gittin|66b|12|67|77",
+      "group": "open"
+    },
+    "066": {
+      "key": "bavli|Niddah|31b|6|5|17",
+      "group": "kin-dir"
+    },
+    "067": {
+      "key": "bavli|Kiddushin|65b|9|10|26",
+      "group": "kin-dir"
+    },
+    "068": {
+      "key": "midrash-aggadah|Midrash Tehillim|104|3|539|553",
+      "group": "cheap"
+    },
+    "069": {
+      "key": "bavli|Shevuot|47a|4|133|140",
+      "group": "open"
+    },
+    "070": {
+      "key": "bavli|Shabbat|128a|6|4|35",
+      "group": "open"
+    },
+    "071": {
+      "key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|10:7|157|168",
+      "group": "kin-dir"
+    },
+    "072": {
+      "key": "midrash-aggadah|Pesikta DeRav Kahana|27|1|403|413",
+      "group": "kin-dir"
+    },
+    "073": {
+      "key": "bavli|Eruvin|13a|8|10|26",
+      "group": "kin-dir"
+    },
+    "074": {
+      "key": "yerushalmi|Jerusalem Talmud Ketubot|6|3:3|0|17",
+      "group": "cheap"
+    },
+    "075": {
+      "key": "midrash-halakhah|Sifra|sifra-tazria-parashat-negaim-section-2|6|131|142",
+      "group": "kin-dir"
+    },
+    "076": {
+      "key": "bavli|Shabbat|17a|8|90|100",
+      "group": "cheap"
+    },
+    "077": {
+      "key": "bavli|Eruvin|12a|8|72|90",
+      "group": "open"
+    },
+    "078": {
+      "key": "bavli|Tamid|27b|13|1|35",
+      "group": "open"
+    },
+    "079": {
+      "key": "mishnah|Mishnah Bava Metzia|3|12|54|83",
+      "group": "open"
+    },
+    "080": {
+      "key": "midrash-halakhah|Sifrei Bamidbar|117|2|3261|3274",
+      "group": "open"
+    },
+    "081": {
+      "key": "midrash-halakhah|Sifrei Zuta|3a|5:13:4|240|269",
+      "group": "cheap"
+    },
+    "082": {
+      "key": "midrash-aggadah|Vayikra Rabbah|22|4|223|236",
+      "group": "cheap"
+    },
+    "083": {
+      "key": "yerushalmi|Jerusalem Talmud Bava Metzia|4|1:2|79|84",
+      "group": "kin-dir"
+    },
+    "084": {
+      "key": "mishnah|Pirkei Avot|2|8|136|163",
+      "group": "kin-dir"
+    },
+    "085": {
+      "key": "midrash-aggadah|Midrash Tehillim|105|3|338|354",
+      "group": "kin-dir"
+    },
+    "086": {
+      "key": "midrash-aggadah|Seder Olam Zutta|10|1|2031|2060",
+      "group": "kin-dir"
+    },
+    "087": {
+      "key": "bavli|Sanhedrin|77a|2|0|22",
+      "group": "kin-dir"
+    },
+    "088": {
+      "key": "midrash-halakhah|Sifrei Zuta|9b|7:3:1|130|165",
+      "group": "open"
+    },
+    "089": {
+      "key": "yerushalmi|Jerusalem Talmud Beitzah|1|11:3|135|145",
+      "group": "open"
+    },
+    "090": {
+      "key": "bavli|Bava Batra|61b|10|18|36",
+      "group": "kin-dir"
+    },
+    "091": {
+      "key": "bavli|Yoma|86a|10|4|36",
+      "group": "open"
+    },
+    "092": {
+      "key": "bavli|Shabbat|129a|14|15|27",
+      "group": "cheap"
+    },
+    "093": {
+      "key": "yerushalmi|Jerusalem Talmud Bava Batra|2|3:2|160|175",
+      "group": "kin-dir"
+    },
+    "094": {
+      "key": "bavli|Yoma|37a|8|9|14",
+      "group": "kin-dir"
+    },
+    "095": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9b|14:17|683|693",
+      "group": "cheap"
+    },
+    "096": {
+      "key": "tosefta|Tosefta Sotah|6|3|48|63",
+      "group": "kin-dir"
+    },
+    "097": {
+      "key": "bavli|Kiddushin|72a|7|107|127",
+      "group": "open"
+    },
+    "098": {
+      "key": "yerushalmi|Jerusalem Talmud Kiddushin|1|2:3|256|270",
+      "group": "kin-dir"
+    },
+    "099": {
+      "key": "bavli|Shabbat|133b|4|20|37",
+      "group": "kin-dir"
+    },
+    "100": {
+      "key": "yerushalmi|Jerusalem Talmud Maaser Sheni|5|5:20|18|28",
+      "group": "open"
+    },
+    "101": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|1|8:3|4|33",
+      "group": "open"
+    },
+    "102": {
+      "key": "bavli|Ketubot|14b|6|4|27",
+      "group": "cheap"
+    },
+    "103": {
+      "key": "bavli|Bava Batra|46b|2|134|156",
+      "group": "open"
+    },
+    "104": {
+      "key": "yerushalmi|Jerusalem Talmud Pesachim|10|1:3|339|346",
+      "group": "kin-dir"
+    },
+    "105": {
+      "key": "midrash-aggadah|Shir HaShirim Rabbah|8|12:1|42|54",
+      "group": "cheap"
+    },
+    "106": {
+      "key": "yerushalmi|Jerusalem Talmud Shevuot|2|4:2|73|97",
+      "group": "open"
+    },
+    "107": {
+      "key": "yerushalmi|Jerusalem Talmud Demai|7|4:4|184|195",
+      "group": "kin-dir"
+    },
+    "108": {
+      "key": "yerushalmi|Jerusalem Talmud Taanit|1|1:1|28|63",
+      "group": "cheap"
+    },
+    "109": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|2|4:2|241|263",
+      "group": "open"
+    },
+    "110": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|4|10:5|228|257",
+      "group": "kin-dir"
+    },
+    "111": {
+      "key": "midrash-aggadah|Kohelet Rabbah|4|3:1|93|111",
+      "group": "kin-dir"
+    },
+    "112": {
+      "key": "bavli|Eruvin|9b|12|29|51",
+      "group": "cheap"
+    },
+    "113": {
+      "key": "yerushalmi|Jerusalem Talmud Taanit|4|5:6|4|10",
+      "group": "kin-dir"
+    },
+    "114": {
+      "key": "bavli|Sukkah|22a|3|12|27",
+      "group": "open"
+    },
+    "115": {
+      "key": "midrash-halakhah|Sifrei Zuta|4a|6:10:1|33|63",
+      "group": "cheap"
+    },
+    "116": {
+      "key": "bavli|Shabbat|75a|7|27|45",
+      "group": "cheap"
+    },
+    "117": {
+      "key": "bavli|Yoma|47b|2|4|14",
+      "group": "open"
+    },
+    "118": {
+      "key": "bavli|Bava Metzia|107a|7|22|26",
+      "group": "kin-dir"
+    },
+    "119": {
+      "key": "bavli|Shabbat|81a|5|138|171",
+      "group": "kin-dir"
+    },
+    "120": {
+      "key": "bavli|Bava Metzia|7b|16|4|18",
+      "group": "open"
+    },
+    "121": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|15|2:3|229|253",
+      "group": "open"
+    },
+    "122": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|6|3:5|33|49",
+      "group": "open"
+    },
+    "123": {
+      "key": "bavli|Niddah|36b|20|8|14",
+      "group": "kin-dir"
+    },
+    "124": {
+      "key": "yerushalmi|Jerusalem Talmud Yoma|2|1:7|29|41",
+      "group": "kin-dir"
+    },
+    "125": {
+      "key": "bavli|Shabbat|86a|5|108|140",
+      "group": "open"
+    },
+    "126": {
+      "key": "yerushalmi|Jerusalem Talmud Pesachim|6|2:3|4|22",
+      "group": "open"
+    },
+    "127": {
+      "key": "midrash-aggadah|Pesikta DeRav Kahana|28|4|50|60",
+      "group": "open"
+    },
+    "128": {
+      "key": "tosefta|Tosefta Bava Kamma|4|6|397|414",
+      "group": "cheap"
+    },
+    "129": {
+      "key": "bavli|Berakhot|17a|17|35|46",
+      "group": "open"
+    },
+    "130": {
+      "key": "yerushalmi|Jerusalem Talmud Sanhedrin|3|9:21|631|658",
+      "group": "open"
+    },
+    "131": {
+      "key": "yerushalmi|Jerusalem Talmud Peah|4|6:4|187|211",
+      "group": "open"
+    },
+    "132": {
+      "key": "midrash-aggadah|Midrash Shmuel|5|5|0|14",
+      "group": "cheap"
+    },
+    "133": {
+      "key": "yerushalmi|Jerusalem Talmud Orlah|3|4:3|0|11",
+      "group": "open"
+    },
+    "134": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|10|10:1|22|36",
+      "group": "cheap"
+    },
+    "135": {
+      "key": "midrash-aggadah|Shemot Rabbah|1|32|1056|1074",
+      "group": "kin-dir"
+    },
+    "136": {
+      "key": "bavli|Shabbat|139b|8|77|86",
+      "group": "kin-dir"
+    },
+    "137": {
+      "key": "bavli|Eruvin|72a|8|19|30",
+      "group": "kin-dir"
+    },
+    "138": {
+      "key": "bavli|Sanhedrin|36b|1|25|41",
+      "group": "kin-dir"
+    },
+    "139": {
+      "key": "bavli|Chullin|121b|6|47|69",
+      "group": "cheap"
+    },
+    "140": {
+      "key": "bavli|Sotah|40a|10|17|34",
+      "group": "open"
+    },
+    "141": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|2b|16:22|73|109",
+      "group": "cheap"
+    },
+    "142": {
+      "key": "bavli|Zevachim|20a|15|4|16",
+      "group": "open"
+    },
+    "143": {
+      "key": "bavli|Chullin|50a|14|27|53",
+      "group": "kin-dir"
+    },
+    "144": {
+      "key": "yerushalmi|Jerusalem Talmud Ketubot|9|1:12|3|23",
+      "group": "cheap"
+    },
+    "145": {
+      "key": "bavli|Eruvin|57b|10|9|14",
+      "group": "cheap"
+    },
+    "146": {
+      "key": "yerushalmi|Jerusalem Talmud Chagigah|1|8:14|0|13",
+      "group": "cheap"
+    },
+    "147": {
+      "key": "bavli|Kiddushin|33b|16|7|34",
+      "group": "kin-dir"
+    },
+    "148": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|10|10:3|312|326",
+      "group": "kin-dir"
+    },
+    "149": {
+      "key": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-chukat-15|4|673|687",
+      "group": "cheap"
+    },
+    "150": {
+      "key": "minor-tractates|Avot DeRabbi Natan|14|6|12|55",
+      "group": "kin-dir"
+    },
+    "151": {
+      "key": "bavli|Gittin|67a|6|74|79",
+      "group": "kin-dir"
+    },
+    "152": {
+      "key": "yerushalmi|Jerusalem Talmud Shekalim|1|1:14|132|173",
+      "group": "kin-dir"
+    },
+    "153": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|7|1:5|15|49",
+      "group": "open"
+    },
+    "154": {
+      "key": "midrash-aggadah|Ruth Rabbah (Lerner)|1|7:1|2321|2334",
+      "group": "cheap"
+    },
+    "155": {
+      "key": "yerushalmi|Jerusalem Talmud Orlah|2|6:4|272|283",
+      "group": "kin-dir"
+    },
+    "156": {
+      "key": "bavli|Menachot|53a|13|43|66",
+      "group": "kin-dir"
+    },
+    "157": {
+      "key": "bavli|Temurah|25b|13|9|25",
+      "group": "open"
+    },
+    "158": {
+      "key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|6:6|601|626",
+      "group": "kin-dir"
+    },
+    "159": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|1|6:4|88|113",
+      "group": "open"
+    },
+    "160": {
+      "key": "midrash-aggadah|Bamidbar Rabbah|11|2|4026|4043",
+      "group": "open"
+    },
+    "161": {
+      "key": "yerushalmi|Jerusalem Talmud Avodah Zarah|3|2:4|285|296",
+      "group": "open"
+    },
+    "162": {
+      "key": "bavli|Avodah Zarah|58a|1|6|20",
+      "group": "kin-dir"
+    },
+    "163": {
+      "key": "bavli|Zevachim|59a|10|95|100",
+      "group": "kin-dir"
+    },
+    "164": {
+      "key": "midrash-aggadah|Shir HaShirim Rabbah|1|1:11|879|913",
+      "group": "kin-dir"
+    },
+    "165": {
+      "key": "yerushalmi|Jerusalem Talmud Beitzah|5|2:9|610|624",
+      "group": "open"
+    },
+    "166": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|12:49|146|158",
+      "group": "kin-dir"
+    },
+    "167": {
+      "key": "bavli|Bava Metzia|57a|2|139|159",
+      "group": "open"
+    },
+    "168": {
+      "key": "bavli|Bava Batra|128a|7|8|17",
+      "group": "cheap"
+    },
+    "169": {
+      "key": "yerushalmi|Jerusalem Talmud Yoma|2|1:7|295|310",
+      "group": "kin-dir"
+    },
+    "170": {
+      "key": "bavli|Megillah|19b|2|4|20",
+      "group": "cheap"
+    },
+    "171": {
+      "key": "bavli|Berakhot|23a|20|4|21",
+      "group": "cheap"
+    },
+    "172": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|3|5:10|402|423",
+      "group": "open"
+    },
+    "173": {
+      "key": "bavli|Berakhot|5a|16|8|45",
+      "group": "kin-dir"
+    },
+    "174": {
+      "key": "yerushalmi|Jerusalem Talmud Sukkah|3|7:2|80|90",
+      "group": "kin-dir"
+    },
+    "175": {
+      "key": "midrash-aggadah|Shir HaShirim Rabbah|3|11:1|1687|1701",
+      "group": "open"
+    },
+    "176": {
+      "key": "midrash-aggadah|Pesikta DeRav Kahana|1|3|1058|1073",
+      "group": "open"
+    },
+    "177": {
+      "key": "yerushalmi|Jerusalem Talmud Sanhedrin|5|2:4|1135|1150",
+      "group": "open"
+    },
+    "178": {
+      "key": "yerushalmi|Jerusalem Talmud Ketubot|9|1:12|679|687",
+      "group": "open"
+    },
+    "179": {
+      "key": "bavli|Chullin|109b|5|16|25",
+      "group": "cheap"
+    },
+    "180": {
+      "key": "tosefta|Tosefta Kelim Kamma|6|9|507|521",
+      "group": "kin-dir"
+    },
+    "181": {
+      "key": "bavli|Chullin|111b|14|42|55",
+      "group": "open"
+    },
+    "182": {
+      "key": "tosefta|Tosefta Arakhin|1|2|263|267",
+      "group": "cheap"
+    },
+    "183": {
+      "key": "bavli|Avodah Zarah|46b|9|4|43",
+      "group": "kin-dir"
+    },
+    "184": {
+      "key": "bavli|Chullin|6a|12|71|88",
+      "group": "open"
+    },
+    "185": {
+      "key": "yerushalmi|Jerusalem Talmud Ketubot|4|8:11|0|27",
+      "group": "open"
+    },
+    "186": {
+      "key": "bavli|Berakhot|15b|14|18|38",
+      "group": "cheap"
+    },
+    "187": {
+      "key": "tosefta|Tosefta Negaim|7|11|245|254",
+      "group": "cheap"
+    },
+    "188": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|6|5:4|379|396",
+      "group": "cheap"
+    },
+    "189": {
+      "key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|5:2|108|127",
+      "group": "kin-dir"
+    },
+    "190": {
+      "key": "tosefta|Tosefta Ta'anit|1|5|318|323",
+      "group": "kin-dir"
+    },
+    "191": {
+      "key": "bavli|Shevuot|15b|14|22|33",
+      "group": "kin-dir"
+    },
+    "192": {
+      "key": "bavli|Bava Batra|123b|2|10|19",
+      "group": "cheap"
+    },
+    "193": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|11a|19:9|976|996",
+      "group": "open"
+    },
+    "194": {
+      "key": "midrash-halakhah|Sifrei Zuta|4b|6:24:1|784|822",
+      "group": "open"
+    },
+    "195": {
+      "key": "bavli|Sotah|9b|22|19|28",
+      "group": "kin-dir"
+    },
+    "196": {
+      "key": "bavli|Nedarim|66b|4|53|80",
+      "group": "open"
+    },
+    "197": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|1|9:2|152|163",
+      "group": "kin-dir"
+    },
+    "198": {
+      "key": "yerushalmi|Jerusalem Talmud Shekalim|5|4:2|58|71",
+      "group": "kin-dir"
+    },
+    "199": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|3|1:9|19|33",
+      "group": "cheap"
+    },
+    "200": {
+      "key": "bavli|Niddah|8a|17|23|49",
+      "group": "open"
+    },
+    "201": {
+      "key": "yerushalmi|Jerusalem Talmud Gittin|6|1:9|350|362",
+      "group": "open"
+    },
+    "202": {
+      "key": "bavli|Nedarim|31b|4|68|91",
+      "group": "cheap"
+    },
+    "203": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|6|2:14|0|23",
+      "group": "cheap"
+    },
+    "204": {
+      "key": "yerushalmi|Jerusalem Talmud Shekalim|4|4:6|232|248",
+      "group": "cheap"
+    },
+    "205": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|3|4:5|21|38",
+      "group": "open"
+    },
+    "206": {
+      "key": "bavli|Shabbat|129b|14|4|16",
+      "group": "open"
+    },
+    "207": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|2|9:3|212|217",
+      "group": "open"
+    },
+    "208": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|7|2:34|144|161",
+      "group": "kin-dir"
+    },
+    "209": {
+      "key": "bavli|Menachot|79a|12|34|52",
+      "group": "open"
+    },
+    "210": {
+      "key": "bavli|Bava Batra|135b|9|124|146",
+      "group": "kin-dir"
+    },
+    "211": {
+      "key": "bavli|Gittin|34b|3|304|313",
+      "group": "open"
+    },
+    "212": {
+      "key": "yerushalmi|Jerusalem Talmud Maaser Sheni|5|2:17|145|172",
+      "group": "kin-dir"
+    },
+    "213": {
+      "key": "midrash-halakhah|Sifrei Zuta|5a|10:35:3|1038|1054",
+      "group": "cheap"
+    },
+    "214": {
+      "key": "bavli|Chullin|43b|11|256|277",
+      "group": "open"
+    },
+    "215": {
+      "key": "bavli|Sukkah|34a|2|41|49",
+      "group": "cheap"
+    },
+    "216": {
+      "key": "mishnah|Mishnah Kelim|25|7|84|108",
+      "group": "open"
+    },
+    "217": {
+      "key": "bavli|Shabbat|12b|2|59|94",
+      "group": "kin-dir"
+    },
+    "218": {
+      "key": "bavli|Berakhot|45b|18|16|30",
+      "group": "cheap"
+    },
+    "219": {
+      "key": "bavli|Temurah|14b|3|4|33",
+      "group": "kin-dir"
+    },
+    "220": {
+      "key": "bavli|Bava Batra|129b|7|7|20",
+      "group": "kin-dir"
+    },
+    "221": {
+      "key": "bavli|Eruvin|13b|5|4|36",
+      "group": "kin-dir"
+    },
+    "222": {
+      "key": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-vaera-17|3|233|248",
+      "group": "kin-dir"
+    },
+    "223": {
+      "key": "bavli|Ketubot|21b|9|87|108",
+      "group": "kin-dir"
+    },
+    "224": {
+      "key": "midrash-halakhah|Sifrei Zuta|5a|6:21:3|74|87",
+      "group": "kin-dir"
+    },
+    "225": {
+      "key": "bavli|Shabbat|81b|1|77|110",
+      "group": "open"
+    },
+    "226": {
+      "key": "yerushalmi|Jerusalem Talmud Yevamot|12|6:5|245|259",
+      "group": "open"
+    },
+    "227": {
+      "key": "bavli|Ketubot|62b|3|55|64",
+      "group": "open"
+    },
+    "228": {
+      "key": "bavli|Moed Katan|8b|9|45|59",
+      "group": "open"
+    },
+    "229": {
+      "key": "yerushalmi|Jerusalem Talmud Chagigah|1|7:6|39|64",
+      "group": "kin-dir"
+    },
+    "230": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|12:4|450|459",
+      "group": "cheap"
+    },
+    "231": {
+      "key": "yerushalmi|Jerusalem Talmud Rosh Hashanah|2|5:2|321|327",
+      "group": "open"
+    },
+    "232": {
+      "key": "yerushalmi|Jerusalem Talmud Bava Batra|2|10:3|160|168",
+      "group": "cheap"
+    },
+    "233": {
+      "key": "yerushalmi|Jerusalem Talmud Sukkah|2|1:3|31|43",
+      "group": "kin-dir"
+    },
+    "234": {
+      "key": "bavli|Sanhedrin|36a|6|30|40",
+      "group": "kin-dir"
+    },
+    "235": {
+      "key": "bavli|Chullin|57a|3|4|17",
+      "group": "cheap"
+    },
+    "236": {
+      "key": "midrash-aggadah|Ruth Rabbah (Lerner)|2|10:2|70|87",
+      "group": "kin-dir"
+    },
+    "237": {
+      "key": "midrash-aggadah|Shir HaShirim Rabbah|3|7:2|430|453",
+      "group": "cheap"
+    },
+    "238": {
+      "key": "bavli|Bava Kamma|81b|11|4|16",
+      "group": "kin-dir"
+    },
+    "239": {
+      "key": "bavli|Sukkah|11a|2|16|29",
+      "group": "cheap"
+    },
+    "240": {
+      "key": "yerushalmi|Jerusalem Talmud Ketubot|1|10:6|161|197",
+      "group": "kin-dir"
+    },
+    "241": {
+      "key": "bavli|Pesachim|6b|12|4|17",
+      "group": "cheap"
+    },
+    "242": {
+      "key": "bavli|Berakhot|13b|19|107|112",
+      "group": "kin-dir"
+    },
+    "243": {
+      "key": "bavli|Beitzah|28a|11|88|93",
+      "group": "kin-dir"
+    },
+    "244": {
+      "key": "yerushalmi|Jerusalem Talmud Moed Katan|1|10:4|92|123",
+      "group": "kin-dir"
+    },
+    "245": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|8b|23:16|1038|1048",
+      "group": "cheap"
+    },
+    "246": {
+      "key": "bavli|Bava Kamma|88a|21|33|73",
+      "group": "kin-dir"
+    },
+    "247": {
+      "key": "yerushalmi|Jerusalem Talmud Niddah|1|3:5|569|587",
+      "group": "kin-dir"
+    },
+    "248": {
+      "key": "bavli|Niddah|63b|7|44|65",
+      "group": "open"
+    },
+    "249": {
+      "key": "tosefta|Tosefta Arakhin|3|2|277|291",
+      "group": "open"
+    },
+    "250": {
+      "key": "bavli|Pesachim|35a|12|202|219",
+      "group": "open"
+    },
+    "251": {
+      "key": "yerushalmi|Jerusalem Talmud Rosh Hashanah|1|2:4|205|216",
+      "group": "cheap"
+    },
+    "252": {
+      "key": "bavli|Yevamot|102a|4|13|25",
+      "group": "cheap"
+    },
+    "253": {
+      "key": "yerushalmi|Jerusalem Talmud Niddah|2|1:6|408|422",
+      "group": "kin-dir"
+    },
+    "254": {
+      "key": "bavli|Sanhedrin|22b|2|18|28",
+      "group": "kin-dir"
+    },
+    "255": {
+      "key": "mishnah|Mishnah Yadayim|4|4|120|149",
+      "group": "open"
+    },
+    "256": {
+      "key": "yerushalmi|Jerusalem Talmud Shekalim|2|5:6|325|348",
+      "group": "open"
+    },
+    "257": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|17|7:2|186|203",
+      "group": "open"
+    },
+    "258": {
+      "key": "bavli|Bava Metzia|110a|10|59|86",
+      "group": "cheap"
+    },
+    "259": {
+      "key": "mishnah|Mishnah Shabbat|6|8|26|37",
+      "group": "cheap"
+    },
+    "260": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|6|8:3|222|237",
+      "group": "open"
+    },
+    "261": {
+      "key": "bavli|Moed Katan|19b|11|74|112",
+      "group": "open"
+    },
+    "262": {
+      "key": "yerushalmi|Jerusalem Talmud Niddah|2|1:6|354|368",
+      "group": "kin-dir"
+    },
+    "263": {
+      "key": "yerushalmi|Jerusalem Talmud Maaser Sheni|5|1:6|134|176",
+      "group": "open"
+    },
+    "264": {
+      "key": "yerushalmi|Jerusalem Talmud Yoma|1|5:8|0|8",
+      "group": "kin-dir"
+    },
+    "265": {
+      "key": "bavli|Chullin|19a|18|33|45",
+      "group": "open"
+    },
+    "266": {
+      "key": "bavli|Shabbat|83a|1|217|234",
+      "group": "open"
+    },
+    "267": {
+      "key": "bavli|Chullin|85a|9|8|28",
+      "group": "open"
+    },
+    "268": {
+      "key": "bavli|Ketubot|77b|6|70|95",
+      "group": "open"
+    },
+    "269": {
+      "key": "bavli|Yevamot|18b|12|9|44",
+      "group": "open"
+    },
+    "270": {
+      "key": "bavli|Zevachim|71b|10|4|32",
+      "group": "cheap"
+    },
+    "271": {
+      "key": "bavli|Avodah Zarah|75a|1|0|27",
+      "group": "open"
+    },
+    "272": {
+      "key": "bavli|Megillah|19b|5|5|24",
+      "group": "cheap"
+    },
+    "273": {
+      "key": "bavli|Taanit|29b|3|143|169",
+      "group": "open"
+    },
+    "274": {
+      "key": "tosefta|Tosefta Demai|6|7|5|33",
+      "group": "kin-dir"
+    },
+    "275": {
+      "key": "midrash-aggadah|Midrash Tehillim|9|1|329|338",
+      "group": "kin-dir"
+    },
+    "276": {
+      "key": "bavli|Chullin|4a|2|0|16",
+      "group": "open"
+    },
+    "277": {
+      "key": "yerushalmi|Jerusalem Talmud Kiddushin|3|13:4|396|409",
+      "group": "open"
+    },
+    "278": {
+      "key": "bavli|Ketubot|30a|2|7|32",
+      "group": "open"
+    },
+    "279": {
+      "key": "midrash-aggadah|Pesikta DeRav Kahana|20|6|131|140",
+      "group": "kin-dir"
+    },
+    "280": {
+      "key": "bavli|Gittin|4a|2|96|109",
+      "group": "open"
+    },
+    "281": {
+      "key": "bavli|Ketubot|103b|11|97|102",
+      "group": "kin-dir"
+    },
+    "282": {
+      "key": "bavli|Eruvin|86a|11|48|74",
+      "group": "open"
+    },
+    "283": {
+      "key": "midrash-aggadah|Midrash Tehillim|105|1|25|44",
+      "group": "kin-dir"
+    },
+    "284": {
+      "key": "bavli|Keritot|5a|29|48|61",
+      "group": "open"
+    },
+    "285": {
+      "key": "yerushalmi|Jerusalem Talmud Gittin|8|3:6|72|88",
+      "group": "open"
+    },
+    "286": {
+      "key": "bavli|Beitzah|38a|4|4|19",
+      "group": "cheap"
+    },
+    "287": {
+      "key": "bavli|Makkot|12a|2|20|33",
+      "group": "cheap"
+    },
+    "288": {
+      "key": "yerushalmi|Jerusalem Talmud Gittin|7|1:3|184|191",
+      "group": "open"
+    },
+    "289": {
+      "key": "bavli|Shevuot|36b|19|50|87",
+      "group": "kin-dir"
+    },
+    "290": {
+      "key": "midrash-aggadah|Pesikta Rabbati|15|1|1361|1379",
+      "group": "cheap"
+    },
+    "291": {
+      "key": "bavli|Bekhorot|45a|4|124|140",
+      "group": "cheap"
+    },
+    "292": {
+      "key": "midrash-aggadah|Kohelet Rabbah|9|10:2|109|131",
+      "group": "kin-dir"
+    },
+    "293": {
+      "key": "bavli|Ketubot|4a|8|4|29",
+      "group": "kin-dir"
+    },
+    "294": {
+      "key": "tosefta|Tosefta Shabbat|12|12|257|286",
+      "group": "kin-dir"
+    },
+    "295": {
+      "key": "bavli|Makkot|6a|3|52|66",
+      "group": "open"
+    },
+    "296": {
+      "key": "bavli|Sanhedrin|70a|16|4|18",
+      "group": "kin-dir"
+    },
+    "297": {
+      "key": "yerushalmi|Jerusalem Talmud Yoma|8|1:5|390|412",
+      "group": "open"
+    },
+    "298": {
+      "key": "bavli|Shabbat|50a|12|58|83",
+      "group": "open"
+    },
+    "299": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|2|7:4|400|412",
+      "group": "kin-dir"
+    },
+    "300": {
+      "key": "bavli|Gittin|18a|13|111|156",
+      "group": "kin-dir"
+    },
+    "301": {
+      "key": "bavli|Yevamot|67b|1|77|89",
+      "group": "open"
+    },
+    "302": {
+      "key": "yerushalmi|Jerusalem Talmud Nazir|5|1:9|130|156",
+      "group": "open"
+    },
+    "303": {
+      "key": "bavli|Chullin|6b|5|5|34",
+      "group": "kin-dir"
+    },
+    "304": {
+      "key": "midrash-aggadah|Ruth Rabbah (Lerner)|2|1:1|59|73",
+      "group": "kin-dir"
+    },
+    "305": {
+      "key": "midrash-aggadah|Devarim Rabbah|7|11|147|164",
+      "group": "kin-dir"
+    },
+    "306": {
+      "key": "bavli|Eruvin|12a|21|126|142",
+      "group": "open"
+    },
+    "307": {
+      "key": "bavli|Gittin|86b|16|5|17",
+      "group": "kin-dir"
+    },
+    "308": {
+      "key": "bavli|Arakhin|16a|4|11|25",
+      "group": "kin-dir"
+    },
+    "309": {
+      "key": "yerushalmi|Jerusalem Talmud Kilayim|7|4:3|33|42",
+      "group": "open"
+    },
+    "310": {
+      "key": "yerushalmi|Jerusalem Talmud Chagigah|2|1:6|213|237",
+      "group": "open"
+    },
+    "311": {
+      "key": "yerushalmi|Jerusalem Talmud Bava Batra|10|1:6|218|221",
+      "group": "open"
+    },
+    "312": {
+      "key": "midrash-aggadah|Seder Olam Zutta|10|1|2501|2513",
+      "group": "kin-dir"
+    },
+    "313": {
+      "key": "bavli|Ketubot|75a|13|64|103",
+      "group": "kin-dir"
+    },
+    "314": {
+      "key": "yerushalmi|Jerusalem Talmud Yoma|6|6:5|328|343",
+      "group": "kin-dir"
+    },
+    "315": {
+      "key": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-beshalach-2|2|25|35",
+      "group": "open"
+    },
+    "316": {
+      "key": "yerushalmi|Jerusalem Talmud Niddah|1|4:5|290|314",
+      "group": "cheap"
+    },
+    "317": {
+      "key": "yerushalmi|Jerusalem Talmud Sanhedrin|6|5:2|159|179",
+      "group": "kin-dir"
+    },
+    "318": {
+      "key": "yerushalmi|Jerusalem Talmud Sanhedrin|1|2:34|185|199",
+      "group": "cheap"
+    },
+    "319": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|9|2:18|184|201",
+      "group": "open"
+    },
+    "320": {
+      "key": "bavli|Chullin|67a|8|27|35",
+      "group": "cheap"
+    },
+    "321": {
+      "key": "bavli|Ketubot|23a|18|6|12",
+      "group": "kin-dir"
+    },
+    "322": {
+      "key": "mishnah|Mishnah Kelim|2|4|166|186",
+      "group": "cheap"
+    },
+    "323": {
+      "key": "bavli|Shabbat|98a|2|143|151",
+      "group": "cheap"
+    },
+    "324": {
+      "key": "bavli|Yoma|6b|4|51|67",
+      "group": "kin-dir"
+    },
+    "325": {
+      "key": "yerushalmi|Jerusalem Talmud Yevamot|11|2:5|122|127",
+      "group": "cheap"
+    },
+    "326": {
+      "key": "bavli|Shabbat|116b|9|47|65",
+      "group": "kin-dir"
+    },
+    "327": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|9|2:18|14|35",
+      "group": "open"
+    },
+    "328": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|6|9:8|14|46",
+      "group": "open"
+    },
+    "329": {
+      "key": "bavli|Yevamot|97a|20|73|84",
+      "group": "cheap"
+    },
+    "330": {
+      "key": "bavli|Bava Metzia|17b|2|4|21",
+      "group": "cheap"
+    },
+    "331": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|9|1:4|1284|1299",
+      "group": "kin-dir"
+    },
+    "332": {
+      "key": "yerushalmi|Jerusalem Talmud Challah|1|3:7|211|226",
+      "group": "cheap"
+    },
+    "333": {
+      "key": "bavli|Niddah|63b|12|161|172",
+      "group": "cheap"
+    },
+    "334": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|1|1:10|385|399",
+      "group": "open"
+    },
+    "335": {
+      "key": "bavli|Sotah|30b|15|1|19",
+      "group": "kin-dir"
+    },
+    "336": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|3|2:3|71|84",
+      "group": "cheap"
+    },
+    "337": {
+      "key": "tosefta|Tosefta Horayot|1|6|83|91",
+      "group": "kin-dir"
+    },
+    "338": {
+      "key": "yerushalmi|Jerusalem Talmud Shekalim|5|1:6|246|286",
+      "group": "open"
+    },
+    "339": {
+      "key": "yerushalmi|Jerusalem Talmud Pesachim|4|9:3|292|301",
+      "group": "cheap"
+    },
+    "340": {
+      "key": "bavli|Sanhedrin|74a|12|4|15",
+      "group": "cheap"
+    },
+    "341": {
+      "key": "bavli|Pesachim|72a|12|99|123",
+      "group": "open"
+    },
+    "342": {
+      "key": "bavli|Sanhedrin|36a|7|31|41",
+      "group": "kin-dir"
+    },
+    "343": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|5|4:7|4|12",
+      "group": "kin-dir"
+    },
+    "344": {
+      "key": "bavli|Berakhot|42a|7|32|51",
+      "group": "open"
+    },
+    "345": {
+      "key": "bavli|Pesachim|116b|9|75|96",
+      "group": "open"
+    },
+    "346": {
+      "key": "bavli|Gittin|20b|13|13|37",
+      "group": "open"
+    },
+    "347": {
+      "key": "bavli|Sukkah|23a|5|72|83",
+      "group": "cheap"
+    },
+    "348": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|14|1:2|343|368",
+      "group": "open"
+    },
+    "349": {
+      "key": "yerushalmi|Jerusalem Talmud Avodah Zarah|1|2:6|122|134",
+      "group": "cheap"
+    },
+    "350": {
+      "key": "bavli|Sotah|49a|11|0|26",
+      "group": "kin-dir"
+    },
+    "351": {
+      "key": "bavli|Ketubot|39a|9|17|23",
+      "group": "kin-dir"
+    },
+    "352": {
+      "key": "bavli|Bava Batra|104b|2|8|13",
+      "group": "cheap"
+    },
+    "353": {
+      "key": "bavli|Bava Batra|97b|10|10|24",
+      "group": "kin-dir"
+    },
+    "354": {
+      "key": "midrash-aggadah|Kohelet Rabbah|7|8:1|1113|1125",
+      "group": "cheap"
+    },
+    "355": {
+      "key": "midrash-aggadah|Eikhah Rabbah|1|51|2255|2265",
+      "group": "open"
+    },
+    "356": {
+      "key": "bavli|Ketubot|35a|1|48|59",
+      "group": "cheap"
+    },
+    "357": {
+      "key": "yerushalmi|Jerusalem Talmud Bikkurim|1|9:3|23|61",
+      "group": "open"
+    },
+    "358": {
+      "key": "bavli|Pesachim|13b|14|1|6",
+      "group": "kin-dir"
+    },
+    "359": {
+      "key": "yerushalmi|Jerusalem Talmud Challah|4|4:5|5|10",
+      "group": "kin-dir"
+    },
+    "360": {
+      "key": "yerushalmi|Jerusalem Talmud Terumot|1|1:11|258|282",
+      "group": "open"
+    },
+    "361": {
+      "key": "bavli|Berakhot|58b|11|220|234",
+      "group": "kin-dir"
+    },
+    "362": {
+      "key": "bavli|Avodah Zarah|37b|8|31|63",
+      "group": "kin-dir"
+    },
+    "363": {
+      "key": "midrash-halakhah|Sifrei Zuta|5a|5:13:4|214|240",
+      "group": "cheap"
+    },
+    "364": {
+      "key": "yerushalmi|Jerusalem Talmud Demai|4|1:6|336|367",
+      "group": "kin-dir"
+    },
+    "365": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|9|2:18|88|105",
+      "group": "open"
+    },
+    "366": {
+      "key": "yerushalmi|Jerusalem Talmud Beitzah|5|2:9|243|256",
+      "group": "kin-dir"
+    },
+    "367": {
+      "key": "bavli|Shevuot|35b|5|129|145",
+      "group": "open"
+    },
+    "368": {
+      "key": "bavli|Zevachim|87a|6|12|44",
+      "group": "open"
+    },
+    "369": {
+      "key": "midrash-aggadah|Ruth Rabbah|2|1|32|46",
+      "group": "kin-dir"
+    },
+    "370": {
+      "key": "bavli|Eruvin|43b|18|39|49",
+      "group": "open"
+    },
+    "371": {
+      "key": "yerushalmi|Jerusalem Talmud Pesachim|3|7:6|0|13",
+      "group": "kin-dir"
+    },
+    "372": {
+      "key": "yerushalmi|Jerusalem Talmud Yevamot|4|11:4|300|319",
+      "group": "kin-dir"
+    },
+    "373": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|6|6:3|72|88",
+      "group": "kin-dir"
+    },
+    "374": {
+      "key": "yerushalmi|Jerusalem Talmud Yevamot|2|8:2|205|228",
+      "group": "open"
+    },
+    "375": {
+      "key": "yerushalmi|Jerusalem Talmud Sotah|7|1:3|216|247",
+      "group": "open"
+    },
+    "376": {
+      "key": "midrash-aggadah|Ruth Rabbah|2|5|281|288",
+      "group": "kin-dir"
+    },
+    "377": {
+      "key": "yerushalmi|Jerusalem Talmud Maaser Sheni|4|4:3|0|13",
+      "group": "cheap"
+    },
+    "378": {
+      "key": "bavli|Zevachim|27a|7|4|51",
+      "group": "open"
+    },
+    "379": {
+      "key": "yerushalmi|Jerusalem Talmud Demai|6|6:2|542|573",
+      "group": "open"
+    },
+    "380": {
+      "key": "bavli|Yevamot|58a|8|10|28",
+      "group": "kin-dir"
+    },
+    "381": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|1|10:5|492|507",
+      "group": "kin-dir"
+    },
+    "382": {
+      "key": "yerushalmi|Jerusalem Talmud Maasrot|1|5:4|0|9",
+      "group": "kin-dir"
+    },
+    "383": {
+      "key": "bavli|Chullin|12a|11|202|219",
+      "group": "kin-dir"
+    },
+    "384": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|11|2:2|238|250",
+      "group": "cheap"
+    },
+    "385": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|19|6:2|41|75",
+      "group": "open"
+    },
+    "386": {
+      "key": "tosefta|Tosefta Terumot|6|5|72|91",
+      "group": "kin-dir"
+    },
+    "387": {
+      "key": "bavli|Pesachim|18a|6|84|99",
+      "group": "kin-dir"
+    },
+    "388": {
+      "key": "yerushalmi|Jerusalem Talmud Sanhedrin|7|6:4|118|129",
+      "group": "kin-dir"
+    },
+    "389": {
+      "key": "yerushalmi|Jerusalem Talmud Kiddushin|1|4:10|1378|1396",
+      "group": "kin-dir"
+    },
+    "390": {
+      "key": "bavli|Gittin|63b|22|4|11",
+      "group": "cheap"
+    },
+    "391": {
+      "key": "bavli|Kiddushin|76b|14|143|156",
+      "group": "cheap"
+    },
+    "392": {
+      "key": "yerushalmi|Jerusalem Talmud Kiddushin|4|6:6|100|124",
+      "group": "open"
+    },
+    "393": {
+      "key": "bavli|Sukkah|16b|6|51|70",
+      "group": "kin-dir"
+    },
+    "394": {
+      "key": "bavli|Berakhot|30a|2|14|27",
+      "group": "cheap"
+    },
+    "395": {
+      "key": "bavli|Eruvin|86b|10|56|75",
+      "group": "kin-dir"
+    },
+    "396": {
+      "key": "yerushalmi|Jerusalem Talmud Taanit|1|6:5|21|52",
+      "group": "kin-dir"
+    },
+    "397": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|3|4:3|150|161",
+      "group": "open"
+    },
+    "398": {
+      "key": "bavli|Eruvin|91a|9|18|26",
+      "group": "open"
+    },
+    "399": {
+      "key": "yerushalmi|Jerusalem Talmud Avodah Zarah|4|1:9|145|156",
+      "group": "kin-dir"
+    },
+    "400": {
+      "key": "bavli|Bava Batra|141a|6|77|105",
+      "group": "open"
+    },
+    "401": {
+      "key": "bavli|Pesachim|13a|2|48|71",
+      "group": "open"
+    },
+    "402": {
+      "key": "bavli|Bekhorot|34a|7|4|17",
+      "group": "open"
+    },
+    "403": {
+      "key": "yerushalmi|Jerusalem Talmud Moed Katan|3|5:26|283|295",
+      "group": "open"
+    },
+    "404": {
+      "key": "yerushalmi|Jerusalem Talmud Chagigah|3|2:8|298|312",
+      "group": "kin-dir"
+    },
+    "405": {
+      "key": "yerushalmi|Jerusalem Talmud Orlah|1|3:11|405|420",
+      "group": "kin-dir"
+    },
+    "406": {
+      "key": "yerushalmi|Jerusalem Talmud Challah|2|1:6|66|86",
+      "group": "open"
+    },
+    "407": {
+      "key": "bavli|Bekhorot|2b|19|50|56",
+      "group": "kin-dir"
+    },
+    "408": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|3|2:5|577|583",
+      "group": "open"
+    },
+    "409": {
+      "key": "bavli|Menachot|74b|2|4|13",
+      "group": "open"
+    },
+    "410": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|10|6:2|223|237",
+      "group": "cheap"
+    },
+    "411": {
+      "key": "bavli|Sukkah|22a|3|0|12",
+      "group": "open"
+    },
+    "412": {
+      "key": "bavli|Zevachim|10a|5|53|71",
+      "group": "open"
+    },
+    "413": {
+      "key": "midrash-aggadah|Pesikta DeRav Kahana|11|9|1194|1214",
+      "group": "cheap"
+    },
+    "414": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|9|2:18|339|356",
+      "group": "open"
+    },
+    "415": {
+      "key": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-mishpatim-6|6|0|13",
+      "group": "kin-dir"
+    },
+    "416": {
+      "key": "bavli|Sanhedrin|36b|1|8|16",
+      "group": "kin-dir"
+    },
+    "417": {
+      "key": "bavli|Bava Kamma|51a|3|33|41",
+      "group": "open"
+    },
+    "418": {
+      "key": "bavli|Gittin|62a|3|5|28",
+      "group": "kin-dir"
+    },
+    "419": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|1|11:7|300|334",
+      "group": "open"
+    },
+    "420": {
+      "key": "bavli|Sotah|10b|12|38|54",
+      "group": "kin-dir"
+    },
+    "421": {
+      "key": "yerushalmi|Jerusalem Talmud Niddah|1|3:7|290|308",
+      "group": "kin-dir"
+    },
+    "422": {
+      "key": "midrash-halakhah|Sifrei Zuta|6a|30:14:1|668|703",
+      "group": "open"
+    },
+    "423": {
+      "key": "midrash-aggadah|Bamidbar Rabbah|3|7|1841|1862",
+      "group": "kin-dir"
+    },
+    "424": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|2b|16:29|833|869",
+      "group": "cheap"
+    },
+    "425": {
+      "key": "bavli|Chullin|88a|8|25|43",
+      "group": "cheap"
+    },
+    "426": {
+      "key": "midrash-aggadah|Ruth Rabbah|7|11|986|999",
+      "group": "cheap"
+    },
+    "427": {
+      "key": "yerushalmi|Jerusalem Talmud Orlah|1|5:5|8|21",
+      "group": "open"
+    },
+    "428": {
+      "key": "bavli|Taanit|30b|11|4|16",
+      "group": "cheap"
+    },
+    "429": {
+      "key": "yerushalmi|Jerusalem Talmud Pesachim|1|8:9|145|162",
+      "group": "open"
+    },
+    "430": {
+      "key": "yerushalmi|Jerusalem Talmud Taanit|3|9:4|27|65",
+      "group": "open"
+    },
+    "431": {
+      "key": "yerushalmi|Jerusalem Talmud Horayot|3|5:9|24|40",
+      "group": "cheap"
+    },
+    "432": {
+      "key": "yerushalmi|Jerusalem Talmud Maasrot|1|3:4|91|107",
+      "group": "kin-dir"
+    },
+    "433": {
+      "key": "yerushalmi|Jerusalem Talmud Ketubot|12|5:4|90|102",
+      "group": "open"
+    },
+    "434": {
+      "key": "bavli|Keritot|9a|29|10|28",
+      "group": "cheap"
+    },
+    "435": {
+      "key": "bavli|Chullin|6a|12|0|10",
+      "group": "open"
+    },
+    "436": {
+      "key": "tosefta|Tosefta Bekhorot|5|2|52|63",
+      "group": "cheap"
+    },
+    "437": {
+      "key": "yerushalmi|Jerusalem Talmud Sotah|9|11:10|27|41",
+      "group": "open"
+    },
+    "438": {
+      "key": "midrash-aggadah|Midrash Shmuel|17|4|549|569",
+      "group": "open"
+    },
+    "439": {
+      "key": "yerushalmi|Jerusalem Talmud Kilayim|4|6:4|364|383",
+      "group": "open"
+    },
+    "440": {
+      "key": "bavli|Yevamot|64b|21|4|23",
+      "group": "kin-dir"
+    },
+    "441": {
+      "key": "midrash-aggadah|Pesikta DeRav Kahana|10|8|1561|1568",
+      "group": "kin-dir"
+    },
+    "442": {
+      "key": "yerushalmi|Jerusalem Talmud Yoma|7|3:3|204|211",
+      "group": "kin-dir"
+    },
+    "443": {
+      "key": "yerushalmi|Jerusalem Talmud Chagigah|3|7:4|160|164",
+      "group": "open"
+    },
+    "444": {
+      "key": "bavli|Gittin|76b|19|34|40",
+      "group": "open"
+    },
+    "445": {
+      "key": "bavli|Sukkah|32b|10|14|28",
+      "group": "open"
+    },
+    "446": {
+      "key": "bavli|Chullin|115b|16|18|43",
+      "group": "open"
+    },
+    "447": {
+      "key": "bavli|Shabbat|67a|10|30|37",
+      "group": "open"
+    },
+    "448": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|12a|17:8|1144|1170",
+      "group": "cheap"
+    },
+    "449": {
+      "key": "yerushalmi|Jerusalem Talmud Niddah|1|1:4|54|57",
+      "group": "open"
+    },
+    "450": {
+      "key": "yerushalmi|Jerusalem Talmud Eruvin|3|4:3|7|17",
+      "group": "open"
+    },
+    "451": {
+      "key": "yerushalmi|Jerusalem Talmud Pesachim|1|8:9|210|234",
+      "group": "open"
+    },
+    "452": {
+      "key": "yerushalmi|Jerusalem Talmud Horayot|3|2:32|398|426",
+      "group": "kin-dir"
+    },
+    "453": {
+      "key": "bavli|Taanit|13b|8|34|44",
+      "group": "kin-dir"
+    },
+    "454": {
+      "key": "bavli|Shabbat|147b|5|32|59",
+      "group": "kin-dir"
+    },
+    "455": {
+      "key": "bavli|Niddah|43b|13|19|24",
+      "group": "kin-dir"
+    },
+    "456": {
+      "key": "yerushalmi|Jerusalem Talmud Pesachim|7|13:4|187|196",
+      "group": "open"
+    },
+    "457": {
+      "key": "bavli|Eruvin|52b|3|51|56",
+      "group": "open"
+    },
+    "458": {
+      "key": "midrash-aggadah|Ruth Rabbah (Lerner)|4|5:1|156|177",
+      "group": "cheap"
+    },
+    "459": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|18a|17:8|1241|1267",
+      "group": "cheap"
+    },
+    "460": {
+      "key": "bavli|Avodah Zarah|52b|15|17|22",
+      "group": "kin-dir"
+    },
+    "461": {
+      "key": "bavli|Chullin|19a|18|74|86",
+      "group": "open"
+    },
+    "462": {
+      "key": "bavli|Yevamot|25a|5|96|103",
+      "group": "kin-dir"
+    },
+    "463": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9b|20:21|127|137",
+      "group": "cheap"
+    },
+    "464": {
+      "key": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-bereshit-24|1|292|304",
+      "group": "kin-dir"
+    },
+    "465": {
+      "key": "bavli|Shabbat|133b|3|156|174",
+      "group": "kin-dir"
+    },
+    "466": {
+      "key": "yerushalmi|Jerusalem Talmud Niddah|2|4:2|0|22",
+      "group": "cheap"
+    },
+    "467": {
+      "key": "midrash-aggadah|Seder Olam Zutta|10|1|2332|2352",
+      "group": "kin-dir"
+    },
+    "468": {
+      "key": "bavli|Yevamot|75b|15|29|45",
+      "group": "open"
+    },
+    "469": {
+      "key": "yerushalmi|Jerusalem Talmud Shabbat|19|1:4|0|13",
+      "group": "cheap"
+    },
+    "470": {
+      "key": "yerushalmi|Jerusalem Talmud Beitzah|1|10:2|119|132",
+      "group": "kin-dir"
+    },
+    "471": {
+      "key": "bavli|Moed Katan|16b|2|4|38",
+      "group": "kin-dir"
+    },
+    "472": {
+      "key": "bavli|Ketubot|56a|4|39|62",
+      "group": "open"
+    },
+    "473": {
+      "key": "midrash-aggadah|Vayikra Rabbah|27|4|365|380",
+      "group": "cheap"
+    },
+    "474": {
+      "key": "midrash-aggadah|Mishnat Rabbi Eliezer|1|2|52|70",
+      "group": "kin-dir"
+    },
+    "475": {
+      "key": "bavli|Shabbat|128a|19|0|28",
+      "group": "open"
+    },
+    "476": {
+      "key": "bavli|Nedarim|74b|8|31|52",
+      "group": "kin-dir"
+    },
+    "477": {
+      "key": "yerushalmi|Jerusalem Talmud Sotah|1|1:10|775|792",
+      "group": "kin-dir"
+    },
+    "478": {
+      "key": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-bereshit-8|2|4|21",
+      "group": "cheap"
+    },
+    "479": {
+      "key": "bavli|Chullin|8a|10|4|16",
+      "group": "cheap"
+    },
+    "480": {
+      "key": "yerushalmi|Jerusalem Talmud Yoma|2|1:7|359|370",
+      "group": "kin-dir"
+    },
+    "481": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|2|9:3|100|105",
+      "group": "open"
+    },
+    "482": {
+      "key": "bavli|Shabbat|128a|16|40|64",
+      "group": "cheap"
+    },
+    "483": {
+      "key": "bavli|Sanhedrin|17b|4|18|23",
+      "group": "kin-dir"
+    },
+    "484": {
+      "key": "midrash-halakhah|Sifrei Zuta|6a|30:14:1|175|210",
+      "group": "open"
+    },
+    "485": {
+      "key": "yerushalmi|Jerusalem Talmud Terumot|11|2:2|118|143",
+      "group": "open"
+    },
+    "486": {
+      "key": "bavli|Berakhot|62b|12|16|33",
+      "group": "kin-dir"
+    },
+    "487": {
+      "key": "yerushalmi|Jerusalem Talmud Gittin|6|1:7|241|254",
+      "group": "cheap"
+    },
+    "488": {
+      "key": "bavli|Bava Kamma|55a|1|123|156",
+      "group": "kin-dir"
+    },
+    "489": {
+      "key": "bavli|Moed Katan|16b|21|4|23",
+      "group": "cheap"
+    },
+    "490": {
+      "key": "yerushalmi|Jerusalem Talmud Gittin|4|2:5|556|570",
+      "group": "open"
+    },
+    "491": {
+      "key": "yerushalmi|Jerusalem Talmud Ketubot|5|2:3|344|361",
+      "group": "cheap"
+    },
+    "492": {
+      "key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|7b|12:49|146|158",
+      "group": "kin-dir"
+    },
+    "493": {
+      "key": "yerushalmi|Jerusalem Talmud Berakhot|1|1:29|654|662",
+      "group": "kin-dir"
+    },
+    "494": {
+      "key": "bavli|Bava Batra|33a|5|124|130",
+      "group": "open"
+    },
+    "495": {
+      "key": "bavli|Bava Batra|171b|15|8|17",
+      "group": "open"
+    },
+    "496": {
+      "key": "bavli|Pesachim|29b|8|49|60",
+      "group": "open"
+    },
+    "497": {
+      "key": "bavli|Chullin|6a|12|103|113",
+      "group": "open"
+    },
+    "498": {
+      "key": "midrash-aggadah|Seder Olam Zutta|9|1|1685|1708",
+      "group": "kin-dir"
+    },
+    "499": {
+      "key": "bavli|Megillah|22a|12|45|59",
+      "group": "open"
+    },
+    "500": {
+      "key": "yerushalmi|Jerusalem Talmud Megillah|1|5:2|150|162",
+      "group": "kin-dir"
+    },
+    "501": {
+      "key": "bavli|Meilah|9a|3|5|11",
+      "group": "kin-dir"
+    },
+    "502": {
+      "key": "bavli|Eruvin|88a|9|12|18",
+      "group": "open"
+    },
+    "503": {
+      "key": "yerushalmi|Jerusalem Talmud Terumot|9|2:3|46|59",
+      "group": "cheap"
+    },
+    "504": {
+      "key": "bavli|Bava Metzia|54b|8|79|88",
+      "group": "open"
+    },
+    "505": {
+      "key": "bavli|Horayot|13b|18|9|14",
+      "group": "open"
+    }
+  }
 }

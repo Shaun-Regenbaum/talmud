@@ -1,209 +1,191 @@
 {
- "n": 140,
- "untyped": 0,
- "sameKind": [
-  124,
-  140
- ],
- "sameSageOrNot": [
-  136,
-  140
- ],
- "bySource": {
-  "first": {
-   "sameKind": 96,
-   "sameSageOrNot": 98,
-   "n": 99
+  "n": 140,
+  "untyped": 0,
+  "sameKind": [124, 140],
+  "sameSageOrNot": [136, 140],
+  "bySource": {
+    "first": {
+      "sameKind": 96,
+      "sameSageOrNot": 98,
+      "n": 99
+    },
+    "first-untrusted": {
+      "sameKind": 3,
+      "sameSageOrNot": 3,
+      "n": 5
+    },
+    "second": {
+      "sameKind": 25,
+      "sameSageOrNot": 35,
+      "n": 36
+    }
   },
-  "first-untrusted": {
-   "sameKind": 3,
-   "sameSageOrNot": 3,
-   "n": 5
+  "byStratum": {
+    "unsure": [27, 40],
+    "short": [40, 40],
+    "bare": [39, 40],
+    "bare-sure": [18, 20]
   },
-  "second": {
-   "sameKind": 25,
-   "sameSageOrNot": 35,
-   "n": 36
-  }
- },
- "byStratum": {
-  "unsure": [
-   27,
-   40
-  ],
-  "short": [
-   40,
-   40
-  ],
-  "bare": [
-   39,
-   40
-  ],
-  "bare-sure": [
-   18,
-   20
+  "disagreements": [
+    [
+      "h005",
+      "Midrash Tanchuma Buber midrash-tanchuma-buber-korach-13:1",
+      "שמעון",
+      "biblical",
+      "first",
+      0.96,
+      "person",
+      "מדבר עם יוסף ואומר לשמעון שמע: stock names in a parable"
+    ],
+    [
+      "h009",
+      "Sifrei Zuta 6b:11:21:2",
+      "שאול",
+      "term",
+      "second",
+      0.72,
+      "word",
+      "טול כבר ורוד שאול: Sheol, the grave"
+    ],
+    [
+      "h011",
+      "Mekhilta DeRabbi Shimon Ben Yochai 9a:18:22",
+      "ירמיה",
+      "biblical",
+      "second",
+      0.84,
+      "term",
+      "(ירמיה כ\"ב ט\"ו): a book citation"
+    ],
+    [
+      "h014",
+      "Mekhilta DeRabbi Shimon Ben Yochai 11a:12:16",
+      "יהושע",
+      "biblical",
+      "second",
+      0.56,
+      "term",
+      "(יהושע י\"א י\"ב): a book citation"
+    ],
+    [
+      "h025",
+      "Mekhilta DeRabbi Shimon Ben Yochai 2b:20:14",
+      "ירמיה",
+      "biblical",
+      "second",
+      0.59,
+      "term",
+      "(ירמיה ג' ט'): a book citation"
+    ],
+    [
+      "h030",
+      "Bava Kamma 78a:1",
+      "רבה",
+      "sage",
+      "first-untrusted",
+      0.78,
+      "word",
+      "אדרבה: \"on the contrary\""
+    ],
+    [
+      "h039",
+      "Mekhilta DeRabbi Shimon Ben Yochai 11a:15:2",
+      "ירמיה",
+      "biblical",
+      "second",
+      0.78,
+      "term",
+      "(ירמיה י' כ\"ה): a book citation"
+    ],
+    [
+      "h057",
+      "Mekhilta DeRabbi Shimon Ben Yochai 3b:12:6",
+      "ירמיה",
+      "biblical",
+      "second",
+      0.73,
+      "term",
+      "(ירמיה ו' ד'): a book citation"
+    ],
+    [
+      "h064",
+      "Mekhilta DeRabbi Shimon Ben Yochai 11a:19:6",
+      "ירמיה",
+      "person",
+      "second",
+      0.69,
+      "term",
+      "(ירמיה נ' י\"ז): a book citation"
+    ],
+    [
+      "h067",
+      "Mekhilta DeRabbi Shimon Ben Yochai 2b:21:1",
+      "נחמיה",
+      "biblical",
+      "second",
+      0.89,
+      "term",
+      "(נחמיה ט' י\"ג): a book citation"
+    ],
+    [
+      "h081",
+      "Bava Batra 111a:8",
+      "הקצב",
+      "sage",
+      "first-untrusted",
+      0.5,
+      "word",
+      "כר' זכריה בן הקצב: \"the butcher\", part of Zecharia's byname, not a man of its own"
+    ],
+    [
+      "h090",
+      "Jerusalem Talmud Shabbat 1:2:8",
+      "רבי",
+      "sage",
+      "first",
+      0.9,
+      "word",
+      "ולא כן אלפן רבי: \"did you, master, not teach us\"; Rebbi is possible"
+    ],
+    [
+      "h110",
+      "Kohelet Rabbah 7:7:2",
+      "רבי למדמך",
+      "word",
+      "second",
+      0.87,
+      "sage",
+      "מן דאתא רבי למדמך: Rebbi; the stretch wrongly takes in \"to lie down\""
+    ],
+    [
+      "h123",
+      "Kiddushin 6b:13",
+      "מתנה",
+      "term",
+      "first",
+      0.94,
+      "word",
+      "מתנה על מנת להחזיר: \"a gift\""
+    ],
+    [
+      "h127",
+      "Avot DeRabbi Natan 4:5",
+      "שמואל",
+      "biblical",
+      "second",
+      0.7,
+      "term",
+      "(שמואל א' ד' י\"ג): a book citation"
+    ],
+    [
+      "h128",
+      "Mekhilta DeRabbi Shimon Ben Yochai 10b:12:6",
+      "ירמיה",
+      "biblical",
+      "second",
+      0.45,
+      "term",
+      "(ירמיה ו' ד'): a book citation (same Mekhilta passage as h057, stored twice)"
+    ]
   ]
- },
- "disagreements": [
-  [
-   "h005",
-   "Midrash Tanchuma Buber midrash-tanchuma-buber-korach-13:1",
-   "שמעון",
-   "biblical",
-   "first",
-   0.96,
-   "person",
-   "מדבר עם יוסף ואומר לשמעון שמע: stock names in a parable"
-  ],
-  [
-   "h009",
-   "Sifrei Zuta 6b:11:21:2",
-   "שאול",
-   "term",
-   "second",
-   0.72,
-   "word",
-   "טול כבר ורוד שאול: Sheol, the grave"
-  ],
-  [
-   "h011",
-   "Mekhilta DeRabbi Shimon Ben Yochai 9a:18:22",
-   "ירמיה",
-   "biblical",
-   "second",
-   0.84,
-   "term",
-   "(ירמיה כ\"ב ט\"ו): a book citation"
-  ],
-  [
-   "h014",
-   "Mekhilta DeRabbi Shimon Ben Yochai 11a:12:16",
-   "יהושע",
-   "biblical",
-   "second",
-   0.56,
-   "term",
-   "(יהושע י\"א י\"ב): a book citation"
-  ],
-  [
-   "h025",
-   "Mekhilta DeRabbi Shimon Ben Yochai 2b:20:14",
-   "ירמיה",
-   "biblical",
-   "second",
-   0.59,
-   "term",
-   "(ירמיה ג' ט'): a book citation"
-  ],
-  [
-   "h030",
-   "Bava Kamma 78a:1",
-   "רבה",
-   "sage",
-   "first-untrusted",
-   0.78,
-   "word",
-   "אדרבה: \"on the contrary\""
-  ],
-  [
-   "h039",
-   "Mekhilta DeRabbi Shimon Ben Yochai 11a:15:2",
-   "ירמיה",
-   "biblical",
-   "second",
-   0.78,
-   "term",
-   "(ירמיה י' כ\"ה): a book citation"
-  ],
-  [
-   "h057",
-   "Mekhilta DeRabbi Shimon Ben Yochai 3b:12:6",
-   "ירמיה",
-   "biblical",
-   "second",
-   0.73,
-   "term",
-   "(ירמיה ו' ד'): a book citation"
-  ],
-  [
-   "h064",
-   "Mekhilta DeRabbi Shimon Ben Yochai 11a:19:6",
-   "ירמיה",
-   "person",
-   "second",
-   0.69,
-   "term",
-   "(ירמיה נ' י\"ז): a book citation"
-  ],
-  [
-   "h067",
-   "Mekhilta DeRabbi Shimon Ben Yochai 2b:21:1",
-   "נחמיה",
-   "biblical",
-   "second",
-   0.89,
-   "term",
-   "(נחמיה ט' י\"ג): a book citation"
-  ],
-  [
-   "h081",
-   "Bava Batra 111a:8",
-   "הקצב",
-   "sage",
-   "first-untrusted",
-   0.5,
-   "word",
-   "כר' זכריה בן הקצב: \"the butcher\", part of Zecharia's byname, not a man of its own"
-  ],
-  [
-   "h090",
-   "Jerusalem Talmud Shabbat 1:2:8",
-   "רבי",
-   "sage",
-   "first",
-   0.9,
-   "word",
-   "ולא כן אלפן רבי: \"did you, master, not teach us\"; Rebbi is possible"
-  ],
-  [
-   "h110",
-   "Kohelet Rabbah 7:7:2",
-   "רבי למדמך",
-   "word",
-   "second",
-   0.87,
-   "sage",
-   "מן דאתא רבי למדמך: Rebbi; the stretch wrongly takes in \"to lie down\""
-  ],
-  [
-   "h123",
-   "Kiddushin 6b:13",
-   "מתנה",
-   "term",
-   "first",
-   0.94,
-   "word",
-   "מתנה על מנת להחזיר: \"a gift\""
-  ],
-  [
-   "h127",
-   "Avot DeRabbi Natan 4:5",
-   "שמואל",
-   "biblical",
-   "second",
-   0.7,
-   "term",
-   "(שמואל א' ד' י\"ג): a book citation"
-  ],
-  [
-   "h128",
-   "Mekhilta DeRabbi Shimon Ben Yochai 10b:12:6",
-   "ירמיה",
-   "biblical",
-   "second",
-   0.45,
-   "term",
-   "(ירמיה ו' ד'): a book citation (same Mekhilta passage as h057, stored twice)"
-  ]
- ]
 }

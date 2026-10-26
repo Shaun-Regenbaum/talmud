@@ -1,3119 +1,902 @@
 {
- "הלל": {
-  "role": "anchor",
-  "mentions": 646,
-  "byCorpus": {
-   "bavli": 206,
-   "midrash-aggadah": 78,
-   "midrash-halakhah": 125,
-   "minor-tractates": 66,
-   "mishnah": 27,
-   "tosefta": 41,
-   "yerushalmi": 103
+  "הלל": {
+    "role": "anchor",
+    "mentions": 646,
+    "byCorpus": {
+      "bavli": 206,
+      "midrash-aggadah": 78,
+      "midrash-halakhah": 125,
+      "minor-tractates": 66,
+      "mishnah": 27,
+      "tosefta": 41,
+      "yerushalmi": 103
+    },
+    "flagged": 203,
+    "flaggedWords": [
+      ["word with the article", "הזקן", 124],
+      ["word with the article", "הגדול", 18],
+      ["place or byname word", "ושמאי", 10],
+      ["son-of word", "בריה", 7],
+      ["place or byname word", "לשמאי", 6],
+      ["word with the article", "הגדולה", 5],
+      ["word with the article", "התקין", 4],
+      ["place or byname word", "ומשמאי", 4],
+      ["son-of word", "בי", 4],
+      ["place or byname word", "מאי", 3],
+      ["son-of word", "בר", 3],
+      ["word with the article", "היכן", 3],
+      ["son-of word", "בן", 3],
+      ["word with the article", "הבבלי", 2],
+      ["place or byname word", "מן", 2],
+      ["place or byname word", "האי", 1],
+      ["place or byname word", "שמאי", 1],
+      ["place or byname word", "והודאה", 1],
+      ["son-of word", "ברבי", 1],
+      ["word with the article", "הפרעתוני", 1]
+    ],
+    "topNextWords": [
+      ["הזקן", 124],
+      ["אומר", 53],
+      ["", 46],
+      ["היה", 35],
+      ["הגדול", 18],
+      ["באיזו", 17],
+      ["ושמאי", 10],
+      ["מאד", 9],
+      ["בריה", 7],
+      ["באכילתו", 7],
+      ["שלא", 7],
+      ["לשמאי", 6],
+      ["לרב", 6],
+      ["בניו", 6],
+      ["לתקוני", 5]
+    ]
   },
-  "flagged": 203,
-  "flaggedWords": [
-   [
-    "word with the article",
-    "הזקן",
-    124
-   ],
-   [
-    "word with the article",
-    "הגדול",
-    18
-   ],
-   [
-    "place or byname word",
-    "ושמאי",
-    10
-   ],
-   [
-    "son-of word",
-    "בריה",
-    7
-   ],
-   [
-    "place or byname word",
-    "לשמאי",
-    6
-   ],
-   [
-    "word with the article",
-    "הגדולה",
-    5
-   ],
-   [
-    "word with the article",
-    "התקין",
-    4
-   ],
-   [
-    "place or byname word",
-    "ומשמאי",
-    4
-   ],
-   [
-    "son-of word",
-    "בי",
-    4
-   ],
-   [
-    "place or byname word",
-    "מאי",
-    3
-   ],
-   [
-    "son-of word",
-    "בר",
-    3
-   ],
-   [
-    "word with the article",
-    "היכן",
-    3
-   ],
-   [
-    "son-of word",
-    "בן",
-    3
-   ],
-   [
-    "word with the article",
-    "הבבלי",
-    2
-   ],
-   [
-    "place or byname word",
-    "מן",
-    2
-   ],
-   [
-    "place or byname word",
-    "האי",
-    1
-   ],
-   [
-    "place or byname word",
-    "שמאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "והודאה",
-    1
-   ],
-   [
-    "son-of word",
-    "ברבי",
-    1
-   ],
-   [
-    "word with the article",
-    "הפרעתוני",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "הזקן",
-    124
-   ],
-   [
-    "אומר",
-    53
-   ],
-   [
-    "",
-    46
-   ],
-   [
-    "היה",
-    35
-   ],
-   [
-    "הגדול",
-    18
-   ],
-   [
-    "באיזו",
-    17
-   ],
-   [
-    "ושמאי",
-    10
-   ],
-   [
-    "מאד",
-    9
-   ],
-   [
-    "בריה",
-    7
-   ],
-   [
-    "באכילתו",
-    7
-   ],
-   [
-    "שלא",
-    7
-   ],
-   [
-    "לשמאי",
-    6
-   ],
-   [
-    "לרב",
-    6
-   ],
-   [
-    "בניו",
-    6
-   ],
-   [
-    "לתקוני",
-    5
-   ]
-  ]
- },
- "רבן יוחנן בן זכאי": {
-  "role": "anchor",
-  "mentions": 205,
-  "byCorpus": {
-   "bavli": 76,
-   "midrash-aggadah": 41,
-   "midrash-halakhah": 27,
-   "minor-tractates": 25,
-   "tosefta": 5,
-   "yerushalmi": 31
+  "רבן יוחנן בן זכאי": {
+    "role": "anchor",
+    "mentions": 205,
+    "byCorpus": {
+      "bavli": 76,
+      "midrash-aggadah": 41,
+      "midrash-halakhah": 27,
+      "minor-tractates": 25,
+      "tosefta": 5,
+      "yerushalmi": 31
+    },
+    "flagged": 3,
+    "flaggedWords": [["place or byname word", "מן", 2], ["place or byname word", "מאי", 1]],
+    "topNextWords": [
+      ["אומר", 25],
+      ["", 24],
+      ["שיהא", 7],
+      ["לא", 6],
+      ["אמר", 6],
+      ["שהיה", 6],
+      ["שלא", 5],
+      ["בערב", 5],
+      ["ואילך", 4],
+      ["ואמר", 4],
+      ["יפה", 4],
+      ["לטעום", 4],
+      ["יושב", 4],
+      ["לתלמידיו", 3],
+      ["לברור", 3]
+    ]
   },
-  "flagged": 3,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "מן",
-    2
-   ],
-   [
-    "place or byname word",
-    "מאי",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אומר",
-    25
-   ],
-   [
-    "",
-    24
-   ],
-   [
-    "שיהא",
-    7
-   ],
-   [
-    "לא",
-    6
-   ],
-   [
-    "אמר",
-    6
-   ],
-   [
-    "שהיה",
-    6
-   ],
-   [
-    "שלא",
-    5
-   ],
-   [
-    "בערב",
-    5
-   ],
-   [
-    "ואילך",
-    4
-   ],
-   [
-    "ואמר",
-    4
-   ],
-   [
-    "יפה",
-    4
-   ],
-   [
-    "לטעום",
-    4
-   ],
-   [
-    "יושב",
-    4
-   ],
-   [
-    "לתלמידיו",
-    3
-   ],
-   [
-    "לברור",
-    3
-   ]
-  ]
- },
- "רבי עקיבא": {
-  "role": "anchor",
-  "mentions": 2098,
-  "byCorpus": {
-   "bavli": 983,
-   "midrash-aggadah": 255,
-   "midrash-halakhah": 607,
-   "minor-tractates": 113,
-   "tosefta": 140
+  "רבי עקיבא": {
+    "role": "anchor",
+    "mentions": 2098,
+    "byCorpus": {
+      "bavli": 983,
+      "midrash-aggadah": 255,
+      "midrash-halakhah": 607,
+      "minor-tractates": 113,
+      "tosefta": 140
+    },
+    "flagged": 70,
+    "flaggedWords": [
+      ["place or byname word", "דאי", 9],
+      ["place or byname word", "האי", 7],
+      ["place or byname word", "מאי", 6],
+      ["word with the article", "היינו", 4],
+      ["word with the article", "האמר", 3],
+      ["place or byname word", "סתימתאה", 3],
+      ["place or byname word", "מן", 3],
+      ["editor bracket", "]", 3],
+      ["place or byname word", "אמאי", 2],
+      ["place or byname word", "ברואה", 2],
+      ["place or byname word", "למאי", 2],
+      ["word with the article", "השתא", 2],
+      ["place or byname word", "בהזאה", 2],
+      ["word with the article", "המקיים", 1],
+      ["word with the article", "היכי", 1],
+      ["word with the article", "הייתי", 1],
+      ["word with the article", "השמר", 1],
+      ["word with the article", "השוחט", 1],
+      ["word with the article", "הבערה", 1],
+      ["word with the article", "הואיל", 1],
+      ["word with the article", "הריני", 1],
+      ["word with the article", "היכן", 1],
+      ["word with the article", "הנושא", 1],
+      ["word with the article", "הולד", 1],
+      ["editor bracket", "לא", 1]
+    ],
+    "topNextWords": [
+      ["אומר", 594],
+      ["", 218],
+      ["לא", 66],
+      ["דאמר", 45],
+      ["סבר", 41],
+      ["אמר", 36],
+      ["היא", 31],
+      ["כל", 30],
+      ["מה", 26],
+      ["אומ'", 25],
+      ["אי", 22],
+      ["היה", 22],
+      ["עד", 20],
+      ["א\"ל", 20],
+      ["ומה", 19]
+    ]
   },
-  "flagged": 70,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "דאי",
-    9
-   ],
-   [
-    "place or byname word",
-    "האי",
-    7
-   ],
-   [
-    "place or byname word",
-    "מאי",
-    6
-   ],
-   [
-    "word with the article",
-    "היינו",
-    4
-   ],
-   [
-    "word with the article",
-    "האמר",
-    3
-   ],
-   [
-    "place or byname word",
-    "סתימתאה",
-    3
-   ],
-   [
-    "place or byname word",
-    "מן",
-    3
-   ],
-   [
-    "editor bracket",
-    "]",
-    3
-   ],
-   [
-    "place or byname word",
-    "אמאי",
-    2
-   ],
-   [
-    "place or byname word",
-    "ברואה",
-    2
-   ],
-   [
-    "place or byname word",
-    "למאי",
-    2
-   ],
-   [
-    "word with the article",
-    "השתא",
-    2
-   ],
-   [
-    "place or byname word",
-    "בהזאה",
-    2
-   ],
-   [
-    "word with the article",
-    "המקיים",
-    1
-   ],
-   [
-    "word with the article",
-    "היכי",
-    1
-   ],
-   [
-    "word with the article",
-    "הייתי",
-    1
-   ],
-   [
-    "word with the article",
-    "השמר",
-    1
-   ],
-   [
-    "word with the article",
-    "השוחט",
-    1
-   ],
-   [
-    "word with the article",
-    "הבערה",
-    1
-   ],
-   [
-    "word with the article",
-    "הואיל",
-    1
-   ],
-   [
-    "word with the article",
-    "הריני",
-    1
-   ],
-   [
-    "word with the article",
-    "היכן",
-    1
-   ],
-   [
-    "word with the article",
-    "הנושא",
-    1
-   ],
-   [
-    "word with the article",
-    "הולד",
-    1
-   ],
-   [
-    "editor bracket",
-    "לא",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אומר",
-    594
-   ],
-   [
-    "",
-    218
-   ],
-   [
-    "לא",
-    66
-   ],
-   [
-    "דאמר",
-    45
-   ],
-   [
-    "סבר",
-    41
-   ],
-   [
-    "אמר",
-    36
-   ],
-   [
-    "היא",
-    31
-   ],
-   [
-    "כל",
-    30
-   ],
-   [
-    "מה",
-    26
-   ],
-   [
-    "אומ'",
-    25
-   ],
-   [
-    "אי",
-    22
-   ],
-   [
-    "היה",
-    22
-   ],
-   [
-    "עד",
-    20
-   ],
-   [
-    "א\"ל",
-    20
-   ],
-   [
-    "ומה",
-    19
-   ]
-  ]
- },
- "רבי מאיר": {
-  "role": "anchor",
-  "mentions": 3663,
-  "byCorpus": {
-   "bavli": 1398,
-   "midrash-aggadah": 283,
-   "midrash-halakhah": 416,
-   "minor-tractates": 45,
-   "mishnah": 366,
-   "tosefta": 318,
-   "yerushalmi": 837
+  "רבי מאיר": {
+    "role": "anchor",
+    "mentions": 3663,
+    "byCorpus": {
+      "bavli": 1398,
+      "midrash-aggadah": 283,
+      "midrash-halakhah": 416,
+      "minor-tractates": 45,
+      "mishnah": 366,
+      "tosefta": 318,
+      "yerushalmi": 837
+    },
+    "flagged": 95,
+    "flaggedWords": [
+      ["place or byname word", "האי", 9],
+      ["word with the article", "היינו", 9],
+      ["place or byname word", "מאי", 6],
+      ["editor bracket", ")", 5],
+      ["place or byname word", "דאי", 4],
+      ["word with the article", "האמר", 4],
+      ["word with the article", "הואיל", 4],
+      ["editor bracket", "]", 4],
+      ["word with the article", "הידים", 4],
+      ["place or byname word", "אמאי", 3],
+      ["word with the article", "המקדש", 2],
+      ["word with the article", "המקבל", 2],
+      ["place or byname word", "סאה", 2],
+      ["word with the article", "העמדתי", 2],
+      ["place or byname word", "למאי", 1],
+      ["place or byname word", "ואי", 1],
+      ["word with the article", "השתא", 1],
+      ["word with the article", "החשוד", 1],
+      ["word with the article", "ההוא", 1],
+      ["word with the article", "הולך", 1],
+      ["word with the article", "התקינו", 1],
+      ["place or byname word", "דהוראה", 1],
+      ["word with the article", "הזהרו", 1],
+      ["word with the article", "הכרזה", 1],
+      ["word with the article", "הוקבעו", 1]
+    ],
+    "topNextWords": [
+      ["אומר", 825],
+      ["", 608],
+      ["וחכמים", 105],
+      ["רבי", 93],
+      ["היא", 92],
+      ["אמר", 81],
+      ["ורבי", 73],
+      ["ור'", 65],
+      ["סבר", 49],
+      ["ר'", 47],
+      ["אומ'", 46],
+      ["דאמר", 45],
+      ["לא", 45],
+      ["או'", 37],
+      ["וחכ\"א", 32]
+    ]
   },
-  "flagged": 95,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "האי",
-    9
-   ],
-   [
-    "word with the article",
-    "היינו",
-    9
-   ],
-   [
-    "place or byname word",
-    "מאי",
-    6
-   ],
-   [
-    "editor bracket",
-    ")",
-    5
-   ],
-   [
-    "place or byname word",
-    "דאי",
-    4
-   ],
-   [
-    "word with the article",
-    "האמר",
-    4
-   ],
-   [
-    "word with the article",
-    "הואיל",
-    4
-   ],
-   [
-    "editor bracket",
-    "]",
-    4
-   ],
-   [
-    "word with the article",
-    "הידים",
-    4
-   ],
-   [
-    "place or byname word",
-    "אמאי",
-    3
-   ],
-   [
-    "word with the article",
-    "המקדש",
-    2
-   ],
-   [
-    "word with the article",
-    "המקבל",
-    2
-   ],
-   [
-    "place or byname word",
-    "סאה",
-    2
-   ],
-   [
-    "word with the article",
-    "העמדתי",
-    2
-   ],
-   [
-    "place or byname word",
-    "למאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "ואי",
-    1
-   ],
-   [
-    "word with the article",
-    "השתא",
-    1
-   ],
-   [
-    "word with the article",
-    "החשוד",
-    1
-   ],
-   [
-    "word with the article",
-    "ההוא",
-    1
-   ],
-   [
-    "word with the article",
-    "הולך",
-    1
-   ],
-   [
-    "word with the article",
-    "התקינו",
-    1
-   ],
-   [
-    "place or byname word",
-    "דהוראה",
-    1
-   ],
-   [
-    "word with the article",
-    "הזהרו",
-    1
-   ],
-   [
-    "word with the article",
-    "הכרזה",
-    1
-   ],
-   [
-    "word with the article",
-    "הוקבעו",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אומר",
-    825
-   ],
-   [
-    "",
-    608
-   ],
-   [
-    "וחכמים",
-    105
-   ],
-   [
-    "רבי",
-    93
-   ],
-   [
-    "היא",
-    92
-   ],
-   [
-    "אמר",
-    81
-   ],
-   [
-    "ורבי",
-    73
-   ],
-   [
-    "ור'",
-    65
-   ],
-   [
-    "סבר",
-    49
-   ],
-   [
-    "ר'",
-    47
-   ],
-   [
-    "אומ'",
-    46
-   ],
-   [
-    "דאמר",
-    45
-   ],
-   [
-    "לא",
-    45
-   ],
-   [
-    "או'",
-    37
-   ],
-   [
-    "וחכ\"א",
-    32
-   ]
-  ]
- },
- "שמואל": {
-  "role": "anchor",
-  "mentions": 6398,
-  "byCorpus": {
-   "bavli": 3489,
-   "midrash-aggadah": 1396,
-   "midrash-halakhah": 557,
-   "minor-tractates": 63,
-   "mishnah": 23,
-   "tosefta": 32,
-   "yerushalmi": 838
+  "שמואל": {
+    "role": "anchor",
+    "mentions": 6398,
+    "byCorpus": {
+      "bavli": 3489,
+      "midrash-aggadah": 1396,
+      "midrash-halakhah": 557,
+      "minor-tractates": 63,
+      "mishnah": 23,
+      "tosefta": 32,
+      "yerushalmi": 838
+    },
+    "flagged": 2228,
+    "flaggedWords": [
+      ["editor bracket", "א", 652],
+      ["editor bracket", "ב", 518],
+      ["editor bracket", "א'", 464],
+      ["editor bracket", "ב'", 185],
+      ["word with the article", "הקטן", 34],
+      ["place or byname word", "בקוראי", 29],
+      ["place or byname word", "מאי", 25],
+      ["word with the article", "הרמתי", 23],
+      ["place or byname word", "האי", 22],
+      ["word with the article", "הנביא", 14],
+      ["word with the article", "הרואה", 9],
+      ["word with the article", "המוכר", 8],
+      ["word with the article", "הלכתא", 8],
+      ["word with the article", "הקדש", 7],
+      ["editor bracket", "]", 7],
+      ["place or byname word", "ואי", 6],
+      ["word with the article", "היינו", 6],
+      ["word with the article", "הצדיק", 6],
+      ["place or byname word", "בקראי", 6],
+      ["word with the article", "הכותב", 5],
+      ["son-of word", "בריה", 5],
+      ["word with the article", "הולך", 5],
+      ["word with the article", "הראה", 5],
+      ["editor bracket", "שם", 5],
+      ["word with the article", "הפריש", 5]
+    ],
+    "topNextWords": [
+      ["אמר", 766],
+      ["א", 659],
+      ["ב", 520],
+      ["א'", 466],
+      ["", 206],
+      ["ב'", 188],
+      ["דאמר", 167],
+      ["הלכה", 142],
+      ["לא", 126],
+      ["אין", 91],
+      ["כל", 78],
+      ["לרב", 52],
+      ["משום", 37],
+      ["אל", 34],
+      ["הקטן", 34]
+    ]
   },
-  "flagged": 2228,
-  "flaggedWords": [
-   [
-    "editor bracket",
-    "א",
-    652
-   ],
-   [
-    "editor bracket",
-    "ב",
-    518
-   ],
-   [
-    "editor bracket",
-    "א'",
-    464
-   ],
-   [
-    "editor bracket",
-    "ב'",
-    185
-   ],
-   [
-    "word with the article",
-    "הקטן",
-    34
-   ],
-   [
-    "place or byname word",
-    "בקוראי",
-    29
-   ],
-   [
-    "place or byname word",
-    "מאי",
-    25
-   ],
-   [
-    "word with the article",
-    "הרמתי",
-    23
-   ],
-   [
-    "place or byname word",
-    "האי",
-    22
-   ],
-   [
-    "word with the article",
-    "הנביא",
-    14
-   ],
-   [
-    "word with the article",
-    "הרואה",
-    9
-   ],
-   [
-    "word with the article",
-    "המוכר",
-    8
-   ],
-   [
-    "word with the article",
-    "הלכתא",
-    8
-   ],
-   [
-    "word with the article",
-    "הקדש",
-    7
-   ],
-   [
-    "editor bracket",
-    "]",
-    7
-   ],
-   [
-    "place or byname word",
-    "ואי",
-    6
-   ],
-   [
-    "word with the article",
-    "היינו",
-    6
-   ],
-   [
-    "word with the article",
-    "הצדיק",
-    6
-   ],
-   [
-    "place or byname word",
-    "בקראי",
-    6
-   ],
-   [
-    "word with the article",
-    "הכותב",
-    5
-   ],
-   [
-    "son-of word",
-    "בריה",
-    5
-   ],
-   [
-    "word with the article",
-    "הולך",
-    5
-   ],
-   [
-    "word with the article",
-    "הראה",
-    5
-   ],
-   [
-    "editor bracket",
-    "שם",
-    5
-   ],
-   [
-    "word with the article",
-    "הפריש",
-    5
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    766
-   ],
-   [
-    "א",
-    659
-   ],
-   [
-    "ב",
-    520
-   ],
-   [
-    "א'",
-    466
-   ],
-   [
-    "",
-    206
-   ],
-   [
-    "ב'",
-    188
-   ],
-   [
-    "דאמר",
-    167
-   ],
-   [
-    "הלכה",
-    142
-   ],
-   [
-    "לא",
-    126
-   ],
-   [
-    "אין",
-    91
-   ],
-   [
-    "כל",
-    78
-   ],
-   [
-    "לרב",
-    52
-   ],
-   [
-    "משום",
-    37
-   ],
-   [
-    "אל",
-    34
-   ],
-   [
-    "הקטן",
-    34
-   ]
-  ]
- },
- "רב יהודה": {
-  "role": "anchor",
-  "mentions": 2100,
-  "byCorpus": {
-   "bavli": 1885,
-   "midrash-aggadah": 20,
-   "minor-tractates": 1,
-   "yerushalmi": 194
+  "רב יהודה": {
+    "role": "anchor",
+    "mentions": 2100,
+    "byCorpus": {
+      "bavli": 1885,
+      "midrash-aggadah": 20,
+      "minor-tractates": 1,
+      "yerushalmi": 194
+    },
+    "flagged": 72,
+    "flaggedWords": [
+      ["place or byname word", "האי", 15],
+      ["son-of word", "בר", 12],
+      ["place or byname word", "מאי", 5],
+      ["place or byname word", "לחייא", 3],
+      ["son-of word", "בריה", 3],
+      ["word with the article", "הלכתא", 2],
+      ["word with the article", "היכא", 2],
+      ["word with the article", "היתה", 2],
+      ["word with the article", "הוחזקה", 2],
+      ["son-of word", "בי", 2],
+      ["word with the article", "האומר", 1],
+      ["place or byname word", "שנייה", 1],
+      ["word with the article", "האיכא", 1],
+      ["word with the article", "הינדוא", 1],
+      ["word with the article", "הפודה", 1],
+      ["word with the article", "החסידה", 1],
+      ["word with the article", "הקב\"ה", 1],
+      ["word with the article", "השבעתי", 1],
+      ["word with the article", "המקדש", 1],
+      ["place or byname word", "גובאי", 1],
+      ["place or byname word", "חזייה", 1],
+      ["word with the article", "הרדפה", 1],
+      ["editor bracket", "]", 1],
+      ["word with the article", "הוציא", 1],
+      ["word with the article", "הבודק", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 1100],
+      ["בשם", 82],
+      ["דאמר", 31],
+      ["", 31],
+      ["הכי", 21],
+      ["שיננא", 19],
+      ["לא", 19],
+      ["האי", 15],
+      ["בר", 12],
+      ["ורב", 11],
+      ["לרב", 11],
+      ["כל", 10],
+      ["אפילו", 9],
+      ["א\"ר", 9],
+      ["שלח", 9]
+    ]
   },
-  "flagged": 72,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "האי",
-    15
-   ],
-   [
-    "son-of word",
-    "בר",
-    12
-   ],
-   [
-    "place or byname word",
-    "מאי",
-    5
-   ],
-   [
-    "place or byname word",
-    "לחייא",
-    3
-   ],
-   [
-    "son-of word",
-    "בריה",
-    3
-   ],
-   [
-    "word with the article",
-    "הלכתא",
-    2
-   ],
-   [
-    "word with the article",
-    "היכא",
-    2
-   ],
-   [
-    "word with the article",
-    "היתה",
-    2
-   ],
-   [
-    "word with the article",
-    "הוחזקה",
-    2
-   ],
-   [
-    "son-of word",
-    "בי",
-    2
-   ],
-   [
-    "word with the article",
-    "האומר",
-    1
-   ],
-   [
-    "place or byname word",
-    "שנייה",
-    1
-   ],
-   [
-    "word with the article",
-    "האיכא",
-    1
-   ],
-   [
-    "word with the article",
-    "הינדוא",
-    1
-   ],
-   [
-    "word with the article",
-    "הפודה",
-    1
-   ],
-   [
-    "word with the article",
-    "החסידה",
-    1
-   ],
-   [
-    "word with the article",
-    "הקב\"ה",
-    1
-   ],
-   [
-    "word with the article",
-    "השבעתי",
-    1
-   ],
-   [
-    "word with the article",
-    "המקדש",
-    1
-   ],
-   [
-    "place or byname word",
-    "גובאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "חזייה",
-    1
-   ],
-   [
-    "word with the article",
-    "הרדפה",
-    1
-   ],
-   [
-    "editor bracket",
-    "]",
-    1
-   ],
-   [
-    "word with the article",
-    "הוציא",
-    1
-   ],
-   [
-    "word with the article",
-    "הבודק",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    1100
-   ],
-   [
-    "בשם",
-    82
-   ],
-   [
-    "דאמר",
-    31
-   ],
-   [
-    "",
-    31
-   ],
-   [
-    "הכי",
-    21
-   ],
-   [
-    "שיננא",
-    19
-   ],
-   [
-    "לא",
-    19
-   ],
-   [
-    "האי",
-    15
-   ],
-   [
-    "בר",
-    12
-   ],
-   [
-    "ורב",
-    11
-   ],
-   [
-    "לרב",
-    11
-   ],
-   [
-    "כל",
-    10
-   ],
-   [
-    "אפילו",
-    9
-   ],
-   [
-    "א\"ר",
-    9
-   ],
-   [
-    "שלח",
-    9
-   ]
-  ]
- },
- "אביי": {
-  "role": "anchor",
-  "mentions": 3071,
-  "byCorpus": {
-   "bavli": 3049,
-   "midrash-aggadah": 6,
-   "minor-tractates": 3,
-   "yerushalmi": 13
+  "אביי": {
+    "role": "anchor",
+    "mentions": 3071,
+    "byCorpus": {
+      "bavli": 3049,
+      "midrash-aggadah": 6,
+      "minor-tractates": 3,
+      "yerushalmi": 13
+    },
+    "flagged": 238,
+    "flaggedWords": [
+      ["place or byname word", "מאי", 38],
+      ["place or byname word", "האי", 37],
+      ["word with the article", "השתא", 14],
+      ["son-of word", "בר", 14],
+      ["place or byname word", "ממאי", 11],
+      ["word with the article", "הלכך", 10],
+      ["word with the article", "היינו", 9],
+      ["place or byname word", "ואי", 8],
+      ["word with the article", "ההוא", 7],
+      ["editor bracket", ")", 4],
+      ["word with the article", "היכי", 4],
+      ["place or byname word", "במאי", 4],
+      ["editor bracket", "]", 4],
+      ["word with the article", "הריני", 4],
+      ["word with the article", "הלכתא", 3],
+      ["word with the article", "הואיל", 3],
+      ["place or byname word", "ודאי", 3],
+      ["word with the article", "היכא", 2],
+      ["place or byname word", "דאי", 2],
+      ["place or byname word", "תנאי", 2],
+      ["word with the article", "העלמות", 2],
+      ["word with the article", "הקפה", 2],
+      ["place or byname word", "למאי", 2],
+      ["place or byname word", "וממאי", 2],
+      ["place or byname word", "ראה", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 282],
+      ["לא", 133],
+      ["לרב", 87],
+      ["ורבא", 84],
+      ["אלא", 57],
+      ["אי", 49],
+      ["דאמר", 48],
+      ["", 47],
+      ["והא", 47],
+      ["הכי", 41],
+      ["מאי", 38],
+      ["האי", 37],
+      ["מי", 32],
+      ["לעולם", 31],
+      ["כי", 29]
+    ]
   },
-  "flagged": 238,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "מאי",
-    38
-   ],
-   [
-    "place or byname word",
-    "האי",
-    37
-   ],
-   [
-    "word with the article",
-    "השתא",
-    14
-   ],
-   [
-    "son-of word",
-    "בר",
-    14
-   ],
-   [
-    "place or byname word",
-    "ממאי",
-    11
-   ],
-   [
-    "word with the article",
-    "הלכך",
-    10
-   ],
-   [
-    "word with the article",
-    "היינו",
-    9
-   ],
-   [
-    "place or byname word",
-    "ואי",
-    8
-   ],
-   [
-    "word with the article",
-    "ההוא",
-    7
-   ],
-   [
-    "editor bracket",
-    ")",
-    4
-   ],
-   [
-    "word with the article",
-    "היכי",
-    4
-   ],
-   [
-    "place or byname word",
-    "במאי",
-    4
-   ],
-   [
-    "editor bracket",
-    "]",
-    4
-   ],
-   [
-    "word with the article",
-    "הריני",
-    4
-   ],
-   [
-    "word with the article",
-    "הלכתא",
-    3
-   ],
-   [
-    "word with the article",
-    "הואיל",
-    3
-   ],
-   [
-    "place or byname word",
-    "ודאי",
-    3
-   ],
-   [
-    "word with the article",
-    "היכא",
-    2
-   ],
-   [
-    "place or byname word",
-    "דאי",
-    2
-   ],
-   [
-    "place or byname word",
-    "תנאי",
-    2
-   ],
-   [
-    "word with the article",
-    "העלמות",
-    2
-   ],
-   [
-    "word with the article",
-    "הקפה",
-    2
-   ],
-   [
-    "place or byname word",
-    "למאי",
-    2
-   ],
-   [
-    "place or byname word",
-    "וממאי",
-    2
-   ],
-   [
-    "place or byname word",
-    "ראה",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    282
-   ],
-   [
-    "לא",
-    133
-   ],
-   [
-    "לרב",
-    87
-   ],
-   [
-    "ורבא",
-    84
-   ],
-   [
-    "אלא",
-    57
-   ],
-   [
-    "אי",
-    49
-   ],
-   [
-    "דאמר",
-    48
-   ],
-   [
-    "",
-    47
-   ],
-   [
-    "והא",
-    47
-   ],
-   [
-    "הכי",
-    41
-   ],
-   [
-    "מאי",
-    38
-   ],
-   [
-    "האי",
-    37
-   ],
-   [
-    "מי",
-    32
-   ],
-   [
-    "לעולם",
-    31
-   ],
-   [
-    "כי",
-    29
-   ]
-  ]
- },
- "רב פפא": {
-  "role": "anchor",
-  "mentions": 1509,
-  "byCorpus": {
-   "bavli": 1504,
-   "midrash-aggadah": 4,
-   "minor-tractates": 1
+  "רב פפא": {
+    "role": "anchor",
+    "mentions": 1509,
+    "byCorpus": {
+      "bavli": 1504,
+      "midrash-aggadah": 4,
+      "minor-tractates": 1
+    },
+    "flagged": 146,
+    "flaggedWords": [
+      ["word with the article", "היינו", 23],
+      ["place or byname word", "מאי", 22],
+      ["place or byname word", "האי", 20],
+      ["word with the article", "הלכתא", 14],
+      ["word with the article", "הלכך", 9],
+      ["editor bracket", ")", 8],
+      ["place or byname word", "ממאי", 7],
+      ["place or byname word", "כתנאי", 4],
+      ["word with the article", "השתא", 3],
+      ["place or byname word", "אהייא", 3],
+      ["place or byname word", "ואי", 2],
+      ["place or byname word", "וממאי", 2],
+      ["place or byname word", "במאי", 2],
+      ["word with the article", "הניחא", 2],
+      ["word with the article", "היתה", 2],
+      ["word with the article", "הילכך", 2],
+      ["word with the article", "הקדיש", 1],
+      ["word with the article", "המשתחוה", 1],
+      ["word with the article", "הו\"ל", 1],
+      ["word with the article", "התורה", 1],
+      ["place or byname word", "פפונאי", 1],
+      ["place or byname word", "והאי", 1],
+      ["place or byname word", "ודאי", 1],
+      ["place or byname word", "אמאי", 1],
+      ["word with the article", "החליד", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 179],
+      ["לאביי", 95],
+      ["לא", 71],
+      ["ורב", 41],
+      ["לרבא", 39],
+      ["אי", 24],
+      ["היינו", 23],
+      ["מאי", 22],
+      ["", 22],
+      ["האי", 20],
+      ["הא", 20],
+      ["משמיה", 17],
+      ["הלכתא", 14],
+      ["כי", 14],
+      ["הכי", 14]
+    ]
   },
-  "flagged": 146,
-  "flaggedWords": [
-   [
-    "word with the article",
-    "היינו",
-    23
-   ],
-   [
-    "place or byname word",
-    "מאי",
-    22
-   ],
-   [
-    "place or byname word",
-    "האי",
-    20
-   ],
-   [
-    "word with the article",
-    "הלכתא",
-    14
-   ],
-   [
-    "word with the article",
-    "הלכך",
-    9
-   ],
-   [
-    "editor bracket",
-    ")",
-    8
-   ],
-   [
-    "place or byname word",
-    "ממאי",
-    7
-   ],
-   [
-    "place or byname word",
-    "כתנאי",
-    4
-   ],
-   [
-    "word with the article",
-    "השתא",
-    3
-   ],
-   [
-    "place or byname word",
-    "אהייא",
-    3
-   ],
-   [
-    "place or byname word",
-    "ואי",
-    2
-   ],
-   [
-    "place or byname word",
-    "וממאי",
-    2
-   ],
-   [
-    "place or byname word",
-    "במאי",
-    2
-   ],
-   [
-    "word with the article",
-    "הניחא",
-    2
-   ],
-   [
-    "word with the article",
-    "היתה",
-    2
-   ],
-   [
-    "word with the article",
-    "הילכך",
-    2
-   ],
-   [
-    "word with the article",
-    "הקדיש",
-    1
-   ],
-   [
-    "word with the article",
-    "המשתחוה",
-    1
-   ],
-   [
-    "word with the article",
-    "הו\"ל",
-    1
-   ],
-   [
-    "word with the article",
-    "התורה",
-    1
-   ],
-   [
-    "place or byname word",
-    "פפונאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "והאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "ודאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "אמאי",
-    1
-   ],
-   [
-    "word with the article",
-    "החליד",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    179
-   ],
-   [
-    "לאביי",
-    95
-   ],
-   [
-    "לא",
-    71
-   ],
-   [
-    "ורב",
-    41
-   ],
-   [
-    "לרבא",
-    39
-   ],
-   [
-    "אי",
-    24
-   ],
-   [
-    "היינו",
-    23
-   ],
-   [
-    "מאי",
-    22
-   ],
-   [
-    "",
-    22
-   ],
-   [
-    "האי",
-    20
-   ],
-   [
-    "הא",
-    20
-   ],
-   [
-    "משמיה",
-    17
-   ],
-   [
-    "הלכתא",
-    14
-   ],
-   [
-    "כי",
-    14
-   ],
-   [
-    "הכי",
-    14
-   ]
-  ]
- },
- "רב אשי": {
-  "role": "anchor",
-  "mentions": 1625,
-  "byCorpus": {
-   "bavli": 1622,
-   "midrash-aggadah": 2,
-   "minor-tractates": 1
+  "רב אשי": {
+    "role": "anchor",
+    "mentions": 1625,
+    "byCorpus": {
+      "bavli": 1622,
+      "midrash-aggadah": 2,
+      "minor-tractates": 1
+    },
+    "flagged": 116,
+    "flaggedWords": [
+      ["place or byname word", "מאי", 24],
+      ["place or byname word", "האי", 19],
+      ["place or byname word", "ממאי", 14],
+      ["place or byname word", "ואי", 7],
+      ["word with the article", "השתא", 7],
+      ["word with the article", "ההוא", 5],
+      ["place or byname word", "חזייה", 4],
+      ["place or byname word", "ולמאי", 3],
+      ["word with the article", "הלכך", 2],
+      ["word with the article", "היכי", 2],
+      ["place or byname word", "ומאי", 2],
+      ["word with the article", "התינח", 2],
+      ["editor bracket", ")", 2],
+      ["word with the article", "האנן", 1],
+      ["word with the article", "הקדיש", 1],
+      ["word with the article", "הכשילן", 1],
+      ["word with the article", "הגביה", 1],
+      ["word with the article", "האומר", 1],
+      ["word with the article", "הערמה", 1],
+      ["word with the article", "הואיל", 1],
+      ["word with the article", "התרו", 1],
+      ["word with the article", "הלכתא", 1],
+      ["word with the article", "הודיעוהו", 1],
+      ["place or byname word", "מאה", 1],
+      ["word with the article", "המביא", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 339],
+      ["לא", 37],
+      ["הכי", 37],
+      ["לאמימר", 35],
+      ["לרב", 31],
+      ["ת\"ש", 29],
+      ["כי", 24],
+      ["מאי", 24],
+      ["אי", 20],
+      ["האי", 19],
+      ["", 19],
+      ["והא", 19],
+      ["אף", 18],
+      ["הא", 16],
+      ["מי", 16]
+    ]
   },
-  "flagged": 116,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "מאי",
-    24
-   ],
-   [
-    "place or byname word",
-    "האי",
-    19
-   ],
-   [
-    "place or byname word",
-    "ממאי",
-    14
-   ],
-   [
-    "place or byname word",
-    "ואי",
-    7
-   ],
-   [
-    "word with the article",
-    "השתא",
-    7
-   ],
-   [
-    "word with the article",
-    "ההוא",
-    5
-   ],
-   [
-    "place or byname word",
-    "חזייה",
-    4
-   ],
-   [
-    "place or byname word",
-    "ולמאי",
-    3
-   ],
-   [
-    "word with the article",
-    "הלכך",
-    2
-   ],
-   [
-    "word with the article",
-    "היכי",
-    2
-   ],
-   [
-    "place or byname word",
-    "ומאי",
-    2
-   ],
-   [
-    "word with the article",
-    "התינח",
-    2
-   ],
-   [
-    "editor bracket",
-    ")",
-    2
-   ],
-   [
-    "word with the article",
-    "האנן",
-    1
-   ],
-   [
-    "word with the article",
-    "הקדיש",
-    1
-   ],
-   [
-    "word with the article",
-    "הכשילן",
-    1
-   ],
-   [
-    "word with the article",
-    "הגביה",
-    1
-   ],
-   [
-    "word with the article",
-    "האומר",
-    1
-   ],
-   [
-    "word with the article",
-    "הערמה",
-    1
-   ],
-   [
-    "word with the article",
-    "הואיל",
-    1
-   ],
-   [
-    "word with the article",
-    "התרו",
-    1
-   ],
-   [
-    "word with the article",
-    "הלכתא",
-    1
-   ],
-   [
-    "word with the article",
-    "הודיעוהו",
-    1
-   ],
-   [
-    "place or byname word",
-    "מאה",
-    1
-   ],
-   [
-    "word with the article",
-    "המביא",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    339
-   ],
-   [
-    "לא",
-    37
-   ],
-   [
-    "הכי",
-    37
-   ],
-   [
-    "לאמימר",
-    35
-   ],
-   [
-    "לרב",
-    31
-   ],
-   [
-    "ת\"ש",
-    29
-   ],
-   [
-    "כי",
-    24
-   ],
-   [
-    "מאי",
-    24
-   ],
-   [
-    "אי",
-    20
-   ],
-   [
-    "האי",
-    19
-   ],
-   [
-    "",
-    19
-   ],
-   [
-    "והא",
-    19
-   ],
-   [
-    "אף",
-    18
-   ],
-   [
-    "הא",
-    16
-   ],
-   [
-    "מי",
-    16
-   ]
-  ]
- },
- "מר בר רב אשי": {
-  "role": "anchor",
-  "mentions": 91,
-  "byCorpus": {
-   "bavli": 91
+  "מר בר רב אשי": {
+    "role": "anchor",
+    "mentions": 91,
+    "byCorpus": {
+      "bavli": 91
+    },
+    "flagged": 6,
+    "flaggedWords": [
+      ["place or byname word", "מאי", 3],
+      ["word with the article", "המודר", 1],
+      ["place or byname word", "האי", 1],
+      ["word with the article", "הפכיה", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 22],
+      ["", 3],
+      ["מאי", 3],
+      ["לא", 3],
+      ["דהוה", 2],
+      ["לדידי", 2],
+      ["קפיד", 2],
+      ["איזורו", 2],
+      ["הוה", 2],
+      ["דאמר", 2],
+      ["אבא", 1],
+      ["הכי", 1],
+      ["אכשר", 1],
+      ["אדרבה", 1],
+      ["לית", 1]
+    ]
   },
-  "flagged": 6,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "מאי",
-    3
-   ],
-   [
-    "word with the article",
-    "המודר",
-    1
-   ],
-   [
-    "place or byname word",
-    "האי",
-    1
-   ],
-   [
-    "word with the article",
-    "הפכיה",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    22
-   ],
-   [
-    "",
-    3
-   ],
-   [
-    "מאי",
-    3
-   ],
-   [
-    "לא",
-    3
-   ],
-   [
-    "דהוה",
-    2
-   ],
-   [
-    "לדידי",
-    2
-   ],
-   [
-    "קפיד",
-    2
-   ],
-   [
-    "איזורו",
-    2
-   ],
-   [
-    "הוה",
-    2
-   ],
-   [
-    "דאמר",
-    2
-   ],
-   [
-    "אבא",
-    1
-   ],
-   [
-    "הכי",
-    1
-   ],
-   [
-    "אכשר",
-    1
-   ],
-   [
-    "אדרבה",
-    1
-   ],
-   [
-    "לית",
-    1
-   ]
-  ]
- },
- "רבי יוחנן": {
-  "role": "anchor",
-  "mentions": 8635,
-  "byCorpus": {
-   "bavli": 4240,
-   "midrash-aggadah": 955,
-   "midrash-halakhah": 38,
-   "minor-tractates": 19,
-   "mishnah": 4,
-   "tosefta": 2,
-   "yerushalmi": 3377
+  "רבי יוחנן": {
+    "role": "anchor",
+    "mentions": 8635,
+    "byCorpus": {
+      "bavli": 4240,
+      "midrash-aggadah": 955,
+      "midrash-halakhah": 38,
+      "minor-tractates": 19,
+      "mishnah": 4,
+      "tosefta": 2,
+      "yerushalmi": 3377
+    },
+    "flagged": 518,
+    "flaggedWords": [
+      ["place or byname word", "מאי", 66],
+      ["editor bracket", ")", 36],
+      ["place or byname word", "מן", 17],
+      ["place or byname word", "האי", 12],
+      ["son-of word", "בן", 11],
+      ["word with the article", "היינו", 8],
+      ["word with the article", "האומר", 7],
+      ["word with the article", "השוחט", 7],
+      ["word with the article", "המקדיש", 7],
+      ["word with the article", "האחין", 6],
+      ["word with the article", "הואיל", 6],
+      ["place or byname word", "ראה", 6],
+      ["word with the article", "הניח", 6],
+      ["word with the article", "הרוצה", 5],
+      ["word with the article", "המקדש", 5],
+      ["editor bracket", "]", 5],
+      ["word with the article", "העושה", 5],
+      ["word with the article", "התירו", 5],
+      ["place or byname word", "בבלייא", 5],
+      ["place or byname word", "אתייא", 5],
+      ["word with the article", "היכי", 4],
+      ["word with the article", "המוכר", 4],
+      ["word with the article", "הפריש", 4],
+      ["place or byname word", "איש", 4],
+      ["word with the article", "המחזיר", 4]
+    ],
+    "topNextWords": [
+      ["אמר", 1268],
+      ["", 315],
+      ["כל", 208],
+      ["משום", 207],
+      ["לא", 206],
+      ["בשם", 201],
+      ["הלכה", 127],
+      ["דאמר", 119],
+      ["אין", 110],
+      ["ורבי", 93],
+      ["אומר", 72],
+      ["מאי", 66],
+      ["ור'", 61],
+      ["רבי", 61],
+      ["וריש", 57]
+    ]
   },
-  "flagged": 518,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "מאי",
-    66
-   ],
-   [
-    "editor bracket",
-    ")",
-    36
-   ],
-   [
-    "place or byname word",
-    "מן",
-    17
-   ],
-   [
-    "place or byname word",
-    "האי",
-    12
-   ],
-   [
-    "son-of word",
-    "בן",
-    11
-   ],
-   [
-    "word with the article",
-    "היינו",
-    8
-   ],
-   [
-    "word with the article",
-    "האומר",
-    7
-   ],
-   [
-    "word with the article",
-    "השוחט",
-    7
-   ],
-   [
-    "word with the article",
-    "המקדיש",
-    7
-   ],
-   [
-    "word with the article",
-    "האחין",
-    6
-   ],
-   [
-    "word with the article",
-    "הואיל",
-    6
-   ],
-   [
-    "place or byname word",
-    "ראה",
-    6
-   ],
-   [
-    "word with the article",
-    "הניח",
-    6
-   ],
-   [
-    "word with the article",
-    "הרוצה",
-    5
-   ],
-   [
-    "word with the article",
-    "המקדש",
-    5
-   ],
-   [
-    "editor bracket",
-    "]",
-    5
-   ],
-   [
-    "word with the article",
-    "העושה",
-    5
-   ],
-   [
-    "word with the article",
-    "התירו",
-    5
-   ],
-   [
-    "place or byname word",
-    "בבלייא",
-    5
-   ],
-   [
-    "place or byname word",
-    "אתייא",
-    5
-   ],
-   [
-    "word with the article",
-    "היכי",
-    4
-   ],
-   [
-    "word with the article",
-    "המוכר",
-    4
-   ],
-   [
-    "word with the article",
-    "הפריש",
-    4
-   ],
-   [
-    "place or byname word",
-    "איש",
-    4
-   ],
-   [
-    "word with the article",
-    "המחזיר",
-    4
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    1268
-   ],
-   [
-    "",
-    315
-   ],
-   [
-    "כל",
-    208
-   ],
-   [
-    "משום",
-    207
-   ],
-   [
-    "לא",
-    206
-   ],
-   [
-    "בשם",
-    201
-   ],
-   [
-    "הלכה",
-    127
-   ],
-   [
-    "דאמר",
-    119
-   ],
-   [
-    "אין",
-    110
-   ],
-   [
-    "ורבי",
-    93
-   ],
-   [
-    "אומר",
-    72
-   ],
-   [
-    "מאי",
-    66
-   ],
-   [
-    "ור'",
-    61
-   ],
-   [
-    "רבי",
-    61
-   ],
-   [
-    "וריש",
-    57
-   ]
-  ]
- },
- "ריש לקיש": {
-  "role": "anchor",
-  "mentions": 1161,
-  "byCorpus": {
-   "bavli": 717,
-   "midrash-aggadah": 209,
-   "minor-tractates": 1,
-   "yerushalmi": 234
+  "ריש לקיש": {
+    "role": "anchor",
+    "mentions": 1161,
+    "byCorpus": {
+      "bavli": 717,
+      "midrash-aggadah": 209,
+      "minor-tractates": 1,
+      "yerushalmi": 234
+    },
+    "flagged": 86,
+    "flaggedWords": [
+      ["place or byname word", "מאי", 26],
+      ["word with the article", "המוכר", 5],
+      ["place or byname word", "האי", 4],
+      ["editor bracket", ")", 4],
+      ["word with the article", "היינו", 3],
+      ["word with the article", "המרביע", 2],
+      ["word with the article", "הוחזקה", 2],
+      ["word with the article", "הוון", 2],
+      ["word with the article", "הקובע", 1],
+      ["word with the article", "היכא", 1],
+      ["place or byname word", "אתאי", 1],
+      ["place or byname word", "יראה", 1],
+      ["word with the article", "הפריש", 1],
+      ["word with the article", "הגודרות", 1],
+      ["word with the article", "המוציא", 1],
+      ["place or byname word", "דאי", 1],
+      ["place or byname word", "אמאי", 1],
+      ["word with the article", "המפלת", 1],
+      ["word with the article", "הטבילו", 1],
+      ["word with the article", "האשה", 1],
+      ["word with the article", "הללו", 1],
+      ["word with the article", "ההוא", 1],
+      ["word with the article", "המגביה", 1],
+      ["word with the article", "הכתיב", 1],
+      ["word with the article", "היכי", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 262],
+      ["", 53],
+      ["דאמר", 41],
+      ["משום", 33],
+      ["מאי", 26],
+      ["לא", 26],
+      ["כל", 23],
+      ["אומר", 15],
+      ["לרבי", 11],
+      ["לר'", 11],
+      ["בשם", 11],
+      ["דאמרי", 10],
+      ["אין", 10],
+      ["חד", 9],
+      ["הוה", 9]
+    ]
   },
-  "flagged": 86,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "מאי",
-    26
-   ],
-   [
-    "word with the article",
-    "המוכר",
-    5
-   ],
-   [
-    "place or byname word",
-    "האי",
-    4
-   ],
-   [
-    "editor bracket",
-    ")",
-    4
-   ],
-   [
-    "word with the article",
-    "היינו",
-    3
-   ],
-   [
-    "word with the article",
-    "המרביע",
-    2
-   ],
-   [
-    "word with the article",
-    "הוחזקה",
-    2
-   ],
-   [
-    "word with the article",
-    "הוון",
-    2
-   ],
-   [
-    "word with the article",
-    "הקובע",
-    1
-   ],
-   [
-    "word with the article",
-    "היכא",
-    1
-   ],
-   [
-    "place or byname word",
-    "אתאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "יראה",
-    1
-   ],
-   [
-    "word with the article",
-    "הפריש",
-    1
-   ],
-   [
-    "word with the article",
-    "הגודרות",
-    1
-   ],
-   [
-    "word with the article",
-    "המוציא",
-    1
-   ],
-   [
-    "place or byname word",
-    "דאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "אמאי",
-    1
-   ],
-   [
-    "word with the article",
-    "המפלת",
-    1
-   ],
-   [
-    "word with the article",
-    "הטבילו",
-    1
-   ],
-   [
-    "word with the article",
-    "האשה",
-    1
-   ],
-   [
-    "word with the article",
-    "הללו",
-    1
-   ],
-   [
-    "word with the article",
-    "ההוא",
-    1
-   ],
-   [
-    "word with the article",
-    "המגביה",
-    1
-   ],
-   [
-    "word with the article",
-    "הכתיב",
-    1
-   ],
-   [
-    "word with the article",
-    "היכי",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    262
-   ],
-   [
-    "",
-    53
-   ],
-   [
-    "דאמר",
-    41
-   ],
-   [
-    "משום",
-    33
-   ],
-   [
-    "מאי",
-    26
-   ],
-   [
-    "לא",
-    26
-   ],
-   [
-    "כל",
-    23
-   ],
-   [
-    "אומר",
-    15
-   ],
-   [
-    "לרבי",
-    11
-   ],
-   [
-    "לר'",
-    11
-   ],
-   [
-    "בשם",
-    11
-   ],
-   [
-    "דאמרי",
-    10
-   ],
-   [
-    "אין",
-    10
-   ],
-   [
-    "חד",
-    9
-   ],
-   [
-    "הוה",
-    9
-   ]
-  ]
- },
- "רבי אבהו": {
-  "role": "anchor",
-  "mentions": 1510,
-  "byCorpus": {
-   "bavli": 491,
-   "midrash-aggadah": 249,
-   "midrash-halakhah": 18,
-   "minor-tractates": 1,
-   "yerushalmi": 751
+  "רבי אבהו": {
+    "role": "anchor",
+    "mentions": 1510,
+    "byCorpus": {
+      "bavli": 491,
+      "midrash-aggadah": 249,
+      "midrash-halakhah": 18,
+      "minor-tractates": 1,
+      "yerushalmi": 751
+    },
+    "flagged": 38,
+    "flaggedWords": [
+      ["place or byname word", "מאי", 11],
+      ["place or byname word", "ראה", 3],
+      ["word with the article", "הקב\"ה", 3],
+      ["place or byname word", "ביקייא", 2],
+      ["son-of word", "בן", 1],
+      ["son-of word", "בי", 1],
+      ["editor bracket", "משום", 1],
+      ["word with the article", "הצפיננו", 1],
+      ["place or byname word", "בהאי", 1],
+      ["place or byname word", "במאי", 1],
+      ["word with the article", "התקינו", 1],
+      ["word with the article", "הללו", 1],
+      ["place or byname word", "האי", 1],
+      ["word with the article", "היכי", 1],
+      ["word with the article", "התינוק", 1],
+      ["word with the article", "הכבוד", 1],
+      ["word with the article", "הנכרי", 1],
+      ["word with the article", "הד\"א", 1],
+      ["word with the article", "הואיל", 1],
+      ["word with the article", "הקדוש", 1],
+      ["place or byname word", "שנייא", 1],
+      ["word with the article", "הורי", 1],
+      ["word with the article", "הונוס", 1]
+    ],
+    "topNextWords": [
+      ["בשם", 448],
+      ["אמר", 126],
+      ["", 48],
+      ["א\"ר", 47],
+      ["כל", 21],
+      ["זכה", 18],
+      ["הוה", 14],
+      ["דאמר", 13],
+      ["ורבי", 12],
+      ["מאי", 11],
+      ["אומר", 11],
+      ["בעי", 10],
+      ["ר'", 10],
+      ["דא\"ר", 9],
+      ["משום", 9]
+    ]
   },
-  "flagged": 38,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "מאי",
-    11
-   ],
-   [
-    "place or byname word",
-    "ראה",
-    3
-   ],
-   [
-    "word with the article",
-    "הקב\"ה",
-    3
-   ],
-   [
-    "place or byname word",
-    "ביקייא",
-    2
-   ],
-   [
-    "son-of word",
-    "בן",
-    1
-   ],
-   [
-    "son-of word",
-    "בי",
-    1
-   ],
-   [
-    "editor bracket",
-    "משום",
-    1
-   ],
-   [
-    "word with the article",
-    "הצפיננו",
-    1
-   ],
-   [
-    "place or byname word",
-    "בהאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "במאי",
-    1
-   ],
-   [
-    "word with the article",
-    "התקינו",
-    1
-   ],
-   [
-    "word with the article",
-    "הללו",
-    1
-   ],
-   [
-    "place or byname word",
-    "האי",
-    1
-   ],
-   [
-    "word with the article",
-    "היכי",
-    1
-   ],
-   [
-    "word with the article",
-    "התינוק",
-    1
-   ],
-   [
-    "word with the article",
-    "הכבוד",
-    1
-   ],
-   [
-    "word with the article",
-    "הנכרי",
-    1
-   ],
-   [
-    "word with the article",
-    "הד\"א",
-    1
-   ],
-   [
-    "word with the article",
-    "הואיל",
-    1
-   ],
-   [
-    "word with the article",
-    "הקדוש",
-    1
-   ],
-   [
-    "place or byname word",
-    "שנייא",
-    1
-   ],
-   [
-    "word with the article",
-    "הורי",
-    1
-   ],
-   [
-    "word with the article",
-    "הונוס",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "בשם",
-    448
-   ],
-   [
-    "אמר",
-    126
-   ],
-   [
-    "",
-    48
-   ],
-   [
-    "א\"ר",
-    47
-   ],
-   [
-    "כל",
-    21
-   ],
-   [
-    "זכה",
-    18
-   ],
-   [
-    "הוה",
-    14
-   ],
-   [
-    "דאמר",
-    13
-   ],
-   [
-    "ורבי",
-    12
-   ],
-   [
-    "מאי",
-    11
-   ],
-   [
-    "אומר",
-    11
-   ],
-   [
-    "בעי",
-    10
-   ],
-   [
-    "ר'",
-    10
-   ],
-   [
-    "דא\"ר",
-    9
-   ],
-   [
-    "משום",
-    9
-   ]
-  ]
- },
- "רבי יונה": {
-  "role": "anchor",
-  "mentions": 749,
-  "byCorpus": {
-   "bavli": 32,
-   "midrash-aggadah": 45,
-   "midrash-halakhah": 1,
-   "minor-tractates": 2,
-   "yerushalmi": 669
+  "רבי יונה": {
+    "role": "anchor",
+    "mentions": 749,
+    "byCorpus": {
+      "bavli": 32,
+      "midrash-aggadah": 45,
+      "midrash-halakhah": 1,
+      "minor-tractates": 2,
+      "yerushalmi": 669
+    },
+    "flagged": 32,
+    "flaggedWords": [
+      ["place or byname word", "בוצרייה", 9],
+      ["place or byname word", "מן", 6],
+      ["place or byname word", "בוצרייא", 3],
+      ["word with the article", "הכין", 3],
+      ["editor bracket", "]", 2],
+      ["place or byname word", "שנייא", 2],
+      ["word with the article", "היינו", 1],
+      ["place or byname word", "וחברייא", 1],
+      ["word with the article", "הבאה", 1],
+      ["place or byname word", "אתייא", 1],
+      ["word with the article", "הקדש", 1],
+      ["word with the article", "התורה", 1],
+      ["word with the article", "הוינן", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 67],
+      ["בשם", 67],
+      ["בעי", 64],
+      ["ורבי", 34],
+      ["רבי", 30],
+      ["ור'", 27],
+      ["ר'", 18],
+      ["לא", 18],
+      ["הדא", 14],
+      ["בוצרייה", 9],
+      ["א\"ר", 8],
+      ["אומר", 7],
+      ["הוה", 7],
+      ["", 6],
+      ["מן", 6]
+    ]
   },
-  "flagged": 32,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "בוצרייה",
-    9
-   ],
-   [
-    "place or byname word",
-    "מן",
-    6
-   ],
-   [
-    "place or byname word",
-    "בוצרייא",
-    3
-   ],
-   [
-    "word with the article",
-    "הכין",
-    3
-   ],
-   [
-    "editor bracket",
-    "]",
-    2
-   ],
-   [
-    "place or byname word",
-    "שנייא",
-    2
-   ],
-   [
-    "word with the article",
-    "היינו",
-    1
-   ],
-   [
-    "place or byname word",
-    "וחברייא",
-    1
-   ],
-   [
-    "word with the article",
-    "הבאה",
-    1
-   ],
-   [
-    "place or byname word",
-    "אתייא",
-    1
-   ],
-   [
-    "word with the article",
-    "הקדש",
-    1
-   ],
-   [
-    "word with the article",
-    "התורה",
-    1
-   ],
-   [
-    "word with the article",
-    "הוינן",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    67
-   ],
-   [
-    "בשם",
-    67
-   ],
-   [
-    "בעי",
-    64
-   ],
-   [
-    "ורבי",
-    34
-   ],
-   [
-    "רבי",
-    30
-   ],
-   [
-    "ור'",
-    27
-   ],
-   [
-    "ר'",
-    18
-   ],
-   [
-    "לא",
-    18
-   ],
-   [
-    "הדא",
-    14
-   ],
-   [
-    "בוצרייה",
-    9
-   ],
-   [
-    "א\"ר",
-    8
-   ],
-   [
-    "אומר",
-    7
-   ],
-   [
-    "הוה",
-    7
-   ],
-   [
-    "",
-    6
-   ],
-   [
-    "מן",
-    6
-   ]
-  ]
- },
- "עולא": {
-  "role": "tie",
-  "mentions": 643,
-  "byCorpus": {
-   "bavli": 616,
-   "midrash-aggadah": 9,
-   "yerushalmi": 18
+  "עולא": {
+    "role": "tie",
+    "mentions": 643,
+    "byCorpus": {
+      "bavli": 616,
+      "midrash-aggadah": 9,
+      "yerushalmi": 18
+    },
+    "flagged": 44,
+    "flaggedWords": [
+      ["place or byname word", "ביראה", 7],
+      ["word with the article", "היינו", 6],
+      ["place or byname word", "מאי", 3],
+      ["son-of word", "בן", 2],
+      ["word with the article", "המקדש", 2],
+      ["word with the article", "הדביק", 2],
+      ["word with the article", "המדליק", 2],
+      ["son-of word", "ב\"ר", 2],
+      ["word with the article", "היכא", 1],
+      ["word with the article", "הנותן", 1],
+      ["place or byname word", "אמאי", 1],
+      ["place or byname word", "חברייא", 1],
+      ["word with the article", "האוכל", 1],
+      ["word with the article", "הראשון", 1],
+      ["word with the article", "הריאה", 1],
+      ["editor bracket", "]", 1],
+      ["word with the article", "האומר", 1],
+      ["word with the article", "הספד", 1],
+      ["place or byname word", "ודאי", 1],
+      ["place or byname word", "מן", 1],
+      ["word with the article", "הרואה", 1],
+      ["word with the article", "המתפיס", 1],
+      ["word with the article", "השוחט", 1],
+      ["place or byname word", "בירייה", 1],
+      ["place or byname word", "בירייא", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 102],
+      ["דאמר", 29],
+      ["א\"ר", 27],
+      ["לא", 21],
+      ["דבר", 14],
+      ["", 14],
+      ["ואיתימא", 12],
+      ["מחלוקת", 12],
+      ["כל", 12],
+      ["איקלע", 12],
+      ["הלכה", 12],
+      ["הא", 7],
+      ["ביראה", 7],
+      ["היינו", 6],
+      ["והוא", 6]
+    ]
   },
-  "flagged": 44,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "ביראה",
-    7
-   ],
-   [
-    "word with the article",
-    "היינו",
-    6
-   ],
-   [
-    "place or byname word",
-    "מאי",
-    3
-   ],
-   [
-    "son-of word",
-    "בן",
-    2
-   ],
-   [
-    "word with the article",
-    "המקדש",
-    2
-   ],
-   [
-    "word with the article",
-    "הדביק",
-    2
-   ],
-   [
-    "word with the article",
-    "המדליק",
-    2
-   ],
-   [
-    "son-of word",
-    "ב\"ר",
-    2
-   ],
-   [
-    "word with the article",
-    "היכא",
-    1
-   ],
-   [
-    "word with the article",
-    "הנותן",
-    1
-   ],
-   [
-    "place or byname word",
-    "אמאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "חברייא",
-    1
-   ],
-   [
-    "word with the article",
-    "האוכל",
-    1
-   ],
-   [
-    "word with the article",
-    "הראשון",
-    1
-   ],
-   [
-    "word with the article",
-    "הריאה",
-    1
-   ],
-   [
-    "editor bracket",
-    "]",
-    1
-   ],
-   [
-    "word with the article",
-    "האומר",
-    1
-   ],
-   [
-    "word with the article",
-    "הספד",
-    1
-   ],
-   [
-    "place or byname word",
-    "ודאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "מן",
-    1
-   ],
-   [
-    "word with the article",
-    "הרואה",
-    1
-   ],
-   [
-    "word with the article",
-    "המתפיס",
-    1
-   ],
-   [
-    "word with the article",
-    "השוחט",
-    1
-   ],
-   [
-    "place or byname word",
-    "בירייה",
-    1
-   ],
-   [
-    "place or byname word",
-    "בירייא",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    102
-   ],
-   [
-    "דאמר",
-    29
-   ],
-   [
-    "א\"ר",
-    27
-   ],
-   [
-    "לא",
-    21
-   ],
-   [
-    "דבר",
-    14
-   ],
-   [
-    "",
-    14
-   ],
-   [
-    "ואיתימא",
-    12
-   ],
-   [
-    "מחלוקת",
-    12
-   ],
-   [
-    "כל",
-    12
-   ],
-   [
-    "איקלע",
-    12
-   ],
-   [
-    "הלכה",
-    12
-   ],
-   [
-    "הא",
-    7
-   ],
-   [
-    "ביראה",
-    7
-   ],
-   [
-    "היינו",
-    6
-   ],
-   [
-    "והוא",
-    6
-   ]
-  ]
- },
- "רב דימי": {
-  "role": "tie",
-  "mentions": 271,
-  "byCorpus": {
-   "bavli": 269,
-   "minor-tractates": 1,
-   "yerushalmi": 1
+  "רב דימי": {
+    "role": "tie",
+    "mentions": 271,
+    "byCorpus": {
+      "bavli": 269,
+      "minor-tractates": 1,
+      "yerushalmi": 1
+    },
+    "flagged": 10,
+    "flaggedWords": [
+      ["son-of word", "בר", 2],
+      ["place or byname word", "ממאי", 2],
+      ["word with the article", "הוסיפו", 1],
+      ["place or byname word", "מאי", 1],
+      ["place or byname word", "תנאי", 1],
+      ["place or byname word", "דמן", 1],
+      ["place or byname word", "האי", 1],
+      ["place or byname word", "וממאי", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 136],
+      ["א\"ר", 34],
+      ["מנהרדעא", 22],
+      ["וקאמר", 11],
+      ["אחוה", 5],
+      ["ואמרי", 3],
+      ["ורב", 2],
+      ["דכי", 2],
+      ["טעותא", 2],
+      ["בר", 2],
+      ["ממאי", 2],
+      ["ולא", 2],
+      ["ורבין", 2],
+      ["", 2],
+      ["הוסיפו", 1]
+    ]
   },
-  "flagged": 10,
-  "flaggedWords": [
-   [
-    "son-of word",
-    "בר",
-    2
-   ],
-   [
-    "place or byname word",
-    "ממאי",
-    2
-   ],
-   [
-    "word with the article",
-    "הוסיפו",
-    1
-   ],
-   [
-    "place or byname word",
-    "מאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "תנאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "דמן",
-    1
-   ],
-   [
-    "place or byname word",
-    "האי",
-    1
-   ],
-   [
-    "place or byname word",
-    "וממאי",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    136
-   ],
-   [
-    "א\"ר",
-    34
-   ],
-   [
-    "מנהרדעא",
-    22
-   ],
-   [
-    "וקאמר",
-    11
-   ],
-   [
-    "אחוה",
-    5
-   ],
-   [
-    "ואמרי",
-    3
-   ],
-   [
-    "ורב",
-    2
-   ],
-   [
-    "דכי",
-    2
-   ],
-   [
-    "טעותא",
-    2
-   ],
-   [
-    "בר",
-    2
-   ],
-   [
-    "ממאי",
-    2
-   ],
-   [
-    "ולא",
-    2
-   ],
-   [
-    "ורבין",
-    2
-   ],
-   [
-    "",
-    2
-   ],
-   [
-    "הוסיפו",
-    1
-   ]
-  ]
- },
- "רבין": {
-  "role": "tie",
-  "mentions": 332,
-  "byCorpus": {
-   "bavli": 221,
-   "midrash-aggadah": 36,
-   "midrash-halakhah": 38,
-   "minor-tractates": 4,
-   "mishnah": 13,
-   "tosefta": 5,
-   "yerushalmi": 15
+  "רבין": {
+    "role": "tie",
+    "mentions": 332,
+    "byCorpus": {
+      "bavli": 221,
+      "midrash-aggadah": 36,
+      "midrash-halakhah": 38,
+      "minor-tractates": 4,
+      "mishnah": 13,
+      "tosefta": 5,
+      "yerushalmi": 15
+    },
+    "flagged": 11,
+    "flaggedWords": [
+      ["son-of word", "בר", 6],
+      ["place or byname word", "תבואה", 1],
+      ["place or byname word", "דמן", 1],
+      ["word with the article", "הזבל", 1],
+      ["editor bracket", ")", 1],
+      ["place or byname word", "מן", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 86],
+      ["על", 51],
+      ["א\"ר", 33],
+      ["", 24],
+      ["משמיה", 8],
+      ["בר", 6],
+      ["וכל", 5],
+      ["עליו", 4],
+      ["לא", 4],
+      ["סבא", 3],
+      ["אחי", 3],
+      ["אמרה", 3],
+      ["כבני", 3],
+      ["ואביי", 3],
+      ["ורב", 3]
+    ]
   },
-  "flagged": 11,
-  "flaggedWords": [
-   [
-    "son-of word",
-    "בר",
-    6
-   ],
-   [
-    "place or byname word",
-    "תבואה",
-    1
-   ],
-   [
-    "place or byname word",
-    "דמן",
-    1
-   ],
-   [
-    "word with the article",
-    "הזבל",
-    1
-   ],
-   [
-    "editor bracket",
-    ")",
-    1
-   ],
-   [
-    "place or byname word",
-    "מן",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    86
-   ],
-   [
-    "על",
-    51
-   ],
-   [
-    "א\"ר",
-    33
-   ],
-   [
-    "",
-    24
-   ],
-   [
-    "משמיה",
-    8
-   ],
-   [
-    "בר",
-    6
-   ],
-   [
-    "וכל",
-    5
-   ],
-   [
-    "עליו",
-    4
-   ],
-   [
-    "לא",
-    4
-   ],
-   [
-    "סבא",
-    3
-   ],
-   [
-    "אחי",
-    3
-   ],
-   [
-    "אמרה",
-    3
-   ],
-   [
-    "כבני",
-    3
-   ],
-   [
-    "ואביי",
-    3
-   ],
-   [
-    "ורב",
-    3
-   ]
-  ]
- },
- "רבי זירא": {
-  "role": "tie",
-  "mentions": 854,
-  "byCorpus": {
-   "bavli": 765,
-   "midrash-aggadah": 17,
-   "yerushalmi": 72
-  },
-  "flagged": 51,
-  "flaggedWords": [
-   [
-    "place or byname word",
-    "מאי",
-    16
-   ],
-   [
-    "word with the article",
-    "האומר",
-    5
-   ],
-   [
-    "word with the article",
-    "ההוא",
-    3
-   ],
-   [
-    "place or byname word",
-    "אמאי",
-    2
-   ],
-   [
-    "place or byname word",
-    "האי",
-    2
-   ],
-   [
-    "place or byname word",
-    "כתנאי",
-    1
-   ],
-   [
-    "word with the article",
-    "החזיק",
-    1
-   ],
-   [
-    "word with the article",
-    "היתה",
-    1
-   ],
-   [
-    "word with the article",
-    "הרוצה",
-    1
-   ],
-   [
-    "word with the article",
-    "השתא",
-    1
-   ],
-   [
-    "place or byname word",
-    "חזייה",
-    1
-   ],
-   [
-    "place or byname word",
-    "בעאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "בטומאה",
-    1
-   ],
-   [
-    "word with the article",
-    "השוחט",
-    1
-   ],
-   [
-    "editor bracket",
-    ")",
-    1
-   ],
-   [
-    "word with the article",
-    "התרו",
-    1
-   ],
-   [
-    "word with the article",
-    "הקיז",
-    1
-   ],
-   [
-    "place or byname word",
-    "אהנייה",
-    1
-   ],
-   [
-    "word with the article",
-    "היכא",
-    1
-   ],
-   [
-    "word with the article",
-    "הטיל",
-    1
-   ],
-   [
-    "place or byname word",
-    "ואמאי",
-    1
-   ],
-   [
-    "word with the article",
-    "התורם",
-    1
-   ],
-   [
-    "place or byname word",
-    "במאי",
-    1
-   ],
-   [
-    "place or byname word",
-    "בבלאי",
-    1
-   ],
-   [
-    "word with the article",
-    "הרואה",
-    1
-   ]
-  ],
-  "topNextWords": [
-   [
-    "אמר",
-    107
-   ],
-   [
-    "לא",
-    30
-   ],
-   [
-    "כל",
-    21
-   ],
-   [
-    "",
-    17
-   ],
-   [
-    "מאי",
-    16
-   ],
-   [
-    "כי",
-    15
-   ],
-   [
-    "לרבי",
-    15
-   ],
-   [
-    "א\"ר",
-    14
-   ],
-   [
-    "לר'",
-    13
-   ],
-   [
-    "דאמר",
-    11
-   ],
-   [
-    "ואיתימא",
-    11
-   ],
-   [
-    "ור'",
-    11
-   ],
-   [
-    "הא",
-    10
-   ],
-   [
-    "ואמרי",
-    9
-   ],
-   [
-    "הוה",
-    9
-   ]
-  ]
- }
+  "רבי זירא": {
+    "role": "tie",
+    "mentions": 854,
+    "byCorpus": {
+      "bavli": 765,
+      "midrash-aggadah": 17,
+      "yerushalmi": 72
+    },
+    "flagged": 51,
+    "flaggedWords": [
+      ["place or byname word", "מאי", 16],
+      ["word with the article", "האומר", 5],
+      ["word with the article", "ההוא", 3],
+      ["place or byname word", "אמאי", 2],
+      ["place or byname word", "האי", 2],
+      ["place or byname word", "כתנאי", 1],
+      ["word with the article", "החזיק", 1],
+      ["word with the article", "היתה", 1],
+      ["word with the article", "הרוצה", 1],
+      ["word with the article", "השתא", 1],
+      ["place or byname word", "חזייה", 1],
+      ["place or byname word", "בעאי", 1],
+      ["place or byname word", "בטומאה", 1],
+      ["word with the article", "השוחט", 1],
+      ["editor bracket", ")", 1],
+      ["word with the article", "התרו", 1],
+      ["word with the article", "הקיז", 1],
+      ["place or byname word", "אהנייה", 1],
+      ["word with the article", "היכא", 1],
+      ["word with the article", "הטיל", 1],
+      ["place or byname word", "ואמאי", 1],
+      ["word with the article", "התורם", 1],
+      ["place or byname word", "במאי", 1],
+      ["place or byname word", "בבלאי", 1],
+      ["word with the article", "הרואה", 1]
+    ],
+    "topNextWords": [
+      ["אמר", 107],
+      ["לא", 30],
+      ["כל", 21],
+      ["", 17],
+      ["מאי", 16],
+      ["כי", 15],
+      ["לרבי", 15],
+      ["א\"ר", 14],
+      ["לר'", 13],
+      ["דאמר", 11],
+      ["ואיתימא", 11],
+      ["ור'", 11],
+      ["הא", 10],
+      ["ואמרי", 9],
+      ["הוה", 9]
+    ]
+  }
 }

@@ -88,7 +88,7 @@ answer to compare.
   all 3 are right. Doubtful names: all 46 are used as names on the page (רבי
   כהן 15, רבי סימן 8, רבי רדיפה 7, ...). Two cautions: "רבי אימא" is also "Rebbi:
   I will say" (Niddah 14b), and "ברבי / בי רבי" is often an honorific, not a
-  second person; 14 of my marks are that honorific.
+  second person; 18 of my marks are that honorific.
 - Item 5 done. Typing (`audit-2026-10-26/typing-heldout/`): 140 fresh mentions,
   same strata as typing-dev, new seed, every dev item left out (the first draw
   failed to exclude them because dev items carry no position; fixed and redrawn
@@ -102,3 +102,25 @@ answer to compare.
   reported 17 non-names (dev after fixes: 2); the typing step removes 16 of
   them; "רבי פרנסני" ("my master, feed me") survives as a fake sage.
   Caution: one marker, not two as CHECKSETS.md requires.
+- Item 8 done, text only (`audit-2026-10-26/challenge-17/review-text-only.json`).
+  20 Talmud quotes in the dossier: 17 match the local text, 1 more matches once
+  my checker handles ״ marks, 2 differ. F4: the dossier says Davidson reads
+  משקי לי, but Davidson's unpointed text reads ליה like Wikisource; only the
+  pointed version reads לי. F6 counts one act without speech; 65a:9-10 has at
+  least four. F8's Yevamot quote prints בְּרַתֵּיה where both local editions read
+  ברתא. Commentary-based findings (F3, F11, the Rashi parts) are not reviewed.
+
+## Where things stand (end of 2026-10-26 session)
+
+- Summary for Shaun: `research/sage-network/audit-2026-10-26/README.md`.
+- All JSON in the audit folder is formatted with the repo's Biome
+  (`biome ci research/sage-network/audit-2026-10-26` is clean). If you rerun a
+  compare or count script, run `biome format --write` on the folder again.
+- Research tests: `uv run --offline --with jsonschema==4.25.1 python -m unittest
+  discover -s research/sage-network/tests` ran 982 tests, OK.
+- Nothing was pushed, no PR was opened, no data file, database or lake was
+  written, and no model API was called.
+- To resume: the open decisions are listed at the end of the audit README. The
+  next useful hand work, if wanted: a second marker for `typing-heldout/` and
+  `names-heldout/` (blind, from `sheet.txt` and `sample.json` only), and reading
+  the 7 lone titles I left as unclear with a wider window.

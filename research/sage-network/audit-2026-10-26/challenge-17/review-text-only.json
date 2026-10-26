@@ -1,0 +1,74 @@
+{
+  "job_id": "challenge-17",
+  "focal_ref": "Ketubot 65a:9",
+  "authority": "hand reading, 2026-10-26, text-only",
+  "status": "partial_review",
+  "scope": "Only what the Talmud text itself can check. Every dossier quote from a Bavli passage (Ketubot 65a, Yevamot 64b and 34b, Bava Batra 12b, Shabbat 33a, Pesachim 112b) was matched against the local snapshot (Wikisource and William Davidson unpointed Aramaic), and the in-passage claims of F1, F2, F4-F10 and F12 were read against Ketubot 65a:9-10. The saved commentary, manuscript and Ein Yaakov sources are not on this machine, so F3, F11 and every commentary-based part of the other findings are NOT reviewed.",
+  "quote_checks": {
+    "talmud_quotes": 20,
+    "match": 17,
+    "match_after_fixing_my_checker": 1,
+    "differ": 2,
+    "english_only_not_checked": 6
+  },
+  "findings": [
+    {
+      "target": "F4",
+      "decision": "qualify",
+      "reason": "The dossier sets the Koren/William Davidson reading משקי לי against משקי ליה in Wikisource, Vilna and Ein Yaakov. The William Davidson unpointed Aramaic in the local snapshot reads אמרה ליה חיי דמר דהוי משקי ליה בשופרזי כי האי (Ketubot 65a:9), the same as Wikisource. So the לי reading belongs to the pointed Davidson version only (its quote also has דַּהֲוָה where the unpointed text has דהוי). Record it as one version against the rest, and keep the branch open: the local text cannot say whose drinking ליה means."
+    },
+    {
+      "target": "F6",
+      "decision": "qualify",
+      "reason": "The seven speech turns hold, and the second request (פסוק לי חמרא) has no speech formula. But 65a:9-10 has more than one act without speech: פסק לה (Rava apportions maintenance), בהדי דקא מחויא ליה איגלי דרעא (showing the cup, her arm uncovered), קם רבא על לביתיה תבעה לבת רב חסדא, and נפקא אבתרה מחתא לה בקולפי דשידא עד דאפקה לה מכולי מחוזא (the daughter of Rav Hisda chases and strikes her). 'One nonverbal act' undercounts."
+    },
+    {
+      "target": "F8",
+      "decision": "correct_quote",
+      "reason": "The quote וַאֲזַל נַסְבַהּ לְחוּמָה בְּרַתֵּיה דְּאִיסִי does not match the local Yevamot 64b:16, which reads ואזל נסבה לחומה ברתא דאיסי in both editions. Same meaning (daughter of Isi); the spelling should follow the saved source, or say which version prints בְּרַתֵּיה."
+    },
+    {
+      "target": "F1",
+      "decision": "confirm",
+      "reason": "The narrator (חומא דביתהו דאביי אתאי לקמיה דרבא, 65a:9) and Rava (אמר לה חומא דביתהו דאביי, 65a:10) both call her Abaye's wife. Nothing in 65a:9-10 says Abaye is dead; the past tenses (לא הוה שתי, דהוי משקי) suggest it without stating it."
+    },
+    {
+      "target": "F2",
+      "decision": "confirm",
+      "reason": "Inside 65a:9 the name Nahmani appears only in Rava's answer to Abaye's wife. The Shabbat 33a:12 and Pesachim 112b:17 quotes match the local text (the Pesachim one failed my first check only because of the ״ marks)."
+    },
+    {
+      "target": "F5",
+      "decision": "confirm",
+      "reason": "Unpointed Davidson reads אמר ליה ידענא; Wikisource abbreviates א\"ל. Neither changes speaker or addressee."
+    },
+    {
+      "target": "F7",
+      "decision": "confirm_text_part",
+      "reason": "65a:10 says only קטלת ליך תלתא; the three are not named in Ketubot. Yevamot 64b:16 names Rehava of Pumbedita, Rav Yitzhak son of Rabbah bar bar Hana, and Abaye, each with ושכיב. The Rashi part is not checked here."
+    },
+    {
+      "target": "F9",
+      "decision": "confirm_text_part",
+      "reason": "65a:10 says קם רבא על לביתיה תבעה לבת רב חסדא and never calls her his wife. The Yevamot 34b:7 and Bava Batra 12b:6 quotes match."
+    },
+    {
+      "target": "F10",
+      "decision": "confirm_text_part",
+      "reason": "ואתת למיקטל אחרינא names nobody."
+    },
+    {
+      "target": "F12",
+      "decision": "confirm_text_part",
+      "reason": "עד דאפקה לה מכולי מחוזא matches 65a:10."
+    }
+  ],
+  "not_reviewed": [
+    "F3",
+    "F11",
+    "every commentary, manuscript, Ein Yaakov and Seder HaDorot quote",
+    "alternative_readings",
+    "proposed_corrections"
+  ],
+  "historical_graph_eligible": false
+}
