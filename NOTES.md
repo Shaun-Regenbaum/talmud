@@ -65,3 +65,16 @@ answer to compare.
   9 are bare names that point to a different man (mostly רבי יוחנן in early
   texts). `audit-2026-10-26/brackets/`: 1,551 name mentions (0.9%) sit inside
   an editor's ( ) or [ ]; the finder treats them as plain mentions.
+- Items 1-3 done (`audit-2026-10-26/pairs/`). One blind sheet of 506 pairs
+  (199 open, 187 family/teacher with blanked direction, 120 random cheap-tier),
+  shuffled with neutral numbers; I marked all of them before opening key.json.
+  Cheap tier: my kind matches the cheap model on 119 of 120 (the one miss is
+  "וכן אמר", same view said twice, which it called cites). Only 2 of 82 directed
+  pairs run B-to-A, close to the earlier reader's 52 of 5,117 on other 0.9-sure
+  pairs. So reading the cheap tier as A-to-B is right about 97-99% of the time.
+  Family/teacher pairs: same kind as the old reader on 169 of 187. Where both say
+  kin or teacher and both give a direction, the old direction disagrees with the
+  settled rule (junior to senior) on 47 of 160, mixed inside the same batches, so
+  blanking them was right; my 187 marks fill them. Open pairs: I agree with the
+  cheap model's top guess on 115 of 199 (58%); 33 of the 199 are "nothing links
+  them", which the cheap model never says.

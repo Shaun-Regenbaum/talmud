@@ -1,0 +1,85 @@
+085	kin	AB	true	ר' אלעזר בנו של ר' יוסי הגלילי
+086	kin	BA	false	מר רב גיזא אחוי דאבוהין דבית מר רב נהילאי: A is of the older generation of B's family
+087	kin	BA	false	רב משרשיא asks the reason of דאבוה דאבא ("my father's father"), i.e. A; also explains
+088	disputes		true	ר' ישמעאל אומר ... ר' נחמיה אומר
+089	teacher	AB	true	אתיא דר"ש כשיטת ר' עקיבה רבו
+090	kin	AB	false	רב מרי (בריה) דבת שמואל (בר שילת): son of Shmuel's daughter; the editor deletes "bar Shilat", changing who B is
+091	none		false	אמר רבינא ... אביי כדשקיל בישרא: a separate story about Abaye
+092	disputes		true	רב אמר בשר ושמואל אמר יין
+093	kin		true	רבי אבדומי אחי ר' יוסה: brothers
+094	kin	AB	true	ר"א בר"ש
+095	asks	AB	true	שאל ר' נתן את ר' שמעון בן יוחאי
+096	kin	AB	true	ר' לעזר בנו של ר' יוסי הגלילי
+097	cites	AB	true	ר' חייא בר אבין אמר שמואל
+098	kin	BA	true	ר' יודן אבוי דר' מתנייה
+099	kin	AB	true	ר' ישמעאל בנו של ר' יוחנן בן ברוקה
+100	none		true	רבי יוסי בשם רבי אבהו. רבי חזקיה בשם...: B opens his own chain
+101	none		false	two statements in a row; B may be supporting A, but the page does not say so
+102	cites	AB	true	ר"ש בן אלעזר אומר משום ר' מאיר
+103	addresses	AB	true	א"ל רב אחא בריה דרב אויא לרב אשי
+104	kin	AB	true	אמר רב מנא רב יונה אבא הוה בכור: B is A's father
+105	cites	AB	true	רבי נתן בשם רבי אחא
+106	before	AB	true	השיב ר' שמואל בר אבדומי קומי ר' מנא
+107	kin	BA	true	ר' יודן אבוי דרבי מתניא
+108	disputes		true	ר' אליעזר אומר ... ורבי יהושע אומר
+109	cites	AB	true	ר' יוסי בי ר' בון בשם ריב"ל
+110	teacher	AB	false	רבי לעזר בר ישיטא הוה אמורא דרבי אבהו: A was B's spokesman
+111	kin	AB	true	רבי אליעזר בנו של רבי יוסי הגלילי
+112	before	AB	true	תני רב אדא בר אבימי קמיה דר' חנינא
+113	teacher	AB	true	תני רשב"י ר"ע רבי היה דורש: "my teacher"
+114	disputes		true	ושמואל תני תרתי רב תני חדא
+115	cites	AB	true	רבי שמעון בן נחוניא אומר משום רבי שמעון
+116	disputes		true	רב אמר ... ושמואל אמר
+117	cites	AB	false	א"ר יוחנן בעי רבי יהושע בן עוזאה: A passes on B's question
+118	kin	BA	false	לרבין בר ר"נ רבין אחי: A is Rav Nachman, B his son Ravin (B is the vocative)
+119	kin	BA	true	רבי יוסי אומר ... (ר"ש ברבי יוסי אומר משום אביו: B is A's son (B inside an editor's parenthesis)
+120	addresses	AB	true	א"ל רב אחא מדפתי לרבינא
+121	explains	BA	false	אין חולקין על רבי אליעזר בן יעקב. אמר רבי בא בחבל שחול הוא: B explains the case
+122	juxtaposed		true	בשם ר' מנא בר תנחום ר' אבהו בשם ר' יוחנן: no joining word
+123	one-name		false	אמר אבוה דשמואל: "Shmuel's father" is one man's standing name; it also says kin
+124	kin	AB	true	ר' יהודה בי רבי: son of Rebbi
+125	follows	BA	false	אלא רבי עקיבא כמאן לעולם כר' יוסי: B holds like A
+126	explains	AB	true	אמר רבי יוסה הכין הוה ר' ליעזר צריך מתבזה לר' יהושע
+127	disputes		false	ר' ליעזר ור' נחמיה ור' יהושע: a list that opens three different readings
+128	disputes		true	ר' יהודה מחייב ור' שמעון פוטר
+129	disputes		true	רבי יוחנן ור' אלעזר חד אמר ... וחד אמר
+130	addresses	AB	false	ר' יוסי אומר במחלוקת. א"ר לרבי חגיי: the speaker of א"ר is probably A
+131	cites	AB	false	דמר ר' יעקב בר אחא איתפלגין ר' יוחנן ור"ש בן לקיש: A reports B's dispute
+132	cites	AB	true	רבי יוחנן בשם רבי שמעון בן יוחי
+133	disputes		true	רבי יוחנן ורבי שמעון בן לקיש חד אמר ... וחרנא אמר
+134	disputes		true	ר' לעזר אוסר ור' יוסה מתיר
+135	kin	AB	true	רבי אליעזר בנו של רבי יוסי הגלילי
+136	kin	AB	true	רב הונא בר' חלוון (the other version of his name)
+137	kin	AB	true	ורבי שמעון ברבי
+138	teacher	AB	false	רב אסי דלגמריה דרב הוו צריכי: they needed Rav's teaching
+139	disputes		true	חזקיה אמר ... ר' יוחנן אמר
+140	before	AB	false	כל יומא הוה מלוה רבי חייא בר אבא לרבי אבהו: A escorts B out of respect
+141	disputes		true	כדברי בית שמאי ... ר' יהושע אומר
+142	explains	AB	true	אמר אביי לעולם לרבי
+143	kin	BA	true	לקמיה דרבא ... רב משרשיא בריה
+144	asks	AB	true	ר' הלל בר פזי בעא קומי ר' יוסי
+145	addresses	AB	true	ואמר ליה רבא לאביי
+146	cites	AB	true	רבי אבהו בשם רבי יוחנן
+147	kin	AB	true	ר' חנינא בריה דר' אבהו א"ר אבהו (also cites)
+148	kin	BA	true	ר' ינאי חמוי דר' אמי: A is the father-in-law
+149	cites	AB	true	ר' יוחנן משום ר' שמעון בן יוחי
+150	teacher	BA	true	בנו של רבן יוחנן בן זכאי נכנסו תלמידיו ... רבי אליעזר וישב לפניו
+151	kin	AB	true	ר"ש ברבי
+152	kin	AB	true	ר' עוזיאל בריה דרב חונייא ... בשם ר' חונייא (also cites)
+153	disputes		true	ממעטין בכלים ... רבי יונה ... אין ממעטין
+154	cites	AB	true	ר' ברכיה בשם ר' יהודה
+155	kin	AB	true	רבי חנינא דרבי אבהו: אבא הוה ליה עובדא
+156	kin	AB	true	רבי אבטולס דהוא עשירי לר' אלעזר בן עזריה: tenth generation descendant
+157	explains	AB	false	מתקיף לה רבא ממאי דטעמא דרבי יוחנן
+158	kin	BA	true	כמה דר' יודה ... כן ר' יוסי בי ר' יודה (also follows)
+159	same-man		true	מתני' דרבי נחונייה בן הקנה דתני ר' נחונייה בן הקנה (both cut to the title)
+160	together		true	רבי לוי בר חיתא ורבי אבא בריה דרבי חיא בר אבא אמר
+161	kin	BA	true	ר' יודן אביו דרבי מתנייה
+162	kin	AB	true	רב הונא בריה דר"נ
+163	kin	AB	true	ר"ש ברבי
+164	kin		true	רבי יוחנן בר רבי יהושע בן חמיו של רבי עקיבא: brothers-in-law
+165	none		true	דחמי קדליה דר"מ ... רבי יוחנן ורשב"ל תריהון אמרין: B opens a new sentence
+166	kin	AB	true	ר' יוסי ב"ר יהודה
+167	disputes		true	ר' יונה אמר ... ר' ירמיה אמר
+168	addresses	AB	true	שלח ליה רבי אבא לרב יוסף בר חמא
+169	kin	BA	true	ר' לעזר בר ר"ש ... רבי אלעזר בי ר"ש: A is the father

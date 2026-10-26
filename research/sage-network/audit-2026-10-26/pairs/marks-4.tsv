@@ -1,0 +1,85 @@
+255	addresses	BA	true	אמר לו רבי יהושע ... אמר לו רבן גמליאל: B answers A
+256	none		true	A is named inside R. Assi's reply; B speaks to R. Assi, not to A
+257	asks	AB	true	ר' יוסי בעי קומי רבי ירמיה
+258	disputes		true	רב יהודה אמר ... רב נחמן אמר
+259	disputes		true	דברי רבי מאיר. ורבי יוסה אוסר
+260	explains	AB	true	ובשם ר' אלעזר אע"ג דר"מ אמר ... מודה
+261	none		false	A is the man the halakha follows; B is the reporter of the other version
+262	kin	BA	true	רבי חמא אבוי דרבי הושעיה
+263	kin	AB	true	רבי עוזיאל בריה דרבי חוניא ... בשם רבי חוניא
+264	kin	AB	true	אר"א בי ר"ש
+265	cites	AB	true	רב הונא אמר רב
+266	follows	AB	false	רב חמא בר גוריא כרבה מתני
+267	cites	AB	true	אמר רבי חייא בר אבא א"ר יוחנן
+268	none		true	a list of separate habits: רבי אלעזר לא עייל ... רבי אמי ורבי אסי לא הוו אכלי
+269	explains	AB	false	מתקיף לה רב יוסף ... מספקא ליה לר"ש
+270	before	AB	true	אמריתה לשמעתיה קמיה דרב שימי
+271	disputes		true	רב אמר במים ... רבה בר בר חנה אמר לאפר (then reconciled)
+272	cites	AB	true	ר' חייא בר אבא א"ר יוחנן
+273	none		false	דבטלי קצרי דבי רב: A points to the practice in Rav's household
+274	kin		true	ר' יוסי בן המשולם שאמ' משום נתן אחיו: brothers (also cites)
+275	kin	AB	false	רב בריה דשמואל בשם רבי שמואל: A's own name is missing
+276	disputes		true	אביי דייק מרישא רבא דייק מסיפא
+277	cites	AB	true	רבי הונא בשם רבי יוסף
+278	disputes		false	הניחא לר' ישבב אי לאפוקי מטעמא דר' סימאי קאתי
+279	kin	AB	true	ר' יודה בר' אליעיי
+280	explains	AB	true	אמר רבי אבא מודה רבי אלעזר
+281	before	AB	false	לוי לר' אפס מיכף הוה כייף ליה: Levi deferred to R. Afes
+282	explains	BA	false	ובית הלל אומרים מלמעלה א"ר יהודה לא תהא מחיצה...
+283	kin	BA	true	אמר רבי יוסי בר חלפתא לרבי ישמעאל בריה (also addresses)
+284	addresses	BA	true	דברי ר' יהודה א"ל רבי יוסי
+285	disputes		true	רובה דרבי יוחנן ורובה דריש לקיש
+286	follows	AB	true	דרש מר זוטרא הלכה כרבי אושעיא
+287	cites	AB	true	אמר רב יהודה אמר רב
+288	disputes		false	רובה דשמואל מר"ל: Shmuel goes further than Resh Lakish
+289	teacher	AB	false	ורב יצחק בריה דרב יהודה תנו שבועות בי רבה
+290	cites	AB	true	(שכי) [שמעון] בר אבא בשם ר' יוחנן: A's name is an editor's correction
+291	cites	AB	true	א"ר חייא בר אבא א"ר יוחנן
+292	together		false	ורבי יוחנן אצל מי, אצל רבי יונתן בן עמרם: placed side by side in a vision
+293	kin	AB	true	רב יוסף בריה דרבא משמיה דרבא (also cites)
+294	teacher	AB	true	אמ' ר' שמעון בן לעזר פעם אחת חלה ר' מאיר ... אמ' לו, רבינו
+295	addresses	AB	true	אמר ליה רב אחא מדפתי לרבינא
+296	kin	AB	true	רב עמרם בריה דר"ש בר אבא
+297	none		false	two separate rulings: הורי רבי בא ... הורי ר' אחא
+298	cites	AB	false	משמיה דמר זוטרא רבה: B is the epithet "the Great" of a second Mar Zutra, not Rabbah
+299	kin	AB	true	ר' לעזרי בי ר"ש
+300	kin	AB	false	כתובתיה דרבי חייא בר רב ... הוה רב התם: A is Rav's son (the finder glued איכתוב onto A)
+301	cites	AB	true	כרב נחמן אמר שמואל
+302	explains	AB	true	אתיא דרבי אליעזר כבית שמאי
+303	kin		true	רבי יהושע בן זרוז בן חמיו של רבי מאיר: brothers-in-law (A cut)
+304	kin	BA	true	ר' חמא אבויה דר' הושעיא
+305	kin	AB	true	רבי אלעזר בנו של רבי שמעון בן יוחאי
+306	alternative		true	אמר רב אחלי ואיתימא רב יחיאל (A cut to the title)
+307	kin	AB	true	מתיב רב דניאל בר רב קטינא (A cut to the title)
+308	kin		true	רב דימי אחוה דרב ספרא: brothers
+309	disputes		true	רב הונא ורב ששת חד אמר ... וחרנא אמר
+310	none		false	ר' חייה בשם ר"י תלמיד וותיק היה לו לרבי: A reports a story about B's student
+311	disputes		true	דברי ר' ר"ש בן אלעזר אומר
+312	kin		true	הוליד את רבי יעקב ואת רבי פנחס ואת רבי עזריא: brothers
+313	kin	AB	true	מיישא בר בריה דרבי יהושע בן לוי משמיה דר' יהושע בן לוי (also cites)
+314	kin	BA	true	רבי יודן אבוי דר' מתניה
+315	disputes		true	ר' ברכיה ור' יהודה הלוי בר' שלום, חד אמר
+316	disputes		true	רבי יודה אומר ... רבי יוסי אומר
+317	kin	AB	true	ר' אבודמי בר ברתיה דר' טבי
+318	cites	AB	true	רבי ברכיה בשם רבי חלבו
+319	cites	AB	true	רבי חזקיה בשם רבי ירמיה כן הוה רבי שמעון בן יוחאי אומר
+320	disputes		true	פליגי בה רב אחא ורבינא
+321	one-name		false	והאמר אבוה דשמואל: one man's standing name; it also says kin
+322	disputes		true	דברי רבי יהודה בן בתירה. רבי עקיבה אומר
+323	cites	AB	true	ואמר רב משום רבי חייא
+324	kin	BA	true	רב תחליפא אבוה דרב הונא (בר תחליפא)
+325	disputes		true	דברי ר"מ. ר' יודה אומר
+326	kin	AB	true	רבי ישמעאל בנו של רבי יוחנן בן ברוקה
+327	none		false	כל ימיו של רבי שמעון בן יוחאי לא נראתה הקשת: A reports a fact about B, not his teaching
+328	none		true	the slave of A goes to escort B
+329	cites	AB	true	רב ענן אמר שמואל
+330	addresses	AB	true	א"ל רבי חייא בר אבא לרבי יוחנן
+331	kin	BA	true	רבי יודן אבוי דרבי מתני' (B cut to the title)
+332	cites	AB	true	רבי תנחומא בשם רבי חונא
+333	disputes		true	דברי רבי יהודה ורבי יוסי מתיר
+334	cites	AB	true	רבי מיישא בשם רבי יוחנן
+335	kin	AB	true	ורבי אליעזר בנו של ר"י הגלילי
+336	cites	AB	true	רבי חייה בשם ר' יוחנן
+337	kin	AB	true	ר"י ב"ר יהודה
+338	none		true	אפילו כחמרתיה דר' פינחס בן יאיר: A speaks of B's donkey
+339	disputes		true	דברי רבי מאיר רבי יודה אומר

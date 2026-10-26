@@ -1,0 +1,420 @@
+{
+ "cheap": {
+  "n": 120,
+  "myKinds": [
+   [
+    "cites",
+    60
+   ],
+   [
+    "disputes",
+    33
+   ],
+   [
+    "addresses",
+    10
+   ],
+   [
+    "asks",
+    6
+   ],
+   [
+    "together",
+    3
+   ],
+   [
+    "kin",
+    3
+   ],
+   [
+    "before",
+    2
+   ],
+   [
+    "alternative",
+    1
+   ],
+   [
+    "explains",
+    1
+   ],
+   [
+    "follows",
+    1
+   ]
+  ],
+  "myDirections": {
+   "AB": 80,
+   "": 38,
+   "BA": 2
+  },
+  "mySure": 119,
+  "sameKindAsCheap": 119,
+  "sameUseAsCheap": 119,
+  "sameKindAsCheapWhenISure": [
+   119,
+   119
+  ],
+  "cheapToMine": [
+   [
+    "cites -> together",
+    1
+   ]
+  ],
+  "directedPairs": 82,
+  "BA": 2,
+  "BAExamples": [
+   [
+    "015",
+    "Mekhilta DeRabbi Shimon Ben Yochai 11a:21:7",
+    "addresses",
+    "דברי ר' אליעזר אמר לו ר' עקיבה"
+   ],
+   [
+    "202",
+    "Nedarim 31b:4",
+    "addresses",
+    "חייביה רב נחמן ... איתיביה רבא לרב נחמן"
+   ]
+  ]
+ },
+ "kin-dir": {
+  "n": 187,
+  "myKinds": [
+   [
+    "kin",
+    145
+   ],
+   [
+    "teacher",
+    24
+   ],
+   [
+    "one-name",
+    7
+   ],
+   [
+    "none",
+    3
+   ],
+   [
+    "before",
+    2
+   ],
+   [
+    "explains",
+    2
+   ],
+   [
+    "same-man",
+    1
+   ],
+   [
+    "cites",
+    1
+   ],
+   [
+    "disputes",
+    1
+   ],
+   [
+    "together",
+    1
+   ]
+  ],
+  "myDirections": {
+   "": 21,
+   "AB": 115,
+   "BA": 51
+  },
+  "mySure": 147,
+  "sameKindAsCheap": 90,
+  "sameUseAsCheap": 98,
+  "sameKindAsCheapWhenISure": [
+   81,
+   147
+  ],
+  "cheapToMine": [
+   [
+    "addresses -> kin",
+    20
+   ],
+   [
+    "cites -> kin",
+    20
+   ],
+   [
+    "disputes -> kin",
+    9
+   ],
+   [
+    "follows -> kin",
+    6
+   ],
+   [
+    "cites -> one-name",
+    4
+   ],
+   [
+    "asks -> kin",
+    4
+   ],
+   [
+    "alternative -> kin",
+    3
+   ],
+   [
+    "teacher -> none",
+    3
+   ],
+   [
+    "none -> kin",
+    2
+   ],
+   [
+    "together -> kin",
+    2
+   ],
+   [
+    "explains -> kin",
+    2
+   ],
+   [
+    "cites -> teacher",
+    2
+   ],
+   [
+    "kin -> one-name",
+    2
+   ],
+   [
+    "addresses -> teacher",
+    2
+   ],
+   [
+    "kin -> same-man",
+    1
+   ]
+  ],
+  "sameKindAsReader": 169,
+  "readerKinds": {
+   "kin": 155,
+   "teacher": 32
+  },
+  "directionVsReaderRaw": [
+   [
+    "reader AB / mine AB",
+    92
+   ],
+   [
+    "reader AB / mine BA",
+    29
+   ],
+   [
+    "reader BA / mine BA",
+    21
+   ],
+   [
+    "reader BA / mine AB",
+    18
+   ],
+   [
+    "reader AB / mine -",
+    5
+   ],
+   [
+    "reader BA / mine -",
+    2
+   ],
+   [
+    "reader - / mine AB",
+    1
+   ],
+   [
+    "reader - / mine -",
+    1
+   ]
+  ],
+  "readerToMine": [
+   [
+    "kin -> one-name",
+    5
+   ],
+   [
+    "teacher -> one-name",
+    2
+   ],
+   [
+    "teacher -> before",
+    2
+   ],
+   [
+    "kin -> explains",
+    2
+   ],
+   [
+    "teacher -> none",
+    2
+   ],
+   [
+    "kin -> same-man",
+    1
+   ],
+   [
+    "teacher -> cites",
+    1
+   ],
+   [
+    "kin -> disputes",
+    1
+   ],
+   [
+    "kin -> none",
+    1
+   ],
+   [
+    "teacher -> together",
+    1
+   ]
+  ]
+ },
+ "open": {
+  "n": 199,
+  "myKinds": [
+   [
+    "cites",
+    39
+   ],
+   [
+    "none",
+    33
+   ],
+   [
+    "disputes",
+    29
+   ],
+   [
+    "explains",
+    25
+   ],
+   [
+    "together",
+    16
+   ],
+   [
+    "addresses",
+    16
+   ],
+   [
+    "follows",
+    15
+   ],
+   [
+    "juxtaposed",
+    6
+   ],
+   [
+    "same-man",
+    5
+   ],
+   [
+    "asks",
+    4
+   ],
+   [
+    "kin",
+    4
+   ],
+   [
+    "before",
+    3
+   ],
+   [
+    "teacher",
+    2
+   ],
+   [
+    "alternative",
+    2
+   ]
+  ],
+  "myDirections": {
+   "": 91,
+   "AB": 88,
+   "BA": 20
+  },
+  "mySure": 150,
+  "sameKindAsCheap": 115,
+  "sameUseAsCheap": 129,
+  "sameKindAsCheapWhenISure": [
+   98,
+   150
+  ],
+  "cheapToMine": [
+   [
+    "cites -> none",
+    8
+   ],
+   [
+    "addresses -> none",
+    7
+   ],
+   [
+    "cites -> juxtaposed",
+    6
+   ],
+   [
+    "disputes -> explains",
+    6
+   ],
+   [
+    "disputes -> none",
+    4
+   ],
+   [
+    "cites -> explains",
+    3
+   ],
+   [
+    "together -> none",
+    3
+   ],
+   [
+    "addresses -> explains",
+    3
+   ],
+   [
+    "before -> cites",
+    2
+   ],
+   [
+    "cites -> together",
+    2
+   ],
+   [
+    "juxtaposed -> none",
+    2
+   ],
+   [
+    "none -> explains",
+    2
+   ],
+   [
+    "together -> disputes",
+    2
+   ],
+   [
+    "disputes -> cites",
+    2
+   ],
+   [
+    "cites -> disputes",
+    2
+   ]
+  ],
+  "cheapOddsForMyKind": {
+   "median": 0.47,
+   "under0.1": 39
+  }
+ }
+}

@@ -1,0 +1,85 @@
+170	cites	AB	true	א"ר חייא בר אבא א"ר יוחנן
+171	alternative		true	אמר מר זוטרא ואיתימא רב אשי
+172	follows	AB	true	הורי ר' חנינה תרתיה כהדא דרבי שמעון בן אלעזר
+173	kin	AB	true	רבי אבא בריה דר' חייא בר אבא הכי אמר ר' חייא בר אבא (also cites)
+174	teacher	AB	true	אתייא דר"ש כשיטת ר"ע רבו
+175	explains	AB	true	אמר רבי חנין הדא דרבי יודה דמיה ל...
+176	explains	AB	true	אמר ר' חנין טעמיה דר' נחמיה
+177	explains	BA	false	פתר לה רב עד בעד. אמר רבי אבין אפילו יפתר כת בכת: B answers A's reading
+178	explains	BA	false	חזקיה אמר הלכה כרבי. אמר רבי מנא מן מה דאמר חזקיה הלכה כרבי הדא אמרה
+179	cites	AB	true	א"ר זירא אמר רב
+180	disputes		false	ור' שמעון מטהר ר"א בר"ש אומר: two views; B's name may also make him A's son
+181	kin	BA	true	דרב איקלע לבי רב שימי בר חייא בר בריה: A is the grandfather
+182	disputes		true	דברי ר"מ ר' חנניא בן עקביא אומר
+183	teacher	BA	true	ר' אליעזר גמריה ... ואתא ר"ע לאדכוריה ... כך מקובל אני ממך
+184	addresses	AB	true	רבי זירא לא אכל ורב אסי אכל א"ל רבי זירא לרב אסי
+185	same-man		true	ר' מאיר עבד ... דרש ר"מ
+186	cites	AB	true	רבי יהודה שאמר משום ר' אלעזר בן עזריה
+187	disputes		true	דברי רבי מאיר ר' שמעון אומר
+188	cites	AB	true	רבי מנא אמר משום ר' יודה
+189	kin	AB	true	ר' שמעון בריה דרבי הלל בן פזי
+190	kin	AB	true	דברי ר' ר"א בר"ש אומר
+191	kin	AB	true	ורבי שמעון ברבי
+192	asks	AB	true	בעא מיניה ר' חלבו מר' שמואל בר נחמני
+193	disputes		true	דברי ר' יוסי ביר' יהודה: רבי אומר
+194	disputes		true	ר' נתן אומר ... ר' יצחק אומר
+195	one-name		false	א"ר יצחק דבי רבי אמי: B is part of A's byname
+196	none		false	ברשב"ג ... א"ל רב אחא מדפתי לרבינא: B speaks to Ravina about A's case
+197	kin	BA	true	ר' יודן אבוי דרבי מתנייה
+198	kin	BA	true	ר' חמא אבוי דר' יהושעיה
+199	cites	AB	true	ר' קריספא בשם רבי יוחנן
+200	disputes		false	משום רבי חנינא בן גמליאל דתניא רבי עקיבא אומר ... רבי חנינא בן גמליאל אומר
+201	cites	BA	true	מחלפה שיטתיה דרב. תמן א"ר הונא בשם רב: B passes on A's teaching
+202	addresses	BA	true	חייביה רב נחמן ... איתיביה רבא לרב נחמן
+203	cites	AB	true	ר' יוסי בי רבי בון בשם רבי יוסי
+204	explains	AB	true	אמר רבי יוחנן טעמא דר"ש
+205	explains	BA	true	ר' יוסי מטמא א"ר יונה לא טמא רבי יוסה אלא
+206	cites	AB	true	אמר רב נחמן אמר רבה בר אבוה
+207	addresses	AB	true	אמר ר"ג לר' יהושע
+208	kin	AB	true	אמר רבי מנא יאות א"ר יונה אבה: B is A's father
+209	follows	AB	true	מדהדר ביה רבי אליעזר לגביה דרבי יהושע
+210	teacher	BA	true	אצטריך רבי אלעזר לאסהודי עליה דר' יוחנן רביה: A is the teacher
+211	together		true	רבי מרי ורבי אלעזר קיימי כוותך
+212	kin	AB	true	רבי יוסי בי רבי יודה בשיטת רבי יודה אבוי
+213	kin	AB	true	ר' אלעזר בנו של ר"י הגלילי
+214	none		true	יונה אמר זירא מבלעתא: here זירא is a word (part of the gullet), not R. Zeira
+215	cites	AB	true	דא"ר אסי א"ר יוחנן
+216	disputes		true	רבי עקיבה אומר ... רבי מאיר אומר
+217	before	AB	false	כי הוה אזלינן בתריה דרבי אלעזר: A walked behind B
+218	together		true	ומר בר רב אשי ורב אחא מדפתי כרכי ריפתא בהדי הדדי
+219	teacher	AB	false	ר' יהודה בר נחמני מתורגמניה דר"ל: A was B's spokesman
+220	kin	AB	true	רב אחא ברי' דרב עויא
+221	teacher	AB	false	אמר רבי ... דחזיתיה לר' מאיר מאחוריה: Rebbi sat behind R. Meir in his lessons
+222	kin	AB	true	ר' יהודה הלוי בר' שלום (B cut to the title)
+223	kin	AB	false	וחייא בר רב לרב: B is the רב inside "Chiya bar Rav", his father
+224	kin	AB	true	ר' אלעזר ב"ר שמעון
+225	addresses	BA	true	יתיב מרימר ... איתיביה רבינא למרימר
+226	cites	AB	true	רבי ירמיה בשם אבא בר אבא
+227	follows	AB	true	אמר רב הלכה כר"א
+228	together		true	אמר שמואל וכן אמר רבי אלעזר
+229	kin	BA	true	ר' אבהו ... שלח לר' חנינה בריה
+230	disputes		true	דברי ר' יהודה ר' יוסי אומר
+231	juxtaposed		true	ר' יונה ר' בא ר' חייה בשם
+232	cites	AB	true	א"ר יסא בשם רבי יוחנן
+233	none		false	טבי עבדו של רבן גמליאל: master and slave; no kind fits
+234	kin	AB	true	רבי הלל בריה דרבי וולס
+235	cites	AB	true	אמר רב יהודה אמר רב, שמוטת יד: the finder glued the next word (שמוטת) onto Rav
+236	kin	AB	true	ורבי זכריה חתניה דר' לוי (A cut to the title)
+237	cites	AB	true	רבי גידל בר בנימין בשם רבי יסא
+238	teacher	BA	true	א"ל ר' חייא שמא ר' יהודה בן קנוסא תלמידי הוא
+239	cites	AB	true	אמר רב יהודה אמר שמואל
+240	explains	AB	false	אמר רבי יוסי ... לית רבי ישמעאל בי רבי יוסי חלוק על אביו: the later R. Yosi explains B
+241	cites	AB	true	אמר רב יהודה אמר רב
+242	kin	AB	true	א"ל בר קפרא לר"ש ברבי
+243	kin	AB	true	ולא קפיד ר"ש ברבי
+244	kin	AB	true	ר' מנא ... שאל לר' יונה אבוי (also asks)
+245	disputes		true	דברי בית שמאי ובית הלל אומרין
+246	kin	AB	false	אימיה דרב שמואל בר אבא ... הות נסיבא ליה לר' אבא: B married A's mother
+247	kin	BA	true	ואבא בר בא פליג על שמואל בריה (also disputes)
+248	cites	AB	true	ר"ג בר רבי שאמר משום רשב"ג
+249	addresses	BA	true	ד"ר יהודה. אמר לו רבי יוסי
+250	none		true	A (Rav Pappa) is only asked about B's reason
+251	cites	AB	true	ר' יסא בשם ר' יוחנן
+252	cites	AB	true	אמר רב כהנא אמר רב
+253	kin	BA	true	רבי חמא אבוי דרבי הושעיה
+254	kin	BA	true	מקרי ליה רב יהודה לרב יצחק בריה

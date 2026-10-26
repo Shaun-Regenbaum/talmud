@@ -1,0 +1,81 @@
+425	cites	AB	true	אמר רבה בר בר חנה אמר רבי יוחנן
+426	cites	AB	true	רבי יוסי בשם רבי יוחנן
+427	cites	AB	true	רבי יוסי בשם רבי יוחנן
+428	cites	AB	true	אמר רב יוסף אמר רב נחמן
+429	explains	AB	true	אמר רבי זעירא מסתברא רבי שמעון יודה לרבי יושוע
+430	none		true	two separate statements: אמר רבי יוסי בי רבי בון ... א"ר יודן
+431	kin		true	רבי שמואל אחוי דרבי ברכיה: brothers
+432	teacher	AB	true	אתיא דרבי שמעון בשיטת רבי עקיבה רבו
+433	cites	AB	true	אתא ר' אבהו בשם ר' יוחנן
+434	asks	AB	true	בעא מיניה רבי חנינא טירנאה מר' יוחנן (A cut: טירנאה dropped)
+435	together		true	רבי זירא ורב אסי איקלעו לפונדקא
+436	disputes		true	דברי רבי עקיבה. רבי ישמעאל אומר
+437	cites	AB	true	רבי חזקיה בשם רבי יודה בן פזי
+438	alternative		false	תני (רבי שמעון בן יוחי) [רבי ישמעאל]: the editor replaces A with B, so the editors disagree on who taught it
+439	follows	AB	true	אתיא דרבי ליעזר בן יעקב כבית שמאי
+440	kin	AB	true	א"ל רב יוסף בריה דרבא לרבא (also addresses)
+441	kin	AB	true	א"ר יהושע בר' נחמי' (B cut to the title)
+442	kin	AB	true	ור"א בי ר"ש
+443	none		false	אוף אנן תנינן דרבא ר' יודה אומר: דרבא is probably a word here, not the man Rava
+444	cites	AB	false	א"ר יוחנן ר' יהודה נשיאה ... הורה: A reports B's ruling
+445	cites	BA	true	קשיא דשמואל אדשמואל הכא אמר רב יהודה אמר שמואל: B passes on A's teaching
+446	none		true	A is only told about B: א"ל רב מרדכי לרב אשי הכי אמרינן משמיה דריש לקיש
+447	explains	AB	true	מאן תנא א"ר אושעיא רבי שמעון היא
+448	asks	AB	true	דבר זה שאלנו את ר' אליעזר
+449	juxtaposed		true	רבי אמי בשם רב רבי בא בשם רב יהודה: no joining word
+450	together		true	מתיבין רבי מאיר ורבי יודה לרבי יוסי
+451	explains	AB	false	על דעתך דתימר רבי שמעון יודה: A's own claim about B, quoted back to him
+452	kin	BA	true	רבי יוסי ... מקנתרה לרבי לעזר בי רבי יוסי
+453	kin	BA	true	אדבריה רב יהודה לרב יצחק בריה
+454	teacher	AB	true	אמר רבי כשהיינו למדין תורה אצל ר' שמעון בתקוע
+455	kin	AB	true	משום ר"א בר"ש
+456	juxtaposed		true	דאמר רבי הילא רבי איסי רבי אליעזר בשם
+457	together		true	ספק ר"מ ורבי יהודה אומרים
+458	together		false	ור' שמואל בר נחמן בשם ר' יונתן, ורבנין בשם ר' יהושע בן לוי] אמרי: parallel chains for one saying
+459	asks	AB	true	דבר זה שאלנו את ר' אליעזר
+460	kin	AB	true	מתני ליה ר' לר"ש ברבי
+461	cites	AB	true	רב הונא אמר רב כשרה
+462	kin	AB	true	ורבה בר ר"נ
+463	disputes		true	דברי ר' יהודה: ר' מאיר אומר
+464	kin	AB	true	ר' יוסי ב"ר חנינא
+465	kin	AB	true	רבי ישמעאל בנו של ר' יוחנן בן ברוקה
+466	cites	AB	true	אבא בר ירמיה כהנא בשם שמואל
+467	kin	BA	true	ואחריו רב יעקב בנו. ואחריו רב מיגס בנו (B cut to the title)
+468	cites	AB	true	מר זוטרא משמיה דרב פפא
+469	cites	AB	true	ר' סימון בשם רבי יהושע בן לוי
+470	kin	AB	false	א"ר מנא יאות א"ר הונא אבא: B is A's father (elsewhere the same line reads רבי יונה)
+471	kin	BA	true	ושנה לשני בני אחיו בשוק לרב: A is Rav's uncle (also teaches him)
+472	follows	BA	false	הלכה כרבי אלעזר בן עזריה אמר רב נחמן אמר שמואל הלכה כרבי אלעזר בן עזריה
+473	cites	AB	true	רב אחא אמר בשם רבי אליעזר בן חלפתא
+474	kin	AB	true	רבי אליעזר בנו של ר' יוסי הגלילי
+475	none		false	רב חסדא אמר אסור ... והא רב יצחק בר אמי איקלע לבי רב חסדא: B's visit is used against A's ruling
+476	none		false	חבל עליך בן עזאי שלא שימשת את ר"ע: the page says he did NOT serve R. Akiva
+477	kin	AB	true	ורבי הושעיה בריה דר' שמי (B cut to the title)
+478	cites	AB	true	רבי מנא דשאב בשם רבי יהושע בן לוי
+479	cites	AB	true	אמר רב נחמן אמר רבה בר אבוה
+480	kin	AB	true	דר' לעזר בי ר"ש בשיטת ר"ש אביו
+481	together		true	מעשה בר"ג ור' יהושע שהיו בדרך
+482	disputes		true	רב הונא אמר מותר ... רב חסדא אמר אסור
+483	teacher	AB	false	למידין לפני חכמים לוי מרבי
+484	asks	AB	true	שאלתי את יונתן בן משולם
+485	disputes		true	רבי ליעזר מחייב ... ורבי יהושע פוטר
+486	kin	AB	true	שמואל סבא חתניה דרבי חנינא משמיה דרבי חנינא (also cites)
+487	cites	AB	true	רבי אבהו בשם רבי יוחנן
+488	teacher	AB	false	ר' תנחום בר חנילאי שהיה רגיל אצל ר' יהושע בן לוי
+489	cites	AB	true	א"ר שמואל בר נחמני א"ר יונתן
+490	explains	BA	false	כהדא דרבי אילי. אמר רבי אבין: B qualifies the rule (A cut to the title)
+491	kin	AB	true	מעשה ברבי יהושע בנו של ר"ע
+492	kin	AB	true	ר' יוסי ב"ר יהודה
+493	kin	AB	true	ר' אחא ור' תחליפתא חמוי: B is A's father-in-law
+494	together		true	אביי ורבא לא סבירא להו
+495	addresses	AB	true	אמר ליה רב יימר לרב כהנא
+496	same-man		true	רב לטעמיה דרב ושמואל: the finder glued רב ושמואל into one name
+497	addresses	AB	true	א"ל רבי זירא לרב אסי
+498	none		false	רב ספרא חכם שלו. ושכיב רב כהנא: A was the exilarch's court sage; no kind fits
+499	cites	AB	true	ואמר רבי תנחום אמר ריב"ל
+500	kin	AB	true	ר' סימון בן ריב"ל
+501	one-name		false	מתיב אבוה דשמואל (ור' אבין): one man's standing name; it also says kin
+502	together		false	אמר רבה א"ר חייא ורב יוסף אמר רבי אושעיא: two chains for one saying
+503	cites	AB	true	רבי אבהו בשם רבי יוחנן
+504	explains	AB	true	אמר רבא מ"ט דרבי יהושע בן לוי
+505	kin	BA	true	מתני ליה רבי לרבן שמעון בריה

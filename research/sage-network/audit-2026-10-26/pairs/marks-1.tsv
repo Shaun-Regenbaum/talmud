@@ -1,0 +1,85 @@
+000	same-man		false	both halves belong to אבוה דשמואל ("Shmuel's father"), named twice: פליגא דאבוה דשמואל דאמר אבוה דשמואל
+001	cites	AB	true	רבי יהודה בשם רבי חמא דכפר תחומין
+002	disputes		true	בשלמא לרבי זירא ... אלא לאביי קשיא: two views set against each other
+003	kin	AB	true	ר' שמעון ברבי: R. Shimon son of Rebbi
+004	cites	AB	true	אמר רבי יעקב אמר רבי אבהו
+005	cites	AB	true	אמר רב נחמן אמר רבה בר אבוה
+006	kin	BA	true	ר' חייא בר אבא פשט עם ר' נחמיה בריה: A is the father
+007	none		false	רב יוסף explains צבוע, a word from R. Meir's clause, not from A's
+008	asks	AB	true	רבי זעירא בעי קומי רבי איסי
+009	follows	AB	true	אתיא דרבי ליעזר בן יעקב כבית שמאי
+010	disputes		true	דברי ר'. ר' שמעון בן אלעזר או'
+011	kin	AB	true	חייא בריה דאבא בר נחמני
+012	kin	AB	true	כמה זימנין אכלית עם ר' תחליפא אבא: B is A's father
+013	explains	AB	true	אמר רבי יוחנן דברי רבי ישמעאל
+014	kin		true	רבי בנאי אחוה דרבי חייא בר אבא: brothers (A cut to the bare title)
+015	addresses	BA	true	דברי ר' אליעזר אמר לו ר' עקיבה
+016	cites	AB	true	ר' אבא בר יודן בשם ר' אחא
+017	cites	AB	true	שמעון בר ווא אמר בשם ר' יוחנן
+018	none		false	two separate cases explained side by side: ורבא נמי ... ור' אמי דאיקפד הוא
+019	together		true	ר' ישמעאל ור' שמעון שזורי אומרים (B cut: שזורי dropped)
+020	kin	AB	true	ר' אלעזר ב"ר שמעון
+021	kin	AB	true	חיא בר רב אדא בר אחתיה דבר קפרא: sister's son
+022	follows	AB	false	מה שמואל כר"ל: asks whether Shmuel holds like Resh Lakish
+023	cites	AB	false	A reports a case decided before B: מעשה וחלצה לפני ר' ישמעאל ביחידי
+024	cites	AB	true	רב הונא בשם רב
+025	cites	AB	true	א"ר יעקב בר אחא אמר רב אסי
+026	juxtaposed		true	בשם רבי אחא רבי חמא בשם רבי יוסי: no joining word
+027	none		false	אבא here is "my father" (A's father), not a man named Abba: עזים היו לבית אבא בהרי מכוור
+028	together		true	כשהיינו באין אני ור' לעזר בי ר' צדוק: they travelled together
+029	cites	AB	true	רבי יוסי בשם רבי הילא
+030	explains	BA	true	אין הלכה כרבן שמעון בן גמליאל א"ר בא והוא שהעמיד: B limits A's ruling
+031	disputes		true	רבה אמר מותר ... רב ששת אמר אסור
+032	disputes		true	ר' ישמעאל אומר יגמור ... ור"ע אומר לא יגמור
+033	cites	AB	false	אמר רבי יוסה קיימה רבי זעירא: A reports B's teaching
+034	disputes		true	ר' יהושע אומר ... ר' אלעזר המודעי אומר
+035	together		false	א"ר אחא פוטרין אותו וכן א"ר יוחנן: same view, said separately
+036	addresses	BA	true	אמר רבא ... א"ל אביי
+037	cites	AB	true	רבי נתן אומר משום אבא יוסה המחוזי
+038	same-man		true	מדסיפא רבי עקיבא רישא לאו ר"ע
+039	cites	AB	true	ורבי שמואל בר נחמני תרוייהו משמיה דרבי יהושע בן לוי
+040	kin	BA	true	אבא בר אבא אבוה דשמואל: A is the father
+041	cites	AB	true	ר' יוסה בר' בון בשם ר' אחא
+042	disputes		true	רבי יוחנן לא קנה ... וריש לקיש אמר קנה
+043	follows	AB	true	ושמואל דאמר כרבי יהושע
+044	kin	AB	true	כר"א בר"ש: R. Elazar son of R. Shimon
+045	disputes		true	על דעתיה דר' מאיר ... על דעתיה דר' יודן: views set against each other
+046	same-man		true	דלא כרבי עקיבא דאי ר"ע
+047	teacher	AB	true	אמר רבי כשהיינו לומדין תורה אצל רבי אלעזר בן שמוע (B cut)
+048	together		true	ר' איבו ורבי יהודה ברבי סימון אמרו שניהם
+049	kin	AB	true	רבי ישמעאל בנו של רבי יוחנן בן ברוקה
+050	disputes		true	ר"מ ור' יהודה מטמאין ר' יוסי ור"ש מטהרין
+051	teacher	AB	true	אתיא דר"מ בשיטת ר"ע רבו: "his teacher" (also follows)
+052	kin	AB	true	ר' יוסי בי ר' יודה כשיטת ר' יודה אביו
+053	addresses	AB	true	א"ל רבינא לרב אשי
+054	cites	AB	false	אמר רבי חנינא לימדני רבי יונתן: B taught A this teaching
+055	kin	BA	true	רבי יונה אביו של רבי מנא: A is the father
+056	together		true	אלא לרבה ורבא מאי איכא למימר
+057	cites	AB	true	שמואל פטיגריסה בשם ר' מאיר
+058	none		true	a list of separate permissions: רבא שרא ... רב פפא בר שמואל שרא
+059	disputes		true	רבי יהודה אומר ... רשב"ג אומר
+060	cites	AB	true	אמר רב אמר רבי חייא
+061	kin	BA	false	Rav Ashi's house and the place of מר בר רב אשי: the name says B is A's son
+062	none		true	A is only told something about B: א"ל רב חביבי ... לרב אשי לימא קסבר רבי יוחנן
+063	none		true	הפסיק בה. ר' יוחנן בשם ר"ש בן יוצדק: B opens his own chain
+064	disputes		true	דברי ר' ישמעאל. ר' אליעזר אומר
+065	follows	AB	true	אמר רבי הלכה כר' יוסי
+066	one-name		false	ר' יצחק דבי רבי אמי: B is part of A's byname ("of R. Ami's house")
+067	kin	AB	true	רב אדא סבא בני דרב מרי בר איסור (A cut: סבא dropped)
+068	cites	AB	true	אמר רבי ברכיה בשם ר' יצחק
+069	cites	AB	false	תני רב זביד א"ר אושעיא ר' יוסי אומר
+070	addresses	BA	true	אמר אמימר ... אמר רב אשי לאמימר
+071	kin	AB	true	דר' לעזר בי ר"ש
+072	kin	AB	true	ר' ברכיה ור' חייא אבוי: B is A's father
+073	teacher	AB	false	אמר ר"מ כשהייתי אצל ר' ישמעאל: "when I was with" (learning from) him
+074	cites	AB	true	שמעון בר אבא בשם רבי יוחנן
+075	kin	AB	true	שאל ר"י בנו של ר"ע את ר"ע (also asks)
+076	cites	AB	true	אמר זעירי אמר ר' חנינא
+077	follows	AB	true	ורב נחמן אמר הלכה כר' אליעזר
+078	follows	AB	false	A's worry rests on B's baraita: כדתני' רשב"ג אומר
+079	disputes		true	ובית הלל אומרים ... ורבי עקיבה אומר
+080	addresses	AB	true	שלח יוחנן בן בג בג אצל ר' יהודה (A cut)
+081	disputes		true	בן עזאי אומר ... ר' עקיבא אומר
+082	cites	AB	true	רבי פנחס בשם רבי חנין דצפורי
+083	kin	AB	true	ר"ש ברבי: R. Shimon son of Rebbi
+084	teacher	BA	true	חמשה תלמידים היו לו לרבן יוחנן בן זכי ... רבי אליעזר בן הרקנוס: A is the teacher
