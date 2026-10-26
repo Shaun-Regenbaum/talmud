@@ -1,0 +1,70 @@
+071	cut	ר' סימן	true	א"ר יהוד' בר' סימן: the father, R. Simon (spelled סימן)
+072	cut	ר' אימא	true	רבי חייה ר' אימא תריהון בשם ר' לעזר: two speakers; R. Imma is real here
+073	cut	רבי סימן	true	רבי ברכיה בשם רבי סימן
+074	master		false	אע"ג דלא אמר רבי יוסי רבי הדא מילתא: "R. Yosi, my teacher"
+075	cut	ר' כהן	true	רבי אמי ר' חזקיה ור' כהן ור' יעקב בר אחא הוו מטיילין
+076	master		false	אמר רבי זעירא קומי רבי יסא והאמר רבי מותרת: "but my master said permitted"
+077	word		true	רב מפקד לאילין דבי רב: the study house
+078	cut	ר' כהן	true	רבי חזקיה ר' כהן בשם רב
+079	unclear		false	ר' ניחא ברבי סבא: "son of R. Sava" or an honorific plus "the elder"
+080	cut	רבי כהן	true	רבי כהן בשם רבנן דתמן
+081	cut	ר' סימן	true	א"ר אלעזר בשם ר' סימן
+082	cut	ר' ישמע'	true	ר' ישמע' בי ר' יוסה אומ' משם אביו
+083	cut	רבי בא	false	אתא רבי <ביבי> בא: the editor deletes ביבי; editors disagree on who
+084	cut	ר' שילה	true	ר' שילה דכפר תמרתה
+085	cut	רב פחדא	true	מן רב פחדא. והוא רב פחדא
+086	cut	רבי בצלה	false	רבי ברכיה בשם רבי בצלה: used as a name in a chain; an unusual name
+087	cut	ר' שמו'	true	ר' שמו' בר' נחמן בשם ר' יונתן
+088	cut	ר' כהן	true	ר' כהן אחוי דרבי חייה בר בא
+089	cut	רבי רדיפה	true	רבי רדיפה רבי יונה רבי ירמיה שאל
+090	cut	רבי כהן	true	רבי כהן אחוה דרבי חיא בר אבא אמר
+091	word		false	סלקין לבית רב: to the study house (or Rav's house)
+092	cut	רב אביי	true	ורב אביי הוליד את רבי יעקב: a later man named Rav Abaye in a family list
+093	cut	ר' ישמעאל	false	דתני ר' <יוחנן> ישמעאל בנו של ר"י ב"ב: the editor deletes יוחנן
+094	cut	רבי כהן	true	רבי כהן ורבי יהושע ברבי סימון בשם רבי לוי
+095	master		false	א"ר חייא רובה לר"ש בן חלפתא בר ר': "son of masters", a way of addressing him
+096	cut	ר' בצלה	false	ר' ברכיה בשם ר' בצלה: used as a name; an unusual name
+097	cut	רבי אחוה	true	אמר רבי אחוה בריה דרבי זירא
+098	word		false	שלח לי רבי יוסי בי רבי אתרוג: honorific or missing father's name
+099	master		true	אמרית קדם רבי ומנו רבי חייא: the page says this "Rabbi" is R. Chiya
+100	word		false	א"ר חמא בר יוסף ברבי א"ר אושעיא: the honorific
+101	alone		true	שאילית את רבי ביחוד ומנו רבינו הקדוש
+102	cut	ר' זכיי	true	ר' זכיי דשאב בשם ר' שמואל בר נחמן
+103	cut	ר' סימן	true	ר' חלקיהו בר' סימן אמר: the father
+104	cut	ר' ניחא	true	<וקשיא> ר' ניחא ברבי סבא ר' יונה בשם
+105	word		true	טעמא דרבי קרא לאשה הא לא רבייה קרא: רבי is "included" (ריבה)
+106	word		false	כך פתח רבי תנחומא בי רבי: the honorific
+107	cut	ר' מאני	true	ר' מאני דשאב ר' יהושע דסכנין בשם ר' לוי
+108	master		false	ולא כן אלפן רבי אם התחילו אין מפסיקין: "did you, master, not teach us"; Rebbi (the Mishnah) is possible
+109	word		false	א"ר ברכיה בי רבי: the honorific
+110	cut	ר' אביי	false	ר' יונה בשם ר' אביי: used as a name; the spelling is odd for a Yerushalmi sage
+111	cut	רבי אהבה	true	רבי אהבה בריה דרבי זעירא אמר
+112	cut	רבי סימן	true	רבי סימן בשם רבי יהושע בן לוי
+113	cut	רבי יקום	false	רבי יקום ורבי יהודא: a rare name
+114	cut	ר' שמע'	true	שאל את ר' שמע' בר' יוסי בר לקוניא חמויי
+115	cut	רבי פלטיא	true	רבי שמואל בשם רבי פלטיא דנוה
+116	alone		false	דברי ר' <לעזר> על השטר: the editor deletes לעזר, leaving Rebbi; editors disagree on who
+117	cut	רבי חיי	true	רב שאול לרבי חיי רבה
+118	cut	ר' הלל	true	ר' מנא הורי לר' הלל דכיפרא
+119	cut	רבי כהן	true	רבי כהן בשם רבנין דקיסרין
+120	word		false	כך פתח ר' תנחומא בי ר': the honorific
+121	cut	רבי כהן	true	ר' חזקיה רבי כהן בשם רב
+122	word		false	אמר ר' ר' לוי: a doubled title; the first is a stray copy
+123	word		false	אמר ר' אבין הלוי ברבי: the honorific
+124	cut	ר' רדיפה	true	ר' רדיפה רבי יונה רבי ירמיה שאיל
+125	cut	רבי כהן	true	רבי אחא רבי מיישא רבי כהן בשם רבנן דקיסרין
+126	master		false	ולא כן אלפן רבי ... א"ל חייא בני: he addresses his teacher
+127	master		true	שאילית את רבי ביחוד ומנו רב: the page says this "Rabbi" is Rav
+128	cut	ר' יודה ענתונדרייא	false	אמר ר' <יונה אמר ר' אבי> יודה ענתונדרייא: the editor deletes a whole chain
+129	cut	ר' יושע'	true	ר' יושע' בריה דרב חננאל אמר
+130	cut	ר' אימא	false	אנן בר' אימא אמר קומי רבי יהודה: R. Imma speaks; the start of the line is garbled
+131	unclear		false	ומודה לי ר' יהודה ברבי: "son of Rebbi" or an honorific
+132	cut	רב שיננא	true	רב שיננא בריה דרב אידי אמר
+133	word		false	א"ר ברכיה הכהן בי ר': the honorific
+134	cut	רבי הלל	true	רבי הלל בריה דרבי שמואל בר נחמן
+135	cut	רבי יהודה	false	טעמא דרבי <יוסי> [יהודה]: the editor replaces Yosi with Yehuda; editors disagree on who
+136	unclear		false	רבי זעורה בשם רבי גדולה. ממאנת...: גדולה may begin the ruling ("an adult woman")
+137	cut	ר' מנא	false	בשם ר' (עניא) [מנא] דקיסרין: the editor replaces the name
+138	cut	ר' זכיי	true	ר' זכיי רבה א' עד שיחיה דיפו
+139	master		true	שמא חס ושלום קיבל רבי עולמו: R. Akiva calls R. Eliezer "my master"
+140	cut	ר' יוד'	true	בשם ר' יוד' בר' אלעיי

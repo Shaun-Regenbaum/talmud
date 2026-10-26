@@ -78,3 +78,14 @@ answer to compare.
   blanking them was right; my 187 marks fill them. Open pairs: I agree with the
   cheap model's top guess on 115 of 199 (58%); 33 of the 199 are "nothing links
   them", which the cheap model never says.
+- Item 4 done (`audit-2026-10-26/bare-titles/`). Blind sheet of 141 lone
+  titles: the 95 the two readers disputed plus all 46 places behind the
+  word-like recovered names. Disputed: I side with Fable 23 times and with Opus
+  19 times; where both said "cut" but gave different names I agree it is a cut
+  43 times; 7 the page cannot settle. Opus marked "alone" (read as Rav or Rebbi)
+  where the page itself says who is meant ("ומנו רב ירמיה בר אבא", "ומנו רבי
+  חייא"): 6 such cases; only 3 settled "alone" cases have ומנו after them, and
+  all 3 are right. Doubtful names: all 46 are used as names on the page (רבי
+  כהן 15, רבי סימן 8, רבי רדיפה 7, ...). Two cautions: "רבי אימא" is also "Rebbi:
+  I will say" (Niddah 14b), and "ברבי / בי רבי" is often an honorific, not a
+  second person; 14 of my marks are that honorific.

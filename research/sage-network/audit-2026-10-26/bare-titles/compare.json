@@ -1,0 +1,122 @@
+{
+ "disputed": {
+  "n": 95,
+  "pairs": [
+   [
+    "cut/cut",
+    36
+   ],
+   [
+    "master/alone",
+    16
+   ],
+   [
+    "word/alone",
+    11
+   ],
+   [
+    "alone/word",
+    8
+   ],
+   [
+    "cut/cut-badname",
+    8
+   ],
+   [
+    "cut/alone",
+    5
+   ],
+   [
+    "alone/cut",
+    4
+   ],
+   [
+    "master/word",
+    4
+   ],
+   [
+    "word/master",
+    1
+   ],
+   [
+    "alone/master",
+    1
+   ],
+   [
+    "cut-badname/cut-badname",
+    1
+   ]
+  ],
+  "myDecisions": {
+   "cut": 48,
+   "word": 24,
+   "master": 13,
+   "unclear": 7,
+   "alone": 3
+  },
+  "outcome": [
+   [
+    "both readers said cut; I agree",
+    43
+   ],
+   [
+    "side with Fable",
+    23
+   ],
+   [
+    "side with Opus",
+    19
+   ],
+   [
+    "I cannot settle it",
+    7
+   ],
+   [
+    "neither",
+    1
+   ],
+   [
+    "both readers said cut; I say alone",
+    1
+   ],
+   [
+    "both readers said cut; I say word",
+    1
+   ]
+  ]
+ },
+ "doubtful": {
+  "n": 46,
+  "confirmedName": 46,
+  "byName": {
+   "כהן": {
+    "cut": 15
+   },
+   "פחדא": {
+    "cut": 2
+   },
+   "רדיפה": {
+    "cut": 7
+   },
+   "סימן": {
+    "cut": 8
+   },
+   "אביי": {
+    "cut": 5
+   },
+   "יקום": {
+    "cut": 2
+   },
+   "קצרא": {
+    "cut": 2
+   },
+   "אימא": {
+    "cut": 3
+   },
+   "בצלה": {
+    "cut": 2
+   }
+  },
+  "wrong": []
+ }
+}

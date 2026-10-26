@@ -1,0 +1,3668 @@
+{
+"000": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Ruth Rabbah",
+"5",
+"6",
+4843
+],
+"ref": "Ruth Rabbah 5:6",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Ruth Rabbah",
+"5",
+"6",
+4843
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"001": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Seder Olam Zutta",
+"10",
+"1",
+1261
+],
+"ref": "Seder Olam Zutta 10:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Seder Olam Zutta",
+"10",
+"1",
+1261
+],
+"surface": "רב",
+"decision": "cut",
+"name": "רב פחדא",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"002": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Sukkah",
+"1",
+"2:3",
+419
+],
+"ref": "Jerusalem Talmud Sukkah 1:2:3",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Sukkah",
+"1",
+"2:3",
+419
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"003": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"8",
+"1",
+679
+],
+"ref": "Pesikta Rabbati 8:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"8",
+"1",
+679
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"004": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"6",
+"1:5",
+0
+],
+"ref": "Jerusalem Talmud Ketubot 6:1:5",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"6",
+"1:5",
+0
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "ר' רדיפה",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"005": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Rosh Hashanah",
+"4",
+"4:2",
+239
+],
+"ref": "Jerusalem Talmud Rosh Hashanah 4:4:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Rosh Hashanah",
+"4",
+"4:2",
+239
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "alone"
+}
+},
+"006": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Taanit",
+"1",
+"2:4",
+89
+],
+"ref": "Jerusalem Talmud Taanit 1:2:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Taanit",
+"1",
+"2:4",
+89
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"007": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"7",
+"7:4",
+748
+],
+"ref": "Jerusalem Talmud Ketubot 7:7:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"7",
+"7:4",
+748
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"008": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Shir HaShirim Rabbah",
+"8",
+"11:1",
+774
+],
+"ref": "Shir HaShirim Rabbah 8:11:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Shir HaShirim Rabbah",
+"8",
+"11:1",
+774
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"009": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"6",
+"1",
+601
+],
+"ref": "Pesikta Rabbati 6:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"6",
+"1",
+601
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "word"
+}
+},
+"010": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Chagigah",
+"3",
+"8:5",
+0
+],
+"ref": "Jerusalem Talmud Chagigah 3:8:5",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Chagigah",
+"3",
+"8:5",
+0
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"011": {
+"group": "disputed",
+"key": [
+"bavli",
+"Sanhedrin",
+"36a",
+"7",
+27
+],
+"ref": "Sanhedrin 36a:7",
+"earlier": {
+"key": [
+"bavli",
+"Sanhedrin",
+"36a",
+"7",
+27
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"012": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"5",
+"1",
+11985
+],
+"ref": "Pesikta Rabbati 5:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"5",
+"1",
+11985
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי סימן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"013": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Esther Rabbah",
+"1",
+"12",
+15
+],
+"ref": "Esther Rabbah 1:12",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Esther Rabbah",
+"1",
+"12",
+15
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"014": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Demai",
+"5",
+"8:5",
+8
+],
+"ref": "Jerusalem Talmud Demai 5:8:5",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Demai",
+"5",
+"8:5",
+8
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי סימן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"015": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Sotah",
+"3",
+"4:13",
+122
+],
+"ref": "Jerusalem Talmud Sotah 3:4:13",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Sotah",
+"3",
+"4:13",
+122
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "cut"
+}
+},
+"016": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Midrash Shmuel",
+"15",
+"2",
+960
+],
+"ref": "Midrash Shmuel 15:2",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Midrash Shmuel",
+"15",
+"2",
+960
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"017": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"3",
+"12:7",
+784
+],
+"ref": "Jerusalem Talmud Kiddushin 3:12:7",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"3",
+"12:7",
+784
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"018": {
+"group": "disputed",
+"key": [
+"bavli",
+"Bava Batra",
+"152b",
+"8",
+67
+],
+"ref": "Bava Batra 152b:8",
+"earlier": {
+"key": [
+"bavli",
+"Bava Batra",
+"152b",
+"8",
+67
+],
+"surface": "רב",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "word"
+}
+},
+"019": {
+"group": "disputed",
+"key": [
+"bavli",
+"Avodah Zarah",
+"38b",
+"14",
+150
+],
+"ref": "Avodah Zarah 38b:14",
+"earlier": {
+"key": [
+"bavli",
+"Avodah Zarah",
+"38b",
+"14",
+150
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"020": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"23",
+"2",
+572
+],
+"ref": "Pesikta DeRav Kahana 23:2",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"23",
+"2",
+572
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"021": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Maaser Sheni",
+"5",
+"4:6",
+0
+],
+"ref": "Jerusalem Talmud Maaser Sheni 5:4:6",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Maaser Sheni",
+"5",
+"4:6",
+0
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי רדיפה",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"022": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Maaser Sheni",
+"3",
+"2:6",
+116
+],
+"ref": "Jerusalem Talmud Maaser Sheni 3:2:6",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Maaser Sheni",
+"3",
+"2:6",
+116
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"023": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"9",
+"1:7",
+0
+],
+"ref": "Jerusalem Talmud Kilayim 9:1:7",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"9",
+"1:7",
+0
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"024": {
+"group": "disputed",
+"key": [
+"bavli",
+"Niddah",
+"14b",
+"6",
+34
+],
+"ref": "Niddah 14b:6",
+"earlier": {
+"key": [
+"bavli",
+"Niddah",
+"14b",
+"6",
+34
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"025": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"2",
+"8:8",
+123
+],
+"ref": "Jerusalem Talmud Kilayim 2:8:8",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"2",
+"8:8",
+123
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"026": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"11",
+"1",
+9139
+],
+"ref": "Pesikta Rabbati 11:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"11",
+"1",
+9139
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"027": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Berakhot",
+"2",
+"1:6",
+8
+],
+"ref": "Jerusalem Talmud Berakhot 2:1:6",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Berakhot",
+"2",
+"1:6",
+8
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "alone"
+}
+},
+"028": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"5",
+"1",
+195
+],
+"ref": "Pesikta DeRav Kahana 5:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"5",
+"1",
+195
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"029": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Gittin",
+"1",
+"2:2",
+38
+],
+"ref": "Jerusalem Talmud Gittin 1:2:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Gittin",
+"1",
+"2:2",
+38
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut-badname"
+}
+},
+"030": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Peah",
+"4",
+"6:5",
+0
+],
+"ref": "Jerusalem Talmud Peah 4:6:5",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Peah",
+"4",
+"6:5",
+0
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' רדיפה",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"031": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Pesachim",
+"8",
+"1:2",
+180
+],
+"ref": "Jerusalem Talmud Pesachim 8:1:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Pesachim",
+"8",
+"1:2",
+180
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי רדיפה",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"032": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Sotah",
+"2",
+"1:4",
+260
+],
+"ref": "Jerusalem Talmud Sotah 2:1:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Sotah",
+"2",
+"1:4",
+260
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי רדיפה",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"033": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Rosh Hashanah",
+"1",
+"8:4",
+50
+],
+"ref": "Jerusalem Talmud Rosh Hashanah 1:8:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Rosh Hashanah",
+"1",
+"8:4",
+50
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' אביי",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"034": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Bamidbar Rabbah",
+"3",
+"8",
+1633
+],
+"ref": "Bamidbar Rabbah 3:8",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Bamidbar Rabbah",
+"3",
+"8",
+1633
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "word"
+}
+},
+"035": {
+"group": "disputed",
+"key": [
+"tosefta",
+"Tosefta Zevachim",
+"6",
+"1",
+117
+],
+"ref": "Tosefta Zevachim 6:1",
+"earlier": {
+"key": [
+"tosefta",
+"Tosefta Zevachim",
+"6",
+"1",
+117
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut-badname"
+}
+},
+"036": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Bamidbar Rabbah",
+"2",
+"17",
+60
+],
+"ref": "Bamidbar Rabbah 2:17",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Bamidbar Rabbah",
+"2",
+"17",
+60
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"037": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"21",
+"1",
+19594
+],
+"ref": "Pesikta Rabbati 21:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"21",
+"1",
+19594
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי יקום",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"038": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Ruth Rabbah (Lerner)",
+"2",
+"1:1",
+1904
+],
+"ref": "Ruth Rabbah (Lerner) 2:1:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Ruth Rabbah (Lerner)",
+"2",
+"1:1",
+1904
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' אביי",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"039": {
+"group": "disputed",
+"key": [
+"bavli",
+"Chullin",
+"93a",
+"11",
+154
+],
+"ref": "Chullin 93a:11",
+"earlier": {
+"key": [
+"bavli",
+"Chullin",
+"93a",
+"11",
+154
+],
+"surface": "רב",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"040": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"10",
+"5:2",
+46
+],
+"ref": "Jerusalem Talmud Shabbat 10:5:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"10",
+"5:2",
+46
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"041": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"33",
+"1",
+18909
+],
+"ref": "Pesikta Rabbati 33:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"33",
+"1",
+18909
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "word"
+}
+},
+"042": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Vayikra Rabbah",
+"1",
+"13",
+56
+],
+"ref": "Vayikra Rabbah 1:13",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Vayikra Rabbah",
+"1",
+"13",
+56
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"043": {
+"group": "disputed",
+"key": [
+"bavli",
+"Yevamot",
+"105b",
+"12",
+22
+],
+"ref": "Yevamot 105b:12",
+"earlier": {
+"key": [
+"bavli",
+"Yevamot",
+"105b",
+"12",
+22
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"044": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Berakhot",
+"5",
+"2:14",
+59
+],
+"ref": "Jerusalem Talmud Berakhot 5:2:14",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Berakhot",
+"5",
+"2:14",
+59
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"045": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"3",
+"1",
+4238
+],
+"ref": "Pesikta DeRav Kahana 3:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"3",
+"1",
+4238
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"046": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Demai",
+"5",
+"8:8",
+358
+],
+"ref": "Jerusalem Talmud Demai 5:8:8",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Demai",
+"5",
+"8:8",
+358
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי סימן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"047": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Megillah",
+"2",
+"7:5",
+50
+],
+"ref": "Jerusalem Talmud Megillah 2:7:5",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Megillah",
+"2",
+"7:5",
+50
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' אביי",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"048": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"21",
+"1",
+6608
+],
+"ref": "Pesikta Rabbati 21:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"21",
+"1",
+6608
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"049": {
+"group": "disputed",
+"key": [
+"tosefta",
+"Tosefta Demai",
+"3",
+"14",
+161
+],
+"ref": "Tosefta Demai 3:14",
+"earlier": {
+"key": [
+"tosefta",
+"Tosefta Demai",
+"3",
+"14",
+161
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "word"
+}
+},
+"050": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"1",
+"10:2",
+13
+],
+"ref": "Jerusalem Talmud Ketubot 1:10:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"1",
+"10:2",
+13
+],
+"surface": "רב",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "cut"
+}
+},
+"051": {
+"group": "disputed",
+"key": [
+"bavli",
+"Menachot",
+"53a",
+"13",
+25
+],
+"ref": "Menachot 53a:13",
+"earlier": {
+"key": [
+"bavli",
+"Menachot",
+"53a",
+"13",
+25
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"052": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Midrash Tanchuma Buber",
+"midrash-tanchuma-buber-vayechi-6",
+"2",
+108
+],
+"ref": "Midrash Tanchuma Buber midrash-tanchuma-buber-vayechi-6:2",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Midrash Tanchuma Buber",
+"midrash-tanchuma-buber-vayechi-6",
+"2",
+108
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' קצרא",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"053": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"1",
+"2:4",
+73
+],
+"ref": "Jerusalem Talmud Kilayim 1:2:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"1",
+"2:4",
+73
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut-badname"
+}
+},
+"054": {
+"group": "disputed",
+"key": [
+"bavli",
+"Shabbat",
+"156a",
+"3",
+226
+],
+"ref": "Shabbat 156a:3",
+"earlier": {
+"key": [
+"bavli",
+"Shabbat",
+"156a",
+"3",
+226
+],
+"surface": "רב",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"055": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"8",
+"1",
+3097
+],
+"ref": "Pesikta Rabbati 8:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"8",
+"1",
+3097
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "word"
+}
+},
+"056": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Nazir",
+"7",
+"1:9",
+93
+],
+"ref": "Jerusalem Talmud Nazir 7:1:9",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Nazir",
+"7",
+"1:9",
+93
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"057": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"7",
+"1",
+6194
+],
+"ref": "Pesikta Rabbati 7:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"7",
+"1",
+6194
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "word"
+}
+},
+"058": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"8",
+"3:8",
+114
+],
+"ref": "Jerusalem Talmud Kilayim 8:3:8",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"8",
+"3:8",
+114
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut-badname"
+}
+},
+"059": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Peah",
+"8",
+"5:5",
+29
+],
+"ref": "Jerusalem Talmud Peah 8:5:5",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Peah",
+"8",
+"5:5",
+29
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "cut"
+}
+},
+"060": {
+"group": "doubtful",
+"key": [
+"bavli",
+"Bava Kamma",
+"115a",
+"24",
+186
+],
+"ref": "Bava Kamma 115a:24",
+"earlier": {
+"key": [
+"bavli",
+"Bava Kamma",
+"115a",
+"24",
+186
+],
+"surface": "רב",
+"decision": "cut",
+"name": "רב כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"061": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"33",
+"1",
+16545
+],
+"ref": "Pesikta Rabbati 33:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"33",
+"1",
+16545
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "word"
+}
+},
+"062": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Sanhedrin",
+"6",
+"9:3",
+123
+],
+"ref": "Jerusalem Talmud Sanhedrin 6:9:3",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Sanhedrin",
+"6",
+"9:3",
+123
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"063": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Nazir",
+"7",
+"2:11",
+34
+],
+"ref": "Jerusalem Talmud Nazir 7:2:11",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Nazir",
+"7",
+"2:11",
+34
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut-badname"
+}
+},
+"064": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Eruvin",
+"6",
+"4:4",
+514
+],
+"ref": "Jerusalem Talmud Eruvin 6:4:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Eruvin",
+"6",
+"4:4",
+514
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי אימא",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"065": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"7",
+"1",
+39
+],
+"ref": "Pesikta DeRav Kahana 7:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"7",
+"1",
+39
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"066": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Ruth Rabbah (Lerner)",
+"5",
+"6:14",
+357
+],
+"ref": "Ruth Rabbah (Lerner) 5:6:14",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Ruth Rabbah (Lerner)",
+"5",
+"6:14",
+357
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"067": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yevamot",
+"1",
+"2:3",
+18
+],
+"ref": "Jerusalem Talmud Yevamot 1:2:3",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yevamot",
+"1",
+"2:3",
+18
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "cut"
+}
+},
+"068": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Midrash Tanchuma Buber",
+"midrash-tanchuma-buber-vayechi-6",
+"2",
+6
+],
+"ref": "Midrash Tanchuma Buber midrash-tanchuma-buber-vayechi-6:2",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Midrash Tanchuma Buber",
+"midrash-tanchuma-buber-vayechi-6",
+"2",
+6
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' קצרא",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"069": {
+"group": "disputed",
+"key": [
+"bavli",
+"Beitzah",
+"22b",
+"7",
+47
+],
+"ref": "Beitzah 22b:7",
+"earlier": {
+"key": [
+"bavli",
+"Beitzah",
+"22b",
+"7",
+47
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"070": {
+"group": "disputed",
+"key": [
+"bavli",
+"Zevachim",
+"41b",
+"2",
+94
+],
+"ref": "Zevachim 41b:2",
+"earlier": {
+"key": [
+"bavli",
+"Zevachim",
+"41b",
+"2",
+94
+],
+"surface": "רב",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"071": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"28",
+"1",
+2042
+],
+"ref": "Pesikta DeRav Kahana 28:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"28",
+"1",
+2042
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' סימן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"072": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"11",
+"5:2",
+78
+],
+"ref": "Jerusalem Talmud Shabbat 11:5:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"11",
+"5:2",
+78
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' אימא",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"073": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"14",
+"1",
+20037
+],
+"ref": "Pesikta Rabbati 14:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"14",
+"1",
+20037
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי סימן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"074": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Challah",
+"2",
+"3:4",
+218
+],
+"ref": "Jerusalem Talmud Challah 2:3:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Challah",
+"2",
+"3:4",
+218
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"075": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Berakhot",
+"3",
+"1:17",
+89
+],
+"ref": "Jerusalem Talmud Berakhot 3:1:17",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Berakhot",
+"3",
+"1:17",
+89
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"076": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Avodah Zarah",
+"3",
+"5:8",
+148
+],
+"ref": "Jerusalem Talmud Avodah Zarah 3:5:8",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Avodah Zarah",
+"3",
+"5:8",
+148
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"077": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"1",
+"7:19",
+423
+],
+"ref": "Jerusalem Talmud Kiddushin 1:7:19",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"1",
+"7:19",
+423
+],
+"surface": "רב",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "word"
+}
+},
+"078": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"4",
+"12:3",
+161
+],
+"ref": "Jerusalem Talmud Kiddushin 4:12:3",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"4",
+"12:3",
+161
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"079": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yevamot",
+"8",
+"6:4",
+219
+],
+"ref": "Jerusalem Talmud Yevamot 8:6:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yevamot",
+"8",
+"6:4",
+219
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "alone"
+}
+},
+"080": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"17",
+"6:2",
+549
+],
+"ref": "Jerusalem Talmud Shabbat 17:6:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"17",
+"6:2",
+549
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"081": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"14",
+"1",
+4142
+],
+"ref": "Pesikta Rabbati 14:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"14",
+"1",
+4142
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' סימן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"082": {
+"group": "disputed",
+"key": [
+"tosefta",
+"Tosefta Taanit",
+"3",
+"11",
+199
+],
+"ref": "Tosefta Taanit 3:11",
+"earlier": {
+"key": [
+"tosefta",
+"Tosefta Taanit",
+"3",
+"11",
+199
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"083": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shekalim",
+"4",
+"3:2",
+373
+],
+"ref": "Jerusalem Talmud Shekalim 4:3:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shekalim",
+"4",
+"3:2",
+373
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut-badname"
+}
+},
+"084": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Rosh Hashanah",
+"2",
+"8:4",
+0
+],
+"ref": "Jerusalem Talmud Rosh Hashanah 2:8:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Rosh Hashanah",
+"2",
+"8:4",
+0
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"085": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Seder Olam Zutta",
+"10",
+"1",
+1247
+],
+"ref": "Seder Olam Zutta 10:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Seder Olam Zutta",
+"10",
+"1",
+1247
+],
+"surface": "רב",
+"decision": "cut",
+"name": "רב פחדא",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"086": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Bamidbar Rabbah",
+"12",
+"8",
+4282
+],
+"ref": "Bamidbar Rabbah 12:8",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Bamidbar Rabbah",
+"12",
+"8",
+4282
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי בצלה",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"087": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"3",
+"1",
+6054
+],
+"ref": "Pesikta DeRav Kahana 3:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"3",
+"1",
+6054
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"088": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"2",
+"6:9",
+468
+],
+"ref": "Jerusalem Talmud Shabbat 2:6:9",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"2",
+"6:9",
+468
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"089": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"2",
+"4:5",
+585
+],
+"ref": "Jerusalem Talmud Kiddushin 2:4:5",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"2",
+"4:5",
+585
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי רדיפה",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"090": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Esther Rabbah",
+"1",
+"4",
+515
+],
+"ref": "Esther Rabbah 1:4",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Esther Rabbah",
+"1",
+"4",
+515
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"091": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Berakhot",
+"6",
+"6:6",
+482
+],
+"ref": "Jerusalem Talmud Berakhot 6:6:6",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Berakhot",
+"6",
+"6:6",
+482
+],
+"surface": "רב",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "word"
+}
+},
+"092": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Seder Olam Zutta",
+"10",
+"1",
+2458
+],
+"ref": "Seder Olam Zutta 10:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Seder Olam Zutta",
+"10",
+"1",
+2458
+],
+"surface": "רב",
+"decision": "cut",
+"name": "רב אביי",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"093": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Challah",
+"1",
+"1:11",
+73
+],
+"ref": "Jerusalem Talmud Challah 1:1:11",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Challah",
+"1",
+"1:11",
+73
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"094": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Vayikra Rabbah",
+"34",
+"8",
+2753
+],
+"ref": "Vayikra Rabbah 34:8",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Vayikra Rabbah",
+"34",
+"8",
+2753
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"095": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yoma",
+"3",
+"2:5",
+121
+],
+"ref": "Jerusalem Talmud Yoma 3:2:5",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yoma",
+"3",
+"2:5",
+121
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "master"
+}
+},
+"096": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"21",
+"5",
+940
+],
+"ref": "Pesikta DeRav Kahana 21:5",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"21",
+"5",
+940
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' בצלה",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"097": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Kohelet Rabbah",
+"9",
+"11:1",
+2149
+],
+"ref": "Kohelet Rabbah 9:11:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Kohelet Rabbah",
+"9",
+"11:1",
+2149
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"098": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Demai",
+"3",
+"3:6",
+130
+],
+"ref": "Jerusalem Talmud Demai 3:3:6",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Demai",
+"3",
+"3:6",
+130
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"099": {
+"group": "disputed",
+"key": [
+"bavli",
+"Shabbat",
+"156a",
+"5",
+31
+],
+"ref": "Shabbat 156a:5",
+"earlier": {
+"key": [
+"bavli",
+"Shabbat",
+"156a",
+"5",
+31
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"100": {
+"group": "disputed",
+"key": [
+"bavli",
+"Avodah Zarah",
+"44b",
+"7",
+17
+],
+"ref": "Avodah Zarah 44b:7",
+"earlier": {
+"key": [
+"bavli",
+"Avodah Zarah",
+"44b",
+"7",
+17
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"101": {
+"group": "disputed",
+"key": [
+"bavli",
+"Pesachim",
+"37a",
+"4",
+92
+],
+"ref": "Pesachim 37a:4",
+"earlier": {
+"key": [
+"bavli",
+"Pesachim",
+"37a",
+"4",
+92
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"102": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"4",
+"4",
+1840
+],
+"ref": "Pesikta DeRav Kahana 4:4",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"4",
+"4",
+1840
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"103": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"15",
+"1",
+23009
+],
+"ref": "Pesikta Rabbati 15:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"15",
+"1",
+23009
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' סימן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"104": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yevamot",
+"8",
+"6:4",
+210
+],
+"ref": "Jerusalem Talmud Yevamot 8:6:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yevamot",
+"8",
+"6:4",
+210
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "alone"
+}
+},
+"105": {
+"group": "disputed",
+"key": [
+"bavli",
+"Temurah",
+"2b",
+"4",
+29
+],
+"ref": "Temurah 2b:4",
+"earlier": {
+"key": [
+"bavli",
+"Temurah",
+"2b",
+"4",
+29
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"106": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"33",
+"1",
+14759
+],
+"ref": "Pesikta Rabbati 33:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"33",
+"1",
+14759
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"107": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"4",
+"4",
+3518
+],
+"ref": "Pesikta DeRav Kahana 4:4",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"4",
+"4",
+3518
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"108": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"1",
+"2:8",
+160
+],
+"ref": "Jerusalem Talmud Shabbat 1:2:8",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"1",
+"2:8",
+160
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "master"
+}
+},
+"109": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"8",
+"1",
+6834
+],
+"ref": "Pesikta Rabbati 8:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"8",
+"1",
+6834
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"110": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Terumot",
+"5",
+"2:2",
+235
+],
+"ref": "Jerusalem Talmud Terumot 5:2:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Terumot",
+"5",
+"2:2",
+235
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' אביי",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"111": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Eikhah Rabbah",
+"2",
+"21",
+16
+],
+"ref": "Eikhah Rabbah 2:21",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Eikhah Rabbah",
+"2",
+"21",
+16
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"112": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Terumot",
+"8",
+"3:17",
+401
+],
+"ref": "Jerusalem Talmud Terumot 8:3:17",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Terumot",
+"8",
+"3:17",
+401
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי סימן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"113": {
+"group": "doubtful",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"21",
+"1",
+19574
+],
+"ref": "Pesikta Rabbati 21:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"21",
+"1",
+19574
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי יקום",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"114": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"11",
+"21",
+29
+],
+"ref": "Pesikta DeRav Kahana 11:21",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"11",
+"21",
+29
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"115": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Kohelet Rabbah",
+"1",
+"4:5",
+737
+],
+"ref": "Kohelet Rabbah 1:4:5",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Kohelet Rabbah",
+"1",
+"4:5",
+737
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"116": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"2",
+"4:3",
+39
+],
+"ref": "Jerusalem Talmud Ketubot 2:4:3",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"2",
+"4:3",
+39
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut-badname"
+}
+},
+"117": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Pesachim",
+"7",
+"12:3",
+462
+],
+"ref": "Jerusalem Talmud Pesachim 7:12:3",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Pesachim",
+"7",
+"12:3",
+462
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"118": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Pesachim",
+"8",
+"8:6",
+498
+],
+"ref": "Jerusalem Talmud Pesachim 8:8:6",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Pesachim",
+"8",
+"8:6",
+498
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"119": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"2",
+"4:4",
+765
+],
+"ref": "Jerusalem Talmud Kiddushin 2:4:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"2",
+"4:4",
+765
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"120": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"9",
+"1",
+1001
+],
+"ref": "Pesikta Rabbati 9:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"9",
+"1",
+1001
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "word",
+"opus": "alone"
+}
+},
+"121": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"4",
+"12:3",
+9
+],
+"ref": "Jerusalem Talmud Kiddushin 4:12:3",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kiddushin",
+"4",
+"12:3",
+9
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"122": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Midrash Shmuel",
+"18",
+"6",
+391
+],
+"ref": "Midrash Shmuel 18:6",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Midrash Shmuel",
+"18",
+"6",
+391
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"123": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"33",
+"1",
+415
+],
+"ref": "Pesikta Rabbati 33:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"33",
+"1",
+415
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "alone",
+"opus": "word"
+}
+},
+"124": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"7",
+"7:5",
+581
+],
+"ref": "Jerusalem Talmud Ketubot 7:7:5",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Ketubot",
+"7",
+"7:5",
+581
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' רדיפה",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"125": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"8",
+"6:3",
+106
+],
+"ref": "Jerusalem Talmud Shabbat 8:6:3",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"8",
+"6:3",
+106
+],
+"surface": "רבי",
+"decision": "cut",
+"name": "רבי כהן",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"126": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"1",
+"2:4",
+382
+],
+"ref": "Jerusalem Talmud Shabbat 1:2:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"1",
+"2:4",
+382
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"127": {
+"group": "disputed",
+"key": [
+"bavli",
+"Pesachim",
+"37a",
+"4",
+30
+],
+"ref": "Pesachim 37a:4",
+"earlier": {
+"key": [
+"bavli",
+"Pesachim",
+"37a",
+"4",
+30
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"128": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shekalim",
+"6",
+"1:9",
+656
+],
+"ref": "Jerusalem Talmud Shekalim 6:1:9",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shekalim",
+"6",
+"1:9",
+656
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut-badname",
+"opus": "cut-badname"
+}
+},
+"129": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Megillah",
+"1",
+"9:10",
+0
+],
+"ref": "Jerusalem Talmud Megillah 1:9:10",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Megillah",
+"1",
+"9:10",
+0
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"130": {
+"group": "doubtful",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"6",
+"5:2",
+5
+],
+"ref": "Jerusalem Talmud Shabbat 6:5:2",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Shabbat",
+"6",
+"5:2",
+5
+],
+"surface": "ר'",
+"decision": "cut",
+"name": "ר' אימא",
+"source": "readers",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"131": {
+"group": "disputed",
+"key": [
+"bavli",
+"Menachot",
+"34b",
+"6",
+28
+],
+"ref": "Menachot 34b:6",
+"earlier": {
+"key": [
+"bavli",
+"Menachot",
+"34b",
+"6",
+28
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"132": {
+"group": "disputed",
+"key": [
+"bavli",
+"Gittin",
+"89b",
+"16",
+0
+],
+"ref": "Gittin 89b:16",
+"earlier": {
+"key": [
+"bavli",
+"Gittin",
+"89b",
+"16",
+0
+],
+"surface": "רב",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"133": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"7",
+"1",
+4087
+],
+"ref": "Pesikta Rabbati 7:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"7",
+"1",
+4087
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "word"
+}
+},
+"134": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Kohelet Rabbah",
+"1",
+"4:4",
+1620
+],
+"ref": "Kohelet Rabbah 1:4:4",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Kohelet Rabbah",
+"1",
+"4:4",
+1620
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"135": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"9",
+"6:4",
+16
+],
+"ref": "Jerusalem Talmud Kilayim 9:6:4",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Kilayim",
+"9",
+"6:4",
+16
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut-badname"
+}
+},
+"136": {
+"group": "disputed",
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yevamot",
+"4",
+"11:6",
+157
+],
+"ref": "Jerusalem Talmud Yevamot 4:11:6",
+"earlier": {
+"key": [
+"yerushalmi",
+"Jerusalem Talmud Yevamot",
+"4",
+"11:6",
+157
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "alone"
+}
+},
+"137": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"17",
+"1",
+84
+],
+"ref": "Pesikta Rabbati 17:1",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta Rabbati",
+"17",
+"1",
+84
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"138": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"20",
+"7",
+1119
+],
+"ref": "Pesikta DeRav Kahana 20:7",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"20",
+"7",
+1119
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+},
+"139": {
+"group": "disputed",
+"key": [
+"bavli",
+"Sanhedrin",
+"101a",
+"12",
+132
+],
+"ref": "Sanhedrin 101a:12",
+"earlier": {
+"key": [
+"bavli",
+"Sanhedrin",
+"101a",
+"12",
+132
+],
+"surface": "רבי",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "master",
+"opus": "alone"
+}
+},
+"140": {
+"group": "disputed",
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"3",
+"14",
+87
+],
+"ref": "Pesikta DeRav Kahana 3:14",
+"earlier": {
+"key": [
+"midrash-aggadah",
+"Pesikta DeRav Kahana",
+"3",
+"14",
+87
+],
+"surface": "ר'",
+"decision": "unsettled",
+"name": null,
+"source": "readers-disagree",
+"fable": "cut",
+"opus": "cut"
+}
+}
+}
