@@ -1,0 +1,851 @@
+{
+"seed": 20261026,
+"pools": {
+"short": 12209,
+"bare-sure": 23977,
+"unsure": 3439,
+"bare": 12511
+},
+"items": {
+"h000": {
+"key": "midrash-aggadah|Pesikta Rabbati|43|1|8167",
+"stratum": "unsure",
+"surface": "חנה",
+"ref": "Pesikta Rabbati 43:1"
+},
+"h001": {
+"key": "bavli|Bekhorot|24a|5|8",
+"stratum": "short",
+"surface": "רשב\"ג",
+"ref": "Bekhorot 24a:5"
+},
+"h002": {
+"key": "bavli|Yevamot|81b|1|52",
+"stratum": "short",
+"surface": "ר\"מ",
+"ref": "Yevamot 81b:1"
+},
+"h003": {
+"key": "minor-tractates|Avot DeRabbi Natan, Recension B|32|15|0",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Avot DeRabbi Natan, Recension B 32:15"
+},
+"h004": {
+"key": "midrash-aggadah|Bamidbar Rabbah|22|7|410",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Bamidbar Rabbah 22:7"
+},
+"h005": {
+"key": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-korach-13|1|76",
+"stratum": "unsure",
+"surface": "שמעון",
+"ref": "Midrash Tanchuma Buber midrash-tanchuma-buber-korach-13:1"
+},
+"h006": {
+"key": "bavli|Shevuot|35b|14|7",
+"stratum": "short",
+"surface": "ר\"א",
+"ref": "Shevuot 35b:14"
+},
+"h007": {
+"key": "midrash-aggadah|Seder Olam Rabbah|24|2|1527",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Seder Olam Rabbah 24:2"
+},
+"h008": {
+"key": "bavli|Shevuot|4b|6|10",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Shevuot 4b:6"
+},
+"h009": {
+"key": "midrash-halakhah|Sifrei Zuta|6b|11:21:2|341",
+"stratum": "unsure",
+"surface": "שאול",
+"ref": "Sifrei Zuta 6b:11:21:2"
+},
+"h010": {
+"key": "bavli|Gittin|86b|19|1",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Gittin 86b:19"
+},
+"h011": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|18:22|1793",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 9a:18:22"
+},
+"h012": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Yishmael|mekhilta-derabbi-yishmael-tractate-pischa-6|18|0",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Mekhilta DeRabbi Yishmael mekhilta-derabbi-yishmael-tractate-pischa-6:18"
+},
+"h013": {
+"key": "bavli|Chullin|95b|11|119",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Chullin 95b:11"
+},
+"h014": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|11a|12:16|2511",
+"stratum": "unsure",
+"surface": "יהושע",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 11a:12:16"
+},
+"h015": {
+"key": "bavli|Ketubot|26a|1|39",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Ketubot 26a:1"
+},
+"h016": {
+"key": "mishnah|Mishnah Niddah|1|7|265",
+"stratum": "unsure",
+"surface": "ר' יהוּדה",
+"ref": "Mishnah Niddah 1:7"
+},
+"h017": {
+"key": "midrash-halakhah|Sifrei Bamidbar|132|3|86",
+"stratum": "unsure",
+"surface": "יהושע",
+"ref": "Sifrei Bamidbar 132:3"
+},
+"h018": {
+"key": "tosefta|Tosefta Chullin|3|3|334",
+"stratum": "short",
+"surface": "ר\"ש בן אלעזר",
+"ref": "Tosefta Chullin 3:3"
+},
+"h019": {
+"key": "yerushalmi|Jerusalem Talmud Terumot|11|1:6|157",
+"stratum": "short",
+"surface": "ר\"א",
+"ref": "Jerusalem Talmud Terumot 11:1:6"
+},
+"h020": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|17b|4:2|2626",
+"stratum": "short",
+"surface": "רבש\"ע",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 17b:4:2"
+},
+"h021": {
+"key": "bavli|Megillah|17b|3|52",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Megillah 17b:3"
+},
+"h022": {
+"key": "bavli|Pesachim|105a|7|80",
+"stratum": "unsure",
+"surface": "מר מאסכרה",
+"ref": "Pesachim 105a:7"
+},
+"h023": {
+"key": "minor-tractates|Avot DeRabbi Natan, Recension B|43|16|525",
+"stratum": "unsure",
+"surface": "רבן ומלפן",
+"ref": "Avot DeRabbi Natan, Recension B 43:16"
+},
+"h024": {
+"key": "yerushalmi|Jerusalem Talmud Peah|5|2:8|6",
+"stratum": "short",
+"surface": "ר\"ז",
+"ref": "Jerusalem Talmud Peah 5:2:8"
+},
+"h025": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|2b|20:14|1574",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 2b:20:14"
+},
+"h026": {
+"key": "bavli|Chullin|50b|3|93",
+"stratum": "unsure",
+"surface": "רב אחא בר רב עוא",
+"ref": "Chullin 50b:3"
+},
+"h027": {
+"key": "midrash-aggadah|Shir HaShirim Rabbah|1|15:4|309",
+"stratum": "unsure",
+"surface": "יוסף",
+"ref": "Shir HaShirim Rabbah 1:15:4"
+},
+"h028": {
+"key": "bavli|Bava Kamma|69b|14|8",
+"stratum": "short",
+"surface": "ר\"מ",
+"ref": "Bava Kamma 69b:14"
+},
+"h029": {
+"key": "bavli|Bava Kamma|40a|4|85",
+"stratum": "short",
+"surface": "ר\"י",
+"ref": "Bava Kamma 40a:4"
+},
+"h030": {
+"key": "bavli|Bava Kamma|78a|1|103",
+"stratum": "bare-sure",
+"surface": "רבה",
+"ref": "Bava Kamma 78a:1"
+},
+"h031": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|10b|13:20|1209",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 10b:13:20"
+},
+"h032": {
+"key": "yerushalmi|Jerusalem Talmud Sanhedrin|9|1:8|17",
+"stratum": "unsure",
+"surface": "חזקיה",
+"ref": "Jerusalem Talmud Sanhedrin 9:1:8"
+},
+"h033": {
+"key": "midrash-halakhah|Midrash Tannaim on Deuteronomy|32|2:10|2",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Midrash Tannaim on Deuteronomy 32:2:10"
+},
+"h034": {
+"key": "yerushalmi|Jerusalem Talmud Yevamot|13|1:11|14",
+"stratum": "unsure",
+"surface": "אסי",
+"ref": "Jerusalem Talmud Yevamot 13:1:11"
+},
+"h035": {
+"key": "bavli|Bava Metzia|16b|3|21",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Bava Metzia 16b:3"
+},
+"h036": {
+"key": "bavli|Meilah|8b|7|16",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Meilah 8b:7"
+},
+"h037": {
+"key": "bavli|Bava Metzia|96b|17|8",
+"stratum": "bare-sure",
+"surface": "רבא",
+"ref": "Bava Metzia 96b:17"
+},
+"h038": {
+"key": "bavli|Bava Metzia|68a|5|4",
+"stratum": "bare-sure",
+"surface": "רבא",
+"ref": "Bava Metzia 68a:5"
+},
+"h039": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|11a|15:2|2077",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 11a:15:2"
+},
+"h040": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Yishmael|mekhilta-derabbi-yishmael-tractate-vayehi-beshalach-3|13|4",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Mekhilta DeRabbi Yishmael mekhilta-derabbi-yishmael-tractate-vayehi-beshalach-3:13"
+},
+"h041": {
+"key": "yerushalmi|Jerusalem Talmud Nazir|4|3:6|115",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Jerusalem Talmud Nazir 4:3:6"
+},
+"h042": {
+"key": "midrash-aggadah|Eikhah Rabbah|1|31|19",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Eikhah Rabbah 1:31"
+},
+"h043": {
+"key": "yerushalmi|Jerusalem Talmud Berakhot|8|2:13|168",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Jerusalem Talmud Berakhot 8:2:13"
+},
+"h044": {
+"key": "yerushalmi|Jerusalem Talmud Taanit|4|3:2|49",
+"stratum": "unsure",
+"surface": "חזקיה",
+"ref": "Jerusalem Talmud Taanit 4:3:2"
+},
+"h045": {
+"key": "yerushalmi|Jerusalem Talmud Berakhot|3|1:6|93",
+"stratum": "short",
+"surface": "ר\"ג",
+"ref": "Jerusalem Talmud Berakhot 3:1:6"
+},
+"h046": {
+"key": "bavli|Ketubot|13b|4|58",
+"stratum": "short",
+"surface": "ר\"ג",
+"ref": "Ketubot 13b:4"
+},
+"h047": {
+"key": "midrash-aggadah|Midrash Tehillim|90|1|1020",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Midrash Tehillim 90:1"
+},
+"h048": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|2b|12:12|1270",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 2b:12:12"
+},
+"h049": {
+"key": "bavli|Yoma|4b|2|172",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Yoma 4b:2"
+},
+"h050": {
+"key": "midrash-aggadah|Devarim Rabbah|11|10|4616",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Devarim Rabbah 11:10"
+},
+"h051": {
+"key": "yerushalmi|Jerusalem Talmud Megillah|1|11:5|697",
+"stratum": "unsure",
+"surface": "חזקיה",
+"ref": "Jerusalem Talmud Megillah 1:11:5"
+},
+"h052": {
+"key": "yerushalmi|Jerusalem Talmud Peah|4|5:3|99",
+"stratum": "short",
+"surface": "ר\"ע",
+"ref": "Jerusalem Talmud Peah 4:5:3"
+},
+"h053": {
+"key": "yerushalmi|Jerusalem Talmud Yevamot|2|4:5|186",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Jerusalem Talmud Yevamot 2:4:5"
+},
+"h054": {
+"key": "midrash-aggadah|Eikhah Rabbah|1|23|1876",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Eikhah Rabbah 1:23"
+},
+"h055": {
+"key": "tosefta|Tosefta Zevachim|6|4|346",
+"stratum": "short",
+"surface": "ר\"א",
+"ref": "Tosefta Zevachim 6:4"
+},
+"h056": {
+"key": "midrash-aggadah|Kohelet Rabbah|9|10:1|1878",
+"stratum": "unsure",
+"surface": "יהודה",
+"ref": "Kohelet Rabbah 9:10:1"
+},
+"h057": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|3b|12:6|1107",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 3b:12:6"
+},
+"h058": {
+"key": "yerushalmi|Jerusalem Talmud Berakhot|3|1:14|223",
+"stratum": "short",
+"surface": "ר\"ג",
+"ref": "Jerusalem Talmud Berakhot 3:1:14"
+},
+"h059": {
+"key": "bavli|Yoma|85b|11|77",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Yoma 85b:11"
+},
+"h060": {
+"key": "midrash-halakhah|Sifrei Devarim|5|2|0",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Sifrei Devarim 5:2"
+},
+"h061": {
+"key": "yerushalmi|Jerusalem Talmud Demai|6|1:7|274",
+"stratum": "short",
+"surface": "רשב\"ג",
+"ref": "Jerusalem Talmud Demai 6:1:7"
+},
+"h062": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|7b|16:4|346",
+"stratum": "unsure",
+"surface": "בא",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 7b:16:4"
+},
+"h063": {
+"key": "bavli|Niddah|16b|12|169",
+"stratum": "short",
+"surface": "רבש\"ע",
+"ref": "Niddah 16b:12"
+},
+"h064": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|11a|19:6|759",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 11a:19:6"
+},
+"h065": {
+"key": "bavli|Sanhedrin|24a|20|47",
+"stratum": "short",
+"surface": "ר\"מ",
+"ref": "Sanhedrin 24a:20"
+},
+"h066": {
+"key": "bavli|Niddah|16b|9|28",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Niddah 16b:9"
+},
+"h067": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|2b|21:1|391",
+"stratum": "unsure",
+"surface": "נחמיה",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 2b:21:1"
+},
+"h068": {
+"key": "minor-tractates|Tractate Semachot|9|18|225",
+"stratum": "short",
+"surface": "ר\"ש",
+"ref": "Tractate Semachot 9:18"
+},
+"h069": {
+"key": "bavli|Menachot|20a|2|53",
+"stratum": "bare-sure",
+"surface": "אביי",
+"ref": "Menachot 20a:2"
+},
+"h070": {
+"key": "bavli|Beitzah|37a|16|69",
+"stratum": "short",
+"surface": "רה\"ר",
+"ref": "Beitzah 37a:16"
+},
+"h071": {
+"key": "midrash-aggadah|Tanna DeBei Eliyahu Rabbah|23|2|53",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Tanna DeBei Eliyahu Rabbah 23:2"
+},
+"h072": {
+"key": "bavli|Sanhedrin|38b|19|87",
+"stratum": "unsure",
+"surface": "רב אידית",
+"ref": "Sanhedrin 38b:19"
+},
+"h073": {
+"key": "midrash-aggadah|Bamidbar Rabbah|14|1|8718",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Bamidbar Rabbah 14:1"
+},
+"h074": {
+"key": "minor-tractates|Tractate Semachot|8|7|164",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Tractate Semachot 8:7"
+},
+"h075": {
+"key": "tosefta|Tosefta Gittin|3|1|91",
+"stratum": "bare",
+"surface": "ר'",
+"ref": "Tosefta Gittin 3:1"
+},
+"h076": {
+"key": "yerushalmi|Jerusalem Talmud Nazir|9|2:10|147",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Jerusalem Talmud Nazir 9:2:10"
+},
+"h077": {
+"key": "bavli|Pesachim|98a|10|33",
+"stratum": "short",
+"surface": "ר\"ש",
+"ref": "Pesachim 98a:10"
+},
+"h078": {
+"key": "bavli|Chullin|57a|9|88",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Chullin 57a:9"
+},
+"h079": {
+"key": "bavli|Gittin|41b|16|34",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Gittin 41b:16"
+},
+"h080": {
+"key": "midrash-aggadah|Vayikra Rabbah|6|5|1557",
+"stratum": "unsure",
+"surface": "חנין",
+"ref": "Vayikra Rabbah 6:5"
+},
+"h081": {
+"key": "bavli|Bava Batra|111a|8|38",
+"stratum": "unsure",
+"surface": "הקצב",
+"ref": "Bava Batra 111a:8"
+},
+"h082": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|9a|14:22|284",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 9a:14:22"
+},
+"h083": {
+"key": "bavli|Niddah|8b|7|32",
+"stratum": "short",
+"surface": "ר\"א",
+"ref": "Niddah 8b:7"
+},
+"h084": {
+"key": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-vaera-13|2|19",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Midrash Tanchuma midrash-tanchuma-vaera-13:2"
+},
+"h085": {
+"key": "yerushalmi|Jerusalem Talmud Berakhot|5|2:12|0",
+"stratum": "short",
+"surface": "ר\"א",
+"ref": "Jerusalem Talmud Berakhot 5:2:12"
+},
+"h086": {
+"key": "midrash-halakhah|Sifrei Zuta|14b|18:7:2|744",
+"stratum": "unsure",
+"surface": "יוחנן",
+"ref": "Sifrei Zuta 14b:18:7:2"
+},
+"h087": {
+"key": "midrash-aggadah|Bamidbar Rabbah|9|48|1680",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Bamidbar Rabbah 9:48"
+},
+"h088": {
+"key": "bavli|Yevamot|108a|15|79",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Yevamot 108a:15"
+},
+"h089": {
+"key": "bavli|Avodah Zarah|38b|17|200",
+"stratum": "bare-sure",
+"surface": "לוי",
+"ref": "Avodah Zarah 38b:17"
+},
+"h090": {
+"key": "yerushalmi|Jerusalem Talmud Shabbat|1|2:8|160",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Jerusalem Talmud Shabbat 1:2:8"
+},
+"h091": {
+"key": "bavli|Taanit|27b|11|0",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Taanit 27b:11"
+},
+"h092": {
+"key": "bavli|Avodah Zarah|32a|5|118",
+"stratum": "short",
+"surface": "ר\"ג",
+"ref": "Avodah Zarah 32a:5"
+},
+"h093": {
+"key": "bavli|Sanhedrin|65b|3|82",
+"stratum": "short",
+"surface": "ר\"ל",
+"ref": "Sanhedrin 65b:3"
+},
+"h094": {
+"key": "bavli|Taanit|24b|14|17",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Taanit 24b:14"
+},
+"h095": {
+"key": "bavli|Shabbat|51a|5|152",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Shabbat 51a:5"
+},
+"h096": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|10a|15:3|2052",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 10a:15:3"
+},
+"h097": {
+"key": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-nasso-8|1|168",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Midrash Tanchuma midrash-tanchuma-nasso-8:1"
+},
+"h098": {
+"key": "bavli|Shabbat|22a|5|34",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Shabbat 22a:5"
+},
+"h099": {
+"key": "yerushalmi|Jerusalem Talmud Sukkah|5|6:7|79",
+"stratum": "short",
+"surface": "ר\"ח",
+"ref": "Jerusalem Talmud Sukkah 5:6:7"
+},
+"h100": {
+"key": "bavli|Sotah|13b|12|28",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Sotah 13b:12"
+},
+"h101": {
+"key": "bavli|Bava Kamma|14a|14|19",
+"stratum": "bare-sure",
+"surface": "רבינא",
+"ref": "Bava Kamma 14a:14"
+},
+"h102": {
+"key": "tosefta|Tosefta Oholot|13|8|133",
+"stratum": "short",
+"surface": "ר\"ש",
+"ref": "Tosefta Oholot 13:8"
+},
+"h103": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|6b|19:20|417",
+"stratum": "short",
+"surface": "רבשל\"ע",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 6b:19:20"
+},
+"h104": {
+"key": "bavli|Beitzah|30a|8|97",
+"stratum": "short",
+"surface": "רה\"ר",
+"ref": "Beitzah 30a:8"
+},
+"h105": {
+"key": "bavli|Megillah|27a|12|38",
+"stratum": "short",
+"surface": "רשב\"ג",
+"ref": "Megillah 27a:12"
+},
+"h106": {
+"key": "bavli|Moed Katan|16a|23|16",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Moed Katan 16a:23"
+},
+"h107": {
+"key": "yerushalmi|Jerusalem Talmud Moed Katan|1|8:3|212",
+"stratum": "unsure",
+"surface": "חזקיה",
+"ref": "Jerusalem Talmud Moed Katan 1:8:3"
+},
+"h108": {
+"key": "bavli|Bava Metzia|69a|4|4",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Bava Metzia 69a:4"
+},
+"h109": {
+"key": "midrash-halakhah|Sifrei Zuta|4a|18:26:3|203",
+"stratum": "bare-sure",
+"surface": "רבה",
+"ref": "Sifrei Zuta 4a:18:26:3"
+},
+"h110": {
+"key": "midrash-aggadah|Kohelet Rabbah|7|7:2|614",
+"stratum": "unsure",
+"surface": "רבי למדמך",
+"ref": "Kohelet Rabbah 7:7:2"
+},
+"h111": {
+"key": "yerushalmi|Jerusalem Talmud Ketubot|5|6:5|715",
+"stratum": "unsure",
+"surface": "ר' אבודימא",
+"ref": "Jerusalem Talmud Ketubot 5:6:5"
+},
+"h112": {
+"key": "bavli|Shevuot|36b|11|146",
+"stratum": "short",
+"surface": "ר\"א",
+"ref": "Shevuot 36b:11"
+},
+"h113": {
+"key": "midrash-aggadah|Vayikra Rabbah|34|1|157",
+"stratum": "unsure",
+"surface": "איסי",
+"ref": "Vayikra Rabbah 34:1"
+},
+"h114": {
+"key": "bavli|Beitzah|37b|10|79",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Beitzah 37b:10"
+},
+"h115": {
+"key": "midrash-halakhah|Sifrei Zuta|15b|19:7:2|19",
+"stratum": "short",
+"surface": "ר\"ש",
+"ref": "Sifrei Zuta 15b:19:7:2"
+},
+"h116": {
+"key": "bavli|Menachot|47a|8|45",
+"stratum": "bare-sure",
+"surface": "רבא",
+"ref": "Menachot 47a:8"
+},
+"h117": {
+"key": "yerushalmi|Jerusalem Talmud Yevamot|12|4:4|30",
+"stratum": "bare",
+"surface": "רבי",
+"ref": "Jerusalem Talmud Yevamot 12:4:4"
+},
+"h118": {
+"key": "yerushalmi|Jerusalem Talmud Terumot|1|5:3|392",
+"stratum": "short",
+"surface": "ר\"י",
+"ref": "Jerusalem Talmud Terumot 1:5:3"
+},
+"h119": {
+"key": "yerushalmi|Jerusalem Talmud Terumot|10|2:7|43",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Jerusalem Talmud Terumot 10:2:7"
+},
+"h120": {
+"key": "bavli|Gittin|71a|2|16",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Gittin 71a:2"
+},
+"h121": {
+"key": "bavli|Sanhedrin|82b|1|43",
+"stratum": "unsure",
+"surface": "שמעון",
+"ref": "Sanhedrin 82b:1"
+},
+"h122": {
+"key": "bavli|Berakhot|38a|6|67",
+"stratum": "bare-sure",
+"surface": "רבינא",
+"ref": "Berakhot 38a:6"
+},
+"h123": {
+"key": "bavli|Kiddushin|6b|13|21",
+"stratum": "unsure",
+"surface": "מתנה",
+"ref": "Kiddushin 6b:13"
+},
+"h124": {
+"key": "bavli|Avodah Zarah|38b|19|54",
+"stratum": "short",
+"surface": "ר\"מ",
+"ref": "Avodah Zarah 38b:19"
+},
+"h125": {
+"key": "bavli|Shabbat|130b|1|10",
+"stratum": "short",
+"surface": "ר\"א",
+"ref": "Shabbat 130b:1"
+},
+"h126": {
+"key": "midrash-aggadah|Midrash Tehillim|3|9|226",
+"stratum": "bare",
+"surface": "ר'",
+"ref": "Midrash Tehillim 3:9"
+},
+"h127": {
+"key": "minor-tractates|Avot DeRabbi Natan|4|5|3014",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Avot DeRabbi Natan 4:5"
+},
+"h128": {
+"key": "midrash-halakhah|Mekhilta DeRabbi Shimon Ben Yochai|10b|12:6|1107",
+"stratum": "unsure",
+"surface": "ירמיה",
+"ref": "Mekhilta DeRabbi Shimon Ben Yochai 10b:12:6"
+},
+"h129": {
+"key": "midrash-aggadah|Midrash Tanchuma|midrash-tanchuma-toldot-12|3|422",
+"stratum": "unsure",
+"surface": "יונה",
+"ref": "Midrash Tanchuma midrash-tanchuma-toldot-12:3"
+},
+"h130": {
+"key": "bavli|Bava Batra|88b|3|19",
+"stratum": "short",
+"surface": "ר\"ל",
+"ref": "Bava Batra 88b:3"
+},
+"h131": {
+"key": "bavli|Beitzah|40a|17|71",
+"stratum": "short",
+"surface": "ר\"ש",
+"ref": "Beitzah 40a:17"
+},
+"h132": {
+"key": "bavli|Zevachim|81a|3|42",
+"stratum": "short",
+"surface": "ר\"א",
+"ref": "Zevachim 81a:3"
+},
+"h133": {
+"key": "bavli|Shabbat|128b|10|66",
+"stratum": "short",
+"surface": "רה\"ר",
+"ref": "Shabbat 128b:10"
+},
+"h134": {
+"key": "bavli|Sanhedrin|30a|2|68",
+"stratum": "bare-sure",
+"surface": "רבא",
+"ref": "Sanhedrin 30a:2"
+},
+"h135": {
+"key": "bavli|Shabbat|59b|4|6",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Shabbat 59b:4"
+},
+"h136": {
+"key": "yerushalmi|Jerusalem Talmud Shabbat|5|4:7|248",
+"stratum": "bare-sure",
+"surface": "שמואל",
+"ref": "Jerusalem Talmud Shabbat 5:4:7"
+},
+"h137": {
+"key": "bavli|Sanhedrin|94a|10|93",
+"stratum": "bare",
+"surface": "רב",
+"ref": "Sanhedrin 94a:10"
+},
+"h138": {
+"key": "bavli|Sanhedrin|34b|10|31",
+"stratum": "short",
+"surface": "ר\"מ",
+"ref": "Sanhedrin 34b:10"
+},
+"h139": {
+"key": "bavli|Chullin|122a|9|11",
+"stratum": "short",
+"surface": "ר\"ע",
+"ref": "Chullin 122a:9"
+}
+}
+}

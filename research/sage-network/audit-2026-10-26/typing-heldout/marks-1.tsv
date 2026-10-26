@@ -1,0 +1,50 @@
+h000	biblical	true	שאלקנה אומר לחנה: Hannah, Samuel's mother
+h001	sage	true	וכן היה רשב"ג אומר
+h002	sage	true	שהיה ר"מ אומר
+h003	sage	true	רבי אומר איזו היא דרך ישרה
+h004	term	true	(ירמיה ט, כב כג): a book citation
+h005	person	false	מדבר עם יוסף ואומר לשמעון שמע: stock names in a parable
+h006	sage	true	אמר לו ר"א
+h007	biblical	true	אמר ירמיה הנביא
+h008	sage	true	מאי טעמא דרבי דריש ריבויי
+h009	word	true	טול כבר ורוד שאול: Sheol, the grave
+h010	sage	true	ורב סבר
+h011	term	true	(ירמיה כ"ב ט"ו): a book citation
+h012	sage	true	רבי אומר
+h013	biblical	false	(שמואל א כח, ג) ושמואל מת: the prophet in the verse, read as an omen for the amora
+h014	term	true	(יהושע י"א י"ב): a book citation
+h015	sage	true	אמר רב יהודה אמר שמואל
+h016	sage	true	ר' יהודה אומ'
+h017	term	true	(יהושע יט): a book citation
+h018	sage	true	ר"ש בן אלעזר אומר
+h019	sage	true	ואמר ר"א אינה מוחלפת
+h020	divine	true	רבש"ע אני נביא
+h021	sage	true	ורבי שלא יקרא למפרע מנא ליה
+h022	word	true	לא מיסתפי מר מאסכרה: "does the master not fear croup"; not a man named Mar Me'askara
+h023	word	true	[רבן ומלפן]: "master and teacher"
+h024	sage	true	והתני ר"ז רבי אבהו
+h025	term	true	(ירמיה ג' ט'): a book citation
+h026	sage	true	אמר רב אחא בר רב עוא
+h027	biblical	true	טרף טרף יוסף: the verse
+h028	sage	true	לאו אמר ר"מ
+h029	sage	true	ר"י סבר ... ר' יעקב סבר
+h030	word	true	אדרבה: "on the contrary"
+h031	word	true	ולא יכם שרב ושמש: "heat"
+h032	sage	true	אשכח תני חזקיה
+h033	word	true	וכרב' עלי עש': כרביבים עלי עשב, a verse
+h034	sage	true	רב המנונא בשם אסי
+h035	sage	true	מלתא דרב
+h036	sage	true	אמר רב הונא אמר רב
+h037	sage	true	אלא אמר רבא
+h038	sage	true	אמר רבא לית הלכתא
+h039	term	true	(ירמיה י' כ"ה): a book citation
+h040	biblical	true	וכן ירמיה אומר ... ארור הגבר
+h041	sage	false	אמר רבי לא רבי שמעון היא: R. La or Rebbi; a sage either way
+h042	sage	true	אמר רבי הלל ברבי ברכיה: the title of R. Hillel
+h043	word	true	חכם רבי לרב הונא: "does my master know"
+h044	sage	true	חזקיה אמר כנגד עשרת הדברות
+h045	sage	true	וכשמת ר"ג
+h046	sage	true	מודה לר"ג
+h047	biblical	true	ירמיה אמר ... ואתפלל
+h048	term	true	(ירמיה י' ט'): a book citation
+h049	sage	true	אמר רב אדא בר מתנה אמר רב

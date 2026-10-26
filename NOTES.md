@@ -89,3 +89,16 @@ answer to compare.
   כהן 15, רבי סימן 8, רבי רדיפה 7, ...). Two cautions: "רבי אימא" is also "Rebbi:
   I will say" (Niddah 14b), and "ברבי / בי רבי" is often an honorific, not a
   second person; 14 of my marks are that honorific.
+- Item 5 done. Typing (`audit-2026-10-26/typing-heldout/`): 140 fresh mentions,
+  same strata as typing-dev, new seed, every dev item left out (the first draw
+  failed to exclude them because dev items carry no position; fixed and redrawn
+  before reading). Same kind as the typing step 124 of 140 (dev said 98.4%);
+  sage-or-not 136 of 140 (dev 99.5%). 9 of the 16 kind misses are book
+  citations such as "(ירמיה ו' ד')" typed as the prophet instead of a book;
+  the clear sage-or-not error is אדרבה typed as Rabbah. Names
+  (`audit-2026-10-26/names-heldout/`): 56 fresh passages (seed 20261026, pilot
+  and dev2 left out), 94 sage names marked by me alone. The finder found 93
+  (dev: 98 of 99), 91 with the same edges; it missed untitled "יוסי". It
+  reported 17 non-names (dev after fixes: 2); the typing step removes 16 of
+  them; "רבי פרנסני" ("my master, feed me") survives as a fake sage.
+  Caution: one marker, not two as CHECKSETS.md requires.

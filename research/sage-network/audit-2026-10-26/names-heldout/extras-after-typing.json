@@ -1,0 +1,155 @@
+[
+ {
+  "id": "midrash-aggadah|Midrash Tehillim|22|9",
+  "surface": "רבה",
+  "certain": true,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "word",
+  "context": "צת ובאה ואחר כך היא פרה ורבה ואחר כך היא משבחת והולכת"
+ },
+ {
+  "id": "midrash-aggadah|Midrash Tehillim|1|12",
+  "surface": "לוי",
+  "certain": true,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "biblical",
+  "context": "חר אשרי האיש. זה שבטו של לוי שלא הלך בעצת מעשה העגל ש"
+ },
+ {
+  "id": "midrash-aggadah|Midrash Tehillim|1|12",
+  "surface": "לוי",
+  "certain": true,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "biblical",
+  "context": "ל ושתו ויקומו לצחק. ובני לוי כתיב בהן (שם כו) ויאספו "
+ },
+ {
+  "id": "midrash-aggadah|Midrash Tehillim|1|12",
+  "surface": "לוי",
+  "certain": true,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "biblical",
+  "context": "ם כו) ויאספו אליו כל בני לוי. ר' ברכיה בשם ר' שמואל ב"
+ },
+ {
+  "id": "midrash-aggadah|Midrash Tehillim|1|12",
+  "surface": "לוי",
+  "certain": true,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "biblical",
+  "context": ". מיד ויאספו אליו כל בני לוי. כי אם בתורת ה' חפצו זה "
+ },
+ {
+  "id": "midrash-aggadah|Midrash Tehillim|1|12",
+  "surface": "לוי",
+  "certain": true,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "biblical",
+  "context": "בתורת ה' חפצו זה שבטו של לוי. שנאמר (מלאכי ב ו) תורת "
+ },
+ {
+  "id": "midrash-aggadah|Midrash Tehillim|1|12",
+  "surface": "לוי",
+  "certain": true,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "biblical",
+  "context": "בשם ר' יהושע מכל שבטו של לוי לא מתו אלא אהרן ומרים:"
+ },
+ {
+  "id": "midrash-aggadah|Midrash Tehillim|11|1",
+  "surface": "מרי",
+  "certain": false,
+  "kind": "name",
+  "inMentionsFile": true,
+  "typed": "word",
+  "context": "יו עבדיו מתקנאין בו. אמר מרי רחים לי מאן איניש דיכיל "
+ },
+ {
+  "id": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-vayishlach-29|1",
+  "surface": "רבה",
+  "certain": true,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "word",
+  "context": "מר אלהים אני אל שדי פרה ורבה וגו' [ומלכים מחלציך יצאו"
+ },
+ {
+  "id": "midrash-aggadah|Midrash Tanchuma Buber|midrash-tanchuma-buber-vayishlach-29|1",
+  "surface": "יעקב",
+  "certain": false,
+  "kind": "name",
+  "inMentionsFile": true,
+  "typed": "biblical",
+  "context": "שמים, לא היה הקב\"ה אומר ליעקב אבינו כשהיה בא מחוצה לאר"
+ },
+ {
+  "id": "midrash-halakhah|Sifrei Devarim|134|5",
+  "surface": "ששת",
+  "certain": false,
+  "kind": "name",
+  "inMentionsFile": true,
+  "typed": "word",
+  "context": "שמעון אומר כתוב אחד אומר ששת ימים תאכל מצות וכתוב אחד"
+ },
+ {
+  "id": "midrash-halakhah|Midrash Tannaim on Deuteronomy|11|22:33",
+  "surface": "רב",
+  "certain": false,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "word",
+  "context": " אל רחום וחנון ארך אפים ורב חסד ואמת (שמות לד ו) ואו"
+ },
+ {
+  "id": "midrash-halakhah|Sifrei Zuta|18a|11:4:4",
+  "surface": "רב",
+  "certain": false,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "word",
+  "context": "ין והלא כבר נאמר וגם ערב רב עלה אתם וצאן ובקר מקנה כ"
+ },
+ {
+  "id": "midrash-halakhah|Sifrei Zuta|18a|11:4:4",
+  "surface": "רב",
+  "certain": false,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "word",
+  "context": " נאמר בכניסתן לארץ ומקנה רב היה לבני ראובן ולבני גד "
+ },
+ {
+  "id": "minor-tractates|Tractate Derekh Eretz Rabbah|11|13",
+  "surface": "רבי",
+  "certain": false,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "word",
+  "context": " המדרש שיש בו אלף אלפים ורבי רבבות מצות האמורות בתורה"
+ },
+ {
+  "id": "minor-tractates|Avot DeRabbi Natan|3|10",
+  "surface": "רבי פרנסני",
+  "certain": true,
+  "kind": "name",
+  "inMentionsFile": true,
+  "typed": null,
+  "context": "תה אשה אחת לפניו אמרה לו רבי פרנסני. אמר לה העבודה שאין בקופ"
+ },
+ {
+  "id": "minor-tractates|Avot DeRabbi Natan|3|10",
+  "surface": "רבי",
+  "certain": false,
+  "kind": "bare",
+  "inMentionsFile": true,
+  "typed": "word",
+  "context": "פה של צדקה כלום. אמרה לו רבי אם אין אתה מפרנסני נמצאת"
+ }
+]
