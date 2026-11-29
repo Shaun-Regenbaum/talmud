@@ -3895,7 +3895,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                 when={!daf.loading && tokenized()}
                 fallback={
                   <p style={{ color: '#888', 'font-style': 'italic' }}>
-                    {daf.error ? `Error: ${String(daf.error)}` : 'Opening the daf…'}
+                    {daf.error ? `Error: ${String(daf.error)}` : t('daf.opening')}
                   </p>
                 }
                 keyed

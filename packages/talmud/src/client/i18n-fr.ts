@@ -5,6 +5,7 @@
  */
 
 export const FR: Record<string, string> = {
+  'daf.opening': 'Ouverture du daf…',
   'person.era': 'Époque',
   'person.possibleAccepted': "Époque possible d'après l'identité retenue : {name}.",
   'person.possibleCandidate': "Si c'est {name}, voici une époque possible.",

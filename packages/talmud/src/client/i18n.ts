@@ -127,6 +127,7 @@ export function toggleLang(): void {
 type Entry = { en: string; he: string };
 
 const CATALOG = {
+  'daf.opening': { en: 'Opening the daf…', he: 'פותחים את הדף…' },
   'person.era': { en: 'Era', he: 'תקופה' },
   'person.possibleAccepted': {
     en: 'Possible era from the accepted identity: {name}.',
