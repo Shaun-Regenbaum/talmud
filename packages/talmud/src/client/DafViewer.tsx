@@ -56,7 +56,7 @@ import { GutterIcons, type GutterKind } from './GutterIcons';
 import { GutterOverlay } from './GutterOverlay';
 import type { GenerationId } from './generations';
 import { buildTokenRange } from './highlightRange';
-import { lang, setLang, t } from './i18n';
+import { lang, setLang, t, UI_LANGS, uiLang } from './i18n';
 import { injectCheckedNames } from './injectCheckedNames';
 import { injectHadran } from './injectHadran';
 import { injectInitialNames } from './injectInitialNames';
@@ -3667,7 +3667,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                 {t('mobile.layers')}
               </Button>
             </Show>
-            <LangToggle lang={lang()} onChange={setLang} data-tour="lang" />
+            <LangToggle lang={uiLang()} languages={UI_LANGS} onChange={setLang} data-tour="lang" />
           </>
         }
         hint={

@@ -238,7 +238,12 @@ migrations_dir = "migrations-sage-graph"
 name = "talmud-staging"
 workers_dev = false
 preview_urls = false
-routes = [{ pattern = "staging.talmud.dev", custom_domain = true }]
+# francais.talmud.dev is the same staging Worker, opened in French (a volunteer
+# trial of the French interface).
+routes = [
+  { pattern = "staging.talmud.dev", custom_domain = true },
+  { pattern = "francais.talmud.dev", custom_domain = true },
+]
 worker_loaders = [{ binding = "LOADER" }]
 analytics_engine_datasets = []
 send_email = []
