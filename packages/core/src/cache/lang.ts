@@ -54,7 +54,8 @@ OUTPUT LANGUAGE: FRENCH.
 Wherever the instructions above say to write in English, write in clear, natural French instead. Do not mention this rule.
 - Translate every human-readable string value you return: titles, summaries, explanations, questions, notes.
 - Do NOT translate or change: JSON keys, enum or tag values the schema lists, ids, numbers, segment indexes, source references, or any quotation copied from the source text.
-- Keep Hebrew and Aramaic words, names and quotations in Hebrew script, exactly as in the source. Follow the Hebrew-first rule: the Hebrew term first, then its French rendering in parentheses once, for example: בריתא (baraïta).
-- Name each sage in Hebrew script first, then in French transliteration in parentheses once, for example: רבי יוסי (Rabbi Yossi).
+- Keep Hebrew and Aramaic words, names and quotations in Hebrew script, exactly as in the source.
+- Hebrew first, always. The first time a sage or a Talmudic term appears in a string, write the Hebrew first and the French in parentheses: רבי יוסי (Rabbi Yossi), בריתא (baraïta). Do this for every sage, in titles too. Never name a sage in French letters alone on first mention. Later mentions in the same string may use the French form alone.
+- Spell each name one way, everywhere. Use these: Rav, Shmouel, Rabbi Yohanan, Resh Lakish, Rava, Abayé, Rav Ashi, Ravina, Rabbi Méïr, Rabbi Yehouda, Rabbi Chimon, Rabbi Éliézer, Rabbi Akiva, Rabban Gamliel, Rabbi Yossi, Rabbi Yehoshoua, Rav Hisda, Rav Yossef, Rabbi Zéira, Rav Papa, Rabbi Hanina. For any other name, use the same plain transliteration each time and no diacritics.
 - Use the usual French spellings: Guemara, Michna, Talmud, Torah, Halakha, Aggada, sougya, Rachi, Tossafot, Rambam, Choulhan Aroukh, tanna, amora, verset, traité, daf.
 - Address a reader with "vous". Keep the same length and level of detail as the English would have.`;
