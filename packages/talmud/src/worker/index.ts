@@ -490,7 +490,10 @@ app.get('/api/marks/:tractate/:page', async (c) => {
   for (const am of ALIGN_MARKS) {
     const def = findCodeMark(am.id);
     if (!def) continue;
-    const hit = await readCachedResult(c.env, keyForMark(def, tractate, page, lang));
+    const hit = await readCachedResult(
+      c.env,
+      keyForMark(def, tractate, page, markKeyLang(def, lang)),
+    );
     const parsed = hit?.parsed as { instances?: unknown } | null;
     const base = {
       id: am.id,
@@ -550,7 +553,10 @@ app.get('/api/checks/:tractate/:page', async (c) => {
   const results: { mark_id: string; cached: boolean; issues: unknown[] }[] = [];
   let total = 0;
   for (const def of marks) {
-    const hit = await readCachedResult(c.env, keyForMark(def, tractate, page, lang));
+    const hit = await readCachedResult(
+      c.env,
+      keyForMark(def, tractate, page, markKeyLang(def, lang)),
+    );
     if (!hit || hit.parsed == null) {
       results.push({ mark_id: def.id, cached: false, issues: [] });
       continue;
@@ -603,7 +609,7 @@ async function readMarkInstances(
 ): Promise<RawInstance[]> {
   const def = findCodeMark(markId);
   if (!def) return [];
-  const hit = await readCachedResult(env, keyForMark(def, tractate, page, lang));
+  const hit = await readCachedResult(env, keyForMark(def, tractate, page, markKeyLang(def, lang)));
   // A mark whose cached output lost its shape reads as empty here (and as
   // cold in daf-view), so nothing builds on junk instances.
   if (hit && !outputMatchesShallow(markOutputSchema(def), hit.parsed)) return [];
@@ -2544,7 +2550,10 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // markCached is populated when the per-instance cold check reads it.)
   await Promise.all(
     CODE_MARKS.map(async (def) => {
-      const raw = await readCachedResult(c.env, keyForMark(def, tractate, page, lang));
+      const raw = await readCachedResult(
+        c.env,
+        keyForMark(def, tractate, page, markKeyLang(def, lang)),
+      );
       // An entry whose parsed output lost the producer's top-level shape (model
       // drift stored before write-time validation existed) counts as COLD: the
       // reader re-runs it and the fresh write overwrites the junk.
@@ -3612,7 +3621,7 @@ function artifactStore(env: Bindings): ArtifactStore {
  *  has a Hebrew prompt; otherwise it collapses to the English key). */
 /** The language a mark's cache entry is keyed under. An LLM mark keys by the
  *  requested language; a computed mark has no language and stays on 'en'. */
-function markKeyLang(def: { extractor?: unknown }, lang: ContentLang): ContentLang {
+export function markKeyLang(def: { extractor?: unknown }, lang: ContentLang): ContentLang {
   return (def.extractor as { kind?: string } | undefined)?.kind === 'computed' ? 'en' : lang;
 }
 
@@ -3683,7 +3692,9 @@ async function repairSectionRangesOnRead(
     const argDef = CODE_MARKS.find((d) => d.id === 'argument');
     if (!argDef) return stored;
     const lang = m[0].includes(':he:') ? 'he' : m[0].includes(':fr:') ? 'fr' : 'en';
-    const arg = await artifactStore(env).get(keyForMark(argDef, tractate, page, lang));
+    const arg = await artifactStore(env).get(
+      keyForMark(argDef, tractate, page, markKeyLang(argDef, lang)),
+    );
     if (!arg || authorityOf(arg) === 'human') return stored;
     ({ changes } = repairArgumentSections((arg as RunResult).parsed, segments));
     parsed = remapMoveSections(stored.parsed, changes);
@@ -3706,7 +3717,7 @@ async function rebuildSectionMoves(
   const def = await loadMarkDef(rc.env, 'argument-move');
   if (!def) return { rebuilt: 0, skipped: 'no argument-move definition' };
   if (changes.length === 0) return { rebuilt: 0, skipped: 'no changes' };
-  const key = keyForMark(def, tractate, page, rc.lang);
+  const key = keyForMark(def, tractate, page, markKeyLang(def, rc.lang));
   const stored = await artifactStore(rc.env).get(key);
   if (!stored) return { rebuilt: 0, skipped: `no stored moves at ${key}` };
   if (authorityOf(stored) === 'human')
@@ -3756,7 +3767,7 @@ export async function settleRepairedSections(
   const argDef = CODE_MARKS.find((d) => d.id === 'argument');
   if (!argDef) return 0;
   const store = artifactStore(env);
-  const stored = await store.get(keyForMark(argDef, tractate, page, lang));
+  const stored = await store.get(keyForMark(argDef, tractate, page, markKeyLang(argDef, lang)));
   if (!stored || authorityOf(stored) === 'human') return 0;
   const segments = await cachedSegmentsHe(env, tractate, page);
   if (!segments) return 0;
