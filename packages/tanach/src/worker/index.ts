@@ -52,8 +52,8 @@ import {
   sefaria,
 } from './sefaria-sources.ts';
 import { computeSourcesIndex } from './sources-index.ts';
-import { readUsage, recordUsage } from './usage.ts';
-import { runTanachWarm } from './warm-cron.ts';
+import { foldByChapter, readUsage, recordUsage } from './usage.ts';
+import { runTanachWarm, warmStatus } from './warm-cron.ts';
 
 interface Env extends TanachEnv, Omit<StagingEnv, 'CACHE'> {
   ASSETS: Fetcher;
@@ -888,8 +888,38 @@ app.get('/api/source-question/:kind/:book/:chapter/:verse', async (c) => {
   }
 });
 
-// Self-tracked LLM usage (totals + per-producer + recent calls).
-app.get('/api/usage', async (c) => c.json(await readUsage(c.env.CACHE)));
+// Self-tracked LLM usage (totals + per-producer + recent calls). `byRef` is
+// folded to one row per perek, so the Usage page's page tab reads as cost per
+// chapter instead of one row per verse or note.
+app.get('/api/usage', async (c) => {
+  const ledger = await readUsage(c.env.CACHE);
+  return c.json({ ...ledger, summary: foldByChapter(ledger.summary) });
+});
+
+// This week's parsha: how much of it is pre-warmed, and what each perek cost.
+// Per-perek cost is what the cached pieces report in their own cost stamps
+// (the same numbers the inspector shows), so it holds for work done before the
+// ledger folded by chapter. `parshaWide` is the ledger's spend on the whole-
+// parsha map and close readings, which belong to no single perek.
+app.get('/api/parsha-warm', async (c) => {
+  const status = await warmStatus(c.env);
+  if (!status) return c.json({ error: 'No addressable parsha' }, 502);
+  const { book } = status.parsha;
+  const chapters = [];
+  for (let ch = status.parsha.startChapter; ch <= status.parsha.endChapter; ch++) {
+    const { totals } = await chapterRuns(c.env.CACHE, book, String(ch));
+    chapters.push({
+      chapter: ch,
+      pieces: totals.count,
+      cached: totals.cached,
+      costUsd: totals.cost,
+    });
+  }
+  const ledger = await readUsage(c.env.CACHE);
+  const parshaWide = ledger.summary.byRef[status.parsha.ref]?.costUsd ?? 0;
+  const costUsd = chapters.reduce((sum, ch) => sum + ch.costUsd, 0) + parshaWide;
+  return c.json({ ...status, chapters, parshaWideCostUsd: parshaWide, costUsd });
+});
 
 // Inspector: what's cached for a chapter + each piece's cost/time. Enumerates
 // the producers' deterministic keys (the cache is the index) — the two
