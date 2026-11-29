@@ -48,7 +48,9 @@ function initialLang(): UiLang {
     return urlLang;
   }
   const stored = window.localStorage.getItem(STORAGE_KEY);
-  return isUiLang(stored) ? stored : 'en';
+  if (isUiLang(stored)) return stored;
+  // francais.talmud.dev opens in French the first time.
+  return window.location.hostname.startsWith('francais.') ? 'fr' : 'en';
 }
 
 const [uiLang, setLangSignal] = createSignal<UiLang>(initialLang());

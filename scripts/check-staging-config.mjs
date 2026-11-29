@@ -10,7 +10,11 @@ assert.equal(pointer.configPath, `../../dist/${app}/wrangler.json`);
 const config = JSON.parse(await readFile(`packages/${app}/dist/${app}/wrangler.json`, 'utf8'));
 assert.equal(config.name, `${app}-staging`);
 assert.equal(config.vars.APP_ENV, 'staging');
-assert.deepEqual(config.routes, [{ pattern: `staging.${app}.dev`, custom_domain: true }]);
+const hosts = [`staging.${app}.dev`, ...(app === 'talmud' ? ['francais.talmud.dev'] : [])];
+assert.deepEqual(
+  config.routes,
+  hosts.map((pattern) => ({ pattern, custom_domain: true })),
+);
 const namespace =
   app === 'talmud' ? '74de4dafe9e94071bcce4ac2873ba043' : 'e4fab94968a64e3c8626a101edce9280';
 assert.deepEqual(config.kv_namespaces, [{ binding: 'CACHE', id: namespace }]);
