@@ -14,10 +14,8 @@
  */
 
 import type { Anchor } from './anchor.ts';
-import { comparePrecision, precisionRank } from './anchor.ts';
+import { precisionRank } from './anchor.ts';
 import type { Artifact } from './artifact.ts';
-
-export { comparePrecision, precisionRank };
 
 /** Anchored to an actual span of the text (tokens or segments) — "located". */
 export function isLocated(a: Anchor): boolean {

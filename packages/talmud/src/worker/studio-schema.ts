@@ -39,80 +39,13 @@
  *   - The inspect surface is a left-side drawer alongside the daf viewer.
  */
 
-import type { DafRef } from '@corpus/core/context/coord';
 import type { LLMModelId } from '@corpus/core/llm/llm';
-import type {
-  LegacyAnchorKind,
-  LegacyAnchorOutput,
-  LegacyCrossDafAnchor,
-  LegacyExternalAnchor,
-  LegacyMultiAnchor,
-  LegacyPhraseAnchor,
-  LegacySegmentAnchor,
-  LegacySegmentRangeAnchor,
-  LegacyWholeDafAnchor,
-} from '@corpus/core/model/compat';
+import type { LegacyAnchorKind, LegacyAnchorOutput } from '@corpus/core/model/compat';
 import type { SidebarRecipe } from '@corpus/core/sidebar/recipe';
-
-// ===========================================================================
-// Anchor — where in the daf this mark's instances live.
-//
-// The SHAPES are owned by @corpus/core/model/compat (the Legacy* structural
-// types the four-primitive bridges project from) and re-exported here under
-// their original studio names, so consumer imports are unchanged.
-// ===========================================================================
-
-/** The seven anchor kinds:
- *    'segment'       — single Sefaria segment (per-segment classifications: era, language, speech-act)
- *    'segment-range' — span of consecutive segments (argument, halacha topic, aggadata story)
- *    'phrase'        — word(s) within a segment (rabbi name, place name, plant)
- *    'multi-anchor'  — paired non-adjacent spans (echo, inclusio, dispute pair)
- *    'cross-daf'     — anchor here, target on another daf (parallel sugya, citation)
- *    'external'      — anchor here, target off-daf (image, audio, wiki)
- *    'whole-daf'     — no specific anchor; whole-daf concept (theme, difficulty, prerequisites) */
-export type AnchorKind = LegacyAnchorKind;
-
-/** Output shape: a single-segment instance. */
-export type SegmentAnchor = LegacySegmentAnchor;
-
-/** Output shape: a multi-segment span. */
-export type SegmentRangeAnchor = LegacySegmentRangeAnchor;
-
-/** Output shape: a word/phrase. The renderer prefers segIdx+tokenStart+tokenEnd
- *  when present and falls back to first-occurrence match of the normalized
- *  Hebrew excerpt. The LLM is encouraged to emit both. */
-export type PhraseAnchor = LegacyPhraseAnchor;
-
-/** Output shape: paired non-adjacent spans (e.g. inclusio A...A). `relation` is
- *  an optional human label for the kind of relation: 'echo', 'inclusio', etc. */
-export type MultiAnchor = LegacyMultiAnchor;
-
-/** Output shape: anchor on this daf points to another daf. */
-export type CrossDafAnchor = LegacyCrossDafAnchor;
-
-/** Output shape: anchor on this daf points to an external resource.
- *  `resource_kind` is 'image' | 'audio' | 'video' | 'article' | other —
- *  used by the renderer. */
-export type ExternalAnchor = LegacyExternalAnchor;
-
-/** Output shape: whole-daf concept. Empty by design — fields hold the data. */
-export type WholeDafAnchor = LegacyWholeDafAnchor;
-
-export type AnchorOutput = LegacyAnchorOutput;
 
 // ===========================================================================
 // Render — how a mark's instances display on the daf.
 // ===========================================================================
-
-export type RenderKind =
-  | 'inline' // decoration on the phrase/segment text itself
-  | 'gutter+sidebar' // icon in margin + content in sidebar (current section pattern)
-  | 'row-tag' // small label aligned to a segment row
-  | 'meta-component' // named TS component triggered by click (rabbi-tree, geography-strip)
-  | 'overlay' // re-renders the daf rendering (interlinear translation, vocalization)
-  | 'visualization' // chart/map/network as the primary content
-  | 'connection' // line/arrow between two anchors (multi-anchor only)
-  | 'chip'; // top-of-page badge (whole-daf only)
 
 export type InlineStyle = 'underline' | 'highlight' | 'border' | 'badge';
 
@@ -381,7 +314,7 @@ export interface MarkDefinition {
   /** Optional grouping for the toggle list ('canon', 'experimental', 'spatial', etc.). */
   category?: string;
 
-  anchor: AnchorKind;
+  anchor: LegacyAnchorKind;
   render: RenderConfig;
   /** Declarative sidebar-card recipe (header + ordered sections). Carried here
    *  so the card's structure lives with its mark and is exposed via /api/marks;
@@ -488,49 +421,14 @@ export interface EnrichmentDefinition {
 // Run-time output shapes.
 // ===========================================================================
 
-/** Stable per-instance ID — used as the enrichment cache key. Pattern:
- *    {mark_id}:{anchor-fingerprint}
- *  e.g. 'rabbi:s3-t1-t2', 'argument:r3-7', 'place:s5-koach-yerushalayim'. */
-export type InstanceId = string;
-
 export interface MarkInstance {
-  id: InstanceId;
-  anchor: AnchorOutput;
+  id: string;
+  anchor: LegacyAnchorOutput;
   /** Mark-specific structured data (matches the extractor's output_schema). */
   fields: Record<string, unknown>;
   /** Enrichment outputs keyed by enrichment id. Populated lazily by the
    *  pipeline when an enrichment toggle is on. */
   enrichments?: Record<string, unknown>;
-}
-
-export interface RunDiagnostics {
-  model: LLMModelId;
-  transport: 'workers-ai' | 'openrouter-gateway';
-  attempts: number;
-  elapsed_ms: number;
-  prompt_chars: number;
-  usage: {
-    prompt_tokens?: number;
-    completion_tokens?: number;
-    total_tokens?: number;
-    cost?: number;
-  } | null;
-  /** Rendered prompts after template substitution. */
-  resolved: { system_prompt: string; user_prompt: string };
-  /** Raw model output (pre-parse). Useful when parsed=null. */
-  raw_content: string;
-  reasoning?: string;
-}
-
-export interface MarkRunOutput {
-  mark_id: string;
-  daf: DafRef;
-  def_hash: string;
-  computed_at: string;
-  instances: MarkInstance[];
-  diagnostics?: RunDiagnostics;
-  /** Set when extraction failed. instances will be empty. */
-  error?: string;
 }
 
 // ===========================================================================

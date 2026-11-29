@@ -7,11 +7,6 @@ import { finishDisplayText } from './displayText';
 import { graphLabels } from './graphLabels';
 import { lang, t } from './i18n';
 
-export {
-  statementRoleColor as roleColor,
-  statementSideColor as sideTint,
-} from './ArgumentFlowGraph';
-
 export function StatementSpine(props: {
   spine: Spine;
   title?: string;

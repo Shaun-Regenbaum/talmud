@@ -3,10 +3,8 @@ import type { JSX } from 'solid-js';
 import { t } from './i18n';
 
 export {
-  type Align,
   type Column,
   HitChip,
-  heatColor,
   Meter,
   RankedBars,
   type RankedItem,
