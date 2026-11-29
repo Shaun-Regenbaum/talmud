@@ -16,18 +16,29 @@
  * lang's cache key instead of showing the previous language's text.
  */
 import { createSignal } from 'solid-js';
+// French lives in its own file so the English/Hebrew catalog stays untouched.
+// A key with no French yet shows the English text.
+import { FR } from './i18n-fr';
 
+/** Content language: what the worker generates and what the page reads in.
+ *  French is interface-only for now, so it maps to 'en' here. */
 export type Lang = 'en' | 'he';
+/** Interface language: what the user picked in the switch. */
+export type UiLang = Lang | 'fr';
 
 const STORAGE_KEY = 'talmud:lang';
 
 // Language resolution order: an explicit `?lang=` in the URL wins (so a shared
 // link presets the language regardless of the recipient's history), then the
 // per-browser localStorage preference, then English.
-function initialLang(): Lang {
+function isUiLang(v: unknown): v is UiLang {
+  return v === 'en' || v === 'he' || v === 'fr';
+}
+
+function initialLang(): UiLang {
   if (typeof window === 'undefined') return 'en';
   const urlLang = new URLSearchParams(window.location.search).get('lang');
-  if (urlLang === 'he' || urlLang === 'en') {
+  if (isUiLang(urlLang)) {
     // Make the shared link's choice sticky for this browser too.
     try {
       window.localStorage.setItem(STORAGE_KEY, urlLang);
@@ -37,15 +48,23 @@ function initialLang(): Lang {
     return urlLang;
   }
   const stored = window.localStorage.getItem(STORAGE_KEY);
-  return stored === 'he' ? 'he' : 'en';
+  return isUiLang(stored) ? stored : 'en';
 }
 
-const [lang, setLangSignal] = createSignal<Lang>(initialLang());
+const [uiLang, setLangSignal] = createSignal<UiLang>(initialLang());
 
-export { lang };
+/** The buttons the language switch shows. */
+export const UI_LANGS: readonly UiLang[] = ['en', 'he', 'fr'];
+
+/** The language the interface is shown in (en, he or fr). */
+export { uiLang };
+
+/** The language content is generated and read in. French reads English cards
+ *  until French generation exists, so it answers 'en'. */
+export const lang = (): Lang => (uiLang() === 'he' ? 'he' : 'en');
 
 /** Reflect the active language onto <html lang dir>. he → rtl. */
-function applyToDocument(l: Lang): void {
+function applyToDocument(l: UiLang): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.lang = l;
@@ -54,7 +73,7 @@ function applyToDocument(l: Lang): void {
 
 /** Keep `?lang=` in the address bar in sync with the active language (without a
  *  history entry), so the URL the user copies always carries the language. */
-function applyLangToUrl(l: Lang): void {
+function applyLangToUrl(l: UiLang): void {
   if (typeof window === 'undefined') return;
   try {
     const url = new URL(window.location.href);
@@ -68,11 +87,12 @@ function applyLangToUrl(l: Lang): void {
 
 // Apply once at module load so the very first paint has the right dir, and the
 // URL reflects the active language even before the user touches the switch.
-applyToDocument(lang());
-applyLangToUrl(lang());
+applyToDocument(uiLang());
+applyLangToUrl(uiLang());
 
-export function setLang(next: Lang): void {
-  if (next === lang()) return;
+export function setLang(next: UiLang): void {
+  if (next === uiLang()) return;
+  const contentChanged = (next === 'he') !== (uiLang() === 'he');
   setLangSignal(next);
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(STORAGE_KEY, next);
@@ -82,13 +102,13 @@ export function setLang(next: Lang): void {
   // Drop cached enrichment runs so cards re-fetch under the new lang's cache
   // key. clearRunResultCache() + MarksRegistryPanel listen for this event; the
   // per-lang stamps (MarkEnrichmentCards / MarksRegistryPanel) then re-fire.
-  if (typeof window !== 'undefined') {
+  if (contentChanged && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('marks-runs-invalidate'));
   }
 }
 
 export function toggleLang(): void {
-  setLang(lang() === 'en' ? 'he' : 'en');
+  setLang(uiLang() === 'en' ? 'he' : 'en');
 }
 
 // ===========================================================================
@@ -2656,7 +2676,8 @@ export type CatalogKey = keyof typeof CATALOG;
  */
 export function t(key: string, params?: Record<string, string | number>): string {
   const entry = (CATALOG as Record<string, Entry>)[key];
-  let s = entry ? (lang() === 'he' ? entry.he : entry.en) : key;
+  const ui = uiLang();
+  let s = entry ? (ui === 'he' ? entry.he : ui === 'fr' ? (FR[key] ?? entry.en) : entry.en) : key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
