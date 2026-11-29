@@ -390,6 +390,18 @@ export const RISHONIM_SYNTHESIS_OUTPUT_SCHEMA = responseFormat(
   single('synthesis'),
 );
 
+// The grounded variant: claims, each with the source it is credited to and the
+// words copied from that source. The attribution-ground pass checks the quote
+// and rebuilds `synthesis` from the claims that pass.
+export const RISHONIM_GROUNDED_OUTPUT_SCHEMA = responseFormat(
+  'rishonim_synthesis_grounded',
+  z.object({
+    claims: z
+      .array(z.object({ source: z.string(), quote: z.string(), sentence: z.string() }))
+      .max(6),
+  }),
+);
+
 // ===========================================================================
 // Halacha enrichments
 // ===========================================================================

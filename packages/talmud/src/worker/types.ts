@@ -142,6 +142,9 @@ export interface Bindings {
   // background warms of it; cached results still serve and a trusted bypass warm
   // still runs. Empty/unset => nothing paused (full generation). Reversible.
   PAUSED_PRODUCERS?: string;
+  // 'quotes' = rishonim.synthesis returns claims whose quoted words are checked
+  // against the named source (src/lib/check/attribution.ts). Unset = old behavior.
+  RISHONIM_GROUNDING?: string;
   // Which deployment this is: "generator" (talmud-gen — queue consumer +
   // DafWarmWorkflow host + heavy crons) or "reader"/unset (talmud — read-only,
   // runs only the health-watch cron). Read by scheduled() in index.ts to route

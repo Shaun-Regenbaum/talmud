@@ -31,6 +31,7 @@ import { buildVerbatimGrid, findExcerpt, normalizeHebrew } from '../place/verbat
 import { lintSynthesis } from '../synthesisLint';
 import { deriveVoiceEdges } from '../typing/voices';
 import type { YerushalmiFloorGroup } from '../yerushalmiAlign';
+import { type AttributionSource, composeSynthesis, groundClaims } from './attribution';
 
 export type Severity = 'hard' | 'soft';
 
@@ -61,6 +62,10 @@ export interface PassCtx {
   /** The passages Sefaria links to an aggadic story's lines (the
    *  parallel-sources resolver stashes them). Present only for aggadata.parallels. */
   parallelCandidates?: ParallelCandidate[];
+  /** The named source texts a grounded summary may attribute claims to (each
+   *  commentator's text for THIS segment, plus the daf's own Gemara). Present
+   *  only for the producers that use attribution-ground. */
+  attributionSources?: AttributionSource[];
   defId: string;
   lang?: 'en' | 'he';
 }
@@ -653,7 +658,56 @@ const aggadataGround: PostPass = {
   }),
 };
 
+// ---- attribution-ground: keep only claims whose quote is in the named source ----
+
+/**
+ * Transform for a claims-shaped summary ({claims:[{source,quote,sentence}]}).
+ * Drops every claim whose named source is unknown, whose quoted words are not in
+ * that source's text, or whose named rule (gezera shava, hekesh, d'oraita...) the
+ * source never uses. The reader-facing `synthesis` is rebuilt from the survivors.
+ * Without sources (older runs, the inspector) or without a claims array (output
+ * from the old prompt), the output passes through unchanged.
+ */
+export function groundAttribution(parsed: unknown, sources: AttributionSource[] | undefined) {
+  if (!sources || !parsed || typeof parsed !== 'object') return parsed;
+  const p = parsed as Record<string, unknown>;
+  if (!Array.isArray(p.claims)) return parsed;
+  const grounded = groundClaims(p.claims, sources);
+  const kept = grounded
+    .filter((g) => g.ok)
+    .map(({ source, quote, sentence }) => ({ source, quote, sentence }));
+  const dropped = grounded
+    .filter((g) => !g.ok)
+    .map((g) => ({ source: g.source, sentence: g.sentence, reason: g.reason, detail: g.detail }));
+  return { ...p, claims: kept, dropped, synthesis: composeSynthesis(grounded) };
+}
+
+const attributionGround: PostPass = {
+  id: 'attribution-ground',
+  phase: 'transform',
+  run: (parsed, ctx) => ({ parsed: groundAttribution(parsed, ctx.attributionSources) }),
+};
+
+/** Report what attribution-ground dropped, so telemetry can see the rate. Soft. */
+const attributionReport: PostPass = {
+  id: 'attribution-report',
+  phase: 'validate',
+  run: (parsed) => {
+    const dropped = ((parsed ?? {}) as { dropped?: Array<{ reason?: string; detail?: string }> })
+      .dropped;
+    return {
+      issues: (dropped ?? []).map((d) => ({
+        kind: `ungrounded-claim:${d.reason ?? 'unknown'}`,
+        severity: 'soft' as const,
+        detail: d.detail,
+      })),
+    };
+  },
+};
+
 export const PASSES: Record<string, PostPass> = {
+  'attribution-ground': attributionGround,
+  'attribution-report': attributionReport,
   'reanchor-argument': transform('reanchor-argument', reanchorArgument),
   'reanchor-argument-move': transform('reanchor-argument-move', reanchorArgumentMove),
   'reanchor-pesukim': transform('reanchor-pesukim', reanchorPesukim),

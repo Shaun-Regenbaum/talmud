@@ -81,6 +81,7 @@ import {
   RABBI_PHILOSOPHY_OUTPUT_SCHEMA,
   RABBI_RELATIONSHIPS_EVIDENCE_OUTPUT_SCHEMA,
   RABBI_RELATIONSHIPS_OUTPUT_SCHEMA,
+  RISHONIM_GROUNDED_OUTPUT_SCHEMA,
   TIDBIT_ESSAY_OUTPUT_SCHEMA,
   YERUSHALMI_OUTPUT_SCHEMA,
 } from './output-schemas';
@@ -4736,6 +4737,119 @@ CODE_ENRICHMENTS.push(
       userPromptTemplateHe: RISHONIM_SYNTHESIS_USER_TEMPLATE_HE,
     },
   ),
+);
+
+// ---------------------------------------------------------------------------
+// Grounded variant of rishonim.synthesis (flag: RISHONIM_GROUNDING=quotes).
+//
+// Why: the plain prompt let the model credit Rashi with things the Gemara or a
+// later daf says, and name the wrong kind of derivation (Kiddushin 2a: a hekesh
+// from 5a was written up as a gezera shava, in Rashi's mouth). Here the model
+// returns claims. Each claim names its source and copies the words it rests on.
+// The attribution-ground pass (src/lib/check/attribution.ts) drops any claim
+// whose words are not in that source, then rebuilds `synthesis` from the rest.
+//
+// The cache key is the same as the plain producer (id + cacheVersion '4'), so
+// turning the flag on changes nothing that is already cached. The recipe hash
+// differs, so /api/stale reports old entries as stale-recipe and the rewarm
+// script can replace them in batches.
+// ---------------------------------------------------------------------------
+const GROUNDED_RULES = `HARD RULES (a claim that breaks one is deleted before the reader sees it):
+- "source" is EXACTLY one of the "work" names in the segment data below (for example Rashi, Tosafot, Ramban), or "Gemara" for what the daf's own text says.
+- "quote" is 3 to 12 words copied letter for letter from THAT source's Hebrew/Aramaic text. Leave out quotation marks and gershayim. If you cannot copy words from that source that make the point, do not make the claim.
+- "sentence" is one English sentence saying what that source says. It says no more than the quoted words and their sentence support. Do not complete a thought the source leaves unfinished.
+- Report what the source says, not what you know. If Rashi only says all of this is learned from verses, write exactly that. Do not name the verses or the method.
+- Do NOT name a kind of derivation (gezera shava, hekesh, kal vachomer, binyan av, ribui, miut) or a level of law (d'oraita, d'rabbanan) unless the quoted source's own words use it.
+- Content from the Gemara goes under source "Gemara" and the sentence starts "The Gemara". Never put the Gemara's words, a later daf, or your own memory in a commentator's mouth.
+- When commentators disagree, give each side its own claim, and say whose view is whose. Do not swap sides, turn a question into an answer, or turn a leniency into a stringency.
+- 2 to 5 claims. Pick the ones that move the reading. Skip a commentator who only repeats the segment.
+- Name commentators in Latin letters (Rashi, Tosafot, Ramban, Rashba, Ritva, Ran, Meiri). No Hebrew abbreviations with gershayim in the sentence.
+- NO puff: never "this teaches us", "we see that", "highlights", "underscores", "profound", "lens".`;
+
+const RISHONIM_GROUNDED_SYSTEM_PROMPT = `You are a careful Talmud scholar. You are given ONE segment of gemara and the exact text of each commentator on it. Report what those commentators say as a short list of claims. Each claim has a source, the exact words it rests on, and one sentence.
+
+Output STRICT JSON only:
+
+{
+  "claims": [
+    { "source": "Rashi", "quote": "<3-12 words copied from Rashi's Hebrew text>", "sentence": "<one English sentence: what Rashi says>" }
+  ]
+}
+
+${GROUNDED_RULES}
+
+${HEBREW_GLOSS_STYLE}`;
+
+const RISHONIM_GROUNDED_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
+
+THIS segment, with the text of each commentator on it (each "work" is a source you may cite):
+{{mark_input}}
+
+Hebrew/Aramaic source for the surrounding daf (cite it only as "Gemara"):
+{{gemara_he}}
+
+English translation:
+{{gemara_en}}
+
+Return the claims per the schema. Every quote must be copied from the source it names.`;
+
+const RISHONIM_GROUNDED_SYSTEM_PROMPT_HE = `אתה תלמיד חכם מדוקדק. בהינתן מקטע אחד של גמרא ולשון הפירוש המדויק של כל מפרש עליו, דווח מה אומרים המפרשים כרשימה קצרה של טענות. לכל טענה: מקור, המילים המדויקות שעליהן היא נשענת, ומשפט אחד.
+
+החזר JSON תקין בלבד:
+
+{
+  "claims": [
+    { "source": "Rashi", "quote": "<3-12 מילים שהועתקו אות באות מלשון המקור העברית>", "sentence": "<משפט אחד: מה המקור אומר>" }
+  ]
+}
+
+כללים נוקשים (טענה שמפרה כלל נמחקת לפני שהקורא רואה אותה):
+- "source" הוא בדיוק אחד משמות ה"work" בנתוני המקטע שלמטה (למשל Rashi, Tosafot, Ramban), או "Gemara" למה שנאמר בגוף הדף.
+- "quote" הוא 3 עד 12 מילים שהועתקו אות באות מלשון אותו מקור. השמט מרכאות וגרשיים. אם אינך יכול להעתיק מילים מאותו מקור שמבססות את הטענה, אל תטען אותה.
+- "sentence" הוא משפט אחד שאומר מה המקור אומר, ולא יותר ממה שהמילים המצוטטות ומשפטן תומכות בו.
+- דווח מה המקור אומר, לא מה אתה יודע. אם רש"י אומר רק שהכול נלמד מפסוקים, כתוב בדיוק כך. אל תנקוב בפסוקים או בדרך הלימוד.
+- אל תנקוב סוג דרשה (גזירה שוה, היקש, קל וחומר, בנין אב, ריבוי, מיעוט) או דרגת דין (דאורייתא, דרבנן) אלא אם לשון המקור המצוטט משתמשת בו.
+- תוכן מהגמרא שייך למקור "Gemara" והמשפט פותח ב"הגמרא". לעולם אל תשים בפי מפרש את דברי הגמרא, דף אחר, או זיכרונך.
+- כשהמפרשים חולקים, תן לכל צד טענה משלו ואמור של מי כל דעה. אל תחליף צדדים, אל תהפוך שאלה לתשובה או קולא לחומרא.
+- 2 עד 5 טענות. בחר את אלה שמזיזות את הקריאה. דלג על מפרש החוזר על המקטע בלבד.
+- ללא מליצה.
+
+${HEBREW_NATIVE_STYLE}`;
+
+const RISHONIM_GROUNDED_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
+
+המקטע הזה, עם לשון כל מפרש עליו (כל "work" הוא מקור שמותר לצטט):
+{{mark_input}}
+
+מקור עברי/ארמי לדף הסובב (צטט אותו רק כ"Gemara"):
+{{gemara_he}}
+
+תרגום אנגלי:
+{{gemara_en}}
+
+החזר את הטענות לפי הסכימה. כל ציטוט חייב להיות מועתק מהמקור ששמו נקוב לצידו.`;
+
+/** The grounded rishonim.synthesis. NOT in CODE_ENRICHMENTS: it is swapped in by
+ *  the registry only when RISHONIM_GROUNDING=quotes, under the same id + key. */
+export const RISHONIM_SYNTHESIS_GROUNDED: EnrichmentDefinition = makeEnrichment(
+  'rishonim',
+  'rishonim.synthesis',
+  'Synthesis',
+  'Per-segment reading of Rashi + Tosafot + named rishonim. Every claim carries the words it rests on, checked against the named source.',
+  RISHONIM_GROUNDED_SYSTEM_PROMPT,
+  RISHONIM_GROUNDED_USER_TEMPLATE,
+  RISHONIM_GROUNDED_OUTPUT_SCHEMA,
+  {
+    mode: 'aggregate',
+    scope: 'local',
+    dependencies: ['gemara', { mark: 'rishonim' }],
+    passes: ['attribution-ground', 'attribution-report'],
+    defHash: 'rishonim.synthesis-v4g1',
+    cacheVersion: '4',
+    model: ARGUMENT_FLASH_MODEL,
+    systemPromptHe: RISHONIM_GROUNDED_SYSTEM_PROMPT_HE,
+    userPromptTemplateHe: RISHONIM_GROUNDED_USER_TEMPLATE_HE,
+  },
 );
 
 // ---------------------------------------------------------------------------

@@ -52,6 +52,7 @@ import { z } from 'zod';
 import { GENERATION_ID_SET, type GenerationId } from '../client/generations';
 import type { ParallelCandidate } from '../lib/aggadata/parallels';
 import { dedupeBy, dedupeByRange, type MoveLike, selectSectionMoves } from '../lib/argumentMoves';
+import { attributionSourcesFor } from '../lib/check/attribution';
 import { runPasses } from '../lib/check/passes';
 import { dafLinks } from '../lib/context/dafLinks';
 import { talmudParallelsToLinks, yerushalmiToLinks } from '../lib/context/parallels';
@@ -4507,11 +4508,17 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         .map((c) => stripHtmlServer(c.hebrew))
         .filter(Boolean);
     }
+    // attribution-ground checks each claim's quote against the text of the
+    // source it names: this segment's commentators, plus the daf's own text.
+    const attributionSources = a.def.passes?.includes('attribution-ground')
+      ? attributionSourcesFor(a.inputs.vars.mark_input, slice.segments_he)
+      : undefined;
     return runPasses(a.def.passes ?? [], a.parsed, {
       tractate: a.tractate,
       page: a.page,
       segmentsHe: slice.segments_he,
       commentaryHe,
+      attributionSources,
       // halacha-ground drops cited code refs Sefaria does not link to the topic.
       halachaCodes: a.inputs.vars.__halachaCodes as TopicCodifier[] | undefined,
       // aggadata-ground drops parallels Sefaria does not link to the story.
