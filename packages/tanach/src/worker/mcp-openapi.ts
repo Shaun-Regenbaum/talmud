@@ -182,6 +182,17 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         responses: { '200': { description: '{ …, flow[], map, aliyot }' } },
       },
     },
+    '/api/parsha-warm': {
+      get: {
+        summary: "How much of this week's parsha is pre-generated, and what each perek cost.",
+        description:
+          'Returns { parsha, planned, done, gaveUp[], remaining{ kind: count }, chapters: [{ chapter, ' +
+          'pieces, cached, costUsd }], parshaWideCostUsd, costUsd }. Read-only: it never generates.',
+        responses: {
+          '200': { description: '{ parsha, planned, done, remaining, chapters[], costUsd }' },
+        },
+      },
+    },
     '/api/parsha-section/{section}': {
       get: {
         summary: 'Close reading of one parsha flow section (bilingual, with hover terms).',
