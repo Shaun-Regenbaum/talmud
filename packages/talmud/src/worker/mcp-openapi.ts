@@ -175,7 +175,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['he'] },
+            schema: { type: 'string', enum: ['he', 'fr'] },
             description: 'Hebrew pieces instead of English.',
           },
           {
@@ -332,7 +332,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['en', 'he'] },
+            schema: { type: 'string', enum: ['en', 'he', 'fr'] },
             description: 'Language of the cached marks to read (default en).',
           },
         ],
@@ -390,7 +390,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
                   },
                   lang: {
                     type: 'string',
-                    enum: ['en', 'he'],
+                    enum: ['en', 'he', 'fr'],
                     description: 'Output language (default en).',
                   },
                 },
@@ -597,7 +597,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['he'] },
+            schema: { type: 'string', enum: ['he', 'fr'] },
             description: 'Hebrew card text instead of English.',
           },
           {

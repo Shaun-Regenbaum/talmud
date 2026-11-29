@@ -10,6 +10,7 @@
  * tests/worker-route-table.test.ts pins it.
  */
 
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import { aiUnavailableMessage } from '@corpus/core/llm/ai-status';
 import { checkBudget } from '@corpus/core/llm/budget';
 import type { Hono } from 'hono';
@@ -40,7 +41,7 @@ export async function startDafGeneration(
   c: { env: Bindings },
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<DafGenerateOutcome> {
   const wf = c.env.DAF_WARM_WORKFLOW;
   // A page outside the tractate's real extent (e.g. Megillah 32b — Megillah
@@ -124,7 +125,7 @@ export function registerDafGenerateRoutes(app: Hono<{ Bindings: Bindings }>): vo
     if (!wf) return c.json({ error: 'DAF_WARM_WORKFLOW binding not available' }, 503);
     const tractate = c.req.param('tractate');
     const page = c.req.param('page');
-    const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+    const lang: ContentLang = parseLang(c.req.query('lang'));
     const instance = await wf.create({ params: { tractate, page, lang } });
     return c.json({ ok: true, id: instance.id, tractate, page, lang });
   });
@@ -132,7 +133,7 @@ export function registerDafGenerateRoutes(app: Hono<{ Bindings: Bindings }>): vo
   app.post('/api/daf-generate/:tractate/:page', async (c) => {
     const tractate = c.req.param('tractate');
     const page = c.req.param('page');
-    const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+    const lang: ContentLang = parseLang(c.req.query('lang'));
     const out = await startDafGeneration(c, tractate, page, lang);
     return c.json(out.body, out.status);
   });

@@ -30,7 +30,7 @@ export interface CostStamp {
   costOutUsd: number | null;
   tokensIn: number;
   tokensOut: number;
-  lang: 'en' | 'he';
+  lang: 'en' | 'he' | 'fr';
   cacheVersion: string;
   computedAt: number;
 }

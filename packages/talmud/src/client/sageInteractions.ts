@@ -152,7 +152,7 @@ export interface KindLine {
 }
 
 /** One line per kind this pair has, in KINDS order, worded for `subject` (the card's sage, in the reader's language). */
-export function kindLines(p: Partner, subject: string, lang: 'en' | 'he'): KindLine[] {
+export function kindLines(p: Partner, subject: string, lang: 'en' | 'he' | 'fr'): KindLine[] {
   const out: KindLine[] = [];
   for (const k of KINDS) {
     const n = p.kinds[k.kind] ?? 0;
@@ -160,8 +160,10 @@ export function kindLines(p: Partner, subject: string, lang: 'en' | 'he'): KindL
     const parts: string[] = [];
     const mine = p.out[k.kind] ?? 0;
     const theirs = p.in[k.kind] ?? 0;
-    if (k.mine && mine > 0) parts.push(`${k.mine[lang].replace('{s}', subject)} ${mine}`);
-    if (k.theirs && theirs > 0) parts.push(`${k.theirs[lang].replace('{s}', subject)} ${theirs}`);
+    if (k.mine && mine > 0)
+      parts.push(`${k.mine[lang === 'he' ? 'he' : 'en'].replace('{s}', subject)} ${mine}`);
+    if (k.theirs && theirs > 0)
+      parts.push(`${k.theirs[lang === 'he' ? 'he' : 'en'].replace('{s}', subject)} ${theirs}`);
     out.push({
       kind: k.kind,
       color: k.color,

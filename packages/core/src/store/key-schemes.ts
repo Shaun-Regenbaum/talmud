@@ -25,14 +25,14 @@ export interface ProducerKeyInfo {
   cacheVersion: string;
   scope: EnrichmentScope;
   key_shape: 'mark' | 'enrich';
-  /** Whether the producer's extractor declares a Hebrew system prompt.
-   *  Production rule (cacheKeyForRunBody): a lang='he' MARK request keys onto
-   *  the ':he' namespace ONLY when the def has a Hebrew prompt — otherwise it
-   *  collapses to the English key (computed marks, he-less marks). Enrichments
-   *  always key by the requested lang. Getting this wrong cold-misses or
-   *  orphans entries, so derive it via {@link producerKeyInfo} rather than
-   *  hand-setting. */
+  /** Whether the producer's extractor declares a Hebrew system prompt. No
+   *  longer affects the key: an LLM mark keys by the requested language either
+   *  way (a Hebrew-less mark gets the English prompt plus a Hebrew directive).
+   *  Kept so callers that already pass it still type-check. */
   hasHePrompt?: boolean;
+  /** False for a computed (no model call) mark: it has no language, so a
+   *  French request keys onto the English entry. Defaults to true. */
+  isLlm?: boolean;
 }
 
 /** Derive ProducerKeyInfo from any Producer-shaped object, including the
@@ -47,12 +47,13 @@ export function producerKeyInfo(p: {
   hasHePrompt?: boolean;
   recipe?: { extractor?: unknown };
 }): ProducerKeyInfo {
-  const ext = (p.recipe?.extractor ?? {}) as { system_prompt_he?: unknown };
+  const ext = (p.recipe?.extractor ?? {}) as { system_prompt_he?: unknown; kind?: unknown };
   return {
     id: p.id,
     cacheVersion: p.cacheVersion,
     scope: p.scope,
     key_shape: p.key_shape,
+    isLlm: ext.kind !== 'computed',
     hasHePrompt:
       p.hasHePrompt ??
       (typeof ext.system_prompt_he === 'string' && ext.system_prompt_he.length > 0),
@@ -69,7 +70,7 @@ export interface ArtifactAddress {
   unit?: { work: string; unit?: string };
   /** ALREADY qualifierHash-derived (e.g. the hashed user question). */
   qualifier?: string;
-  lang?: 'en' | 'he';
+  lang?: 'en' | 'he' | 'fr';
 }
 
 export interface KeyScheme {
@@ -105,7 +106,9 @@ export function talmudLegacyKeyScheme(): KeyScheme {
         // Production lang rule (cacheKeyForRunBody): ':he' only when the mark
         // declares a Hebrew prompt; otherwise a he request keys onto the
         // English entry. Enrichments below key by the requested lang always.
-        const lang = addr.lang === 'he' && p.hasHePrompt ? 'he' : 'en';
+        // French reuses the English prompt, so every LLM mark keys to ':fr'
+        // (computed marks have no language and stay on the English key).
+        const lang = p.isLlm === false ? 'en' : (addr.lang ?? 'en');
         return keyForMark(
           { id: p.id, cache_version: p.cacheVersion },
           addr.unit.work,

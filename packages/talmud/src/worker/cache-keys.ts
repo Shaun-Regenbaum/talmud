@@ -16,6 +16,7 @@
  */
 
 import { slugDaf, slugTractate } from '@corpus/core/cache/keys';
+import { type ContentLang, langKeySeg } from '@corpus/core/cache/lang';
 
 export {
   instanceIdOf,
@@ -131,7 +132,7 @@ export function keyForDafIndex(
   page: string,
   producerId: string,
   instanceToken: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): string {
   return `dafidx:v1:${slugDaf(tractate, page)}:${producerId}:${instanceToken}:${lang}`;
 }
@@ -144,7 +145,7 @@ export function prefixForDafIndex(tractate: string, page: string): string {
  *  instead of probing): a daf with only scattered fresh-write entries but no
  *  completed backfill has no sentinel, so it still takes the probe path. Kept in
  *  a SEPARATE namespace so it doesn't appear under `prefixForDafIndex`. */
-export function keyForDafIndexDone(tractate: string, page: string, lang: 'en' | 'he'): string {
+export function keyForDafIndexDone(tractate: string, page: string, lang: ContentLang): string {
   // v2: the backfill now also indexes the per-section `argument` facets, so a v1
   // "complete" is stale. Bumping forces one re-backfill per daf (off the request
   // path) that adds the argument entries, then writes v2.
@@ -226,9 +227,9 @@ export function keyForTranslate(
   page: string,
   word: string,
   ctxHash: string,
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ): string {
-  return `translate:v3:${tractate}:${page}:${word}${ctxHash}${lang === 'he' ? ':he' : ''}`;
+  return `translate:v3:${tractate}:${page}:${word}${ctxHash}${langKeySeg(lang)}`;
 }
 
 /** A hebraised English string, keyed by a content hash. */

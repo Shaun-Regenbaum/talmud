@@ -1,0 +1,60 @@
+/**
+ * Content language: the language a producer WRITES in and a cache entry is
+ * stored under. English is the default and has no key suffix, so every
+ * English key stays byte-identical. Hebrew and French each get their own
+ * `:he` / `:fr` namespace.
+ */
+
+export type ContentLang = 'en' | 'he' | 'fr';
+
+export const CONTENT_LANGS: readonly ContentLang[] = ['en', 'he', 'fr'];
+
+/** Read a language from a query string, request body or stored value. Anything
+ *  unknown is English. */
+export function parseLang(v: unknown): ContentLang {
+  return v === 'he' || v === 'fr' ? v : 'en';
+}
+
+/** The cache-key segment for a language: '' for English, ':he', ':fr'. */
+export function langKeySeg(lang: ContentLang): string {
+  return lang === 'en' ? '' : `:${lang}`;
+}
+
+/** Read the language back out of a cache key (`mark:x:1:fr:...`). `afterVersion`
+ *  is the text that follows the version segment. */
+export function langOfKeySeg(seg: string | undefined): ContentLang {
+  return seg === 'he' || seg === 'fr' ? seg : 'en';
+}
+
+/** Appended to a producer's English system prompt when the output language is
+ *  Hebrew and the producer has no hand-written Hebrew prompt of its own. */
+export const HEBREW_OUTPUT_DIRECTIVE = `
+
+OUTPUT LANGUAGE: HEBREW.
+Wherever the instructions above say to write in English, write in clear, natural Hebrew instead (the register of a good Torah-learning text). Do not mention this rule.
+- Translate every human-readable string value you return: titles, summaries, explanations, questions, notes.
+- Do NOT translate or change: JSON keys, enum or tag values the schema lists, ids, numbers, segment indexes, source references, or any quotation copied from the source text.
+- Write names of sages and Talmudic terms in Hebrew script.`;
+
+/** The extra system-prompt text for a language: nothing for English, the
+ *  French directive for French, and the Hebrew directive for Hebrew only when
+ *  the producer has no Hebrew prompt of its own. */
+export function langDirective(lang: ContentLang, hasHebrewPrompt: boolean): string {
+  if (lang === 'fr') return FRENCH_OUTPUT_DIRECTIVE;
+  if (lang === 'he' && !hasHebrewPrompt) return HEBREW_OUTPUT_DIRECTIVE;
+  return '';
+}
+
+/** Appended to a producer's English system prompt when the output language is
+ *  French. French reuses the English prompts instead of 35 hand-written copies,
+ *  so the rules for what stays untranslated must be spelled out here. */
+export const FRENCH_OUTPUT_DIRECTIVE = `
+
+OUTPUT LANGUAGE: FRENCH.
+Wherever the instructions above say to write in English, write in clear, natural French instead. Do not mention this rule.
+- Translate every human-readable string value you return: titles, summaries, explanations, questions, notes.
+- Do NOT translate or change: JSON keys, enum or tag values the schema lists, ids, numbers, segment indexes, source references, or any quotation copied from the source text.
+- Keep Hebrew and Aramaic words, names and quotations in Hebrew script, exactly as in the source. Follow the Hebrew-first rule: the Hebrew term first, then its French rendering in parentheses once, for example: בריתא (baraïta).
+- Name each sage in Hebrew script first, then in French transliteration in parentheses once, for example: רבי יוסי (Rabbi Yossi).
+- Use the usual French spellings: Guemara, Michna, Talmud, Torah, Halakha, Aggada, sougya, Rachi, Tossafot, Rambam, Choulhan Aroukh, tanna, amora, verset, traité, daf.
+- Address a reader with "vous". Keep the same length and level of detail as the English would have.`;

@@ -22,6 +22,7 @@
  * passages he is named in, not what he himself said.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import profileData from '../lib/data/rabbi-profile.json';
 import { canonicalSlug } from './rabbi-graph';
 
@@ -107,7 +108,7 @@ function pct(n: number): string {
  *  language, with the numbers a reader can check. */
 export function classificationFromProfile(
   slug: string,
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ): { category: RabbiCategory; justification: string } | null {
   const v = classifyFromProfile(slug);
   if (!v) return null;

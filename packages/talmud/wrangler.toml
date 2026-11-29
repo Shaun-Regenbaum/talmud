@@ -9,6 +9,21 @@ compatibility_flags = ["nodejs_compat"]
 # /api request bridge in src/worker/mcp.ts). See @cloudflare/codemode.
 worker_loaders = [{ binding = "LOADER" }]
 
+# Custom production domains. Both zones must be active on the same Cloudflare
+# account (PropheX) that `wrangler whoami` reports. talmud.dev and
+# talmud.shaunregenbaum.com point at this same worker — identical backend,
+# KV cache, queues, and crons (one deployment, four hostnames).
+routes = [
+  { pattern = "talmud.shaunregenbaum.com", custom_domain = true },
+  { pattern = "talmud.dev", custom_domain = true },
+  { pattern = "www.talmud.dev", custom_domain = true },
+  # The French site: the same worker, so it spends from the production budget
+  # (not staging's). It opens in French on a first visit.
+  { pattern = "francais.talmud.dev", custom_domain = true }
+]
+# NOTE: keep this above the first [table]: a key after [[analytics_engine_datasets]]
+# belongs to that table, and wrangler would never see these domains.
+
 # Workers Analytics Engine: one row per /api request that reached the Worker
 # (surface = app | mcp | api: a browser on the site, the MCP bridge, or a direct
 # API client) and one per MCP request (method / tool / outcome / latency). Read
@@ -17,16 +32,6 @@ worker_loaders = [{ binding = "LOADER" }]
 [[analytics_engine_datasets]]
 binding = "SURFACE"
 dataset = "talmud_surface"
-
-# Custom production domains. Both zones must be active on the same Cloudflare
-# account (PropheX) that `wrangler whoami` reports. talmud.dev and
-# talmud.shaunregenbaum.com point at this same worker — identical backend,
-# KV cache, queues, and crons (one deployment, three hostnames).
-routes = [
-  { pattern = "talmud.shaunregenbaum.com", custom_domain = true },
-  { pattern = "talmud.dev", custom_domain = true },
-  { pattern = "www.talmud.dev", custom_domain = true }
-]
 
 [assets]
 directory = "./dist/client"
@@ -238,12 +243,7 @@ migrations_dir = "migrations-sage-graph"
 name = "talmud-staging"
 workers_dev = false
 preview_urls = false
-# francais.talmud.dev is the same staging Worker, opened in French (a volunteer
-# trial of the French interface).
-routes = [
-  { pattern = "staging.talmud.dev", custom_domain = true },
-  { pattern = "francais.talmud.dev", custom_domain = true },
-]
+routes = [{ pattern = "staging.talmud.dev", custom_domain = true }]
 worker_loaders = [{ binding = "LOADER" }]
 analytics_engine_datasets = []
 send_email = []

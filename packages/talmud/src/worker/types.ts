@@ -3,6 +3,7 @@
 // the entry point that wires everything together, so importing it back from a
 // helper module creates a cycle — these neutral types break that.
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import type { EmailBinding } from './warm-cron';
 import type { DafWarmParams } from './workflow-warm';
 
@@ -31,7 +32,7 @@ export interface JobMessage {
   /** Output language for enrichments. 'he' selects the *_he prompt variant
    *  and a `:he`-namespaced cache key; omitted/'en' is the default English
    *  path. Marks ignore this (language-neutral output). */
-  lang?: 'en' | 'he';
+  lang?: ContentLang;
   /** Deep-warm job: run this daf's structural marks, then fan out a warm job
    *  for every per-instance enrichment (synthesis + suggested-questions). Used
    *  by /api/warm-daf to comprehensively pre-warm an adjacent daf so navigation

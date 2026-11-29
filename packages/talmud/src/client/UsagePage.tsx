@@ -1,3 +1,4 @@
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { Button } from '@corpus/ui/Button';
 import { DailyComparison } from '@corpus/ui/DailyComparison';
 import { DetailSection } from '@corpus/ui/MetricSummary';
@@ -59,7 +60,7 @@ interface LintFailure {
   enrichmentId: string;
   tractate: string;
   page: string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   attempts: number;
   issues: string[];
 }
@@ -339,7 +340,7 @@ interface LlmCostData {
 }
 interface DafVersionCost {
   version: string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   billedUsd: number | null;
   estimatedUsd: number | null;
   costInUsd: number | null;
@@ -1378,7 +1379,7 @@ function ActivitySection(props: { activity: ZoneActivity }): JSX.Element {
         </div>
         <WorldBubbleMap
           data={byCountry().map((c) => ({ code: c.country, requests: c.requests }))}
-          lang={lang()}
+          lang={lang() === 'he' ? 'he' : 'en'}
         />
       </Show>
     </Show>

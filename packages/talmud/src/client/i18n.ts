@@ -15,16 +15,16 @@
  * existing `marks-runs-invalidate` event) so cards re-fetch under the new
  * lang's cache key instead of showing the previous language's text.
  */
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { createSignal } from 'solid-js';
 // French lives in its own file so the English/Hebrew catalog stays untouched.
 // A key with no French yet shows the English text.
 import { FR } from './i18n-fr';
 
-/** Content language: what the worker generates and what the page reads in.
- *  French is interface-only for now, so it maps to 'en' here. */
-export type Lang = 'en' | 'he';
-/** Interface language: what the user picked in the switch. */
-export type UiLang = Lang | 'fr';
+/** One language runs the whole page: the interface text, the cards the
+ *  worker writes, and the cache they are stored under. */
+export type Lang = ContentLang;
+export type UiLang = ContentLang;
 
 const STORAGE_KEY = 'talmud:lang';
 
@@ -61,9 +61,8 @@ export const UI_LANGS: readonly UiLang[] = ['en', 'he', 'fr'];
 /** The language the interface is shown in (en, he or fr). */
 export { uiLang };
 
-/** The language content is generated and read in. French reads English cards
- *  until French generation exists, so it answers 'en'. */
-export const lang = (): Lang => (uiLang() === 'he' ? 'he' : 'en');
+/** The language the page is shown in, and the cards are generated in. */
+export const lang = uiLang;
 
 /** Reflect the active language onto <html lang dir>. he → rtl. */
 function applyToDocument(l: UiLang): void {
@@ -94,7 +93,6 @@ applyLangToUrl(uiLang());
 
 export function setLang(next: UiLang): void {
   if (next === uiLang()) return;
-  const contentChanged = (next === 'he') !== (uiLang() === 'he');
   setLangSignal(next);
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(STORAGE_KEY, next);
@@ -104,7 +102,7 @@ export function setLang(next: UiLang): void {
   // Drop cached enrichment runs so cards re-fetch under the new lang's cache
   // key. clearRunResultCache() + MarksRegistryPanel listen for this event; the
   // per-lang stamps (MarkEnrichmentCards / MarksRegistryPanel) then re-fire.
-  if (contentChanged && typeof window !== 'undefined') {
+  if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('marks-runs-invalidate'));
   }
 }

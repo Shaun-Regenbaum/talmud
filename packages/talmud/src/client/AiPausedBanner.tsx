@@ -33,7 +33,7 @@ export function AiPausedBanner(): JSX.Element {
 
   return (
     <AiStatusBanner
-      lang={lang}
+      lang={() => (lang() === 'he' ? 'he' : 'en')}
       sponsor={() => {
         const rem = remainingUsd();
         const figure =

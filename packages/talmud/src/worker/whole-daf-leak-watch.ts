@@ -73,7 +73,7 @@ export function leakedKeys(names: string[], prefix: string, canonicalIid: string
   for (const name of names) {
     if (!name.startsWith(prefix)) continue;
     const rest = name.slice(prefix.length).split(':');
-    const iid = rest[0] === 'he' ? rest[1] : rest[0];
+    const iid = rest[0] === 'he' || rest[0] === 'fr' ? rest[1] : rest[0];
     if (iid !== canonicalIid) out.push(name);
   }
   return out;
