@@ -102,9 +102,9 @@ verbatim).
 ### Subsumption: old anchor vocabulary → Anchor
 
 All bridges live in `@corpus/core/model/compat` and are exercised by core's
-`anchor-compat` tests. `packages/talmud/src/worker/studio-schema.ts` no longer
-owns the seven studio anchor shapes — it **re-exports** the `Legacy*`
-structural types from compat.
+`anchor-compat` tests. `packages/talmud/src/worker/studio-schema.ts` uses
+`LegacyAnchorKind` and `LegacyAnchorOutput` directly. The seven anchor shapes
+are defined in compat.
 
 | Old shape | Bridge | Resulting Anchor |
 |---|---|---|

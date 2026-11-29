@@ -474,7 +474,7 @@ export type SpecialBlock = (props: SpecialBlockProps) => JSX.Element;
 // many `from './sidebar/primitives'` importers keep working.
 import type { SectionSpec, SidebarRecipe } from '@corpus/core/sidebar/recipe';
 
-export type { SectionSpec, SidebarRecipe } from '@corpus/core/sidebar/recipe';
+export type { SidebarRecipe } from '@corpus/core/sidebar/recipe';
 
 /** A flat, render-ready description of a recipe for the dev shelf's Recipe panel.
  *  Pure (no reactivity) so it's unit-testable and the panel needn't know the
