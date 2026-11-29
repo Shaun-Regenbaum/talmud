@@ -10,10 +10,5 @@
  * `packages/talmud/src/client/Compare.tsx` puts this port next to the npm
  * original so drift is visible.
  */
-export type { DafGeometry, LayoutResult } from './core/layout';
-export { computeGeometry, computeLayout } from './core/layout';
-export type { DafOptions, PartialDafOptions } from './core/options';
-export { defaultOptions, resolveOptions } from './core/options';
-export type { Amud, ColumnGeometry, DafTexts, LayoutCase, SpacerHeights } from './core/types';
-export type { DafRendererProps } from './solid/DafRenderer';
+export type { LayoutResult } from './core/layout';
 export { DafRenderer } from './solid/DafRenderer';

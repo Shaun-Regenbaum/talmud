@@ -22,7 +22,7 @@ import type { IdentifiedRabbi } from './dafContext';
 import { useDisplayText } from './displayText';
 import { useRabbiLinks } from './rabbiLinkContext';
 
-export { type RabbiLinkContextValue, RabbiLinkProvider, useRabbiLinks } from './rabbiLinkContext';
+export { RabbiLinkProvider, useRabbiLinks } from './rabbiLinkContext';
 
 /** Drop-in replacement for `<Hebraized text=...>` that, when a RabbiLink
  *  context is in scope, wraps rabbi mentions as clickable links. When no
