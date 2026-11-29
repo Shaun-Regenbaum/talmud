@@ -19,6 +19,8 @@
  * probe path already uses.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
+
 export interface DafViewPiece {
   producerId: string;
   kind: 'mark' | 'enrichment';
@@ -38,7 +40,7 @@ export interface DafViewPiece {
 export interface DafView {
   tractate: string;
   page: string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   /** True when every enumerated registry piece has cached content — the view is
    *  stable and safe to edge-cache hard. */
   complete: boolean;

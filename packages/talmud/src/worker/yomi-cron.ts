@@ -18,6 +18,7 @@
  * costs one KV read per mark once warm — no LLM calls.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { instanceIdOf } from './cache-keys';
 import type { JobMessage } from './types';
 import type { DafWarmParams } from './workflow-warm';
@@ -82,7 +83,7 @@ async function warmRunId(
   markId: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ): Promise<string> {
   const parts = [
     markId,
@@ -90,7 +91,7 @@ async function warmRunId(
     page,
     await instanceIdOf(undefined),
     'noq',
-    ...(lang === 'he' ? ['he'] : []),
+    ...(lang !== 'en' ? [lang] : []),
     'cached',
     String(Math.floor(Date.now() / 1000)),
   ];
@@ -133,7 +134,7 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
   // invocations (parallel, memory-safe) — the same surface the legacy per-mark +
   // deep-warm jobs warmed, but without the queue fan-out that risked an isolate
   // OOM on a dense daf.
-  const triggerWorkflow = async (page: string, lang: 'en' | 'he'): Promise<void> => {
+  const triggerWorkflow = async (page: string, lang: ContentLang): Promise<void> => {
     if (!wf) return;
     try {
       const inst = await wf.create({ params: { tractate, page, lang } });
@@ -145,14 +146,14 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
 
   // Legacy fallback (only when the Workflow binding is somehow unavailable):
   // enqueue a mark / deep-warm job onto the queue, exactly as before.
-  const enqueueMark = async (markId: string, page: string, lang: 'en' | 'he'): Promise<void> => {
+  const enqueueMark = async (markId: string, page: string, lang: ContentLang): Promise<void> => {
     const runId = await warmRunId(markId, tractate, page, lang);
     const job: JobMessage = {
       runId,
       mark_id: markId,
       tractate,
       page,
-      ...(lang === 'he' ? { lang: 'he' } : {}),
+      ...(lang !== 'en' ? { lang } : {}),
     };
     try {
       await queue.send(job);
@@ -160,7 +161,7 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
       console.error(`[yomi-cron] enqueue mark=${markId} ${tractate}/${page} failed:`, e);
     }
   };
-  const enqueueDeepWarm = async (page: string, lang: 'en' | 'he'): Promise<void> => {
+  const enqueueDeepWarm = async (page: string, lang: ContentLang): Promise<void> => {
     const deepRunId = (await warmRunId('warm-deep', tractate, page, lang))
       .replace(/[^a-zA-Z0-9._:-]+/g, '_')
       .slice(0, 200);
@@ -169,7 +170,7 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
       warm_deep: true,
       tractate,
       page,
-      ...(lang === 'he' ? { lang: 'he' } : {}),
+      ...(lang !== 'en' ? { lang } : {}),
     };
     try {
       await queue.send(deepJob);

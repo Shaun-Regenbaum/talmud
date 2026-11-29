@@ -1,5 +1,6 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers';
 import { slugTractate } from '@corpus/core/cache/keys';
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import { releaseResponse, stagingGalleryRequest, withStaging } from '@corpus/core/cache/staging';
 import { continuationLink, type FlowEdge } from '@corpus/core/context/link';
 import { coordLabel } from '@corpus/core/context/types';
@@ -470,7 +471,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 app.get('/api/marks/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   const marks = [] as unknown[];
   const metaOf = (hit: RunResult | null) =>
     hit
@@ -541,7 +542,7 @@ app.get('/api/marks/:tractate/:page', async (c) => {
 app.get('/api/checks/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   const marks = CODE_MARKS.filter((m) => (m.passes?.length ?? 0) > 0);
   if (marks.length === 0) return c.json({ tractate, page, results: [], total_issues: 0 });
 
@@ -598,7 +599,7 @@ async function readMarkInstances(
   markId: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ): Promise<RawInstance[]> {
   const def = findCodeMark(markId);
   if (!def) return [];
@@ -1562,15 +1563,15 @@ async function readStatementSpineData(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ) {
   // Hebrew reads the Hebrew sections, moves and voices so the map's labels match
   // the language of the rest of the card. Section indices come from the same
   // language's section list, which is also what the reader shows. When the
   // Hebrew moves are not warmed yet the whole read falls back to English
   // (a map in English beats no map).
-  if (lang === 'he') {
-    const heMoves = await readMarkInstances(env, 'argument-move', tractate, page, 'he');
+  if (lang !== 'en') {
+    const heMoves = await readMarkInstances(env, 'argument-move', tractate, page, lang);
     if (heMoves.length === 0) return readStatementSpineData(env, tractate, page, 'en');
   }
   const sections = (await readMarkInstances(env, 'argument', tractate, page, lang))
@@ -1635,7 +1636,7 @@ app.get('/api/statement-spine/:tractate/:page', async (c) => {
   if (!isKnownTractate(tractate)) return c.json({ error: `unknown tractate: ${tractate}` }, 404);
   if (!c.env.CACHE) return c.json({ error: 'no CACHE binding in this environment' }, 503);
   return c.json(
-    await readStatementSpineData(c.env, tractate, page, c.req.query('lang') === 'he' ? 'he' : 'en'),
+    await readStatementSpineData(c.env, tractate, page, parseLang(c.req.query('lang'))),
   );
 });
 
@@ -1900,7 +1901,7 @@ app.get('/api/run-tree/:tractate/:page/:id', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
   const id = c.req.param('id');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   // Optional instance (mark_input JSON) for a per-instance ROOT — e.g. one
   // section's synthesis. Applied to the root only; whole-daf deps keep {fields:{}}.
   let rootInstance: unknown = { fields: {} };
@@ -2202,7 +2203,7 @@ async function backfillDafIndex(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<number> {
   if (!env.CACHE) return 0;
   const cache = env.CACHE;
@@ -2214,8 +2215,7 @@ async function backfillDafIndex(
   // shares the 'en' key, so probe the lang the run would actually have written).
   await Promise.all(
     CODE_MARKS.map(async (def) => {
-      const ext = def.extractor as { system_prompt_he?: string } | undefined;
-      const markLang = lang === 'he' && ext?.system_prompt_he ? 'he' : 'en';
+      const markLang = markKeyLang(def, lang);
       const res = await readCachedResult(env, keyForMark(def, tractate, page, markLang));
       if (res) {
         await recordMarkDafIndex(cache, def.id, tractate, page, markLang, res);
@@ -2350,7 +2350,7 @@ async function dafRunsFromIndexRows(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<DafRunRow[]> {
   const [raw, specs] = await Promise.all([
     listDafIndexRaw(env, tractate, page),
@@ -2372,7 +2372,7 @@ async function dafGroupsFromIndex(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<{ groups: AnchorGroup[]; marks: Record<string, AnchorPiece> }> {
   const raw = await listDafIndexRaw(env, tractate, page);
   const metas = raw
@@ -2501,7 +2501,7 @@ async function dafGroupsFromIndex(
 app.get('/api/daf-view/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
 
   // Sections whose range was repaired get their stale notes dropped once, so the
   // cold path below regenerates them from the corrected text.
@@ -2719,7 +2719,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
 app.get('/api/daf-runs/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
 
   // FAST PATH: when a full backfill has marked this (daf, lang) complete (the
   // sentinel), serve from the daf-index — ONE list() + the per-instance mark
@@ -2839,12 +2839,7 @@ app.get('/api/daf-runs/:tractate/:page', async (c) => {
         };
       }
       const key = isMark
-        ? keyForMark(
-            kvMark ?? def,
-            tractate,
-            page,
-            lang === 'he' && ext?.system_prompt_he ? 'he' : 'en',
-          )
+        ? keyForMark(kvMark ?? def, tractate, page, markKeyLang(kvMark ?? def, lang))
         : keyForEnrichment(kvEnrich ?? def, iid, { tractate, page }, undefined, lang);
       const res = await readCachedResult(c.env, key);
       // Additive provenance fields for the waterfall dots — cheap (no extra KV
@@ -3029,7 +3024,7 @@ app.get('/api/stale/:id/:tractate/:page', async (c) => {
   const id = c.req.param('id');
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang = parseLang(c.req.query('lang'));
   const def = await loadEnrichmentDef(c.env, id);
   if (!def) return c.json({ error: 'unknown enrichment' }, 404);
   // recipeHash is lang-agnostic (it spans both prompt sets), so comparing an EN
@@ -3102,7 +3097,7 @@ app.post('/api/admin/rewarm/:id/:tractate/:page', async (c) => {
   const id = c.req.param('id');
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   const rev = reverseDependencyIndex(await liveProducerNodes(c.env));
   const cascade = [id, ...transitiveDependents(rev, id)];
   const runId = `rewarm:${id}:${tractate}:${page}:${lang}:${Math.floor(Date.now() / 1000)}`
@@ -3114,7 +3109,7 @@ app.post('/api/admin/rewarm/:id/:tractate/:page', async (c) => {
     rewarm_only: cascade,
     tractate,
     page,
-    ...(lang === 'he' ? { lang } : {}),
+    ...(lang !== 'en' ? { lang } : {}),
   });
   return c.json({ status: 'pending', runId, id, tractate, page, lang, cascade });
 });
@@ -3427,7 +3422,7 @@ interface RunCtx {
    *  JobMessage through the whole dependency tree so a Hebrew bio's upstream
    *  (relationships, geography, …) are generated in Hebrew too. Marks ignore
    *  it. Defaults to 'en' at every construction site. */
-  lang: 'en' | 'he';
+  lang: ContentLang;
   /** Partial rebuild of `markId`: fan its parent mark out over ONLY these
    *  sections (`start-end`), skip reading `markId`'s own stored entry, and do not
    *  persist the result (it is a fragment; the caller merges it). Every OTHER
@@ -3542,7 +3537,7 @@ interface CostStamp {
   costOutUsd: number | null;
   tokensIn: number;
   tokensOut: number;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   cacheVersion: string;
   computedAt: number;
 }
@@ -3553,7 +3548,7 @@ interface CostStamp {
 function costStampOf(
   model: string | undefined,
   usage: LLMUsage | null | undefined,
-  lang: 'en' | 'he',
+  lang: ContentLang,
   cacheVersion: string,
 ): CostStamp {
   const { input, output } = normalizeUsage(usage as Parameters<typeof normalizeUsage>[0]);
@@ -3615,6 +3610,12 @@ function artifactStore(env: Bindings): ArtifactStore {
  *  the extractor's system_prompt_he, which is what applies the production
  *  he-collapse rule (a lang='he' request keys onto ':he' only when the mark
  *  has a Hebrew prompt; otherwise it collapses to the English key). */
+/** The language a mark's cache entry is keyed under. An LLM mark keys by the
+ *  requested language; a computed mark has no language and stays on 'en'. */
+function markKeyLang(def: { extractor?: unknown }, lang: ContentLang): ContentLang {
+  return (def.extractor as { kind?: string } | undefined)?.kind === 'computed' ? 'en' : lang;
+}
+
 function markKeyInfo(def: SchemaMarkDefinition) {
   return {
     id: def.id,
@@ -3681,7 +3682,7 @@ async function repairSectionRangesOnRead(
     // argument-move: derive the range changes from the stored argument sections.
     const argDef = CODE_MARKS.find((d) => d.id === 'argument');
     if (!argDef) return stored;
-    const lang = m[0].includes(':he:') ? 'he' : 'en';
+    const lang = m[0].includes(':he:') ? 'he' : m[0].includes(':fr:') ? 'fr' : 'en';
     const arg = await artifactStore(env).get(keyForMark(argDef, tractate, page, lang));
     if (!arg || authorityOf(arg) === 'human') return stored;
     ({ changes } = repairArgumentSections((arg as RunResult).parsed, segments));
@@ -3749,7 +3750,7 @@ export async function settleRepairedSections(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<number> {
   if (!env.CACHE) return 0;
   const argDef = CODE_MARKS.find((d) => d.id === 'argument');
@@ -3794,7 +3795,7 @@ export async function settleRepairedSections(
       rebuild_moves: { changes },
       tractate,
       page,
-      ...(lang === 'he' ? { lang } : {}),
+      ...(lang !== 'en' ? { lang } : {}),
     }).catch(() => undefined);
   }
   return evicted;
@@ -4405,7 +4406,7 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         producerId: a.def.id,
         tractate: a.tractate,
         page: a.page,
-        lang: a.useHe ? ('he' as const) : ('en' as const),
+        lang: a.lang,
         cache_version: a.def.cache_version,
       },
     };
@@ -4464,7 +4465,7 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         producerId: def.id,
         tractate: a.tractate,
         page: a.page,
-        lang: a.useHe ? ('he' as const) : ('en' as const),
+        lang: a.lang,
         cache_version: def.cache_version,
       },
       // Custom Q&A enrichments (<mark>.qa) count against the hourly custom-question
@@ -5271,7 +5272,7 @@ export async function cacheKeyForRunBody(
     return {
       key: artifactStore(env).keyFor(markKeyInfo(def), {
         unit: { work: body.tractate, unit: body.page },
-        lang: body.lang === 'he' ? 'he' : 'en',
+        lang: parseLang(body.lang),
       }),
       defKind: 'mark',
     };
@@ -5435,7 +5436,7 @@ app.post('/api/run', async (c) => {
       typeof body.user_question === 'string' && body.user_question.trim().length > 0
         ? body.user_question
         : undefined,
-    lang: body.lang === 'he' ? 'he' : undefined,
+    lang: body.lang === 'he' || body.lang === 'fr' ? body.lang : undefined,
   };
 
   // Whole-daf enrichments have exactly ONE instance per daf: collapse whatever
@@ -5709,7 +5710,7 @@ app.post('/api/run-sources', async (c) => {
     env: c.env,
     url: c.req.url,
     ctx: c.executionCtx,
-    lang: body.lang === 'he' ? 'he' : 'en',
+    lang: parseLang(body.lang),
   };
   const inputs = await resolveDependencies(
     rc,
@@ -5753,7 +5754,7 @@ app.post('/api/warm-daf', async (c) => {
       429,
     );
   }
-  const lang: 'en' | 'he' = body.lang === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(body.lang);
   const runId = `warm-deep:${body.tractate}:${body.page}:${lang}:${Math.floor(Date.now() / 1000)}`
     .replace(/[^a-zA-Z0-9._:-]+/g, '_')
     .slice(0, 200);
@@ -5762,7 +5763,7 @@ app.post('/api/warm-daf', async (c) => {
     warm_deep: true,
     tractate: body.tractate,
     page: body.page,
-    ...(lang === 'he' ? { lang } : {}),
+    ...(lang !== 'en' ? { lang } : {}),
   });
   return c.json({ status: 'pending', runId }, 202);
 });
@@ -6891,7 +6892,7 @@ app.get('/api/pesukim/:tractate/:page', async (c) => {
   if (!isValidAmud(tractate, page)) {
     return c.json({ error: `unknown daf: ${tractate} ${page}` }, 404);
   }
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   const wantGenerate = c.req.query('generate') === '1';
 
   // Instances come from the EN mark and enrichments are keyed by lang — the
@@ -7120,7 +7121,7 @@ async function deepWarmDaf(
   rc: RunCtx,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
   /** When set, only warm enrichments in this set (the re-warm cascade from the
    *  reverse-dependency index). Marks are still run cache-respecting to get
    *  instances, but only when one of their enrichments is wanted. The caller
@@ -7179,7 +7180,7 @@ async function deepWarmDaf(
             tractate,
             page,
             mark_input: inst,
-            ...(lang === 'he' ? { lang } : {}),
+            ...(lang !== 'en' ? { lang } : {}),
           });
           enqueued++;
         } catch {
@@ -7224,7 +7225,7 @@ async function deepWarmDaf(
             tractate,
             page,
             mark_input: sec,
-            ...(lang === 'he' ? { lang } : {}),
+            ...(lang !== 'en' ? { lang } : {}),
           });
           enqueued++;
         } catch {
@@ -7272,7 +7273,7 @@ async function deepWarmDaf(
         tractate,
         page,
         mark_input: { fields: {} },
-        ...(lang === 'he' ? { lang } : {}),
+        ...(lang !== 'en' ? { lang } : {}),
       });
       enqueued++;
     } catch {
@@ -7343,7 +7344,7 @@ async function processEnrichmentJob(
     env: wrapped,
     url: 'https://localhost/internal',
     ctx,
-    lang: job.lang === 'he' ? 'he' : 'en',
+    lang: parseLang(job.lang),
   };
   const t0 = Date.now();
 
@@ -7540,7 +7541,7 @@ async function processEnrichmentJob(
 export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams> {
   override async run(event: WorkflowEvent<DafWarmParams>, step: WorkflowStep): Promise<void> {
     const { tractate, page } = event.payload;
-    const lang: 'en' | 'he' = event.payload.lang === 'he' ? 'he' : 'en';
+    const lang: ContentLang = parseLang(event.payload.lang);
     const wrapped = wrapEnv(withStaging(this.env));
     // Experimental (dev-only) producers are never generated in the background.
     const marksLite = CODE_MARKS.filter((m) => !isExperimentalProducer(m.id)).map((m) => ({

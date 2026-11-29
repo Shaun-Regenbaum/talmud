@@ -20,6 +20,7 @@
  * as a signal for the unified load bar.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { createSignal } from 'solid-js';
 import { dafViewHas, ensureDafView, isViewDriven } from './dafViewStore';
 import { isAbort, isPausedError } from './enrichmentQueue';
@@ -167,7 +168,7 @@ export function prefetchDaf(
   tractate: string,
   page: string,
   marks: Record<string, MarkRun | undefined>,
-  opts?: { overview?: boolean; lang?: 'en' | 'he' },
+  opts?: { overview?: boolean; lang?: ContentLang },
 ): void {
   const dafKey = `${tractate}:${page}`;
   const lang = opts?.lang ?? 'en';

@@ -62,7 +62,7 @@ export interface PassCtx {
    *  parallel-sources resolver stashes them). Present only for aggadata.parallels. */
   parallelCandidates?: ParallelCandidate[];
   defId: string;
-  lang?: 'en' | 'he';
+  lang?: 'en' | 'he' | 'fr';
 }
 
 export type PassResult = { parsed: unknown } | { issues: CheckIssue[] };
@@ -357,7 +357,7 @@ function num(v: unknown): number {
   return typeof v === 'number' ? v : Number.NaN;
 }
 
-function floorFallbackInstance(g: YerushalmiFloorGroup, lang?: 'en' | 'he'): RangeInstance {
+function floorFallbackInstance(g: YerushalmiFloorGroup, lang?: 'en' | 'he' | 'fr'): RangeInstance {
   const topic = g.points.find((p) => p.topic)?.topic ?? '';
   const ref = g.yerushalmiRef ?? '';
   const he = lang === 'he';

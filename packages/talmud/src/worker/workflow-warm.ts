@@ -15,6 +15,8 @@
  * class lives in index.ts (where the generation internals are in scope).
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
+
 export interface MarkLike {
   id: string;
   anchor?: string;
@@ -74,7 +76,7 @@ export function perInstanceEnrichments(
 export interface DafWarmParams {
   tractate: string;
   page: string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
 }
 
 /**
@@ -85,7 +87,7 @@ export interface DafWarmParams {
  * part of the key because EN and HE generate distinct pieces. Kept byte-stable by
  * the test suite: a silent prefix/format change would break single-flight.
  */
-export function dafGenSentinelKey(tractate: string, page: string, lang: 'en' | 'he'): string {
+export function dafGenSentinelKey(tractate: string, page: string, lang: ContentLang): string {
   return `dafgen:v1:${tractate}:${page}:${lang}`;
 }
 
