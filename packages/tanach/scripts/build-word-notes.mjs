@@ -31,19 +31,40 @@ for (const f of readdirSync(join(work, 'out')).filter((x) => x.endsWith('.verifi
   if (!existsSync(auditFile)) continue; // never ship a chapter nobody audited
   const { book, chapter, notes } = JSON.parse(readFileSync(join(work, 'out', f), 'utf8'));
   const { verdicts } = JSON.parse(readFileSync(auditFile, 'utf8'));
+  // A missing or mismatched verdict is an incomplete audit, not a rejected note.
+  if (!Array.isArray(verdicts) || verdicts.length !== notes.length) {
+    throw new Error(
+      `Incomplete audit for ${book} ${chapter} (${auditFile}): expected ${notes.length} verdicts, got ${Array.isArray(verdicts) ? verdicts.length : 'no verdict array'}`,
+    );
+  }
+  notes.forEach((n, i) => {
+    const v = verdicts[i];
+    if (!v || v.verse !== n.verse || v.letters !== n.letters) {
+      throw new Error(
+        `Incomplete audit for ${book} ${chapter} (${auditFile}): verdict ${i + 1} must match verse ${n.verse}, word ${n.letters}`,
+      );
+    }
+  });
+  verdicts.forEach((v, i) => {
+    if (
+      typeof v.about_word !== 'string' ||
+      !v.about_word.trim() ||
+      typeof v.supports !== 'string' ||
+      !v.supports.trim() ||
+      !Number.isFinite(v.strength)
+    ) {
+      throw new Error(
+        `Incomplete audit for ${book} ${chapter} (${auditFile}): verdict ${i + 1} must include about_word, supports, and a numeric strength`,
+      );
+    }
+  });
   const target = join(outDir, `${book}.json`);
   const doc = existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')) : { book, notes: {} };
   for (const key of Object.keys(doc.notes))
     if (key.startsWith(`${chapter}:`)) delete doc.notes[key];
   notes.forEach((n, i) => {
     const v = verdicts[i];
-    const ok =
-      v &&
-      v.verse === n.verse &&
-      v.letters === n.letters &&
-      v.about_word === 'yes' &&
-      v.supports === 'yes' &&
-      v.strength >= MIN_STRENGTH;
+    const ok = v.about_word === 'yes' && v.supports === 'yes' && v.strength >= MIN_STRENGTH;
     if (!ok) {
       dropped++;
       return;
