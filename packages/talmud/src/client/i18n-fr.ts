@@ -5,6 +5,8 @@
  */
 
 export const FR: Record<string, string> = {
+  'narrative.composing': 'Rédaction du récit…',
+  'about.title': 'À propos',
   'daf.opening': 'Ouverture du daf…',
   'person.era': 'Époque',
   'person.possibleAccepted': "Époque possible d'après l'identité retenue : {name}.",

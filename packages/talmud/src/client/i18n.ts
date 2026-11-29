@@ -127,6 +127,8 @@ export function toggleLang(): void {
 type Entry = { en: string; he: string };
 
 const CATALOG = {
+  'narrative.composing': { en: 'Composing the story…', he: 'כותבים את הסיפור…' },
+  'about.title': { en: 'About', he: 'אודות' },
   'daf.opening': { en: 'Opening the daf…', he: 'פותחים את הדף…' },
   'person.era': { en: 'Era', he: 'תקופה' },
   'person.possibleAccepted': {
