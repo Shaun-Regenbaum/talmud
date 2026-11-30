@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildPool, formatPoolForPrompt, groundAnswers } from '../src/lib/questions/pool';
+import {
+  buildPool,
+  formatPoolForPrompt,
+  groundAnswers,
+  quoteInPassage,
+} from '../src/lib/questions/pool';
 
 const pool = buildPool({
   tractate: 'Berakhot',
@@ -77,5 +82,11 @@ describe('groundAnswers', () => {
     expect(parsed.questions).toHaveLength(1);
     expect(stats.droppedCites).toBe(1);
     expect(stats.droppedQuestions).toBe(2);
+  });
+});
+
+describe('quotes with Hebrew quote marks', () => {
+  it('verifies a quote written with gershayim against a passage written with a plain quote', () => {
+    expect(quoteInPassage('בן ע״ח שנים', 'הוה כלב בן ע"ח שנים כשנשלח')).toBe(true);
   });
 });
