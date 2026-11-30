@@ -23,6 +23,7 @@ describe('leakWatchTargets', () => {
         'biyun.essay',
         'daf-background.concepts',
         'daf-background.synthesis',
+        'questions.starter',
         'tidbit.essay',
       ].sort(),
     );

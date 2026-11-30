@@ -34,6 +34,7 @@ export const ACCENTS = {
   'argument-overview': 'var(--accent)',
   'daf-background': INK.umber,
   tidbit: INK.teal,
+  questions: '#8a5a2b',
   biyun: INK.indigo,
   geography: INK.blue,
   halacha: INK.blue,
@@ -62,6 +63,8 @@ export function kindLabelKey(kind: SidebarKind): CatalogKey {
       return 'sidebar.kind.daf-background';
     case 'tidbit':
       return 'sidebar.kind.tidbit';
+    case 'questions':
+      return 'sidebar.kind.questions';
     case 'biyun':
       return 'sidebar.kind.biyun';
     case 'geography':

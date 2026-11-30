@@ -23,6 +23,19 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: 'Connect is now a guide for assistants and for your own apps',
     body: 'The MCP page is now the Connect page. It shows how to add talmud.dev to an AI assistant, and how to call the data from your own app or agent, with working examples. It also asks people to name their app in the User-Agent and to read from us instead of keeping a copy. Old #mcp links still work.',
+    pr: 885,
+  },
+  {
+    date: '2026-11-30',
+    title: 'Early preview: a Questions chip with cited answers',
+    body: 'A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. For now it only shows in dev mode.',
+    pr: 881,
+  },
+  {
+    date: '2026-11-30',
+    title: 'French: names and terms are spelled one way',
+    body: 'In French, each sage is now spelled the same way all through a daf (Méïr, Yohanan, Shmouel, Rachi, Tossafot), the page text is called the Guemara, and the Hebrew comes first with the French in parentheses. The Geography card no longer shows English lines in French.',
+    pr: 882,
   },
   {
     date: '2026-11-30',
