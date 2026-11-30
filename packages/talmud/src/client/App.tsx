@@ -5,11 +5,11 @@ import { AlignPage } from './AlignPage';
 import { ArgumentGraphPage } from './ArgumentGraphPage';
 import { ChangelogPage } from './ChangelogPage';
 import Compare from './Compare';
+import { ConnectPage } from './ConnectPage';
 import DafViewer from './DafViewer';
 import { DataPage } from './DataPage';
 import { HowItWorksPage } from './HowItWorksPage';
 import { InitialReadingsPage } from './InitialReadingsPage';
-import { McpPage } from './McpPage';
 import { NotFoundPage } from './NotFoundPage';
 import PretextSpike from './PretextSpike';
 import { SagesPage } from './SagesPage';
@@ -34,7 +34,7 @@ const KNOWN_ROUTES = new Set([
   'settings',
   'about',
   'changelog',
-  'mcp',
+  'connect',
   'spine',
   'howitworks',
   'argument',
@@ -55,6 +55,11 @@ function currentRoute() {
   if (raw === 'admin-rabbis') {
     window.location.hash = 'sages';
     return 'sages';
+  }
+  if (raw === 'mcp') {
+    // The MCP guide is now one half of the Connect page; old links land there.
+    window.location.hash = 'connect';
+    return 'connect';
   }
   if (raw === 'help') {
     window.location.hash = 'tutorial';
@@ -138,8 +143,8 @@ export default function App() {
         <Match when={route() === 'changelog'}>
           <ChangelogPage />
         </Match>
-        <Match when={route() === 'mcp'}>
-          <McpPage />
+        <Match when={route() === 'connect'}>
+          <ConnectPage />
         </Match>
         <Match when={route() === 'spine'}>
           <SpineCoveragePage />
