@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-11-30',
+    title: 'Changelog link in the footer',
+    body: 'The footer at the bottom of the reader now links to this changelog.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The loading bar no longer gets in the way',
     body: 'While a daf loads, the progress bar now floats at the bottom of the screen (just above the Read and Translate buttons on a phone). It no longer pushes the page around or covers the header, and you can click or tap straight through it.',
     pr: 886,
@@ -39,8 +44,8 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
     title: 'Early preview: a Questions chip with cited answers',
-    body: 'A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. The first time you open it on a daf it takes a minute or two to write the questions; after that it is instant.',
-    pr: 887,
+    body: "A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. The first time you open it on a daf it takes a minute or two to write the questions; after that it is instant. The chip is on by default. Charts, Yerushalmi parallels and Bi'yun are put away for now, and the per-mark on/off switches are gone.",
+    pr: 891,
   },
   {
     date: '2026-11-30',
