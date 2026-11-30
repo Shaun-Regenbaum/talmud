@@ -244,6 +244,7 @@ const FORCE_ON_DEFAULTS: { tag: string; ids: string[] }[] = [
   { tag: 'biyun-2026-06', ids: ['biyun'] },
   { tag: 'yerushalmi-2026-06', ids: ['yerushalmi'] },
   { tag: 'geography-2026-06', ids: ['geography'] },
+  { tag: 'questions-2026-11', ids: ['questions'] },
 ];
 
 function readAppliedDefaults(): Set<string> {
