@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Connect is now a guide for assistants and for your own apps',
+    body: 'The MCP page is now the Connect page. It shows how to add talmud.dev to an AI assistant, and how to call the data from your own app or agent, with working examples. It also asks people to name their app in the User-Agent and to read from us instead of keeping a copy. Old #mcp links still work.',
+    pr: 885,
+  },
+  {
+    date: '2026-11-30',
     title: 'Early preview: a Questions chip with cited answers',
     body: "A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. The first time you open it on a daf it takes a minute or two to write the questions; after that it is instant. The chip is on by default. Charts, Yerushalmi parallels and Bi'yun are put away for now, and the per-mark on/off switches are gone.",
     pr: 891,
