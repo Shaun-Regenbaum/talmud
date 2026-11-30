@@ -496,3 +496,33 @@ export function buildGeoModel(
     empty: dots.length === 0 && unspecifiedIsrael.length === 0 && unspecifiedBavel.length === 0,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Split summary: how the daf's sages divide between Bavel and Eretz Yisrael
+// ---------------------------------------------------------------------------
+
+export interface GeoSplit {
+  israel: number;
+  bavel: number;
+  /** Sages known to have lived in both lands, by direction of travel. */
+  movedBavelToIsrael: number;
+  movedIsraelToBavel: number;
+  movedBothWays: number;
+  /** Which land(s) have anything to draw: sages placed there or a place named
+   *  on the daf. Decides whether to show two maps or one big one. */
+  hasIsrael: boolean;
+  hasBavel: boolean;
+}
+
+export function summarizeSplit(model: DafGeoModel): GeoSplit {
+  const movers = (d: MoveDirection) => model.moverRows.filter((r) => r.direction === d).length;
+  return {
+    israel: model.israelCount,
+    bavel: model.bavelCount,
+    movedBavelToIsrael: movers('bavel->israel'),
+    movedIsraelToBavel: movers('israel->bavel'),
+    movedBothWays: movers('both'),
+    hasIsrael: model.israelCount > 0 || model.dots.some((d) => d.city.region === 'israel'),
+    hasBavel: model.bavelCount > 0 || model.dots.some((d) => d.city.region === 'bavel'),
+  };
+}

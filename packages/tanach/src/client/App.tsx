@@ -14,6 +14,7 @@ import { Select } from '@corpus/ui/Select';
 import { SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
 import {
+  batch,
   createEffect,
   createMemo,
   createResource,
@@ -209,11 +210,18 @@ function inIsrael(): boolean {
 }
 
 async function fetchParsha(): Promise<WeeklyParsha | null> {
+  const controller = new AbortController();
+  // The calendar must not hold the initial chapter load indefinitely.
+  const deadline = setTimeout(() => controller.abort(), 5_000);
   try {
-    const res = await fetch(`/api/parsha?loc=${inIsrael() ? 'israel' : 'diaspora'}`);
+    const res = await fetch(`/api/parsha?loc=${inIsrael() ? 'israel' : 'diaspora'}`, {
+      signal: controller.signal,
+    });
     return res.ok ? ((await res.json()) as WeeklyParsha) : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(deadline);
   }
 }
 
@@ -295,6 +303,10 @@ export function App(): JSX.Element {
   // stands in for the selected move's highlight; leaving restores the selection.
   const [parshaHover, setParshaHover] = createSignal<ParshaFlowSection | null>(null);
 
+  // A bare URL waits for this week's portion unless the reader chooses a passage.
+  const [awaitingDefault, setAwaitingDefault] = createSignal(
+    !new URLSearchParams(window.location.search).has('book'),
+  );
   const writeUrl = (l: Loc) => {
     const p = new URLSearchParams({ book: l.book, chapter: String(l.chapter) });
     if (l.view === 'mikraot') p.set('view', 'mikraot');
@@ -305,16 +317,13 @@ export function App(): JSX.Element {
   const update = (patch: Partial<Loc>, scroll = false) => {
     const next = { ...loc(), ...patch };
     writeUrl(next);
-    setLoc(next);
+    batch(() => {
+      if (patch.book !== undefined || patch.chapter !== undefined) setAwaitingDefault(false);
+      setLoc(next);
+    });
     if (scroll) window.scrollTo(0, 0);
   };
 
-  // A bare URL (no ?book=) means "show me this week": hold the text fetch until
-  // the weekly portion resolves, then jump to where it starts. A link with an
-  // explicit book/chapter is never redirected.
-  const [awaitingDefault, setAwaitingDefault] = createSignal(
-    !new URLSearchParams(window.location.search).has('book'),
-  );
   const chapterKey = createMemo(
     () => (awaitingDefault() ? false : { book: loc().book, chapter: loc().chapter }),
     undefined,
@@ -396,7 +405,14 @@ export function App(): JSX.Element {
     () => new Set((sourcesIndex()?.verses ?? []).filter((v) => v.rich).map((v) => v.verse)),
   );
 
-  window.addEventListener('popstate', () => setLoc(readUrl()));
+  const onPopState = () => {
+    batch(() => {
+      setAwaitingDefault(false);
+      setLoc(readUrl());
+    });
+  };
+  window.addEventListener('popstate', onPopState);
+  onCleanup(() => window.removeEventListener('popstate', onPopState));
 
   const goto = (book: string, chapter: number) => update({ book, chapter }, true);
 

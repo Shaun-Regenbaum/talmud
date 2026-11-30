@@ -1,19 +1,21 @@
 /** What the Talmud text says about this sage: who they ask, answer, teach and are linked to, with the words. */
+import { StatusMessage } from '@corpus/ui/Study';
 import { createResource, For, type JSX, Show } from 'solid-js';
 import type { SageLink } from '../lib/sage-graph/sage-links';
 import { lang, t } from './i18n';
 import { sefariaUrl } from './sageInteractions';
+import { readSageLinks } from './sageTextResponses';
 
 /** The strongest links are shown at once. The rest are behind one "Show more". */
 const VISIBLE = 12;
 
-async function load(slug: string): Promise<SageLink[]> {
+async function load(slug: string): Promise<SageLink[] | null> {
   try {
     const response = await fetch(`/api/sage-graph/sage-links/${encodeURIComponent(slug)}`);
-    if (!response.ok) return [];
-    return ((await response.json()) as { links?: SageLink[] }).links ?? [];
+    if (!response.ok) return null;
+    return readSageLinks(await response.json());
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -29,7 +31,8 @@ export function SageSeenInText(props: {
   nameFor: (slug: string) => string;
   onSelect: (slug: string) => void;
 }): JSX.Element {
-  const [links] = createResource(() => props.slug, load);
+  const [links, { refetch }] = createResource(() => props.slug, load);
+  const failed = () => !links.loading && links() === null;
   const number = (n: number) => n.toLocaleString(lang() === 'he' ? 'he-IL' : 'en-US');
   const Row = (rowProps: { link: SageLink }): JSX.Element => (
     <li>
@@ -77,22 +80,33 @@ export function SageSeenInText(props: {
     </li>
   );
   return (
-    <Show when={(links()?.length ?? 0) > 0}>
+    <Show when={failed() || (links()?.length ?? 0) > 0}>
       <section class="sage-seen" aria-labelledby="sage-seen-title">
         <h3 id="sage-seen-title">{t('sages.seen.title')}</h3>
-        <p class="sage-seen-note">{t('sages.seen.note')}</p>
-        <ul class="sage-seen-list">
-          <For each={links()?.slice(0, VISIBLE)}>{(link) => <Row link={link} />}</For>
-        </ul>
-        <Show when={(links()?.length ?? 0) > VISIBLE}>
-          <details class="sage-seen-more">
-            <summary>
-              {t('sages.seen.more', { count: number((links()?.length ?? 0) - VISIBLE) })}
-            </summary>
-            <ul class="sage-seen-list">
-              <For each={links()?.slice(VISIBLE)}>{(link) => <Row link={link} />}</For>
-            </ul>
-          </details>
+        <Show when={failed()}>
+          <StatusMessage
+            tone="error"
+            onRetry={() => void refetch()}
+            retryLabel={t('sages.connections.retry')}
+          >
+            {t('sages.seen.error')}
+          </StatusMessage>
+        </Show>
+        <Show when={!failed()}>
+          <p class="sage-seen-note">{t('sages.seen.note')}</p>
+          <ul class="sage-seen-list">
+            <For each={links()?.slice(0, VISIBLE)}>{(link) => <Row link={link} />}</For>
+          </ul>
+          <Show when={(links()?.length ?? 0) > VISIBLE}>
+            <details class="sage-seen-more">
+              <summary>
+                {t('sages.seen.more', { count: number((links()?.length ?? 0) - VISIBLE) })}
+              </summary>
+              <ul class="sage-seen-list">
+                <For each={links()?.slice(VISIBLE)}>{(link) => <Row link={link} />}</For>
+              </ul>
+            </details>
+          </Show>
         </Show>
       </section>
     </Show>
