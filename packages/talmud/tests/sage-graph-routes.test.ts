@@ -168,3 +168,67 @@ for (const route of ['network', 'overview']) {
     });
   }
 }
+
+for (const [route, field] of [
+  ['sage-links', 'links'],
+  ['sage-maybe', 'maybe'],
+] as const) {
+  for (const store of ['bavli', 'other'] as const) {
+    for (const requested of ['', 'missing']) {
+      it(`preserves the 404 for /${route} with ${store}Revision=${requested}`, async () => {
+        const response = await get(`/${route}/abaye?${store}Revision=${requested}`);
+        expect(response.status).toBe(404);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(await response.json()).toEqual({
+          error: requested
+            ? 'No verified source reading revision was found'
+            : 'Name a source reading revision',
+        });
+        expect(kept.size).toBe(0);
+      });
+    }
+
+    for (const pinned of [false, true]) {
+      it(`returns 503 when /${route} cannot resolve ${store}, pinned=${pinned}`, async () => {
+        const db = store === 'bavli' ? bavli : other;
+        db.exec('ALTER TABLE sage_graph_revisions RENAME TO unavailable_revisions');
+        const query = pinned ? `?${store}Revision=source-readings-${store}-route-test` : '';
+        const failed = await get(`/${route}/abaye${query}`);
+        expect(failed.status).toBe(503);
+        expect(failed.headers.get('cache-control')).toBe('no-store');
+        expect(await failed.json()).toEqual({ error: 'Source reading store is unavailable' });
+        expect(kept.size).toBe(0);
+
+        db.exec('ALTER TABLE unavailable_revisions RENAME TO sage_graph_revisions');
+        const recovered = await get(`/${route}/abaye${query}`);
+        expect(recovered.status).toBe(200);
+        expect(Array.isArray(((await recovered.json()) as Record<string, unknown>)[field])).toBe(
+          true,
+        );
+        expect(kept.size).toBe(1);
+      });
+    }
+
+    it(`rejects an unusable ${store} revision before reading the /${route} cache`, async () => {
+      const db = store === 'bavli' ? bavli : other;
+      const path = `/${route}/abaye`;
+      // The old route could reuse this answer after silently dropping the unavailable store.
+      expect((await get(`${path}?${store}Revision=none`)).status).toBe(200);
+      expect(kept.size).toBe(1);
+      db.exec(`INSERT INTO sage_graph_revisions(id, manifest_json, state, created_at)
+        SELECT id || '-unusable', json_remove(manifest_json, '$.sourceReadingStore.name'),
+          'verified', datetime('now', '+1 day') FROM sage_graph_revisions`);
+      const response = await get(path);
+      expect(response.status).toBe(503);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.json()).toEqual({ error: 'Source reading store is unavailable' });
+      expect(kept.size).toBe(1);
+    });
+  }
+
+  it(`keeps a successful empty /${route} response when both stores are explicitly skipped`, async () => {
+    const response = await get(`/${route}/abaye?bavliRevision=none&otherRevision=none`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ slug: 'abaye', [field]: [] });
+  });
+}

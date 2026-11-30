@@ -673,11 +673,19 @@ const CATALOG = {
   'sages.seen.sibling_of.subject': { en: 'Sibling of', he: 'אח או אחות של' },
   'sages.seen.sibling_of.object': { en: 'Sibling of', he: 'אח או אחות של' },
   'sages.seen.title': { en: 'Seen in the text', he: 'כפי שמופיע בטקסט' },
+  'sages.seen.error': {
+    en: 'These links could not be loaded.',
+    he: 'לא ניתן לטעון את הקשרים האלה.',
+  },
   'sages.seen.note': { en: 'Still being added to.', he: 'עדיין בתוספת.' },
   'sages.seen.passage': { en: ' · 1 passage', he: ' · מקור אחד' },
   'sages.seen.more': { en: 'Show {count} more', he: 'הציגו עוד {count}' },
   'sages.seen.passages': { en: ' · {count} passages', he: ' · {count} מקורות' },
   'sages.maybe.title': { en: 'Names that might be this sage', he: 'שמות שאולי הם החכם הזה' },
+  'sages.maybe.error': {
+    en: 'These names could not be loaded.',
+    he: 'לא ניתן לטעון את השמות האלה.',
+  },
   'sages.maybe.note': {
     en: 'A name in the text can fit more than one sage. These were placed on someone else, or left open. Machine reading, not checked by a person.',
     he: 'שם בטקסט יכול להתאים ליותר מחכם אחד. אלה שובצו אצל אחר או נשארו פתוחים. קריאת מכונה, לא נבדקה בידי אדם.',
