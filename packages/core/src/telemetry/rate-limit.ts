@@ -1,8 +1,9 @@
 /**
  * A per-caller speed limit for direct API clients (curl, scripts, agents).
  *
- * The browser app and the MCP bridge are not limited: only requests that
- * classify as the `api` surface are counted. Two buckets: ordinary reads, and a
+ * The browser app and the MCP bridge are not limited, nor is anything with a
+ * browser User-Agent: only requests that classify as the `api` surface from a
+ * non-browser client are counted. Two buckets: ordinary reads, and a
  * tighter one for anything that can start paid AI work.
  *
  * It runs in one of three modes, set by an environment variable:
@@ -16,7 +17,14 @@
  */
 
 import type { Context, MiddlewareHandler } from 'hono';
-import { classifySurface, clientHash, declaredApp, routeLabel, type SurfaceSink } from './surface';
+import {
+  classifySurface,
+  clientHash,
+  declaredApp,
+  routeLabel,
+  type SurfaceSink,
+  uaFamily,
+} from './surface';
 
 /** The Workers Rate Limiting binding. */
 export interface LimiterBinding {
@@ -53,6 +61,11 @@ export function rateLimitMiddleware<B extends object>(
     if (mode === 'off' || !limiter) return next();
     const h = c.req.raw.headers;
     if (classifySurface(h) !== 'api' || o.isExempt?.(c)) return next();
+    // A real browser is a reader, not a script. Some phone in-app browsers (a link
+    // opened inside Twitter, say) do not send the header that marks our own site, so
+    // they land on the api surface. Never limit them. A script can fake the family,
+    // but then it is only getting the same limit-free reads a browser gets.
+    if (uaFamily(h.get('user-agent')) === 'browser') return next();
 
     const key = h.get('cf-connecting-ip') ?? 'unknown';
     let over: 'api' | 'generation' | null = null;

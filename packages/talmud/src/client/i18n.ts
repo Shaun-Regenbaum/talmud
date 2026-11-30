@@ -1825,6 +1825,7 @@ const CATALOG = {
     en: 'known AI assistant range',
     he: 'טווח ידוע של עוזר בינה מלאכותית',
   },
+  'usage.api.kind.internal': { en: 'confirmed: my own job', he: 'אושר: משימה שלי' },
   'usage.api.kind.browser': { en: 'browser, other site', he: 'דפדפן, אתר אחר' },
   'usage.api.kind.silent': { en: 'sent no User-Agent', he: 'לא שלח User-Agent' },
   'usage.api.kind.unlabeled': { en: 'generic tool, not placed', he: 'כלי כללי, לא משויך' },

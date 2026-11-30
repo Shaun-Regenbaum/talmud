@@ -1039,6 +1039,7 @@ export const FR: Record<string, string> = {
   'usage.api.kind.declared': 'a envoyé X-App',
   'usage.api.kind.named': 'nommé dans le User-Agent',
   'usage.api.kind.assistant': "plage connue d'assistant IA",
+  'usage.api.kind.internal': 'confirmé : ma propre tâche',
   'usage.api.kind.browser': 'navigateur, autre site',
   'usage.api.kind.silent': "n'a pas envoyé de User-Agent",
   'usage.api.kind.unlabeled': 'outil générique, non identifié',

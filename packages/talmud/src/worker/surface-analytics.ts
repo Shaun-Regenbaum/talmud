@@ -18,7 +18,14 @@
  */
 
 import type { Surface } from '@corpus/core/telemetry/surface';
-import { assistantHashMap, type CallerGroup, groupCallers } from './caller-labels';
+import {
+  assistantHashMap,
+  type CallerGroup,
+  type CallerLabel,
+  groupCallers,
+  KNOWN_CALLERS_KEY,
+  parseKnownCallers,
+} from './caller-labels';
 
 const SQL_URL = (account: string) =>
   `https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`;
@@ -125,6 +132,17 @@ export interface SurfaceUsage {
 interface SurfaceEnv {
   CLOUDFLARE_ACCOUNT_ID?: string;
   CF_ANALYTICS_TOKEN?: string;
+  /** Holds the private list of confirmed callers (KNOWN_CALLERS_KEY). */
+  CACHE?: { get(key: string): Promise<string | null> };
+}
+
+async function readKnownCallers(env: SurfaceEnv): Promise<Record<string, CallerLabel>> {
+  try {
+    const raw = await env.CACHE?.get(KNOWN_CALLERS_KEY);
+    return raw ? parseKnownCallers(JSON.parse(raw)) : {};
+  } catch {
+    return {}; // a bad list must not break the page: labels fall back to the rules
+  }
 }
 
 type Row = Record<string, unknown>;
@@ -437,6 +455,7 @@ async function fetchApp(
   token: string,
   ds: string,
   days: number,
+  known: Record<string, CallerLabel> = {},
 ): Promise<AppSurfaceUsage> {
   try {
     const [
@@ -474,6 +493,7 @@ async function fetchApp(
           last: str(r.last),
         })),
         assistants,
+        known,
       ),
       reported: aggregateReported(reportedRows),
       overLimit: aggregateOverLimit(limitRows),
@@ -500,9 +520,10 @@ export async function fetchSurfaceUsage(env: SurfaceEnv, days = 30): Promise<Sur
       apps: { talmud: EMPTY_APP(err), tanach: EMPTY_APP(err) },
     };
   }
+  const known = await readKnownCallers(env);
   const [talmud, tanach] = await Promise.all([
-    fetchApp(account, token, SURFACE_DATASETS.talmud, days),
-    fetchApp(account, token, SURFACE_DATASETS.tanach, days),
+    fetchApp(account, token, SURFACE_DATASETS.talmud, days, known),
+    fetchApp(account, token, SURFACE_DATASETS.tanach, days, known),
   ]);
   const ok = talmud.ok || tanach.ok;
   return {
