@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'The loading bar no longer gets in the way',
+    body: 'While a daf loads, the progress bar now floats at the bottom of the screen (just above the Read and Translate buttons on a phone). It no longer pushes the page around or covers the header, and you can click or tap straight through it.',
+    pr: 886,
+  },
+  {
+    date: '2026-11-30',
     title: 'Connect is now a guide for assistants and for your own apps',
     body: 'The MCP page is now the Connect page. It shows how to add talmud.dev to an AI assistant, and how to call the data from your own app or agent, with working examples. It also asks people to name their app in the User-Agent and to read from us instead of keeping a copy. Old #mcp links still work.',
     pr: 885,
