@@ -75,36 +75,14 @@ export function DataPage(): JSX.Element {
       <Show when={tab() === 'overview'}>
         <DataStart />
         <SectionHeading title={t('data.explore')} />
-        <ul
-          style={{
-            'list-style': 'none',
-            padding: 0,
-            margin: '0 0 1.5rem',
-            display: 'grid',
-            'grid-template-columns': 'repeat(auto-fit, minmax(210px, 1fr))',
-            gap: '0.6rem',
-          }}
-        >
+        <ul style={{ margin: '0 0 1.5rem', padding: '0 0 0 1.1rem', 'font-size': '0.92rem' }}>
           <For each={LINKS}>
             {(l) => (
-              <li>
-                <a
-                  href={l.href}
-                  style={{
-                    display: 'block',
-                    height: '100%',
-                    padding: '0.7rem 0.8rem',
-                    border: '1px solid var(--line)',
-                    'border-radius': '6px',
-                    color: 'var(--fg)',
-                    'text-decoration': 'none',
-                  }}
-                >
-                  <strong style={{ display: 'block', 'margin-bottom': '0.2rem' }}>
-                    {t(l.name)}
-                  </strong>
-                  <span style={{ color: 'var(--muted)', 'font-size': '0.82rem' }}>{t(l.desc)}</span>
+              <li style={{ margin: '0 0 0.35rem' }}>
+                <a href={l.href} style={{ 'font-weight': 600 }}>
+                  {t(l.name)}
                 </a>
+                <span style={{ color: 'var(--muted)' }}> — {t(l.desc)}</span>
               </li>
             )}
           </For>

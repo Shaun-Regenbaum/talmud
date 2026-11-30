@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'The Data page builds up one line of the daf, layer by layer',
+    body: 'Pick a line and watch what we add to it: where it sits in the argument, who speaks, the verse it quotes, the law, a story, a parallel, what the Rishonim say. Below, search for any sage and see who they are linked to.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The Questions chip is back on the test site only',
     body: 'The Questions chip is still being worked on, so it is hidden on talmud.dev again and stays on staging.talmud.dev. Nothing else changes.',
   },
