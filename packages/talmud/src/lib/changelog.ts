@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'The Questions chip is back on the test site only',
+    body: 'The Questions chip is still being worked on, so it is hidden on talmud.dev again and stays on staging.talmud.dev. Nothing else changes.',
+  },
+  {
+    date: '2026-11-30',
     title: 'Analytics can name callers once they are confirmed',
     body: 'The API tab on Analytics now shows callers I have confirmed as my own jobs, instead of lumping them in with unknown callers. The speed limit also never applies to a real browser, such as a link opened inside a phone app.',
   },
