@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'The Connect page is now in my own words',
+    body: 'The Connect page is written in the first person. It says plainly that I pay for the servers and the AI myself, and asks people to read from here instead of keeping a copy.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The Data page has tabs',
     body: 'The Data page is split into Overview, What we read, What we make and Not matched yet, so each one gets its own page instead of one long scroll.',
   },
