@@ -3455,7 +3455,7 @@ Each answer is 2-4 claims. Every claim is one sentence, and every claim needs at
 CITING (this is the whole job):
 - You may cite ONLY ids from the numbered list below ("G3" = Gemara line 3, "C12" = commentary 12). Never invent an id. Never cite something that is not in the list.
 - A claim about what the Gemara says cites the Gemara line (G...). A claim about what Rashi, Tosafot or another commentator says cites that commentary passage (C...), and you say who it is in the sentence ("Rashi explains that...").
-- "quote" is the exact Hebrew/Aramaic words from that passage that the claim rests on: copy them letter for letter, 2-12 words. If you cannot copy exact words, leave quote as an empty string. Do not paraphrase inside quote.
+- "quote" is the exact Hebrew/Aramaic words from that passage that the claim rests on: copy them letter for letter, 2-12 words. If you cannot copy exact words, leave quote as an empty string. Do not paraphrase inside quote. Hebrew abbreviations and numbers are written with gershayim (like ע״ח or רש״י): inside the JSON write the gershayim as the Hebrew mark ״ (U+05F4) and the geresh as ׳ (U+05F3), NEVER as a plain straight quote ", because a straight quote inside a string breaks the JSON.
 - If a claim is your own reading and no passage says it, give it an empty cites list and begin the sentence with "My reading:". Use this at most once per question, and never as the first claim.
 - Do not claim what a commentator says unless you can see it in the passage.
 

@@ -55,6 +55,9 @@ async function loadStarters(tractate: string, page: string): Promise<StarterQues
     ),
   );
   const parsed = result.parsed as { questions?: StarterQuestion[] } | null;
+  // A null result means the answer could not be read. That is an error, not
+  // "no questions", so the panel can say so instead of looking empty.
+  if (!parsed) throw new Error('questions: unreadable answer');
   return Array.isArray(parsed?.questions) ? parsed.questions : [];
 }
 
