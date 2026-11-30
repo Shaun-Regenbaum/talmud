@@ -111,13 +111,17 @@ export function normalizeFrenchString(s: string): string {
 export interface NormalizeOpts {
   /** Keys to treat as prose even though they are normally protected. */
   proseKeys?: string[];
+  /** Extra keys to leave alone, on top of the built-in list. */
+  protectKeys?: string[];
 }
 
 /** Apply the French style to every prose string in a value. Returns a new value. */
 export function normalizeFrench<T>(value: T, opts: NormalizeOpts = {}): T {
   const prose = new Set(opts.proseKeys ?? []);
+  const extra = new Set(opts.protectKeys ?? []);
   const walk = (v: unknown, key: string | null): unknown => {
     if (typeof v === 'string') {
+      if (key !== null && extra.has(key)) return v;
       if (key !== null && PROTECTED_KEYS.has(key) && !prose.has(key)) return v;
       return normalizeFrenchString(v);
     }

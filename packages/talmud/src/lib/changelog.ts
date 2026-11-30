@@ -49,6 +49,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-11-30',
+    title: 'French: section titles use the same spellings',
+    body: 'New French dafim now spell sage names and terms the same way in the section titles and summaries too, not only in the cards.',
+    pr: 889,
+  },
+  {
+    date: '2026-11-30',
     title: 'French: names and terms are spelled one way',
     body: 'In French, each sage is now spelled the same way all through a daf (Méïr, Yohanan, Shmouel, Rachi, Tossafot), the page text is called the Guemara, and the Hebrew comes first with the French in parentheses. The Geography card no longer shows English lines in French.',
     pr: 882,
