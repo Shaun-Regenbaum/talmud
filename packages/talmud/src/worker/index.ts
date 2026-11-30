@@ -291,6 +291,7 @@ import {
   readCachedYerushalmi,
 } from './source-cache';
 import { computeCoverage, isKnownTractate } from './spine-coverage';
+import { isStagingOnlyId, stagingOnlyHidden } from './staging-only';
 import {
   type EnrichmentDefinition,
   listEnrichments,
@@ -5487,6 +5488,13 @@ app.post('/api/run', async (c) => {
   const raw = parsed.value;
   const body = raw as Partial<JobMessage>;
   if (!body.tractate || !body.page) return c.json({ error: 'tractate and page required' }, 400);
+  // Kept off production on purpose (see staging-only.ts): never start paid work for it.
+  if (
+    (isStagingOnlyId(body.mark_id) || isStagingOnlyId(body.enrichment_id)) &&
+    stagingOnlyHidden(c.env, c.req.url)
+  ) {
+    return c.json({ error: 'not available here' }, 404);
+  }
   // Same daf-extent gate as /api/daf-generate: a producer run on a page that
   // doesn't exist is a doomed queue job (permanent Sefaria ref error on every
   // retry) — refuse it at the entrance instead.
