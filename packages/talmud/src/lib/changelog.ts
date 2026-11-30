@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Early preview: a Questions chip with cited answers',
+    body: 'A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. For now it only shows in dev mode.',
+    pr: 881,
+  },
+  {
+    date: '2026-11-30',
     title: 'French: names and terms are spelled one way',
     body: 'In French, each sage is now spelled the same way all through a daf (Méïr, Yohanan, Shmouel, Rachi, Tossafot), the page text is called the Guemara, and the Hebrew comes first with the French in parentheses. The Geography card no longer shows English lines in French.',
     pr: 882,

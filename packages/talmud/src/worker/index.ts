@@ -69,6 +69,7 @@ import {
   remapMoveSections,
   repairArgumentSections,
 } from '../lib/place/repair';
+import type { PoolEntry } from '../lib/questions/pool';
 import { filterRabbiBoundaries, nameCrossesBoundary } from '../lib/rabbi/nameBoundaries';
 import type { EntityPiece } from '../lib/registry/entity';
 import type { ReviewedEra } from '../lib/sage-graph/types';
@@ -1888,6 +1889,7 @@ const SOURCE_DEP_KEYS = new Set([
   'context-light',
   'halacha-refs',
   'parallel-sources',
+  'question-sources',
   'yerushalmi-text',
   'incoming',
 ]);
@@ -4549,6 +4551,8 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         commentaryHe,
         // halacha-ground drops cited code refs Sefaria does not link to the topic.
         halachaCodes: a.inputs.vars.__halachaCodes as TopicCodifier[] | undefined,
+        // questions-ground checks every citation against the numbered passages.
+        questionPool: a.inputs.vars.__questionPool as PoolEntry[] | undefined,
         // aggadata-ground drops parallels Sefaria does not link to the story.
         parallelCandidates: a.inputs.vars.__parallelCandidates as ParallelCandidate[] | undefined,
         defId: a.def.id,
@@ -7083,6 +7087,7 @@ export const WHOLE_DAF_WARM_ENRICHMENTS = [
   'argument-overview.flow',
   'argument-overview.synthesis',
   'tidbit.essay',
+  'questions.starter',
   'biyun.essay',
 ] as const;
 

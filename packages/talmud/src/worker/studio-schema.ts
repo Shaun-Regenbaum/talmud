@@ -288,6 +288,9 @@ export type EnrichmentDependency =
   // The passages Sefaria links to an aggadic story's lines, with their text
   // ({{parallel_sources}}): candidates for aggadata.parallels.
   | 'parallel-sources'
+  // Numbered Gemara lines + commentary passages ({{question_sources}}): the only
+  // passages a Questions answer may cite.
+  | 'question-sources'
   | 'yerushalmi-text'
   // The cross-daf continuation note from the previous daf (see {{incoming}}
   // above). A source leaf — assembled from the cached prev→this bridge.

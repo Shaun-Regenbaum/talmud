@@ -28,6 +28,7 @@ import {
   reanchorRabbiEvidence,
 } from '../place/reanchor';
 import { buildVerbatimGrid, findExcerpt, normalizeHebrew } from '../place/verbatim';
+import { groundAnswers, type PoolEntry } from '../questions/pool';
 import { lintSynthesis } from '../synthesisLint';
 import { deriveVoiceEdges } from '../typing/voices';
 import type { YerushalmiFloorGroup } from '../yerushalmiAlign';
@@ -61,6 +62,8 @@ export interface PassCtx {
   /** The passages Sefaria links to an aggadic story's lines (the
    *  parallel-sources resolver stashes them). Present only for aggadata.parallels. */
   parallelCandidates?: ParallelCandidate[];
+  /** The numbered passages the Questions chip may cite (question-sources). */
+  questionPool?: PoolEntry[];
   defId: string;
   lang?: 'en' | 'he' | 'fr';
 }
@@ -653,7 +656,19 @@ const aggadataGround: PostPass = {
   }),
 };
 
+// ---- questions-ground: every cited passage must be in the numbered pool ----
+
+const questionsGround: PostPass = {
+  id: 'questions-ground',
+  phase: 'transform',
+  run: (parsed, ctx) => ({
+    // Without the pool (older runs, the inspector) the output passes unchanged.
+    parsed: ctx.questionPool ? groundAnswers(parsed, ctx.questionPool).parsed : parsed,
+  }),
+};
+
 export const PASSES: Record<string, PostPass> = {
+  'questions-ground': questionsGround,
   'reanchor-argument': transform('reanchor-argument', reanchorArgument),
   'reanchor-argument-move': transform('reanchor-argument-move', reanchorArgumentMove),
   'reanchor-pesukim': transform('reanchor-pesukim', reanchorPesukim),
