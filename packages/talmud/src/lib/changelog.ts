@@ -27,6 +27,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-11-30',
+    title: '23 more sages in our list',
+    body: 'We added sages that Sefaria lists and we were missing, such as Rav Kahana (IV), Rabbi Shimon b. Menasya, Rabbi Pappeyas and Rabbi Levitas of Yavneh. Each can now be named in the text.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The test site shows the real Analytics numbers',
     body: 'On staging.talmud.dev, the Analytics page now reads the live site’s numbers instead of an empty page, and staging visits are counted in them.',
   },
