@@ -420,11 +420,11 @@ function SageGraph(props: { slug: string; onSage: (slug: string) => void }): JSX
     }
     return [...by.values()].sort((a, b) => b.weight - a.weight).slice(0, 14);
   });
-  const W = 760;
-  const H = 440;
+  const W = 1000;
+  const H = 460;
   const pos = (k: number, n: number) => {
     const ang = (k / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2;
-    return { x: W / 2 + Math.cos(ang) * 270, y: H / 2 + Math.sin(ang) * 165, ang };
+    return { x: W / 2 + Math.cos(ang) * 270, y: H / 2 + Math.sin(ang) * 175, ang };
   };
   const kindsUsed = () => [...new Set(nodes().flatMap((n) => [...n.kinds.keys()]))];
   return (
