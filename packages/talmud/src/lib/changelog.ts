@@ -23,6 +23,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: 'Questions: ask your own, and every answer quotes its sources',
     body: 'The Questions chip now has two questions for newcomers and two harder ones, and a box to ask your own (10 new questions a day). Each claim in an answer shows the exact Gemara or Rashi / Tosafot words it rests on, with links to the full passage, the line on the daf and Sefaria. A question that is off-topic, or that the daf does not answer, gets a plain "no" instead of a guess.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The Connect page is now in my own words',
     body: 'The Connect page is written in the first person. It says plainly that I pay for the servers and the AI myself, and asks people to read from here instead of keeping a copy.',
     pr: 895,
