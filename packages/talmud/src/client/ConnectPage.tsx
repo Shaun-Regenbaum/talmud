@@ -234,9 +234,14 @@ export function ConnectPage(): JSX.Element {
         <div class="read-col">
           <h1 class="read-title">Use the daf in your own work.</h1>
           <p>
-            Everything the reader shows is also available to machines: the text, the notes we make
+            Everything the reader shows is also available to machines: the text, the notes I make
             from it, the sages, the verses it quotes, and how one daf links to another. It is free
             and needs no key.
+          </p>
+          <p>
+            I built this and I pay for it myself, out of pocket: the servers, and the AI that writes
+            the notes. I want it to stay free, so please read the rules at the bottom before you
+            build on it.
           </p>
           <p>There are two ways in.</p>
         </div>
@@ -253,7 +258,7 @@ export function ConnectPage(): JSX.Element {
                   <ScrollLink to="mcp">From an AI assistant</ScrollLink>
                 </div>
                 <div class="read-d">
-                  Add our MCP server to Claude, or any client that speaks MCP. The assistant reads
+                  Add my MCP server to Claude, or any client that speaks MCP. The assistant reads
                   the data itself. Nothing to code.
                 </div>
               </div>
@@ -342,7 +347,7 @@ export function ConnectPage(): JSX.Element {
           <Code>{FETCH_EXAMPLE}</Code>
           <p>
             Put your app's name and a way to reach you in the <code>User-Agent</code>, as above.
-            That is how we tell your app apart from everyone else's.
+            That is how I tell your app apart from everyone else's.
           </p>
           <h3>The endpoints most people need</h3>
           <ol class="read-list">
@@ -403,18 +408,19 @@ export function ConnectPage(): JSX.Element {
         <div class="read-col">
           <h2>Being a good neighbor</h2>
           <p>
-            This runs on one small project's budget. These rules keep it up for everyone, and they
+            I pay for all of this myself. These rules are how I keep it running for everyone. They
             are the same whether a person or an agent is calling.
           </p>
           <ol class="read-list">
             <li>
               <span class="read-n">1</span>
               <div>
-                <div class="read-t">Ask us. Please do not keep your own copy.</div>
+                <div class="read-t">Ask me. Please do not keep your own copy.</div>
                 <div class="read-d">
-                  Reading is cheap for us, because warm pages are served from Cloudflare's edge.
-                  Each call you make also tells us what people use, which decides what we build
-                  next. A copy of our data tells us nothing.
+                  Reading is cheap for me, because warm pages are served from Cloudflare's edge.
+                  Each call you make also shows me what people use, which decides what I build next.
+                  A copy of my data shows me nothing. If you need a copy, open an issue and tell me
+                  what for.
                 </div>
               </div>
             </li>
@@ -423,9 +429,9 @@ export function ConnectPage(): JSX.Element {
               <div>
                 <div class="read-t">Name your app.</div>
                 <div class="read-d">
-                  Send a <code>User-Agent</code> like <code>my-app/1.0 (you@example.com)</code>. We
-                  record it, so your calls are counted as yours, and we can write to you if
-                  something goes wrong.
+                  Send a <code>User-Agent</code> like <code>my-app/1.0 (you@example.com)</code>. I
+                  record it, so your calls are counted as yours, and I can write to you if something
+                  goes wrong.
                 </div>
               </div>
             </li>
@@ -447,7 +453,7 @@ export function ConnectPage(): JSX.Element {
                 <div class="read-d">
                   A few requests a second is plenty. When a response carries{' '}
                   <code>retryAfterSeconds</code>, wait that long. If you want much of the corpus,
-                  such as all of one tractate, fetch it slowly over hours, and tell us first by{' '}
+                  such as all of one tractate, fetch it slowly over hours, and tell me first by{' '}
                   <a href={`${REPO}/issues`} target="_blank" rel="noreferrer">
                     opening an issue
                   </a>
@@ -461,7 +467,7 @@ export function ConnectPage(): JSX.Element {
                 <div class="read-t">Say where it came from.</div>
                 <div class="read-d">
                   Notes are AI-made. If you show them, mark them as AI-generated and link back to
-                  the daf on talmud.dev.
+                  the daf on talmud.dev. A link back is the only thing I ask in return.
                 </div>
               </div>
             </li>
