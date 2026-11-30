@@ -245,7 +245,9 @@ workers_dev = false
 preview_urls = false
 routes = [{ pattern = "staging.talmud.dev", custom_domain = true }]
 worker_loaders = [{ binding = "LOADER" }]
-analytics_engine_datasets = []
+# Staging writes into production's surface dataset, so its requests count in
+# the prod Analytics numbers (staging reads those numbers back from prod).
+analytics_engine_datasets = [{ binding = "SURFACE", dataset = "talmud_surface" }]
 send_email = []
 
 # Workers AI is not inherited by environments. Staging needs it: translate,

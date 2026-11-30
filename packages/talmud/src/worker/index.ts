@@ -394,6 +394,23 @@ app.use(
   surfaceMiddleware<Bindings>((env) => env.SURFACE),
 );
 
+// Staging shows production's numbers. Analytics pages read prod, so staging
+// forwards those reads to talmud.dev. Staging's own usage is thin and would
+// make every chart look empty.
+const PROD_USAGE_READS = /^\/api\/(usage(\/|$)|admin\/(cache-stats|llm-cost)$)/;
+app.use('/api/*', async (c, next) => {
+  if (c.env.APP_ENV !== 'staging' || c.req.method !== 'GET') return next();
+  const { pathname, search } = new URL(c.req.url);
+  if (!PROD_USAGE_READS.test(pathname)) return next();
+  const prod = await fetch(`https://talmud.dev${pathname}${search}`, {
+    headers: { accept: 'application/json' },
+  });
+  return new Response(prod.body, {
+    status: prod.status,
+    headers: { 'content-type': prod.headers.get('content-type') ?? 'application/json' },
+  });
+});
+
 app.get('/api/health', (c) => c.json({ ok: true }));
 
 // Serve the SPA shell for the bare domain. wrangler's run_worker_first = ["/"]
