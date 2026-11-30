@@ -21,12 +21,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
-    title: 'The loading bar no longer gets in the way',
-    body: 'While a daf loads, the progress bar now floats at the bottom of the screen (just above the Read and Translate buttons on a phone). It no longer pushes the page around or covers the header, and you can click or tap straight through it.',
-    pr: 886,
     title: 'French: section titles use the same spellings',
     body: 'New French dafim now spell sage names and terms the same way in the section titles and summaries too, not only in the cards.',
     pr: 889,
+  },
+  {
+    date: '2026-11-30',
+    title: 'The loading bar no longer gets in the way',
+    body: 'While a daf loads, the progress bar now floats at the bottom of the screen (just above the Read and Translate buttons on a phone). It no longer pushes the page around or covers the header, and you can click or tap straight through it.',
+    pr: 886,
   },
   {
     date: '2026-11-30',
