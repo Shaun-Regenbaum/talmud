@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'The Data page has tabs',
+    body: 'The Data page is split into Overview, What we read, What we make and Not matched yet, so each one gets its own page instead of one long scroll.',
+  },
+  {
+    date: '2026-11-30',
     title: 'Changelog link in the footer',
     body: 'The footer at the bottom of the reader now links to this changelog.',
   },
