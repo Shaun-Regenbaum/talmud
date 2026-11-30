@@ -23,6 +23,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: 'The test site shows the real Analytics numbers',
     body: 'On staging.talmud.dev, the Analytics page now reads the live site’s numbers instead of an empty page, and staging visits are counted in them.',
+  },
+  {
+    date: '2026-11-30',
     title: 'Connect is now a guide for assistants and for your own apps',
     body: 'The MCP page is now the Connect page. It shows how to add talmud.dev to an AI assistant, and how to call the data from your own app or agent, with working examples. It also asks people to name their app in the User-Agent and to read from us instead of keeping a copy. Old #mcp links still work.',
     pr: 885,
