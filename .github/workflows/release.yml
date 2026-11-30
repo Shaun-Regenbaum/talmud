@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
         with:
@@ -28,6 +30,11 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      # A change that reaches readers needs an entry in the changelog.
+      - name: Require a changelog entry
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-changelog.mjs "origin/${{ github.base_ref }}" "$GITHUB_SHA"
 
       - run: pnpm exec biome ci .
       # The research pipeline is Python with no dependencies. Every bug found
@@ -183,6 +190,10 @@ jobs:
           node scripts/check-staging.mjs "$GITHUB_SHA"
           git fetch origin master
           git merge-base --is-ancestor origin/master "$GITHUB_SHA"
+      # Everything since the last production release must come with a changelog
+      # entry, even if each pull request was checked on its own.
+      - name: Require a changelog entry for this release
+        run: node scripts/check-changelog.mjs origin/master "$GITHUB_SHA"
       # The run's own GitHub token may never move a branch across a change to
       # workflow files, and every release eventually carries one. A write key
       # for this repository only, readable only by this approved job, moves
