@@ -7,6 +7,7 @@
 import { FilterChip } from '@corpus/ui/Study';
 import { createSignal, For, type JSX, Show } from 'solid-js';
 import './debug-controls.css';
+import { DataStart } from './DataStart';
 import { t } from './i18n';
 import {
   type BacklogSectionData,
@@ -72,6 +73,7 @@ export function DataPage(): JSX.Element {
       </div>
 
       <Show when={tab() === 'overview'}>
+        <DataStart />
         <SectionHeading title={t('data.explore')} />
         <ul
           style={{
