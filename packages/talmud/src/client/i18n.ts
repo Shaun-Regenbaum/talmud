@@ -493,6 +493,7 @@ const CATALOG = {
   'dev.howItWorks': { en: 'How it works', he: 'איך זה עובד' },
 
   // — Argument sidebar —
+  'dev.changelog': { en: 'Changelog', he: 'יומן שינויים' },
   'argument.title': { en: 'Argument', he: 'סוגיה' },
   'argument.moves': { en: 'Moves', he: 'מהלכים' },
   'argument.questions': { en: 'Questions', he: 'שאלות' },
@@ -2362,8 +2363,20 @@ const CATALOG = {
   'commentary.noText': { en: '(No text available)', he: '(אין טקסט זמין)' },
 
   // — Geography map —
-  'geography.chip': { en: 'Geography', he: 'גאוגרפיה' },
-  'geography.title': { en: 'Geography', he: 'גאוגרפיה' },
+  'geography.chip': { en: 'Bavel & Israel', he: 'בבל וא״י' },
+  'geography.title': { en: 'Bavel and Eretz Yisrael', he: 'בבל וארץ ישראל' },
+  'geography.split.traveled': {
+    en: '{n} lived in both lands',
+    he: '{n} חיו בשתי הארצות',
+  },
+  'geography.split.noTravel': {
+    en: 'None of them moved between the lands',
+    he: 'אף אחד מהם לא עבר בין הארצות',
+  },
+  'geography.split.aria': {
+    en: '{israel} sages from Eretz Yisrael, {bavel} from Bavel',
+    he: '{israel} חכמים מארץ ישראל, {bavel} מבבל',
+  },
   'geography.empty': {
     en: 'No rabbis on this daf could be placed on the map yet.',
     he: 'לא ניתן עדיין למקם חכמים מדף זה על המפה.',
@@ -2392,7 +2405,6 @@ const CATALOG = {
   'geography.euphrates': { en: 'Euphrates', he: 'פרת' },
   'geography.tigris': { en: 'Tigris', he: 'חידקל' },
   'geography.migration': { en: 'Migration', he: 'הגירה' },
-  'geography.view.fit': { en: 'Fit', he: 'הכל' },
   'geography.trajectory.hint': {
     en: 'click a rabbi to trace their path',
     he: 'לחצו על חכם כדי לעקוב אחר מסלולו',

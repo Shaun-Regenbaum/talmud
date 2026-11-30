@@ -43,6 +43,7 @@ export function AboutPage(): JSX.Element {
             <a href="#daf">{fr() ? 'Lecteur' : 'Reader'}</a>
             <a href="#tutorial">{fr() ? 'Visite' : 'Tour'}</a>
             <a href="#howitworks">{fr() ? 'Comment ça marche' : 'How it works'}</a>
+            <a href="#changelog">{fr() ? 'Nouveautés' : 'Changelog'}</a>
             <a href={REPO} target="_blank" rel="noreferrer">
               GitHub
             </a>

@@ -3,6 +3,7 @@ import { AboutPage } from './AboutPage';
 import { AiPausedBanner } from './AiPausedBanner';
 import { AlignPage } from './AlignPage';
 import { ArgumentGraphPage } from './ArgumentGraphPage';
+import { ChangelogPage } from './ChangelogPage';
 import Compare from './Compare';
 import DafViewer from './DafViewer';
 import { HowItWorksPage } from './HowItWorksPage';
@@ -31,6 +32,7 @@ const KNOWN_ROUTES = new Set([
   'initial-readings',
   'settings',
   'about',
+  'changelog',
   'mcp',
   'spine',
   'howitworks',
@@ -130,6 +132,9 @@ export default function App() {
         </Match>
         <Match when={route() === 'about'}>
           <AboutPage />
+        </Match>
+        <Match when={route() === 'changelog'}>
+          <ChangelogPage />
         </Match>
         <Match when={route() === 'mcp'}>
           <McpPage />
