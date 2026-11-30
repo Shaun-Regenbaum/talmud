@@ -335,7 +335,14 @@ sageGraph.get('/sage-links/:slug', async (c) => {
   const slug = canonicalSlug(c.req.param('slug'));
   if (!slug || slug.length > 120) return c.json({ error: 'Unknown sage' }, 400);
   const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
-  if ('error' in stores) return c.json({ links: [] });
+  if ('error' in stores) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: stores.error }, stores.status);
+  }
+  if (stores.unavailable.length) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
   const cache =
     typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
   const key = new Request(
@@ -418,7 +425,14 @@ sageGraph.get('/sage-maybe/:slug', async (c) => {
   const slug = canonicalSlug(c.req.param('slug'));
   if (!slug || slug.length > 120) return c.json({ error: 'Unknown sage' }, 400);
   const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
-  if ('error' in stores) return c.json({ maybe: [] });
+  if ('error' in stores) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: stores.error }, stores.status);
+  }
+  if (stores.unavailable.length) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
   const cache =
     typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
   const key = new Request(

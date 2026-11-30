@@ -1,18 +1,20 @@
 /** Names in the text that might be this sage but were placed on someone else or left open. Machine reading, shown as such. */
+import { StatusMessage } from '@corpus/ui/Study';
 import { createResource, For, type JSX, Show } from 'solid-js';
 import type { SageMaybe } from '../lib/sage-graph/sage-maybe';
 import { lang, t } from './i18n';
 import { dafUrl, sefariaUrl } from './sageInteractions';
+import { readSageMaybe } from './sageTextResponses';
 
 const VISIBLE = 6;
 
-async function load(slug: string): Promise<SageMaybe[]> {
+async function load(slug: string): Promise<SageMaybe[] | null> {
   try {
     const response = await fetch(`/api/sage-graph/sage-maybe/${encodeURIComponent(slug)}`);
-    if (!response.ok) return [];
-    return ((await response.json()) as { maybe?: SageMaybe[] }).maybe ?? [];
+    if (!response.ok) return null;
+    return readSageMaybe(await response.json());
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -21,7 +23,8 @@ export function SageMaybeInText(props: {
   nameFor: (slug: string) => string;
   onSelect: (slug: string) => void;
 }): JSX.Element {
-  const [items] = createResource(() => props.slug, load);
+  const [items, { refetch }] = createResource(() => props.slug, load);
+  const failed = () => !items.loading && items() === null;
   const number = (n: number) => n.toLocaleString(lang() === 'he' ? 'he-IL' : 'en-US');
   const person = (slug: string): JSX.Element => (
     <button type="button" class="sages-person-link" onClick={() => props.onSelect(slug)}>
@@ -84,22 +87,33 @@ export function SageMaybeInText(props: {
     );
   };
   return (
-    <Show when={(items()?.length ?? 0) > 0}>
+    <Show when={failed() || (items()?.length ?? 0) > 0}>
       <section class="sage-seen sage-maybe" aria-labelledby="sage-maybe-title">
         <h3 id="sage-maybe-title">{t('sages.maybe.title')}</h3>
-        <p class="sage-seen-note">{t('sages.maybe.note')}</p>
-        <ul class="sage-seen-list">
-          <For each={items()?.slice(0, VISIBLE)}>{(item) => <Row item={item} />}</For>
-        </ul>
-        <Show when={(items()?.length ?? 0) > VISIBLE}>
-          <details class="sage-seen-more">
-            <summary>
-              {t('sages.maybe.more', { count: number((items()?.length ?? 0) - VISIBLE) })}
-            </summary>
-            <ul class="sage-seen-list">
-              <For each={items()?.slice(VISIBLE)}>{(item) => <Row item={item} />}</For>
-            </ul>
-          </details>
+        <Show when={failed()}>
+          <StatusMessage
+            tone="error"
+            onRetry={() => void refetch()}
+            retryLabel={t('sages.connections.retry')}
+          >
+            {t('sages.maybe.error')}
+          </StatusMessage>
+        </Show>
+        <Show when={!failed()}>
+          <p class="sage-seen-note">{t('sages.maybe.note')}</p>
+          <ul class="sage-seen-list">
+            <For each={items()?.slice(0, VISIBLE)}>{(item) => <Row item={item} />}</For>
+          </ul>
+          <Show when={(items()?.length ?? 0) > VISIBLE}>
+            <details class="sage-seen-more">
+              <summary>
+                {t('sages.maybe.more', { count: number((items()?.length ?? 0) - VISIBLE) })}
+              </summary>
+              <ul class="sage-seen-list">
+                <For each={items()?.slice(VISIBLE)}>{(item) => <Row item={item} />}</For>
+              </ul>
+            </details>
+          </Show>
         </Show>
       </section>
     </Show>

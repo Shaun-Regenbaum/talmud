@@ -331,11 +331,13 @@ export const FR: Record<string, string> = {
   'sages.seen.sibling_of.subject': 'Frère ou sœur de',
   'sages.seen.sibling_of.object': 'Frère ou sœur de',
   'sages.seen.title': 'Vu dans le texte',
+  'sages.seen.error': 'Ces liens n’ont pas pu être chargés.',
   'sages.seen.note': "Encore en cours d'enrichissement.",
   'sages.seen.passage': ' · 1 passage',
   'sages.seen.more': 'Afficher {count} de plus',
   'sages.seen.passages': ' · {count} passages',
   'sages.maybe.title': 'Noms qui pourraient désigner ce sage',
+  'sages.maybe.error': 'Ces noms n’ont pas pu être chargés.',
   'sages.maybe.note':
     "Un nom dans le texte peut convenir à plusieurs sages. Ceux-ci ont été attribués à quelqu'un d'autre, ou laissés ouverts. Lecture automatique, non vérifiée par une personne.",
   'sages.maybe.which_one': "Deux modèles n'ont pas pu s'accorder sur l'identité de « {name} ».",
