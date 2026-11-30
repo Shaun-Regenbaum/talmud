@@ -10,17 +10,37 @@ from shared_records import FORMAT, record_table, verify_members
 
 
 def load_sql(db, path, chunk=64_000_000):
-    """Run a big SQL export in chunks of whole statements. One executescript string is capped near 1 GB."""
-    pending, size = [], 0
-    with open(path, encoding='utf-8') as handle:
-        for line in handle:
-            pending.append(line)
-            size += len(line)
-            if size >= chunk and sqlite3.complete_statement(''.join(pending[-50:])) and line.rstrip().endswith(';'):
-                db.executescript(''.join(pending))
-                pending, size = [], 0
-    if pending:
-        db.executescript(''.join(pending))
+    """Read a big SQL export in chunks without changing its transaction boundaries."""
+    pending = []
+    isolation_level = db.isolation_level
+
+    def execute(statement):
+        # Leave transaction control to the SQL, including INSERTs outside BEGIN.
+        # Setting isolation_level to None would commit an already open transaction.
+        if db.isolation_level is not None and not db.in_transaction:
+            db.isolation_level = None
+        # executescript would commit an export's open transaction.
+        db.execute(statement)
+
+    try:
+        with open(path, encoding='utf-8') as handle:
+            while block := handle.read(chunk):
+                parts = block.split(';')
+                for part in parts[:-1]:
+                    pending.append(part + ';')
+                    statement = ''.join(pending)
+                    # Check the full statement: semicolons can occur in strings,
+                    # comments, and trigger bodies spanning many lines or chunks.
+                    if sqlite3.complete_statement(statement):
+                        execute(statement)
+                        pending = []
+                pending.append(parts[-1])
+        if pending:
+            # SQLite also accepts a final statement without a terminating semicolon.
+            execute(''.join(pending))
+    finally:
+        if db.isolation_level != isolation_level:
+            db.isolation_level = isolation_level
 
 
 def verify(export, manifest_path):
