@@ -17,6 +17,7 @@ import {
 import { recordSource, type SourceResolver } from '@corpus/core/run/producer-run';
 import { candidatesForLines, formatParallelCandidatesForPrompt } from '../lib/aggadata/parallels';
 import { codesForLines, formatGroundedRefsForPrompt, lineRangeOf } from '../lib/halacha/codifiers';
+import { buildPool, formatPoolForPrompt, type PoolEntry } from '../lib/questions/pool';
 import { adjacentAmud } from '../lib/sefref';
 import type { DafBridge } from '../lib/typing/bridge';
 import type { YerushalmiOutlinePoint } from '../lib/yerushalmiAlign';
@@ -31,6 +32,7 @@ import {
   getHalachaRefsCached,
   getMishnaBundleCached,
   getParallelCandidatesCached,
+  getRishonimCached,
   getYerushalmiCached,
 } from './source-cache';
 import type { Bindings } from './types';
@@ -289,6 +291,24 @@ export function buildSourceResolvers<Curated>(
       const slice = await h.getCommentariesSlice(ctx.env, tractate, page, bypassCache);
       out.vars.commentaries = commentariesSliceToString(slice);
       recordSource(out, 'commentaries', out.vars.commentaries);
+    },
+    // The numbered passages (Gemara lines + Rashi/Tosafot/rishonim comments) the
+    // Questions chip may cite. `__questionPool` is the full pool for the
+    // questions-ground pass; the prompt shows what fits the budget.
+    'question-sources': async ({ ctx, out, tractate, page, bypassCache }) => {
+      const slice = await h.getGemaraSlice(ctx.env, tractate, page, bypassCache);
+      const commentary = await getRishonimCached(ctx.env.CACHE, tractate, page);
+      const pool = buildPool({
+        tractate,
+        page,
+        segmentsHe: slice.segments_he,
+        segmentsEn: slice.segments_en,
+        commentary,
+      });
+      const { text, shown } = formatPoolForPrompt(pool);
+      out.vars.question_sources = text;
+      out.vars.__questionPool = pool.filter((e) => shown.has(e.id)) satisfies PoolEntry[];
+      recordSource(out, 'question-sources', text);
     },
     mishna: async ({ ctx, out, tractate, page, markInput }) => {
       const bundle = await getMishnaBundleCached(ctx.env.CACHE, tractate, page);

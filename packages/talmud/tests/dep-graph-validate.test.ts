@@ -15,6 +15,7 @@ const SOURCES = new Set([
   'mishna',
   'halacha-refs',
   'parallel-sources',
+  'question-sources',
   'yerushalmi-text',
   'incoming',
 ]);

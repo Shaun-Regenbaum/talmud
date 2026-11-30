@@ -30,6 +30,7 @@ import {
   GEOGRAPHY_RECIPE,
   HALACHA_RECIPE,
   PASUK_RECIPE,
+  QUESTIONS_RECIPE,
   RABBI_RECIPE,
   RISHONIM_RECIPE,
   TIDBIT_RECIPE,
@@ -72,6 +73,7 @@ import {
   PLACE_SIGNIFICANCE_OUTPUT_SCHEMA,
   PLACES_OUTPUT_SCHEMA,
   proseSchema,
+  QUESTIONS_STARTER_OUTPUT_SCHEMA,
   RABBI_BIO_OUTPUT_SCHEMA,
   RABBI_CLASSIFICATION_OUTPUT_SCHEMA,
   RABBI_GEOGRAPHY_EVIDENCE_OUTPUT_SCHEMA,
@@ -776,6 +778,33 @@ export const CODE_MARKS: MarkDefinition[] = [
     },
     status: 'promoted',
     def_hash: 'tidbit-v1',
+    cache_version: '1',
+    source: 'code',
+    updated_at: NOW,
+  },
+  {
+    id: 'questions',
+    recipe: QUESTIONS_RECIPE,
+    label: 'Questions',
+    description:
+      'Whole-daf Questions: a few good starter questions about this daf with their answers ready, plus a box to ask your own. Every claim in an answer cites the Gemara line or the Rashi / Tosafot / rishonim passage it rests on.',
+    category: 'canon',
+    // Whole-daf chip, like the tidbit. The anchorless instance carries the chip
+    // + the questions.starter enrichment; no LLM at the mark layer.
+    anchor: 'whole-daf',
+    render: {
+      kind: 'chip',
+      color: '#8a5a2b',
+      position: 'header',
+    },
+    extractor: {
+      kind: 'computed',
+      fn: 'whole-daf-instance',
+    },
+    status: 'promoted',
+    // Hidden from readers until we like it on staging.
+    experimental: true,
+    def_hash: 'questions-v1',
     cache_version: '1',
     source: 'code',
     updated_at: NOW,
@@ -3386,6 +3415,85 @@ CODE_ENRICHMENTS.push(
       reasoningEffort: 'high',
       systemPromptHe: TIDBIT_ESSAY_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: TIDBIT_ESSAY_USER_TEMPLATE_HE,
+    },
+  ),
+);
+
+// ---------------------------------------------------------------------------
+// questions.starter — the Questions chip's ready-made questions + answers.
+//
+// ONE call per daf. The model reads a numbered list of real passages (Gemara
+// lines G1.., commentary C1..) and may only lean on those. The questions-ground
+// pass drops any id that is not in the list and any quote that is not in the
+// cited passage, so what reaches the reader is checked text.
+// ---------------------------------------------------------------------------
+
+const QUESTIONS_STARTER_SYSTEM_PROMPT = `You are a chavruta. A learner has this daf open. Write the questions a thoughtful learner would most want answered about it, and answer each one from the text.
+
+Output STRICT JSON only:
+
+{
+  "questions": [
+    {
+      "q": "The question, in the learner's own words. 8-18 words, ends with a question mark.",
+      "why": "Half a sentence: what answering it opens up.",
+      "confidence": "high | medium | low",
+      "claims": [
+        {
+          "text": "ONE plain sentence of the answer.",
+          "cites": [ { "id": "G3", "quote": "2-12 Hebrew words copied EXACTLY from that passage" } ]
+        }
+      ]
+    }
+  ]
+}
+
+How many: exactly 6 questions, best first. Mix them: what is actually going on here; why the Gemara asks or answers it this way; where Rashi and Tosafot (or another commentator) read it differently, when the passages show that; what a verse, term or case in the daf means.
+
+Each answer is 2-4 claims. Every claim is one sentence, and every claim needs at least one cite.
+
+CITING (this is the whole job):
+- You may cite ONLY ids from the numbered list below ("G3" = Gemara line 3, "C12" = commentary 12). Never invent an id. Never cite something that is not in the list.
+- A claim about what the Gemara says cites the Gemara line (G...). A claim about what Rashi, Tosafot or another commentator says cites that commentary passage (C...), and you say who it is in the sentence ("Rashi explains that...").
+- "quote" is the exact Hebrew/Aramaic words from that passage that the claim rests on: copy them letter for letter, 2-12 words. If you cannot copy exact words, leave quote as an empty string. Do not paraphrase inside quote.
+- If a claim is your own reading and no passage says it, give it an empty cites list and begin the sentence with "My reading:". Use this at most once per question, and never as the first claim.
+- Do not claim what a commentator says unless you can see it in the passage.
+
+WRITING:
+- Short sentences. Ordinary words. Say the thing first, then name it.
+- Each question must be about THIS daf. "Who is Rabbi X?" or "What is the context?" is too general.
+- No filler: no "this teaches us", "we see that", "highlights", "underscores", "profound", "intricate".
+- If the daf cannot support six good questions, give fewer. Never pad.
+
+${HEBREW_GLOSS_STYLE}`;
+
+const QUESTIONS_STARTER_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
+
+What the daf is about (for orientation only; do not cite it):
+{{depends.argument-overview.synthesis}}
+
+Numbered passages. These are the ONLY things you may cite:
+{{question_sources}}
+
+Write the questions and answers per the schema.`;
+
+CODE_ENRICHMENTS.push(
+  makeEnrichment(
+    'questions',
+    'questions.starter',
+    'Questions',
+    'Six ready-made questions about the whole daf, each answered in cited claims. Every cite is checked against the numbered Gemara / commentary passages.',
+    QUESTIONS_STARTER_SYSTEM_PROMPT,
+    QUESTIONS_STARTER_USER_TEMPLATE,
+    QUESTIONS_STARTER_OUTPUT_SCHEMA,
+    {
+      mode: 'aggregate',
+      scope: 'local',
+      dependencies: ['question-sources', { enrichment: 'argument-overview.synthesis' }],
+      passes: ['questions-ground'],
+      defHash: 'questions.starter-v1',
+      cacheVersion: '1',
+      model: ARGUMENT_PRO_MODEL,
     },
   ),
 );

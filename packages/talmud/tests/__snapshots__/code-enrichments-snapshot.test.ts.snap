@@ -36,6 +36,7 @@ exports[`CODE_ENRICHMENTS cache identity > per-enrichment fingerprint is stable 
   "places.profile@1 mode=augment-content scope=global mark=places schema=place_profile[profile] deps=[]",
   "places.significance@1 mode=augment-content scope=global mark=places schema=place_significance[significance] deps=[]",
   "places.synthesis@3 mode=aggregate scope=local mark=places schema=places_synthesis[synthesis] deps=[gemara|e:places.profile|e:places.significance|e:places.figures|m:places|m:rabbi]",
+  "questions.starter@1 mode=aggregate scope=local mark=questions schema=questions_starter[questions] deps=[question-sources|e:argument-overview.synthesis]",
   "rabbi.bio@5 mode=augment-content scope=global mark=rabbi schema=rabbi_bio[bio] deps=[]",
   "rabbi.classification@2 mode=augment-content scope=global mark=rabbi schema=rabbi_classification[category,justification] deps=[]",
   "rabbi.geography.evidence@2 mode=augment-content scope=local mark=rabbi schema=rabbi_geography_evidence[evidence] deps=[gemara|e:rabbi.geography]",
