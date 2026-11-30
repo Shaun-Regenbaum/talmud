@@ -90,3 +90,56 @@ describe('quotes with Hebrew quote marks', () => {
     expect(quoteInPassage('בן ע״ח שנים', 'הוה כלב בן ע"ח שנים כשנשלח')).toBe(true);
   });
 });
+
+describe('quoted claims, levels and scope', () => {
+  const raw = {
+    scope: 'on-daf',
+    refusal: '',
+    questions: [
+      {
+        level: 'beginner',
+        q: 'Only one quoted claim?',
+        claims: [
+          { text: 'Quoted.', cites: [{ id: 'G1', quote: 'מאימתי קורין את שמע' }] },
+          { text: 'Cited, not quoted.', cites: [{ id: 'G2', quote: '' }] },
+        ],
+      },
+      {
+        level: 'advanced',
+        q: 'Two quoted claims?',
+        claims: [
+          { text: 'One.', cites: [{ id: 'G1', quote: 'מאימתי קורין את שמע' }] },
+          {
+            text: 'Two, from two passages.',
+            cites: [
+              { id: 'G2', quote: 'משעה שהכהנים נכנסים' },
+              { id: 'C1', quote: 'תנא היכא קאי' },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  it('counts a claim as quoted only when a cite has verified words', () => {
+    const { parsed } = groundAnswers(raw, pool);
+    expect(parsed.questions[0].claims.map((c) => c.quoted)).toEqual([true, false]);
+    expect(parsed.questions[0].claims[1].cites).toHaveLength(1);
+  });
+  it('drops a question with too few quoted claims and keeps every cite of a multi-source claim', () => {
+    const { parsed } = groundAnswers(raw, pool, { minQuotedClaims: 2 });
+    expect(parsed.questions.map((q) => q.q)).toEqual(['Two quoted claims?']);
+    expect(parsed.questions[0].claims[1].cites.map((c) => c.id)).toEqual(['G2', 'C1']);
+    expect(parsed.questions[0].level).toBe('advanced');
+  });
+  it('keeps the scope and refusal of a typed question', () => {
+    const refused = groundAnswers(
+      { scope: 'off-topic', refusal: 'Not about the daf.', questions: [] },
+      pool,
+    );
+    expect(refused.parsed).toEqual({
+      questions: [],
+      scope: 'off-topic',
+      refusal: 'Not about the daf.',
+    });
+  });
+});

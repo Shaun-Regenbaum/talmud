@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Questions: ask your own, and every answer quotes its sources',
+    body: 'The Questions chip now has two questions for newcomers and two harder ones, and a box to ask your own (10 new questions a day). Each claim in an answer shows the exact Gemara or Rashi / Tosafot words it rests on, with links to the full passage, the line on the daf and Sefaria. A question that is off-topic, or that the daf does not answer, gets a plain "no" instead of a guess.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The Data page starts with one real daf',
     body: 'The Data page now opens by following one daf: the notes we wrote for it, how each is tied to the text, and the sages and links it connects to.',
   },

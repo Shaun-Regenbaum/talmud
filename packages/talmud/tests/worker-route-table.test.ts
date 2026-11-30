@@ -89,6 +89,7 @@ const EXPECTED_ROUTES = [
   'GET /api/qa/registry',
   'POST /api/qa/ask',
   'POST /api/qa/click',
+  'GET /api/questions/quota',
   'POST /api/report',
   'GET /api/usage',
   'GET /api/usage/cost',

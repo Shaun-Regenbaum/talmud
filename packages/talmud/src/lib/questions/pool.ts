@@ -50,6 +50,9 @@ export interface GroundedClaim {
   cites: GroundedCite[];
   /** True when no valid citation survived: shown as the model's own reading. */
   inference: boolean;
+  /** True when at least one cite carries words verified in the passage. A claim
+   *  with a cite but no verified words is shown, marked "source not quoted". */
+  quoted: boolean;
 }
 
 export interface GroundedQuestion {
@@ -57,6 +60,8 @@ export interface GroundedQuestion {
   why: string;
   claims: GroundedClaim[];
   confidence: 'high' | 'medium' | 'low';
+  /** Starter questions only: a first question for a newcomer, or a harder one. */
+  level?: 'beginner' | 'advanced';
 }
 
 // Prompt budget. The full pool is kept for checking; only what fits is shown.
@@ -141,6 +146,7 @@ interface RawClaim {
   cites?: unknown;
 }
 interface RawQuestion {
+  level?: unknown;
   q?: unknown;
   why?: unknown;
   claims?: unknown;
@@ -185,15 +191,18 @@ export interface GroundStats {
  * Turn the model's raw `{questions:[{claims:[{text,cites:[{id,quote}]}]}]}` into
  * checked output. A cite to an id that is not in the pool is dropped; a quote
  * that is not in the cited passage is dropped (the cite stays). A claim with no
- * surviving cite is kept but marked `inference`. A question whose claims are all
- * inference, or that has no claims, is dropped: we do not ship an answer with
- * nothing behind it.
+ * surviving cite is kept but marked `inference`. A question with fewer than
+ * `minQuotedClaims` claims that quote a real passage is dropped: we do not ship
+ * an answer with nothing behind it.
  */
 export function groundAnswers(
   parsed: unknown,
   pool: PoolEntry[],
-  opts: { minCitedClaims?: number } = {},
-): { parsed: { questions: GroundedQuestion[] }; stats: GroundStats } {
+  opts: { minQuotedClaims?: number } = {},
+): {
+  parsed: { questions: GroundedQuestion[]; scope?: string; refusal?: string };
+  stats: GroundStats;
+} {
   const byId = new Map(pool.map((e) => [e.id, e]));
   const stats: GroundStats = {
     claims: 0,
@@ -202,7 +211,7 @@ export function groundAnswers(
     droppedCites: 0,
     droppedQuestions: 0,
   };
-  const minCited = opts.minCitedClaims ?? 1;
+  const minQuoted = opts.minQuotedClaims ?? 1;
   const rawQs = Array.isArray((parsed as { questions?: unknown })?.questions)
     ? ((parsed as { questions: RawQuestion[] }).questions as RawQuestion[])
     : [];
@@ -228,9 +237,14 @@ export function groundAnswers(
       stats.claims++;
       if (cites.length) stats.cited++;
       else stats.inference++;
-      claims.push({ text, cites, inference: cites.length === 0 });
+      claims.push({
+        text,
+        cites,
+        inference: cites.length === 0,
+        quoted: cites.some((x) => !!x.quote),
+      });
     }
-    if (claims.filter((c) => !c.inference).length < minCited) {
+    if (claims.filter((c) => c.quoted).length < minQuoted) {
       stats.droppedQuestions++;
       continue;
     }
@@ -240,7 +254,21 @@ export function groundAnswers(
       why: typeof rq.why === 'string' ? rq.why.trim() : '',
       claims,
       confidence: conf,
+      ...(rq.level === 'beginner' || rq.level === 'advanced' ? { level: rq.level } : {}),
     });
   }
-  return { parsed: { questions }, stats };
+  const top = parsed as { scope?: unknown; refusal?: unknown } | null;
+  const scope =
+    top?.scope === 'on-daf' || top?.scope === 'general' || top?.scope === 'off-topic'
+      ? top.scope
+      : undefined;
+  const refusal = typeof top?.refusal === 'string' ? top.refusal.trim() : undefined;
+  return {
+    parsed: {
+      questions,
+      ...(scope ? { scope } : {}),
+      ...(refusal ? { refusal } : {}),
+    },
+    stats,
+  };
 }

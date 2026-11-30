@@ -300,6 +300,30 @@ export const QUESTIONS_STARTER_OUTPUT_SCHEMA = responseFormat(
   z.object({
     questions: z.array(
       z.object({
+        level: z.enum(['beginner', 'advanced']),
+        q: z.string(),
+        why: z.string(),
+        confidence: z.enum(['high', 'medium', 'low']),
+        claims: z.array(
+          z.object({
+            text: z.string(),
+            cites: z.array(z.object({ id: z.string(), quote: z.string() })),
+          }),
+        ),
+      }),
+    ),
+  }),
+);
+// A question typed by the reader: the answer (0 or 1 question) plus how the
+// model scoped it, so an off-topic or unanswerable one comes back as a plain
+// refusal instead of a made-up answer.
+export const QUESTIONS_ASK_OUTPUT_SCHEMA = responseFormat(
+  'questions_ask',
+  z.object({
+    scope: z.enum(['on-daf', 'general', 'off-topic']),
+    refusal: z.string(),
+    questions: z.array(
+      z.object({
         q: z.string(),
         why: z.string(),
         confidence: z.enum(['high', 'medium', 'low']),

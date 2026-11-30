@@ -19,6 +19,7 @@ import { candidatesForLines, formatParallelCandidatesForPrompt } from '../lib/ag
 import { codesForLines, formatGroundedRefsForPrompt, lineRangeOf } from '../lib/halacha/codifiers';
 import { buildPool, formatPoolForPrompt, type PoolEntry } from '../lib/questions/pool';
 import { adjacentAmud } from '../lib/sefref';
+import type { RishonComment } from '../lib/sefref/sefaria/client';
 import type { DafBridge } from '../lib/typing/bridge';
 import type { YerushalmiOutlinePoint } from '../lib/yerushalmiAlign';
 import { type YerushalmiFloorGroup, yerushalmiFloorGroups } from '../lib/yerushalmiAlign';
@@ -33,6 +34,7 @@ import {
   getMishnaBundleCached,
   getParallelCandidatesCached,
   getRishonimCached,
+  getSefariaPageCached,
   getYerushalmiCached,
 } from './source-cache';
 import type { Bindings } from './types';
@@ -89,6 +91,33 @@ const COMMENTARY_TOTAL_BUDGET = 360_000;
 function capText(s: string, max: number): string {
   const clean = (s ?? '').trim();
   return clean.length > max ? `${clean.slice(0, max).trimEnd()} …[trimmed]` : clean;
+}
+
+/** Rashi / Tosafot pieces as citable comments. The key "S:P" is Sefaria's
+ *  1-based line and piece, which is also how the ref is spelled. */
+export function rashiTosafotComments(
+  tractate: string,
+  page: string,
+  label: 'Rashi' | 'Tosafot',
+  data: { pieces?: string[]; pieceKeys?: string[] } | undefined,
+): RishonComment[] {
+  const pieces = data?.pieces ?? [];
+  const keys = data?.pieceKeys ?? [];
+  const out: RishonComment[] = [];
+  pieces.forEach((hebrew, i) => {
+    const key = keys[i];
+    const line = key ? Number.parseInt(key.split(':')[0], 10) - 1 : Number.NaN;
+    if (!hebrew?.trim() || !Number.isFinite(line) || line < 0) return;
+    out.push({
+      label,
+      ref: `${label} on ${tractate} ${page}:${key}`,
+      hebrew,
+      english: '',
+      segStart: line,
+      segEnd: line,
+    });
+  });
+  return out;
 }
 
 export function commentariesSliceToString(s: CommentariesSlice): string {
@@ -297,7 +326,17 @@ export function buildSourceResolvers<Curated>(
     // questions-ground pass; the prompt shows what fits the budget.
     'question-sources': async ({ ctx, out, tractate, page, bypassCache }) => {
       const slice = await h.getGemaraSlice(ctx.env, tractate, page, bypassCache);
-      const commentary = await getRishonimCached(ctx.env.CACHE, tractate, page);
+      const [rishonim, sefariaPage] = await Promise.all([
+        getRishonimCached(ctx.env.CACHE, tractate, page),
+        getSefariaPageCached(ctx.env.CACHE, tractate, page),
+      ]);
+      // Rashi and Tosafot come as pieces keyed "line:piece"; each becomes one
+      // citable passage on its line, ahead of the later rishonim.
+      const commentary = [
+        ...rashiTosafotComments(tractate, page, 'Rashi', sefariaPage?.rashi),
+        ...rashiTosafotComments(tractate, page, 'Tosafot', sefariaPage?.tosafot),
+        ...rishonim,
+      ];
       const pool = buildPool({
         tractate,
         page,
