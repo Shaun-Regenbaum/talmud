@@ -59,6 +59,7 @@ import { talmudParallelsToLinks, yerushalmiToLinks } from '../lib/context/parall
 import { type SectionExit, sectionExits } from '../lib/context/sectionExits';
 import { dafSpine } from '../lib/context/spine';
 import heAliasData from '../lib/data/rabbi-he-aliases.json';
+import { normalizeFrenchPieces } from '../lib/frenchStyle';
 import { buildGeoModel, type GeoEnrichment, type RabbiGeoSource } from '../lib/geographyModel';
 import type { TopicCodifier } from '../lib/halacha/codifiers';
 import {
@@ -2695,6 +2696,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // suspiciously large one is logged at WARN (`[mem] daf-view-large`) for a
   // trivial filter. Pure observability — no behaviour change.
   const pieceCount = Object.keys(pieces).length;
+  const outPieces = lang === 'fr' ? normalizeFrenchPieces(pieces) : pieces;
   const payload = JSON.stringify({
     tractate,
     page,
@@ -2705,7 +2707,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
     cold,
     ...progress,
     ...generation,
-    pieces,
+    pieces: outPieces,
     ...(viewDown ? { aiUnavailable: true as const, reason: viewDown.reason } : {}),
   });
   const bytes = payload.length;
