@@ -5,6 +5,7 @@ import {
   classifyCaller,
   GENERIC_UA,
   groupCallers,
+  parseKnownCallers,
 } from '../src/worker/caller-labels';
 
 describe('assistantHashMap', () => {
@@ -100,5 +101,67 @@ describe('groupCallers', () => {
       last: '2026-11-12 22:00:00',
     });
     expect(out[1]).toMatchObject({ label: 'curl (unnamed)', calls: 9, clients: 1 });
+  });
+});
+
+describe('confirmed callers', () => {
+  const none = new Map<string, string>();
+  const known = { cbe5cfdf7c21: { label: 'Internal job (owner)', kind: 'internal' as const } };
+
+  it('a confirmed caller wins over every rule', () => {
+    expect(classifyCaller({ app: '', ua: 'none', client: 'cbe5cfdf7c21' }, none, known)).toEqual({
+      label: 'Internal job (owner)',
+      kind: 'internal',
+    });
+    expect(
+      classifyCaller({ app: 'Safran', ua: 'curl', client: 'cbe5cfdf7c21' }, none, known).kind,
+    ).toBe('internal');
+  });
+
+  it('an unconfirmed silent caller still says it sent no User-Agent', () => {
+    expect(classifyCaller({ app: '', ua: 'none', client: 'ffffffffffff' }, none, known).kind).toBe(
+      'silent',
+    );
+  });
+
+  it('parseKnownCallers keeps good entries and drops bad ones without throwing', () => {
+    expect(
+      parseKnownCallers({
+        cbe5cfdf7c21: { label: 'Internal job (owner)', kind: 'internal' },
+        'not-a-hash': { label: 'x', kind: 'internal' },
+        aaaaaaaaaaaa: { label: '', kind: 'internal' },
+        bbbbbbbbbbbb: { label: 'x', kind: 'wizard' },
+        cccccccccccc: 'nope',
+      }),
+    ).toEqual({ cbe5cfdf7c21: { label: 'Internal job (owner)', kind: 'internal' } });
+    expect(parseKnownCallers(null)).toEqual({});
+    expect(parseKnownCallers('text')).toEqual({});
+  });
+
+  it('groupCallers folds the confirmed hashes into one internal line', () => {
+    const out = groupCallers(
+      [
+        {
+          app: '',
+          ua: 'none',
+          client: 'cbe5cfdf7c21',
+          hits: 3000,
+          first: '2026-11-01 00:00:00',
+          last: '2026-11-30 00:00:00',
+        },
+        {
+          app: '',
+          ua: 'none',
+          client: 'ffffffffffff',
+          hits: 5,
+          first: '2026-11-02 00:00:00',
+          last: '2026-11-02 00:00:00',
+        },
+      ],
+      none,
+      known,
+    );
+    expect(out[0]).toMatchObject({ kind: 'internal', calls: 3000 });
+    expect(out[1]).toMatchObject({ kind: 'silent', calls: 5 });
   });
 });

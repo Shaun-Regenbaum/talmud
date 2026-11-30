@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Analytics can name callers once they are confirmed',
+    body: 'The API tab on Analytics now shows callers I have confirmed as my own jobs, instead of lumping them in with unknown callers. The speed limit also never applies to a real browser, such as a link opened inside a phone app.',
+  },
+  {
+    date: '2026-11-30',
     title: 'Analytics has an API tab',
     body: 'A new API tab on Analytics shows who calls the API directly: apps that name themselves, apps that report their own use, and who went over the speed limit. Older calls from AI assistants and named apps are labeled too, without changing any stored numbers.',
   },

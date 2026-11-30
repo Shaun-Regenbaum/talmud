@@ -111,6 +111,20 @@ describe('rateLimitMiddleware', () => {
     expect([browser.status, mcp.status, trusted.status]).toEqual([200, 200, 200]);
   });
 
+  it('never limits a real browser, even one that does not send sec-fetch-site', async () => {
+    const res = await build().request(
+      '/api/x',
+      {
+        headers: {
+          'cf-connecting-ip': '1.2.3.4',
+          'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7) Twitter for iPhone',
+        },
+      },
+      { API_LIMITER: deny, MODE: 'enforce' },
+    );
+    expect(res.status).toBe(200);
+  });
+
   it('keeps serving if the limiter itself fails', async () => {
     const broken: LimiterBinding = {
       limit: async () => {

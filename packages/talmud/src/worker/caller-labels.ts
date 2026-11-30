@@ -6,6 +6,7 @@
  * numbers are read, so a rule added today relabels old rows too.
  *
  * Labels, strongest first:
+ *   confirmed  someone said who it is (the private list, see KV below)
  *   declared   the caller sent an X-App header
  *   named      its User-Agent names the app (argument-map-candidates, havruta, ...)
  *   assistant  the hash matches an address in a published AI-assistant range
@@ -16,7 +17,24 @@
 
 import { clientHash } from '@corpus/core/telemetry/surface';
 
-export type CallerKind = 'declared' | 'named' | 'assistant' | 'browser' | 'silent' | 'unlabeled';
+export type CallerKind =
+  | 'declared'
+  | 'named'
+  | 'assistant'
+  | 'internal'
+  | 'browser'
+  | 'silent'
+  | 'unlabeled';
+
+const KINDS: readonly CallerKind[] = [
+  'declared',
+  'named',
+  'assistant',
+  'internal',
+  'browser',
+  'silent',
+  'unlabeled',
+];
 
 export interface CallerRow {
   /** X-App header; '' when none (always '' on rows written before it existed). */
@@ -71,12 +89,29 @@ export const ASSISTANT_RANGES: Array<{
   },
 ];
 
+/** KV key (in the CACHE namespace) holding callers confirmed one by one. */
+export const KNOWN_CALLERS_KEY = 'usage-known-callers:v1';
+
 /**
- * Callers confirmed one by one, keyed by clientHash. Add a line when someone is
- * identified for certain (a collaborator says which app was theirs, or the owner
- * says a job is internal). Empty until then: nothing here is guessed.
+ * Callers confirmed one by one, keyed by clientHash, read from KV so the list
+ * is not in this public repository: a hash of an address can be turned back into
+ * the address by brute force, so it should not sit in the source. Shape:
+ *   { "<hash>": { "label": "Internal job (owner)", "kind": "internal" } }
+ * A caller goes here only when someone confirms who it is. Nothing is guessed.
+ * Bad entries are dropped, never thrown on: this feeds a read-only page.
  */
-export const KNOWN_CALLERS: Record<string, CallerLabel> = {};
+export function parseKnownCallers(raw: unknown): Record<string, CallerLabel> {
+  const out: Record<string, CallerLabel> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [hash, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^[0-9a-f]{12}$/.test(hash) || !v || typeof v !== 'object') continue;
+    const { label, kind } = v as { label?: unknown; kind?: unknown };
+    if (typeof label !== 'string' || label.length === 0 || label.length > 60) continue;
+    if (typeof kind !== 'string' || !KINDS.includes(kind as CallerKind)) continue;
+    out[hash] = { label, kind: kind as CallerKind };
+  }
+  return out;
+}
 
 let assistantHashes: Promise<Map<string, string>> | undefined;
 
@@ -96,9 +131,13 @@ export function assistantHashMap(): Promise<Map<string, string>> {
   return assistantHashes;
 }
 
-export function classifyCaller(row: CallerRow, assistants: Map<string, string>): CallerLabel {
-  const known = KNOWN_CALLERS[row.client];
-  if (known) return known;
+export function classifyCaller(
+  row: CallerRow,
+  assistants: Map<string, string>,
+  known: Record<string, CallerLabel> = {},
+): CallerLabel {
+  const confirmed = known[row.client];
+  if (confirmed) return confirmed;
   if (row.app) return { label: row.app, kind: 'declared' };
   const assistant = assistants.get(row.client);
   if (assistant) return { label: assistant, kind: 'assistant' };
@@ -125,10 +164,14 @@ export interface CallerGroup {
 }
 
 /** Group per-client rows into one line per label. Pure. */
-export function groupCallers(rows: CallerSqlRow[], assistants: Map<string, string>): CallerGroup[] {
+export function groupCallers(
+  rows: CallerSqlRow[],
+  assistants: Map<string, string>,
+  known: Record<string, CallerLabel> = {},
+): CallerGroup[] {
   const groups = new Map<string, CallerGroup & { seen: Set<string> }>();
   for (const r of rows) {
-    const { label, kind } = classifyCaller(r, assistants);
+    const { label, kind } = classifyCaller(r, assistants, known);
     const key = `${kind}|${label}`;
     const g = groups.get(key) ?? {
       label,
