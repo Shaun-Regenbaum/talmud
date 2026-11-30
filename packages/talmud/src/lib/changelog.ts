@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Changelog link in the footer',
+    body: 'The footer at the bottom of the reader now links to this changelog.',
+  },
+  {
+    date: '2026-11-30',
     title: 'Early preview: a Questions chip with cited answers',
     body: 'A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. For now it only shows in dev mode.',
     pr: 881,
