@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'The Connect page is now in my own words',
+    body: 'The Connect page is written in the first person. It says plainly that I pay for the servers and the AI myself, and asks people to read from here instead of keeping a copy.',
+    pr: 895,
+  },
+  {
+    date: '2026-11-30',
     title: 'The Data page starts with one real daf',
     body: 'The Data page now opens by following one daf: the notes we wrote for it, how each is tied to the text, and the sages and links it connects to.',
   },
