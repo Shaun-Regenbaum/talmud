@@ -59,7 +59,7 @@ import { talmudParallelsToLinks, yerushalmiToLinks } from '../lib/context/parall
 import { type SectionExit, sectionExits } from '../lib/context/sectionExits';
 import { dafSpine } from '../lib/context/spine';
 import heAliasData from '../lib/data/rabbi-he-aliases.json';
-import { normalizeFrenchPieces } from '../lib/frenchStyle';
+import { normalizeFrench, normalizeFrenchPieces } from '../lib/frenchStyle';
 import { buildGeoModel, type GeoEnrichment, type RabbiGeoSource } from '../lib/geographyModel';
 import type { TopicCodifier } from '../lib/halacha/codifiers';
 import {
@@ -3625,6 +3625,20 @@ function artifactStore(env: Bindings): ArtifactStore {
  *  has a Hebrew prompt; otherwise it collapses to the English key). */
 /** The language a mark's cache entry is keyed under. An LLM mark keys by the
  *  requested language; a computed mark has no language and stays on 'en'. */
+/** Apply the French house style to what a producer just generated, before it is
+ *  cached. Marks keep their `name` fields: the registry matches sages by them. */
+function withFrenchStyle<R extends { parsed: unknown }>(
+  lang: ContentLang | undefined,
+  kind: 'mark' | 'enrich',
+  res: R,
+): R {
+  if (lang !== 'fr') return res;
+  return {
+    ...res,
+    parsed: normalizeFrench(res.parsed, kind === 'mark' ? { protectKeys: ['name'] } : {}),
+  };
+}
+
 export function markKeyLang(def: { extractor?: unknown }, lang: ContentLang): ContentLang {
   return (def.extractor as { kind?: string } | undefined)?.kind === 'computed' ? 'en' : lang;
 }
@@ -4503,16 +4517,20 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
   runChecks: async (rc, a) => {
     const slice = await getGemaraSlice(rc.env, a.tractate, a.page, false);
     if (a.kind === 'mark') {
-      return runPasses(a.def.passes ?? [], a.parsed, {
-        tractate: a.tractate,
-        page: a.page,
-        segmentsHe: slice.segments_he,
-        defId: a.def.id,
-        lang: rc.lang,
-        // The yerushalmi-floor transform needs the deterministic floor anchors the
-        // resolver stashed; harmless (and absent) for every other mark.
-        yerushalmiFloor: a.inputs.vars.__yerushalmiFloor as YerushalmiFloorGroup[] | undefined,
-      });
+      return withFrenchStyle(
+        rc.lang,
+        a.kind,
+        await runPasses(a.def.passes ?? [], a.parsed, {
+          tractate: a.tractate,
+          page: a.page,
+          segmentsHe: slice.segments_he,
+          defId: a.def.id,
+          lang: rc.lang,
+          // The yerushalmi-floor transform needs the deterministic floor anchors the
+          // resolver stashed; harmless (and absent) for every other mark.
+          yerushalmiFloor: a.inputs.vars.__yerushalmiFloor as YerushalmiFloorGroup[] | undefined,
+        }),
+      );
     }
     // commentary-verbatim needs the daf's real Rashi/Tosafot text to verify
     // cited quotes against — fetch it only when a check actually wants it.
@@ -4523,20 +4541,24 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         .map((c) => stripHtmlServer(c.hebrew))
         .filter(Boolean);
     }
-    return runPasses(a.def.passes ?? [], a.parsed, {
-      tractate: a.tractate,
-      page: a.page,
-      segmentsHe: slice.segments_he,
-      commentaryHe,
-      // halacha-ground drops cited code refs Sefaria does not link to the topic.
-      halachaCodes: a.inputs.vars.__halachaCodes as TopicCodifier[] | undefined,
-      // questions-ground checks every citation against the numbered passages.
-      questionPool: a.inputs.vars.__questionPool as PoolEntry[] | undefined,
-      // aggadata-ground drops parallels Sefaria does not link to the story.
-      parallelCandidates: a.inputs.vars.__parallelCandidates as ParallelCandidate[] | undefined,
-      defId: a.def.id,
-      lang: rc.lang,
-    });
+    return withFrenchStyle(
+      rc.lang,
+      a.kind,
+      await runPasses(a.def.passes ?? [], a.parsed, {
+        tractate: a.tractate,
+        page: a.page,
+        segmentsHe: slice.segments_he,
+        commentaryHe,
+        // halacha-ground drops cited code refs Sefaria does not link to the topic.
+        halachaCodes: a.inputs.vars.__halachaCodes as TopicCodifier[] | undefined,
+        // questions-ground checks every citation against the numbered passages.
+        questionPool: a.inputs.vars.__questionPool as PoolEntry[] | undefined,
+        // aggadata-ground drops parallels Sefaria does not link to the story.
+        parallelCandidates: a.inputs.vars.__parallelCandidates as ParallelCandidate[] | undefined,
+        defId: a.def.id,
+        lang: rc.lang,
+      }),
+    );
   },
   lintGate: (rc, cacheKey, info) =>
     noteLintAttempt(rc.env, rc.ctx, cacheKey, {

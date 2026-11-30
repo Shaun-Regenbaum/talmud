@@ -101,3 +101,13 @@ describe('normalizeFrenchPieces', () => {
     expect(out.trajectories[0].stops[1].detail).toBe('ישיבת סורא');
   });
 });
+
+describe('normalizeFrench can protect keys', () => {
+  it('leaves a protected key alone and fixes the rest', () => {
+    const out = normalizeFrench(
+      { name: 'Rabbi Meir', title: 'Rabbi Meir et Rashi' },
+      { protectKeys: ['name'] },
+    );
+    expect(out).toEqual({ name: 'Rabbi Meir', title: 'Rabbi Méïr et Rachi' });
+  });
+});
