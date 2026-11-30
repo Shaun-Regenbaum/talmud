@@ -1,15 +1,28 @@
 /**
- * The "Start here" tab of #data. It walks one real daf through the pipeline:
- * what we make for it, how each note is pinned to the text, and what the notes
- * connect to. Every number comes from the daf-view and links endpoints for that
- * daf. Nothing is sample data.
+ * The top of #data. It takes one real line of one real daf and builds it up
+ * one layer at a time: the words, where the line sits in the argument, who is
+ * speaking, what it quotes, the law it teaches, a story, a parallel, what the
+ * Rishonim say. Below that it draws the sage's real links to other sages.
+ * Every item comes from the daf-view, daf text and rabbi-network endpoints.
+ * Nothing here is sample data.
  */
-import { createResource, createSignal, For, type JSX, Show } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createResource,
+  createSignal,
+  For,
+  type JSX,
+  on,
+  onCleanup,
+  Show,
+} from 'solid-js';
 import { colorForGeneration } from './generations';
 import { t } from './i18n';
 
 interface Instance {
   startSegIdx?: number;
+  endSegIdx?: number;
   segIdx?: number;
   excerpt?: string;
   fields?: Record<string, unknown>;
@@ -20,105 +33,48 @@ interface Piece {
   parsed?: { instances?: Instance[] };
 }
 interface DafView {
-  complete?: boolean;
   pieces: Record<string, Piece>;
 }
+interface SageRow {
+  slug: string;
+  canonical: string;
+  canonicalHe?: string;
+  aliases?: string[];
+  generation?: string | null;
+}
+interface NetEdge {
+  kind: string;
+  weight: number;
+  dafs: string[];
+  other: { slug: string; name: string; generation?: string };
+}
+interface Net {
+  dapim?: number;
+  node?: { name: string; generation?: string };
+  edges: NetEdge[];
+}
 
+const NIQQUD = /[֑-ׇ]/g;
 const stripTags = (h: string) => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
-async function load(ref: { tractate: string; page: string }) {
+async function loadDaf(ref: { tractate: string; page: string }) {
   const q = `${encodeURIComponent(ref.tractate)}/${encodeURIComponent(ref.page)}`;
-  const [view, links, text] = await Promise.all([
+  const [view, text] = await Promise.all([
     fetch(`/api/daf-view/${q}`).then((r) => (r.ok ? (r.json() as Promise<DafView>) : null)),
-    fetch(`/api/links/${q}`).then((r) => (r.ok ? (r.json() as Promise<{ count?: number }>) : null)),
     fetch(`/api/daf/${q}`).then((r) =>
       r.ok ? (r.json() as Promise<{ mainSegmentsHe?: string[] }>) : null,
     ),
   ]);
-  return { view, links, segments: (text?.mainSegmentsHe ?? []).map(stripTags) };
+  return { view, segments: (text?.mainSegmentsHe ?? []).map(stripTags) };
 }
 
-/** Exact words if the note quotes the text, a line range if it only has lines,
- *  otherwise the whole daf. */
-function pinLevel(i: Instance): 'words' | 'lines' | 'daf' {
-  if (i.excerpt || typeof i.fields?.excerpt === 'string') return 'words';
-  if (typeof i.startSegIdx === 'number' || typeof i.segIdx === 'number') return 'lines';
-  return 'daf';
-}
-
-interface Note {
-  id: string;
-  kind: string;
-  label: string;
-  color: string;
-  title: string;
-  summary: string;
-  start?: number;
-  end?: number;
-  excerpt?: string;
-}
-const KIND_COLORS: Record<string, string> = {
-  argument: '#8b2a2a',
-  halacha: '#1f6f8b',
-  pesukim: '#2f7d4f',
-  aggadata: '#a8651d',
-  yerushalmi: '#6b4fa0',
-  rabbi: '#b0457a',
-  rishonim: '#7a7a2a',
-  'argument-move': '#999999',
-};
-const NOTE_FALLBACK = '#6a7a8a';
-const DEFAULT_OFF = new Set(['rishonim', 'argument-move']);
-const TITLE_KEYS = ['title', 'topic', 'name', 'verseRef', 'yerushalmiRef'];
-const NIQQUD = /[֑-ׇ]/g;
-
-function notesFrom(pieces: Record<string, Piece & { producerId?: string }>): Note[] {
-  const out: Note[] = [];
-  for (const [key, p] of Object.entries(pieces)) {
-    if (p.kind !== 'mark') continue;
-    const kind = (p as { producerId?: string }).producerId ?? key;
-    const insts = p.parsed?.instances ?? [];
-    insts.forEach((i, n) => {
-      const f = i.fields ?? {};
-      const start = typeof i.startSegIdx === 'number' ? i.startSegIdx : i.segIdx;
-      const end =
-        typeof (i as { endSegIdx?: number }).endSegIdx === 'number'
-          ? (i as { endSegIdx?: number }).endSegIdx
-          : start;
-      let title = '';
-      for (const k of TITLE_KEYS) {
-        const v = f[k];
-        if (typeof v === 'string' && v.trim()) {
-          title = v.trim();
-          break;
-        }
-      }
-      const summary = typeof f.summary === 'string' ? f.summary : '';
-      const ex = i.excerpt ?? (typeof f.excerpt === 'string' ? f.excerpt : undefined);
-      if (!title && !summary && start === undefined && !ex) return;
-      out.push({
-        id: `${key}:${n}`,
-        kind,
-        label: p.label,
-        color: KIND_COLORS[kind] ?? NOTE_FALLBACK,
-        title: title || p.label,
-        summary,
-        start,
-        end,
-        excerpt: ex,
-      });
-    });
-  }
-  return out;
-}
-
-/** Where an excerpt sits in a segment, ignoring vowel marks. Returns offsets in the original string. */
+/** Where an excerpt sits in a line, ignoring vowel marks. Offsets are in the original string. */
 function findExcerpt(seg: string, excerpt: string): [number, number] | null {
   const map: number[] = [];
   let norm = '';
   for (let i = 0; i < seg.length; i++) {
-    if (NIQQUD.test(seg[i])) continue;
-    NIQQUD.lastIndex = 0;
+    if (/[֑-ׇ]/.test(seg[i])) continue;
     norm += seg[i];
     map.push(i);
   }
@@ -129,269 +85,569 @@ function findExcerpt(seg: string, excerpt: string): [number, number] | null {
   return [map[at], map[at + want.length - 1] + 1];
 }
 
-function DafNotes(props: { segments: string[]; notes: Note[] }): JSX.Element {
-  const kinds = () => {
-    const m = new Map<string, { label: string; color: string; n: number }>();
-    for (const n of props.notes) {
-      const k = m.get(n.kind) ?? { label: n.label, color: n.color, n: 0 };
-      k.n++;
-      m.set(n.kind, k);
-    }
-    return [...m.entries()];
-  };
-  const [off, setOff] = createSignal<Set<string>>(new Set(DEFAULT_OFF));
-  const [active, setActive] = createSignal<string | null>(null);
-  const shown = () => props.notes.filter((n) => !off().has(n.kind));
-  const noteById = (id: string | null) => props.notes.find((n) => n.id === id);
-  const lanes = () =>
-    kinds()
-      .map(([k]) => k)
-      .filter((k) => !off().has(k));
+type LayerId =
+  | 'text'
+  | 'argument'
+  | 'speakers'
+  | 'quotes'
+  | 'law'
+  | 'story'
+  | 'parallel'
+  | 'commentary';
 
-  // Place exact-word notes inside lines. A note with no line number is found by searching.
-  const marksByLine = () => {
-    const by = new Map<number, Array<{ a: number; b: number; note: Note }>>();
-    for (const n of shown()) {
-      if (!n.excerpt) continue;
-      const tryLines =
-        n.start !== undefined
-          ? [n.start, ...(n.end !== undefined ? range(n.start, n.end) : [])]
-          : props.segments.map((_, i) => i);
-      for (const li of tryLines) {
-        const seg = props.segments[li];
-        if (!seg) continue;
-        const hit = findExcerpt(seg, n.excerpt);
-        if (hit) {
-          const arr = by.get(li) ?? [];
-          arr.push({ a: hit[0], b: hit[1], note: n });
-          by.set(li, arr);
-          break;
+const COLORS: Record<LayerId, string> = {
+  text: '#444444',
+  argument: '#8b2a2a',
+  speakers: '#b0457a',
+  quotes: '#2f7d4f',
+  law: '#1f6f8b',
+  story: '#a8651d',
+  parallel: '#6b4fa0',
+  commentary: '#7a7a2a',
+};
+
+interface Item {
+  title: string;
+  body: string;
+  /** Exact words in the line this item is tied to, if it quotes them. */
+  words?: string;
+  /** Lines it covers, for items tied to a range. */
+  from?: number;
+  to?: number;
+  sages?: Array<{ slug: string; name: string; gen: string; words: string }>;
+}
+interface Layer {
+  id: LayerId;
+  items: Item[];
+}
+
+function covers(i: Instance, li: number): boolean {
+  const a = typeof i.startSegIdx === 'number' ? i.startSegIdx : i.segIdx;
+  if (typeof a !== 'number') return false;
+  const b = typeof i.endSegIdx === 'number' ? i.endSegIdx : a;
+  return li >= a && li <= b;
+}
+
+function layersFor(view: DafView | null, segments: string[], li: number): Layer[] {
+  const seg = segments[li] ?? '';
+  const inst = (key: string) => view?.pieces[key]?.parsed?.instances ?? [];
+  const ex = (i: Instance) => str(i.excerpt) || str(i.fields?.excerpt);
+  const rng = (i: Instance) => ({
+    from: typeof i.startSegIdx === 'number' ? i.startSegIdx : i.segIdx,
+    to: typeof i.endSegIdx === 'number' ? i.endSegIdx : (i.startSegIdx ?? i.segIdx),
+  });
+  const mk = (i: Instance, title: string, body: string): Item => ({
+    title,
+    body,
+    ...rng(i),
+    words: ex(i) && findExcerpt(seg, ex(i)) ? ex(i) : undefined,
+  });
+
+  const sageList: NonNullable<Item['sages']> = [];
+  for (const i of inst('rabbi')) {
+    const f = i.fields ?? {};
+    if (ex(i) && findExcerpt(seg, ex(i)) && str(f.slug)) {
+      if (!sageList.some((s) => s.slug === f.slug))
+        sageList.push({
+          slug: str(f.slug),
+          name: str(f.name),
+          gen: str(f.generation),
+          words: ex(i),
+        });
+    }
+  }
+  const moves = inst('argument-move').filter((i) => covers(i, li));
+  const speakers: Item[] = moves.map((i) => ({
+    title: str(i.fields?.voice) || str(i.fields?.role),
+    body: str(i.fields?.summary),
+    words: ex(i) && findExcerpt(seg, ex(i)) ? ex(i) : undefined,
+  }));
+  if (sageList.length) {
+    if (speakers.length === 0) speakers.push({ title: '', body: '' });
+    speakers[0].sages = sageList;
+  }
+
+  const comments: Item[] = inst('rishonim')
+    .filter((i) => i.segIdx === li)
+    .map((i) => {
+      const cs = (i.fields?.comments as Array<{ work?: string; textHe?: string }>) ?? [];
+      const works = [...new Set(cs.map((c) => c.work).filter(Boolean))].join(', ');
+      const first = stripTags(cs[0]?.textHe ?? '');
+      return {
+        title: t('data.layers.comments', { n: String(cs.length), works }),
+        body: first.length > 260 ? `${first.slice(0, 260)}…` : first,
+      };
+    });
+
+  const layers: Layer[] = [
+    { id: 'text', items: [{ title: '', body: '' }] },
+    {
+      id: 'argument',
+      items: inst('argument')
+        .filter((i) => covers(i, li))
+        .map((i) => mk(i, str(i.fields?.title), str(i.fields?.summary))),
+    },
+    { id: 'speakers', items: speakers },
+    {
+      id: 'quotes',
+      items: inst('pesukim')
+        .filter((i) => covers(i, li))
+        .map((i) => mk(i, str(i.fields?.verseRef), str(i.fields?.summary))),
+    },
+    {
+      id: 'law',
+      items: inst('halacha')
+        .filter((i) => covers(i, li))
+        .map((i) => mk(i, str(i.fields?.topic), str(i.fields?.summary))),
+    },
+    {
+      id: 'story',
+      items: inst('aggadata')
+        .filter((i) => covers(i, li))
+        .map((i) => mk(i, str(i.fields?.title), str(i.fields?.summary))),
+    },
+    {
+      id: 'parallel',
+      items: inst('yerushalmi')
+        .filter((i) => covers(i, li))
+        .map((i) => mk(i, str(i.fields?.yerushalmiRef), str(i.fields?.summary))),
+    },
+    { id: 'commentary', items: comments },
+  ];
+  return layers.filter((l) => l.items.length > 0);
+}
+
+/** The Hebrew line, with the exact words of every layer shown so far marked in that layer's colour. */
+function HebrewLine(props: { seg: string; layers: Layer[] }): JSX.Element {
+  const runs = createMemo(() => {
+    const spans: Array<{ a: number; b: number; color: string }> = [];
+    for (const l of props.layers) {
+      for (const it of l.items) {
+        if (!it.words) continue;
+        const hit = findExcerpt(props.seg, it.words);
+        if (hit) spans.push({ a: hit[0], b: hit[1], color: COLORS[l.id] });
+      }
+      if (l.id === 'speakers') {
+        for (const s of l.items.flatMap((x) => x.sages ?? [])) {
+          const hit = findExcerpt(props.seg, s.words);
+          if (hit) spans.push({ a: hit[0], b: hit[1], color: COLORS.speakers });
         }
       }
     }
-    return by;
-  };
-  const covers = (n: Note, li: number) =>
-    n.start !== undefined && li >= n.start && li <= (n.end ?? n.start);
-  const wholeDaf = () => shown().filter((n) => n.start === undefined && !n.excerpt);
-  const cur = () => noteById(active());
-
-  const toggle = (k: string) =>
-    setOff((o) => {
-      const c = new Set(o);
-      if (c.has(k)) c.delete(k);
-      else c.add(k);
-      return c;
-    });
-
-  function renderLine(li: number): JSX.Element {
-    const seg = props.segments[li] ?? '';
-    const ms = (marksByLine().get(li) ?? []).sort((x, y) => x.a - y.a);
-    const parts: JSX.Element[] = [];
-    let at = 0;
-    for (const m of ms) {
-      if (m.a < at) continue;
-      if (m.a > at) parts.push(seg.slice(at, m.a));
-      const on = active() === m.note.id;
-      parts.push(
-        // biome-ignore lint/a11y/noStaticElementInteractions: hover-only reading aid on a diagram; the notes are also listed as plain text on the reader page
-        <span
-          role="presentation"
-          onMouseEnter={() => setActive(m.note.id)}
-          style={{
-            'border-bottom': `3px solid ${m.note.color}`,
-            background: `color-mix(in srgb, ${m.note.color} ${on ? 38 : 14}%, transparent)`,
-            cursor: 'pointer',
-          }}
-        >
-          {seg.slice(m.a, m.b)}
-        </span>,
-      );
-      at = m.b;
+    const cuts = new Set<number>([0, props.seg.length]);
+    for (const s of spans) {
+      cuts.add(s.a);
+      cuts.add(s.b);
     }
-    parts.push(seg.slice(at));
-    return <>{parts}</>;
-  }
-
+    const pts = [...cuts].sort((x, y) => x - y);
+    const out: Array<{ text: string; color?: string }> = [];
+    for (let k = 0; k < pts.length - 1; k++) {
+      const a = pts[k];
+      const b = pts[k + 1];
+      const on = spans.filter((s) => s.a <= a && s.b >= b);
+      out.push({ text: props.seg.slice(a, b), color: on[on.length - 1]?.color });
+    }
+    return out;
+  });
   return (
-    <div>
-      <div
-        style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '0.4rem', 'margin-bottom': '0.8rem' }}
-      >
-        <For each={kinds()}>
-          {([k, v]) => (
-            <button
-              type="button"
-              onClick={() => toggle(k)}
-              style={{
-                border: `2px solid ${v.color}`,
-                background: off().has(k) ? 'transparent' : v.color,
-                color: off().has(k) ? 'var(--fg)' : '#fff',
-                'border-radius': '999px',
-                padding: '0.1rem 0.7rem',
-                'font-size': '0.8rem',
-                cursor: 'pointer',
-              }}
-            >
-              {v.label} · {v.n}
-            </button>
+    <p
+      dir="rtl"
+      lang="he"
+      style={{
+        margin: 0,
+        'font-size': '1.55rem',
+        'line-height': 2.1,
+        'font-family': "'Frank Ruhl Libre', 'Times New Roman', serif",
+      }}
+    >
+      <For each={runs()}>
+        {(r) => (
+          <span
+            style={
+              r.color
+                ? {
+                    background: `${r.color}26`,
+                    'box-shadow': `inset 0 -3px 0 ${r.color}`,
+                    'border-radius': '2px',
+                  }
+                : undefined
+            }
+          >
+            {r.text}
+          </span>
+        )}
+      </For>
+    </p>
+  );
+}
+
+const muted = { color: 'var(--muted)' } as const;
+const sectionTitle = { margin: '2rem 0 0.2rem', 'font-size': '1.15rem' } as const;
+const hint = {
+  margin: '0 0 0.8rem',
+  ...muted,
+  'font-size': '0.88rem',
+  'max-width': '62ch',
+} as const;
+function pinText(it: Item, li: number): string {
+  if (it.words) return t('data.layers.pin.words');
+  if (typeof it.from === 'number' && typeof it.to === 'number' && it.to > it.from)
+    return t('data.layers.pin.lines', { a: String(it.from + 1), b: String(it.to + 1) });
+  return t('data.layers.pin.line', { n: String(li + 1) });
+}
+
+function LayerCard(props: { layer: Layer; li: number; onSage: (slug: string) => void }) {
+  const color = COLORS[props.layer.id];
+  return (
+    <section
+      style={{
+        'border-left': `4px solid ${color}`,
+        padding: '0.15rem 0 0.15rem 0.9rem',
+        margin: '0 0 1rem',
+      }}
+    >
+      <h4 style={{ margin: 0, 'font-size': '0.95rem', color }}>
+        {t(`data.layers.${props.layer.id}.title`)}
+      </h4>
+      <p style={{ margin: '0 0 0.45rem', ...muted, 'font-size': '0.82rem' }}>
+        {t(`data.layers.${props.layer.id}.desc`)}
+      </p>
+      <Show when={props.layer.id !== 'text'}>
+        <For each={props.layer.items}>
+          {(it) => (
+            <div style={{ margin: '0 0 0.6rem' }}>
+              <Show when={it.title}>
+                <strong style={{ 'font-size': '0.92rem' }}>{it.title}</strong>
+              </Show>
+              <Show when={it.body}>
+                <p
+                  style={{
+                    margin: '0.1rem 0 0',
+                    'font-size': '0.9rem',
+                    'max-width': '66ch',
+                    ...(props.layer.id === 'commentary'
+                      ? { direction: 'rtl', 'text-align': 'right' }
+                      : {}),
+                  }}
+                >
+                  {it.body}
+                </p>
+              </Show>
+              <Show when={it.sages}>
+                <div
+                  style={{
+                    display: 'flex',
+                    'flex-wrap': 'wrap',
+                    gap: '0.35rem',
+                    'margin-top': '0.3rem',
+                  }}
+                >
+                  <For each={it.sages}>
+                    {(s) => (
+                      <button
+                        type="button"
+                        onClick={() => props.onSage(s.slug)}
+                        style={{
+                          border: `2px solid ${colorForGeneration(s.gen)}`,
+                          background: 'transparent',
+                          color: 'var(--fg)',
+                          'border-radius': '999px',
+                          padding: '0.1rem 0.65rem',
+                          'font-size': '0.82rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {s.name}
+                      </button>
+                    )}
+                  </For>
+                </div>
+              </Show>
+              <Show when={props.layer.id !== 'speakers' || it.body}>
+                <p style={{ margin: '0.15rem 0 0', ...muted, 'font-size': '0.75rem' }}>
+                  {pinText(it, props.li)}
+                </p>
+              </Show>
+            </div>
           )}
         </For>
-      </div>
+      </Show>
+    </section>
+  );
+}
 
-      <Show when={wholeDaf().length > 0}>
-        <div style={{ 'font-size': '0.8rem', color: 'var(--muted)', 'margin-bottom': '0.6rem' }}>
-          {t('data.start.wholeDaf')}{' '}
-          <For each={wholeDaf()}>
-            {(n) => (
-              // biome-ignore lint/a11y/noStaticElementInteractions: hover-only reading aid on a diagram; the notes are also listed as plain text on the reader page
-              <span
-                role="presentation"
-                onMouseEnter={() => setActive(n.id)}
-                style={{
-                  border: `1px dashed ${n.color}`,
-                  'border-radius': '4px',
-                  padding: '0 0.4rem',
-                  'margin-right': '0.3rem',
-                  cursor: 'pointer',
-                  color: 'var(--fg)',
-                }}
-              >
-                {n.label}
+const EDGE_COLORS: Record<string, string> = {
+  opposes: '#b22d2d',
+  'responds-to': '#d9822b',
+  supports: '#2f7d4f',
+  cites: '#7a8794',
+  resolves: '#2b6cb0',
+};
+
+function SageGraph(props: { slug: string; onSage: (slug: string) => void }): JSX.Element {
+  const [net] = createResource(
+    () => props.slug,
+    (slug) =>
+      fetch(`/api/rabbi-network/${encodeURIComponent(slug)}`).then((r) =>
+        r.ok ? (r.json() as Promise<Net>) : null,
+      ),
+  );
+  const nodes = createMemo(() => {
+    const by = new Map<
+      string,
+      {
+        slug: string;
+        name: string;
+        gen: string;
+        weight: number;
+        kinds: Map<string, number>;
+        dafs: Set<string>;
+      }
+    >();
+    for (const e of net()?.edges ?? []) {
+      const n = by.get(e.other.slug) ?? {
+        slug: e.other.slug,
+        name: e.other.name,
+        gen: e.other.generation ?? '',
+        weight: 0,
+        kinds: new Map<string, number>(),
+        dafs: new Set<string>(),
+      };
+      n.weight += e.weight;
+      n.kinds.set(e.kind, (n.kinds.get(e.kind) ?? 0) + e.weight);
+      for (const d of e.dafs) n.dafs.add(d);
+      by.set(e.other.slug, n);
+    }
+    return [...by.values()].sort((a, b) => b.weight - a.weight).slice(0, 14);
+  });
+  const W = 760;
+  const H = 440;
+  const pos = (k: number, n: number) => {
+    const ang = (k / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2;
+    return { x: W / 2 + Math.cos(ang) * 270, y: H / 2 + Math.sin(ang) * 165, ang };
+  };
+  const kindsUsed = () => [...new Set(nodes().flatMap((n) => [...n.kinds.keys()]))];
+  return (
+    <Show when={!net.loading} fallback={<p style={hint}>{t('data.graph.loading')}</p>}>
+      <Show when={nodes().length > 0} fallback={<p style={hint}>{t('data.graph.none')}</p>}>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label={t('data.graph.title')}
+          style={{ width: '100%', 'max-width': `${W}px`, height: 'auto', display: 'block' }}
+        >
+          <For each={nodes()}>
+            {(n, k) => {
+              const p = pos(k(), nodes().length);
+              const main = [...n.kinds.entries()].sort((a, b) => b[1] - a[1])[0][0];
+              return (
+                <line
+                  x1={W / 2}
+                  y1={H / 2}
+                  x2={p.x}
+                  y2={p.y}
+                  stroke={EDGE_COLORS[main] ?? '#999'}
+                  stroke-width={Math.min(1.5 + n.weight * 0.9, 9)}
+                  stroke-opacity="0.75"
+                >
+                  <title>{`${[...n.kinds.keys()].map((x) => t(`data.graph.kind.${x}`)).join(', ')} · ${[...n.dafs].slice(0, 6).join(', ')}`}</title>
+                </line>
+              );
+            }}
+          </For>
+          <For each={nodes()}>
+            {(n, k) => {
+              const p = pos(k(), nodes().length);
+              const right = Math.cos(p.ang) >= 0;
+              return (
+                // biome-ignore lint/a11y/useSemanticElements: a button cannot be an SVG group; keyboard and click are both handled
+                <g
+                  role="button"
+                  tabindex="0"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => props.onSage(n.slug)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') props.onSage(n.slug);
+                  }}
+                >
+                  <circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={9}
+                    fill={colorForGeneration(n.gen)}
+                    stroke="#fff"
+                    stroke-width="2"
+                  />
+                  <text
+                    x={p.x + (right ? 14 : -14)}
+                    y={p.y + 4}
+                    text-anchor={right ? 'start' : 'end'}
+                    font-size="13"
+                    fill="currentColor"
+                  >
+                    {n.name}
+                  </text>
+                </g>
+              );
+            }}
+          </For>
+          <circle
+            cx={W / 2}
+            cy={H / 2}
+            r={15}
+            fill={colorForGeneration(net()?.node?.generation)}
+            stroke="#222"
+            stroke-width="2.5"
+          />
+          <text
+            x={W / 2}
+            y={H / 2 + 34}
+            text-anchor="middle"
+            font-size="14"
+            font-weight="700"
+            fill="currentColor"
+          >
+            {net()?.node?.name}
+          </text>
+        </svg>
+        <div
+          style={{
+            display: 'flex',
+            'flex-wrap': 'wrap',
+            gap: '0.9rem',
+            margin: '0.5rem 0',
+            'font-size': '0.8rem',
+          }}
+        >
+          <For each={kindsUsed()}>
+            {(k) => (
+              <span style={{ display: 'inline-flex', 'align-items': 'center', gap: '0.3rem' }}>
+                <span
+                  style={{
+                    width: '1.4rem',
+                    height: '4px',
+                    background: EDGE_COLORS[k] ?? '#999',
+                    display: 'inline-block',
+                  }}
+                />
+                {t(`data.graph.kind.${k}`)}
               </span>
             )}
           </For>
         </div>
+        <p style={{ ...hint, 'margin-bottom': '0.3rem' }}>
+          {t('data.graph.hint', { name: net()?.node?.name ?? '', dafs: String(net()?.dapim ?? 0) })}
+        </p>
+        <a href={`#sages/${props.slug}`}>
+          {t('data.graph.open', { name: net()?.node?.name ?? '' })} →
+        </a>
       </Show>
+    </Show>
+  );
+}
 
-      <div
+function SageSearch(props: { onSage: (slug: string) => void }): JSX.Element {
+  const [rows] = createResource(() =>
+    fetch('/api/sages-index').then((r) =>
+      r.ok ? (r.json() as Promise<{ rows: SageRow[] }>) : null,
+    ),
+  );
+  const [q, setQ] = createSignal('');
+  const hits = createMemo(() => {
+    const s = q().trim().toLowerCase();
+    if (s.length < 2) return [];
+    const he = q().replace(NIQQUD, '').trim();
+    return (rows()?.rows ?? [])
+      .filter(
+        (r) =>
+          r.canonical.toLowerCase().includes(s) ||
+          (r.canonicalHe ?? '').includes(he) ||
+          (r.aliases ?? []).some((a) => a.toLowerCase().includes(s)),
+      )
+      .slice(0, 8);
+  });
+  return (
+    <div style={{ position: 'relative', 'max-width': '420px' }}>
+      <input
+        type="search"
+        value={q()}
+        placeholder={t('data.search.placeholder')}
+        aria-label={t('data.search.placeholder')}
+        onInput={(e) => setQ(e.currentTarget.value)}
         style={{
-          display: 'grid',
-          'grid-template-columns': 'minmax(0, 1.5fr) minmax(220px, 1fr)',
-          gap: '1.2rem',
-          'align-items': 'start',
+          width: '100%',
+          padding: '0.5rem 0.7rem',
+          border: '1px solid var(--line)',
+          'border-radius': '6px',
+          background: 'var(--card-bg, transparent)',
+          color: 'var(--fg)',
+          'font-size': '0.95rem',
+          'box-sizing': 'border-box',
         }}
-      >
-        <div
+      />
+      <Show when={q().trim().length >= 2}>
+        <ul
           style={{
+            'list-style': 'none',
+            margin: '0.3rem 0 0',
+            padding: 0,
             border: '1px solid var(--line)',
             'border-radius': '6px',
-            background: '#fff',
-            padding: '0.6rem 0.4rem',
-          }}
-        >
-          <For each={props.segments}>
-            {(_, li) => (
-              <div
-                style={{
-                  display: 'grid',
-                  'grid-template-columns': `${Math.max(lanes().length, 1) * 9}px 1fr`,
-                  gap: '6px',
-                  background:
-                    cur() && covers(cur() as Note, li())
-                      ? 'color-mix(in srgb, #000 4%, transparent)'
-                      : 'transparent',
-                }}
-              >
-                <div style={{ display: 'flex', gap: '1px' }}>
-                  <For each={lanes()}>
-                    {(k) => {
-                      const hit = () => shown().find((n) => n.kind === k && covers(n, li()));
-                      return (
-                        // biome-ignore lint/a11y/noStaticElementInteractions: hover-only reading aid on a diagram; the notes are also listed as plain text on the reader page
-                        <div
-                          role="presentation"
-                          onMouseEnter={() => hit() && setActive((hit() as Note).id)}
-                          style={{
-                            width: '8px',
-                            background: hit() ? (hit() as Note).color : 'transparent',
-                            opacity: hit() && cur() && (hit() as Note).id !== cur()?.id ? 0.35 : 1,
-                          }}
-                        />
-                      );
-                    }}
-                  </For>
-                </div>
-                <div
-                  dir="rtl"
-                  style={{
-                    'font-family': 'var(--font-hebrew, serif)',
-                    'font-size': '1.05rem',
-                    'line-height': '1.9',
-                    padding: '0 0.4rem',
-                  }}
-                >
-                  {renderLine(li())}
-                </div>
-              </div>
-            )}
-          </For>
-        </div>
-
-        <aside
-          style={{
-            position: 'sticky',
-            top: '1rem',
-            border: '1px solid var(--line)',
-            'border-radius': '6px',
-            padding: '0.8rem 0.9rem',
-            'min-height': '9rem',
           }}
         >
           <Show
-            when={cur()}
+            when={hits().length > 0}
             fallback={
-              <p style={{ margin: 0, color: 'var(--muted)', 'font-size': '0.85rem' }}>
-                {t('data.start.hover')}
-              </p>
+              <li style={{ padding: '0.5rem 0.7rem', ...muted }}>{t('data.search.none')}</li>
             }
           >
-            {(n) => (
-              <>
-                <span
-                  style={{
-                    background: n().color,
-                    color: '#fff',
-                    'border-radius': '999px',
-                    padding: '0.05rem 0.6rem',
-                    'font-size': '0.75rem',
-                  }}
-                >
-                  {n().label}
-                </span>
-                <h4 style={{ margin: '0.5rem 0 0.3rem' }}>{n().title}</h4>
-                <p style={{ margin: '0 0 0.6rem', 'font-size': '0.85rem' }}>{n().summary}</p>
-                <p style={{ margin: 0, color: 'var(--muted)', 'font-size': '0.78rem' }}>
-                  {n().excerpt
-                    ? t('data.start.pinnedWords')
-                    : n().start !== undefined
-                      ? t('data.start.pinnedLines', {
-                          a: String((n().start ?? 0) + 1),
-                          b: String((n().end ?? n().start ?? 0) + 1),
-                        })
-                      : t('data.start.pinnedDaf')}
-                </p>
-              </>
-            )}
+            <For each={hits()}>
+              {(r) => (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      props.onSage(r.slug);
+                      setQ('');
+                    }}
+                    style={{
+                      display: 'flex',
+                      'justify-content': 'space-between',
+                      width: '100%',
+                      padding: '0.4rem 0.7rem',
+                      background: 'transparent',
+                      border: 0,
+                      color: 'var(--fg)',
+                      cursor: 'pointer',
+                      'text-align': 'start',
+                    }}
+                  >
+                    <span>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          width: '0.7rem',
+                          height: '0.7rem',
+                          'border-radius': '50%',
+                          background: colorForGeneration(r.generation),
+                          'margin-inline-end': '0.5rem',
+                        }}
+                      />
+                      {r.canonical}
+                    </span>
+                    <span dir="rtl" lang="he" style={muted}>
+                      {r.canonicalHe}
+                    </span>
+                  </button>
+                </li>
+              )}
+            </For>
           </Show>
-        </aside>
-      </div>
+        </ul>
+      </Show>
     </div>
   );
 }
-function range(a: number, b: number): number[] {
-  const r: number[] = [];
-  for (let i = a; i <= b; i++) r.push(i);
-  return r;
-}
-
-const stepTitle = { margin: '1.6rem 0 0.2rem', 'font-size': '1.05rem' } as const;
-const stepHint = {
-  margin: '0 0 0.7rem',
-  color: 'var(--muted)',
-  'font-size': '0.85rem',
-  'max-width': '62ch',
-} as const;
 
 export function DataStart(): JSX.Element {
   const params = new URLSearchParams(window.location.search);
@@ -399,108 +655,212 @@ export function DataStart(): JSX.Element {
     tractate: params.get('tractate') ?? 'Berakhot',
     page: params.get('page') ?? '2a',
   });
-  const [data] = createResource(ref, load);
+  const [draft, setDraft] = createSignal(`${ref().tractate} ${ref().page}`);
+  const [data] = createResource(ref, loadDaf);
+  const [line, setLine] = createSignal<number | null>(null);
+  const [upTo, setUpTo] = createSignal(1);
+  const [sage, setSage] = createSignal('rabban-gamliel');
 
-  const marks = () =>
-    Object.values(data()?.view?.pieces ?? {})
-      .filter((p) => p.kind === 'mark')
-      .map((p) => ({ label: p.label, n: p.parsed?.instances?.length ?? 0, p }))
-      .filter((m) => m.n > 0);
-  const total = () => marks().reduce((a, m) => a + m.n, 0);
-  const pins = () => {
-    const c = { words: 0, lines: 0, daf: 0 };
-    for (const m of marks()) for (const i of m.p.parsed?.instances ?? []) c[pinLevel(i)]++;
-    return c;
-  };
-  const sages = () => {
-    const seen = new Map<string, { name: string; gen: string }>();
-    for (const i of data()?.view?.pieces.rabbi?.parsed?.instances ?? []) {
-      const f = i.fields ?? {};
-      const key = String(f.slug ?? f.name ?? '');
-      if (key && !seen.has(key))
-        seen.set(key, { name: String(f.name ?? key), gen: String(f.generation ?? '') });
+  const segs = () => data()?.segments ?? [];
+  const richness = (li: number) => layersFor(data()?.view ?? null, segs(), li).length;
+  // The richest line is the best first example.
+  const best = createMemo(() => {
+    let b = 0;
+    let n = -1;
+    for (let i = 0; i < segs().length; i++) {
+      const r = richness(i);
+      if (r > n) {
+        n = r;
+        b = i;
+      }
     }
-    return [...seen.values()];
+    return b;
+  });
+  const cur = () => line() ?? best();
+  const layers = createMemo(() => layersFor(data()?.view ?? null, segs(), cur()));
+
+  // Build the layers up one at a time, then stop. Any click on a step also stops it.
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const stop = () => {
+    if (timer) clearInterval(timer);
+    timer = undefined;
   };
-  const daf = () => `${ref().tractate} ${ref().page}`;
-  const q = () =>
-    `?tractate=${encodeURIComponent(ref().tractate)}&page=${encodeURIComponent(ref().page)}`;
+  const play = () => {
+    stop();
+    setUpTo(1);
+    timer = setInterval(() => {
+      if (upTo() >= layers().length) return stop();
+      setUpTo((n) => n + 1);
+    }, 1400);
+  };
+  createEffect(on([() => cur(), () => data()], () => layers().length > 0 && play()));
+  onCleanup(stop);
+
+  // The first sage named on the chosen line starts the graph.
+  createEffect(
+    on(layers, (ls) => {
+      const s = ls.find((l) => l.id === 'speakers')?.items.flatMap((i) => i.sages ?? [])[0];
+      if (s) setSage(s.slug);
+    }),
+  );
+
+  const shown = () => layers().slice(0, upTo());
+  const go = (e: Event) => {
+    e.preventDefault();
+    const m = draft()
+      .trim()
+      .match(/^(.+?)\s+(\d+[ab])$/i);
+    if (m) {
+      setLine(null);
+      setRef({ tractate: m[1], page: m[2].toLowerCase() });
+    }
+  };
 
   return (
-    <>
-      <p style={{ ...stepHint, 'font-size': '0.9rem' }}>
-        {t('data.start.intro', { daf: daf() })}{' '}
-        <a
-          href={`${q()}#data`}
-          style={{ color: 'inherit' }}
-          onClick={(e) => {
-            e.preventDefault();
-            const p = window.prompt(t('data.start.pick'), daf());
-            const m = p?.trim().match(/^(.+?)\s+(\d+[ab])$/i);
-            if (m) setRef({ tractate: m[1], page: m[2].toLowerCase() });
+    <div>
+      <SageSearch onSage={setSage} />
+
+      <h3 style={sectionTitle}>{t('data.layers.title')}</h3>
+      <p style={hint}>{t('data.layers.intro')}</p>
+      <form
+        onSubmit={go}
+        style={{
+          display: 'flex',
+          gap: '0.4rem',
+          'align-items': 'center',
+          'margin-bottom': '0.8rem',
+        }}
+      >
+        <input
+          value={draft()}
+          onInput={(e) => setDraft(e.currentTarget.value)}
+          aria-label={t('data.layers.dafLabel')}
+          style={{
+            width: '11rem',
+            padding: '0.3rem 0.5rem',
+            border: '1px solid var(--line)',
+            'border-radius': '6px',
+            background: 'transparent',
+            color: 'var(--fg)',
           }}
-        >
-          {t('data.start.change')}
-        </a>
-      </p>
+        />
+        <button type="submit" class="btn" style={{ padding: '0.3rem 0.8rem' }}>
+          {t('data.layers.go')}
+        </button>
+      </form>
 
-      <Show when={!data.loading} fallback={<p style={stepHint}>{t('data.start.loading')}</p>}>
+      <Show when={!data.loading} fallback={<p style={hint}>{t('data.layers.loading')}</p>}>
         <Show
-          when={data()?.view && total() > 0}
-          fallback={<p style={stepHint}>{t('data.start.cold', { daf: daf() })}</p>}
+          when={segs().length > 0 && Object.keys(data()?.view?.pieces ?? {}).length > 0}
+          fallback={
+            <p style={hint}>{t('data.layers.cold', { daf: `${ref().tractate} ${ref().page}` })}</p>
+          }
         >
-          <h3 style={stepTitle}>1. {t('data.start.daf.title')}</h3>
-          <p style={stepHint}>
-            {t('data.start.daf.hint', {
-              count: String(total()),
-              words: String(pins().words),
-              lines: String(pins().lines),
-              daf: String(pins().daf),
-            })}
-          </p>
-          <DafNotes
-            segments={data()?.segments ?? []}
-            notes={notesFrom((data()?.view?.pieces ?? {}) as Record<string, Piece>)}
-          />
-          <p style={{ ...stepHint, 'margin-top': '0.6rem' }}>
-            <a href={`${q()}#align`}>{t('data.align.name')} →</a>
-          </p>
-
-          <h3 style={stepTitle}>2. {t('data.start.graph.title')}</h3>
-          <p style={stepHint}>
-            {t('data.start.graph.hint', {
-              sages: String(sages().length),
-              links: String(data()?.links?.count ?? 0),
-            })}
-          </p>
           <div
             style={{
               display: 'flex',
               'flex-wrap': 'wrap',
-              gap: '0.4rem',
-              'margin-bottom': '0.6rem',
+              gap: '0.25rem',
+              'margin-bottom': '0.7rem',
             }}
           >
-            <For each={sages()}>
-              {(s) => (
-                <span
+            <For each={segs()}>
+              {(_, i) => (
+                <button
+                  type="button"
+                  aria-label={t('data.layers.line', {
+                    n: String(i() + 1),
+                    total: String(segs().length),
+                  })}
+                  onClick={() => setLine(i())}
                   style={{
-                    border: `2px solid ${colorForGeneration(s.gen)}`,
-                    'border-radius': '999px',
-                    padding: '0.1rem 0.6rem',
-                    'font-size': '0.82rem',
+                    width: '2rem',
+                    height: '2rem',
+                    'border-radius': '6px',
+                    border: `1px solid ${cur() === i() ? 'var(--accent, #8b2a2a)' : 'var(--line)'}`,
+                    background: cur() === i() ? 'var(--accent, #8b2a2a)' : 'transparent',
+                    color: cur() === i() ? '#fff' : 'var(--fg)',
+                    cursor: 'pointer',
+                    'font-size': '0.78rem',
+                    opacity: richness(i()) > 1 ? 1 : 0.55,
                   }}
                 >
-                  {s.name}
-                </span>
+                  {i() + 1}
+                </button>
               )}
             </For>
           </div>
-          <a href="#sages">{t('data.people.name')} →</a>
-          {' · '}
-          <a href={`${q()}#argument`}>{t('data.passage.name')} →</a>
+
+          <div
+            style={{
+              border: '1px solid var(--line)',
+              'border-radius': '8px',
+              padding: '1rem 1.2rem',
+              'margin-bottom': '1rem',
+            }}
+          >
+            <HebrewLine seg={segs()[cur()] ?? ''} layers={shown()} />
+          </div>
+
+          <div
+            role="tablist"
+            style={{
+              display: 'flex',
+              'flex-wrap': 'wrap',
+              gap: '0.35rem',
+              'margin-bottom': '1rem',
+            }}
+          >
+            <For each={layers()}>
+              {(l, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={i() < upTo()}
+                  onClick={() => {
+                    stop();
+                    setUpTo(i() + 1);
+                  }}
+                  style={{
+                    border: `1px solid ${COLORS[l.id]}`,
+                    background: i() < upTo() ? COLORS[l.id] : 'transparent',
+                    color: i() < upTo() ? '#fff' : COLORS[l.id],
+                    'border-radius': '999px',
+                    padding: '0.15rem 0.75rem',
+                    'font-size': '0.8rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {i() + 1}. {t(`data.layers.${l.id}.title`)}
+                </button>
+              )}
+            </For>
+            <button
+              type="button"
+              onClick={play}
+              style={{
+                border: 0,
+                background: 'transparent',
+                color: 'var(--muted)',
+                'text-decoration': 'underline',
+                cursor: 'pointer',
+                'font-size': '0.8rem',
+              }}
+            >
+              {t('data.layers.replay')}
+            </button>
+          </div>
+
+          <For each={shown()}>{(l) => <LayerCard layer={l} li={cur()} onSage={setSage} />}</For>
+          <Show when={layers().length <= 1}>
+            <p style={hint}>{t('data.layers.none')}</p>
+          </Show>
         </Show>
       </Show>
-    </>
+
+      <h3 style={sectionTitle}>{t('data.graph.title')}</h3>
+      <p style={hint}>{t('data.graph.intro')}</p>
+      <SageGraph slug={sage()} onSage={setSage} />
+    </div>
   );
 }
