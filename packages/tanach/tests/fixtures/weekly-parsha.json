@@ -1,0 +1,25 @@
+{
+  "source": "https://tanach.dev/api/parsha?loc=diaspora",
+  "capturedAt": "2026-11-30T07:42:47.906261+00:00",
+  "response": {
+    "name": "Vayeshev",
+    "heName": "וישב",
+    "ref": "Genesis 37:1-40:23",
+    "book": "Genesis",
+    "startChapter": 37,
+    "startVerse": 1,
+    "endChapter": 40,
+    "endVerse": 23,
+    "chapter": 37,
+    "aliyot": [
+      "Genesis 37:1-37:11",
+      "Genesis 37:12-37:22",
+      "Genesis 37:23-37:36",
+      "Genesis 38:1-38:30",
+      "Genesis 39:1-39:6",
+      "Genesis 39:7-39:23",
+      "Genesis 40:1-40:23",
+      "Numbers 7:1-7:17"
+    ]
+  }
+}
