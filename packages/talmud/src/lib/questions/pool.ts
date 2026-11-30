@@ -15,11 +15,28 @@
 import { normalizeHebrew } from '../place/verbatim';
 import type { RishonComment } from '../sefref/sefaria/client';
 
+/** gemara = a line of this daf; commentary = Rashi, Tosafot, rishonim;
+ *  parallel = a passage Sefaria links from this daf (another Gemara, Mishnah,
+ *  Tosefta, Yerushalmi, Midrash, Tanakh); code = a Rambam / Tur / Shulchan Arukh
+ *  ruling linked to the daf. */
+export type PoolKind = 'gemara' | 'commentary' | 'parallel' | 'code';
+
+/** A linked passage the resolver hands to buildPool. */
+export interface LinkedPassage {
+  kind: 'parallel' | 'code';
+  label: string;
+  ref: string;
+  hebrew: string;
+  english: string;
+  segStart: number;
+  segEnd: number;
+}
+
 export interface PoolEntry {
   /** "G3" = Gemara line 3 of the daf (1-based), "C12" = the 12th commentary. */
   id: string;
-  kind: 'gemara' | 'commentary';
-  /** "Gemara", "Rashi", "Tosafot", "Ramban", ... */
+  kind: PoolKind;
+  /** "Gemara", "Rashi", "Tosafot", "Ramban", "Tosefta", "Mishneh Torah", ... */
   label: string;
   /** A ref a reader can follow (Sefaria style). */
   ref: string;
@@ -33,7 +50,7 @@ export interface PoolEntry {
 /** A citation as stored on a finished answer. */
 export interface GroundedCite {
   id: string;
-  kind: 'gemara' | 'commentary';
+  kind: PoolKind;
   label: string;
   ref: string;
   seg: number;
@@ -50,6 +67,9 @@ export interface GroundedClaim {
   cites: GroundedCite[];
   /** True when no valid citation survived: shown as the model's own reading. */
   inference: boolean;
+  /** True when at least one cite carries words verified in the passage. A claim
+   *  with a cite but no verified words is shown, marked "source not quoted". */
+  quoted: boolean;
 }
 
 export interface GroundedQuestion {
@@ -57,6 +77,8 @@ export interface GroundedQuestion {
   why: string;
   claims: GroundedClaim[];
   confidence: 'high' | 'medium' | 'low';
+  /** Starter questions only: a first question for a newcomer, or a harder one. */
+  level?: 'beginner' | 'advanced';
 }
 
 // Prompt budget. The full pool is kept for checking; only what fits is shown.
@@ -79,6 +101,8 @@ export function buildPool(input: {
   segmentsHe: string[];
   segmentsEn: string[];
   commentary: RishonComment[];
+  /** Parallel passages and code rulings linked to the daf. */
+  linked?: LinkedPassage[];
 }): PoolEntry[] {
   const out: PoolEntry[] = [];
   input.segmentsHe.forEach((he, i) => {
@@ -113,6 +137,26 @@ export function buildPool(input: {
       segEnd: c.segEnd,
     });
   });
+  // Linked passages come last: parallels (P1..) then codes (H1..), each in the
+  // order of the daf line they hang from.
+  const byLine = (a: LinkedPassage, b: LinkedPassage) => a.segStart - b.segStart;
+  const linked = (input.linked ?? []).filter((l) => (l.hebrew ?? '').trim());
+  let p = 0;
+  let h = 0;
+  for (const kind of ['parallel', 'code'] as const) {
+    for (const l of linked.filter((x) => x.kind === kind).sort(byLine)) {
+      out.push({
+        id: kind === 'parallel' ? `P${++p}` : `H${++h}`,
+        kind,
+        label: l.label,
+        ref: l.ref,
+        he: l.hebrew.trim(),
+        en: (l.english ?? '').trim(),
+        seg: l.segStart,
+        segEnd: l.segEnd,
+      });
+    }
+  }
   return out;
 }
 
@@ -123,7 +167,13 @@ export function formatPoolForPrompt(pool: PoolEntry[]): { text: string; shown: S
   let used = 0;
   for (const e of pool) {
     const body = cap(e.he, e.kind === 'gemara' ? 2000 : PROMPT_HE_PER_PASSAGE);
-    const line = `[${e.id}] ${e.label}${e.kind === 'commentary' ? ` on line ${e.seg + 1}` : ''}: ${body}`;
+    const where =
+      e.kind === 'commentary'
+        ? ` on line ${e.seg + 1}`
+        : e.kind === 'gemara'
+          ? ''
+          : ` (${e.ref}, linked to line ${e.seg + 1})`;
+    const line = `[${e.id}] ${e.label}${where}: ${body}`;
     if (used + line.length > PROMPT_TOTAL_CHARS) break;
     lines.push(line);
     shown.add(e.id);
@@ -141,6 +191,7 @@ interface RawClaim {
   cites?: unknown;
 }
 interface RawQuestion {
+  level?: unknown;
   q?: unknown;
   why?: unknown;
   claims?: unknown;
@@ -185,15 +236,18 @@ export interface GroundStats {
  * Turn the model's raw `{questions:[{claims:[{text,cites:[{id,quote}]}]}]}` into
  * checked output. A cite to an id that is not in the pool is dropped; a quote
  * that is not in the cited passage is dropped (the cite stays). A claim with no
- * surviving cite is kept but marked `inference`. A question whose claims are all
- * inference, or that has no claims, is dropped: we do not ship an answer with
- * nothing behind it.
+ * surviving cite is kept but marked `inference`. A question with fewer than
+ * `minQuotedClaims` claims that quote a real passage is dropped: we do not ship
+ * an answer with nothing behind it.
  */
 export function groundAnswers(
   parsed: unknown,
   pool: PoolEntry[],
-  opts: { minCitedClaims?: number } = {},
-): { parsed: { questions: GroundedQuestion[] }; stats: GroundStats } {
+  opts: { minQuotedClaims?: number } = {},
+): {
+  parsed: { questions: GroundedQuestion[]; scope?: string; refusal?: string };
+  stats: GroundStats;
+} {
   const byId = new Map(pool.map((e) => [e.id, e]));
   const stats: GroundStats = {
     claims: 0,
@@ -202,7 +256,7 @@ export function groundAnswers(
     droppedCites: 0,
     droppedQuestions: 0,
   };
-  const minCited = opts.minCitedClaims ?? 1;
+  const minQuoted = opts.minQuotedClaims ?? 1;
   const rawQs = Array.isArray((parsed as { questions?: unknown })?.questions)
     ? ((parsed as { questions: RawQuestion[] }).questions as RawQuestion[])
     : [];
@@ -228,9 +282,14 @@ export function groundAnswers(
       stats.claims++;
       if (cites.length) stats.cited++;
       else stats.inference++;
-      claims.push({ text, cites, inference: cites.length === 0 });
+      claims.push({
+        text,
+        cites,
+        inference: cites.length === 0,
+        quoted: cites.some((x) => !!x.quote),
+      });
     }
-    if (claims.filter((c) => !c.inference).length < minCited) {
+    if (claims.filter((c) => c.quoted).length < minQuoted) {
       stats.droppedQuestions++;
       continue;
     }
@@ -240,7 +299,21 @@ export function groundAnswers(
       why: typeof rq.why === 'string' ? rq.why.trim() : '',
       claims,
       confidence: conf,
+      ...(rq.level === 'beginner' || rq.level === 'advanced' ? { level: rq.level } : {}),
     });
   }
-  return { parsed: { questions }, stats };
+  const top = parsed as { scope?: unknown; refusal?: unknown } | null;
+  const scope =
+    top?.scope === 'on-daf' || top?.scope === 'general' || top?.scope === 'off-topic'
+      ? top.scope
+      : undefined;
+  const refusal = typeof top?.refusal === 'string' ? top.refusal.trim() : undefined;
+  return {
+    parsed: {
+      questions,
+      ...(scope ? { scope } : {}),
+      ...(refusal ? { refusal } : {}),
+    },
+    stats,
+  };
 }

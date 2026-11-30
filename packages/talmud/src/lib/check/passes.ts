@@ -658,17 +658,22 @@ const aggadataGround: PostPass = {
 
 // ---- questions-ground: every cited passage must be in the numbered pool ----
 
-const questionsGround: PostPass = {
-  id: 'questions-ground',
+// Starter answers must quote at least two real passages; a typed question's
+// answer at least one. Without the pool (older runs, the inspector) the output
+// passes unchanged.
+const questionsGround = (id: string, minQuotedClaims: number): PostPass => ({
+  id,
   phase: 'transform',
   run: (parsed, ctx) => ({
-    // Without the pool (older runs, the inspector) the output passes unchanged.
-    parsed: ctx.questionPool ? groundAnswers(parsed, ctx.questionPool).parsed : parsed,
+    parsed: ctx.questionPool
+      ? groundAnswers(parsed, ctx.questionPool, { minQuotedClaims }).parsed
+      : parsed,
   }),
-};
+});
 
 export const PASSES: Record<string, PostPass> = {
-  'questions-ground': questionsGround,
+  'questions-ground': questionsGround('questions-ground', 2),
+  'questions-ground-ask': questionsGround('questions-ground-ask', 1),
   'reanchor-argument': transform('reanchor-argument', reanchorArgument),
   'reanchor-argument-move': transform('reanchor-argument-move', reanchorArgumentMove),
   'reanchor-pesukim': transform('reanchor-pesukim', reanchorPesukim),

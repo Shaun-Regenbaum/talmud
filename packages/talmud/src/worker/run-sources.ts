@@ -17,8 +17,14 @@ import {
 import { recordSource, type SourceResolver } from '@corpus/core/run/producer-run';
 import { candidatesForLines, formatParallelCandidatesForPrompt } from '../lib/aggadata/parallels';
 import { codesForLines, formatGroundedRefsForPrompt, lineRangeOf } from '../lib/halacha/codifiers';
-import { buildPool, formatPoolForPrompt, type PoolEntry } from '../lib/questions/pool';
+import {
+  buildPool,
+  formatPoolForPrompt,
+  type LinkedPassage,
+  type PoolEntry,
+} from '../lib/questions/pool';
 import { adjacentAmud } from '../lib/sefref';
+import type { RishonComment } from '../lib/sefref/sefaria/client';
 import type { DafBridge } from '../lib/typing/bridge';
 import type { YerushalmiOutlinePoint } from '../lib/yerushalmiAlign';
 import { type YerushalmiFloorGroup, yerushalmiFloorGroups } from '../lib/yerushalmiAlign';
@@ -33,6 +39,7 @@ import {
   getMishnaBundleCached,
   getParallelCandidatesCached,
   getRishonimCached,
+  getSefariaPageCached,
   getYerushalmiCached,
 } from './source-cache';
 import type { Bindings } from './types';
@@ -89,6 +96,85 @@ const COMMENTARY_TOTAL_BUDGET = 360_000;
 function capText(s: string, max: number): string {
   const clean = (s ?? '').trim();
   return clean.length > max ? `${clean.slice(0, max).trimEnd()} …[trimmed]` : clean;
+}
+
+const PARALLEL_LABEL: Record<string, string> = {
+  'mesorat-hashas': 'Bavli parallel',
+  bavli: 'Bavli parallel',
+  yerushalmi: 'Yerushalmi',
+  tosefta: 'Tosefta',
+  midrash: 'Midrash',
+  mishnah: 'Mishnah',
+  tanakh: 'Tanakh',
+};
+const MAX_PARALLELS = 30;
+const MAX_CODES = 25;
+
+/** The parallel passages and code rulings Sefaria links to the daf, as citable
+ *  passages. Capped so a dense daf cannot swamp the prompt. */
+export function linkedPassages(
+  parallels: Awaited<ReturnType<typeof getParallelCandidatesCached>>,
+  codes: Awaited<ReturnType<typeof getHalachaRefsCached>> | undefined,
+): LinkedPassage[] {
+  const out: LinkedPassage[] = [];
+  for (const c of parallels.slice(0, MAX_PARALLELS)) {
+    const a = c.anchors[0];
+    if (!a || !c.hebrew?.trim()) continue;
+    out.push({
+      kind: 'parallel',
+      label: PARALLEL_LABEL[c.source] ?? 'Parallel',
+      ref: c.ref,
+      hebrew: c.hebrew,
+      english: c.english,
+      segStart: a.segStart,
+      segEnd: a.segEnd,
+    });
+  }
+  let n = 0;
+  for (const [book, snippets] of Object.entries(codes ?? {})) {
+    for (const sn of snippets) {
+      if (n >= MAX_CODES) break;
+      if (!sn.hebrew?.trim() || sn.segStart == null) continue;
+      n++;
+      out.push({
+        kind: 'code',
+        label: book,
+        ref: sn.ref,
+        hebrew: sn.hebrew,
+        english: sn.english,
+        segStart: sn.segStart,
+        segEnd: sn.segEnd ?? sn.segStart,
+      });
+    }
+  }
+  return out;
+}
+
+/** Rashi / Tosafot pieces as citable comments. The key "S:P" is Sefaria's
+ *  1-based line and piece, which is also how the ref is spelled. */
+export function rashiTosafotComments(
+  tractate: string,
+  page: string,
+  label: 'Rashi' | 'Tosafot',
+  data: { pieces?: string[]; pieceKeys?: string[] } | undefined,
+): RishonComment[] {
+  const pieces = data?.pieces ?? [];
+  const keys = data?.pieceKeys ?? [];
+  const out: RishonComment[] = [];
+  pieces.forEach((hebrew, i) => {
+    const key = keys[i];
+    const line = key ? Number.parseInt(key.split(':')[0], 10) - 1 : Number.NaN;
+    if (!hebrew?.trim() || !Number.isFinite(line) || line < 0) return;
+    out.push({
+      label,
+      ref: `${label} on ${tractate} ${page}:${key}`,
+      hebrew,
+      english: '',
+      segStart: line,
+      segEnd: line,
+    });
+  });
+  return out;
 }
 
 export function commentariesSliceToString(s: CommentariesSlice): string {
@@ -297,13 +383,26 @@ export function buildSourceResolvers<Curated>(
     // questions-ground pass; the prompt shows what fits the budget.
     'question-sources': async ({ ctx, out, tractate, page, bypassCache }) => {
       const slice = await h.getGemaraSlice(ctx.env, tractate, page, bypassCache);
-      const commentary = await getRishonimCached(ctx.env.CACHE, tractate, page);
+      const [rishonim, sefariaPage, parallels, codes] = await Promise.all([
+        getRishonimCached(ctx.env.CACHE, tractate, page),
+        getSefariaPageCached(ctx.env.CACHE, tractate, page),
+        getParallelCandidatesCached(ctx.env.CACHE, tractate, page).catch(() => []),
+        getHalachaRefsCached(ctx.env.CACHE, tractate, page).catch(() => undefined),
+      ]);
+      // Rashi and Tosafot come as pieces keyed "line:piece"; each becomes one
+      // citable passage on its line, ahead of the later rishonim.
+      const commentary = [
+        ...rashiTosafotComments(tractate, page, 'Rashi', sefariaPage?.rashi),
+        ...rashiTosafotComments(tractate, page, 'Tosafot', sefariaPage?.tosafot),
+        ...rishonim,
+      ];
       const pool = buildPool({
         tractate,
         page,
         segmentsHe: slice.segments_he,
         segmentsEn: slice.segments_en,
         commentary,
+        linked: linkedPassages(parallels, codes),
       });
       const { text, shown } = formatPoolForPrompt(pool);
       out.vars.question_sources = text;
