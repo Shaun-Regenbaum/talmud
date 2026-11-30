@@ -1109,6 +1109,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         : t('overview.chip');
     if (c.kind === 'daf-background') return t('background.chip');
     if (c.kind === 'tidbit') return t('tidbit.chip');
+    if (c.kind === 'questions') return t('questions.chip');
     if (c.kind === 'biyun') return t('biyun.chip');
     if (c.kind === 'geography') return t('geography.chip');
     return 'Back';
@@ -1128,6 +1129,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (c.kind === 'argument-overview') return 'argument-overview';
     if (c.kind === 'daf-background') return 'daf-background';
     if (c.kind === 'tidbit') return 'tidbit';
+    if (c.kind === 'questions') return 'questions';
     if (c.kind === 'biyun') return 'biyun';
     if (c.kind === 'geography') return 'geography';
     return 'unknown';
@@ -1144,6 +1146,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (id === 'argument-overview') setSidebar({ kind: 'argument-overview' });
     else if (id === 'daf-background') setSidebar({ kind: 'daf-background' });
     else if (id === 'tidbit') setSidebar({ kind: 'tidbit' });
+    else if (id === 'questions') setSidebar({ kind: 'questions' });
     else if (id === 'biyun') setSidebar({ kind: 'biyun' });
     else if (id === 'geography') setSidebar({ kind: 'geography' });
   };
@@ -2632,6 +2635,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       return s.mapFirst && s.focus != null ? `argument:${s.focus}` : 'argument-overview';
     if (s.kind === 'daf-background') return 'daf-background';
     if (s.kind === 'tidbit') return 'tidbit';
+    if (s.kind === 'questions') return 'questions';
     if (s.kind === 'biyun') return 'biyun';
     if (s.kind === 'geography') return 'geography';
     return `${s.kind}:${s.index}`;
@@ -3631,7 +3635,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               <a class="ui-button" href="#usage">
                 {t('header.usage')}
               </a>
-              <a class="ui-button" href="#mcp">
+              <a class="ui-button" href="#connect">
                 {t('header.connect')}
               </a>
               <a class="ui-button" href="#data">
@@ -3853,11 +3857,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                           ? t('background.chip')
                           : m.id === 'tidbit'
                             ? t('tidbit.chip')
-                            : m.id === 'biyun'
-                              ? t('biyun.chip')
-                              : m.id === 'geography'
-                                ? t('geography.chip')
-                                : m.id;
+                            : m.id === 'questions'
+                              ? t('questions.chip')
+                              : m.id === 'biyun'
+                                ? t('biyun.chip')
+                                : m.id === 'geography'
+                                  ? t('geography.chip')
+                                  : m.id;
                     const active = () => sidebar()?.kind === m.id;
                     return (
                       <button
@@ -4130,7 +4136,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href="#mcp"
+                href="#connect"
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
