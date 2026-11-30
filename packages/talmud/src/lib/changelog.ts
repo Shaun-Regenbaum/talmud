@@ -21,9 +21,8 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
-    title: 'French: section titles use the same spellings',
-    body: 'New French dafim now spell sage names and terms the same way in the section titles and summaries too, not only in the cards.',
-    pr: 889,
+    title: 'Changelog link in the footer',
+    body: 'The footer at the bottom of the reader now links to this changelog.',
   },
   {
     date: '2026-11-30',
@@ -40,8 +39,14 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
     title: 'Early preview: a Questions chip with cited answers',
-    body: 'A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. The first time you open it on a daf it takes a minute or two to write the questions; after that it is instant.',
-    pr: 887,
+    body: "A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. The first time you open it on a daf it takes a minute or two to write the questions; after that it is instant. The chip is on by default. Charts, Yerushalmi parallels and Bi'yun are put away for now, and the per-mark on/off switches are gone.",
+    pr: 891,
+  },
+  {
+    date: '2026-11-30',
+    title: 'French: section titles use the same spellings',
+    body: 'New French dafim now spell sage names and terms the same way in the section titles and summaries too, not only in the cards.',
+    pr: 889,
   },
   {
     date: '2026-11-30',
