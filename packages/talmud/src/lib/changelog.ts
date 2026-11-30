@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'French: section titles use the same spellings',
+    body: 'New French dafim now spell sage names and terms the same way in the section titles and summaries too, not only in the cards.',
+    pr: 889,
+  },
+  {
+    date: '2026-11-30',
     title: 'Early preview: a Questions chip with cited answers',
     body: 'A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. For now it only shows in dev mode.',
     pr: 881,
