@@ -24,6 +24,7 @@ describe('isWholeDafEnrichment — which enrichments collapse to {fields:{}}', (
         'biyun.essay',
         'daf-background.concepts',
         'daf-background.synthesis',
+        'questions.starter',
         'tidbit.essay',
       ].sort(),
     );

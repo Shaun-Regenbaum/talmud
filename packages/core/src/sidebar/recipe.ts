@@ -221,6 +221,15 @@ export const TIDBIT_RECIPE: SidebarRecipe = {
   sections: [{ type: 'synthesis' }],
 };
 
+// Whole-daf Questions: a header, then one special block that lists the ready
+// questions (answers carry their own cited sources) and the ask-your-own box.
+export const QUESTIONS_RECIPE: SidebarRecipe = {
+  kind: 'questions',
+  markId: 'questions',
+  titleField: 'title',
+  sections: [{ type: 'special', block: 'questions-panel' }],
+};
+
 export const BIYUN_RECIPE: SidebarRecipe = {
   kind: 'biyun',
   markId: 'biyun',

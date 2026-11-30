@@ -253,6 +253,7 @@ function validateEnrichmentDependencies(
       e === 'context-light' ||
       e === 'halacha-refs' ||
       e === 'parallel-sources' ||
+      e === 'question-sources' ||
       e === 'yerushalmi-text' ||
       e === 'incoming'
     ) {
@@ -273,7 +274,7 @@ function validateEnrichmentDependencies(
     return {
       ok: false,
       error:
-        'each dep must be "gemara" | "commentaries" | "mishna" | "context" | "halacha-refs" | "yerushalmi-text" | "incoming" | { mark: string } | { enrichment: string }',
+        'each dep must be "gemara" | "commentaries" | "mishna" | "context" | "halacha-refs" | "question-sources" | "yerushalmi-text" | "incoming" | { mark: string } | { enrichment: string }',
     };
   }
   return { ok: true, deps: out };

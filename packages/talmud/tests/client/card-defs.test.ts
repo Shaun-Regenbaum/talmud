@@ -35,6 +35,7 @@ describe('CARD_DEFS registry', () => {
         'pesuk',
         'rabbi',
         'rishonim',
+        'questions',
         'tidbit',
         'yerushalmi',
       ].sort(),

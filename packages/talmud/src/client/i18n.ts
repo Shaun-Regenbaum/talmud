@@ -1315,6 +1315,26 @@ const CATALOG = {
   'background.cat.assumed-prior': { en: 'Assumed background', he: 'רקע מוקדם' },
 
   // — Whole-daf Tidbit (one curated "did you notice…" reading) —
+  // — Whole-daf Questions chip —
+  'questions.chip': { en: 'Questions', he: 'שאלות' },
+  'questions.title': { en: 'Questions', he: 'שאלות' },
+  'sidebar.kind.questions': { en: 'Questions', he: 'שאלות' },
+  'questions.loading': {
+    en: 'Reading the daf for good questions…',
+    he: 'קורא את הדף כדי למצוא שאלות טובות…',
+  },
+  'questions.empty': { en: 'No questions for this daf yet.', he: 'אין עדיין שאלות לדף זה.' },
+  'questions.error': {
+    en: 'Could not load the questions. Try again in a moment.',
+    he: 'לא הצלחנו לטעון את השאלות. נסו שוב עוד רגע.',
+  },
+  'questions.inference': { en: 'our reading', he: 'קריאתנו' },
+  'questions.showOnDaf': { en: 'Show on the daf', he: 'הצג בדף' },
+  'questions.openSefaria': { en: 'Open in Sefaria', he: 'פתח בספריא' },
+  'questions.lowConfidence': {
+    en: 'The sources only partly settle this one.',
+    he: 'המקורות מכריעים בזה רק בחלקו.',
+  },
   'tidbit.chip': { en: 'Tidbit', he: 'תובנה' },
   'tidbit.title': { en: 'Tidbit', he: 'תובנה' },
   // — Whole-daf Bi'yun (deep dive into a rishonim problem) —

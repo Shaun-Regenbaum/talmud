@@ -18,6 +18,7 @@ import {
   GEOGRAPHY_RECIPE,
   HALACHA_RECIPE,
   PASUK_RECIPE,
+  QUESTIONS_RECIPE,
   RABBI_RECIPE,
   RISHONIM_RECIPE,
   TIDBIT_RECIPE,
@@ -82,6 +83,7 @@ import {
 } from './halachaCodes';
 import { type CatalogKey, lang, t } from './i18n';
 import { InspectDot, registerMarkRenderer, runEnrichment } from './MarkEnrichmentCards';
+import { QUESTIONS_BLOCKS } from './QuestionsPanel';
 import type { GeographyData, GeographyEvidence } from './RabbiGeographyCard';
 import RabbiObservations from './RabbiObservations';
 import RabbiTrajectoryMap, { type LocationInference } from './RabbiTrajectoryMap';
@@ -236,6 +238,7 @@ export type SidebarContent =
   | { kind: 'argument-overview'; focus?: number; mapFirst?: boolean }
   | { kind: 'daf-background' }
   | { kind: 'tidbit' }
+  | { kind: 'questions' }
   | { kind: 'biyun' }
   | { kind: 'geography' };
 
@@ -3379,6 +3382,8 @@ export function instanceKeyForContent(
     // Whole-daf essay/background cards — match the old *Body instanceKeys.
     case 'tidbit':
       return `${tractate}/${page}/tidbit`;
+    case 'questions':
+      return `${tractate}/${page}/questions`;
     case 'biyun':
       return `${tractate}/${page}/biyun`;
     case 'daf-background':
@@ -3935,6 +3940,13 @@ export const CARD_DEFS: Partial<Record<SidebarContent['kind'], CardDef>> = {
     blocks: {},
     instance: () => ({ fields: { title: t('tidbit.title') } }),
     synthInstance: () => ({ fields: {} }),
+  },
+  // Whole-daf Questions: no synthesis. The questions-panel block runs
+  // questions.starter itself and renders the cited answers.
+  questions: {
+    recipe: QUESTIONS_RECIPE,
+    blocks: QUESTIONS_BLOCKS,
+    instance: () => ({ fields: { title: t('questions.title') } }),
   },
   biyun: {
     recipe: BIYUN_RECIPE,
