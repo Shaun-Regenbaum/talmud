@@ -3634,8 +3634,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               <a class="ui-button" href="#mcp">
                 {t('header.connect')}
               </a>
-              <a class="ui-button" href="#align">
-                {t('header.align')}
+              <a class="ui-button" href="#data">
+                {t('header.data')}
               </a>
             </ToolbarMenu>
             {/* Dev tooling is desktop-only — the panels assume a wide viewport
@@ -4108,28 +4108,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href="#howitworks"
-                style={{
-                  color: 'inherit',
-                  'text-decoration': 'none',
-                  'border-bottom': '1px dotted #bbb',
-                }}
-              >
-                {t('dev.howItWorks')}
-              </a>
-              {' · '}
-              <a
-                href="#changelog"
-                style={{
-                  color: 'inherit',
-                  'text-decoration': 'none',
-                  'border-bottom': '1px dotted #bbb',
-                }}
-              >
-                {t('dev.changelog')}
-              </a>
-              {' · '}
-              <a
                 href="#usage"
                 style={{
                   color: 'inherit',
@@ -4141,52 +4119,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href={`?tractate=${encodeURIComponent(tractate())}&page=${encodeURIComponent(page())}#align`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const u = new URL(window.location.href);
-                  u.searchParams.set('tractate', tractate());
-                  u.searchParams.set('page', page());
-                  u.hash = 'align';
-                  window.location.href = u.toString();
-                }}
+                href="#data"
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
                   'border-bottom': '1px dotted #bbb',
                 }}
               >
-                {t('dev.alignmentDebug')}
-              </a>
-              {' · '}
-              <a
-                href={`?tractate=${encodeURIComponent(tractate())}&page=${encodeURIComponent(page())}#argument`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const u = new URL(window.location.href);
-                  u.searchParams.set('tractate', tractate());
-                  u.searchParams.set('page', page());
-                  u.hash = 'argument';
-                  window.location.href = u.toString();
-                }}
-                style={{
-                  color: 'inherit',
-                  'text-decoration': 'none',
-                  'border-bottom': '1px dotted #bbb',
-                }}
-              >
-                {t('arggraph.link')}
-              </a>
-              {' · '}
-              <a
-                href="#sages"
-                style={{
-                  color: 'inherit',
-                  'text-decoration': 'none',
-                  'border-bottom': '1px dotted #bbb',
-                }}
-              >
-                {t('dev.people')}
+                {t('header.data')}
               </a>
               {' · '}
               <a

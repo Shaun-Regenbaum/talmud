@@ -238,7 +238,7 @@ interface SourceRow {
   unit?: string;
 }
 
-interface CacheStats {
+export interface CacheStats {
   generatedAt: string;
   total: number;
   source: {
@@ -312,7 +312,7 @@ interface CostSectionData {
   openRouter?: OrCost;
   costAvoided?: { recentUsd: number; recentCalls: number };
 }
-interface BacklogSectionData {
+export interface BacklogSectionData {
   rabbis: UnknownSummary<UnknownRabbi>;
   places: UnknownSummary<ObservedPlace>;
   concepts: UnknownSummary<ObservedConcept>;
@@ -388,7 +388,7 @@ interface Section<T> {
 }
 // A section's data: fetched from `url`, snapshotted to localStorage under
 // `storeKey` for instant first paint on the next visit.
-function sectionResource<T>(url: string, storeKey: string | null): Section<T> {
+export function sectionResource<T>(url: string, storeKey: string | null): Section<T> {
   const [res, { refetch }] = createResource<T>(async () => {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -433,7 +433,7 @@ function SkeletonBlock(props: { rows?: number }): JSX.Element {
 
 // Renders a section's content once loaded; shows a skeleton while it first
 // loads and an error line only when there's no value to fall back to.
-function SectionShell<T>(props: {
+export function SectionShell<T>(props: {
   section: Section<T>;
   skeletonRows?: number;
   children: (v: T) => JSX.Element;
@@ -464,7 +464,7 @@ function fmtTime(ts: number): string {
   return d.toLocaleString();
 }
 
-function fmtInt(n: number): string {
+export function fmtInt(n: number): string {
   return Math.round(n).toLocaleString();
 }
 
@@ -505,7 +505,7 @@ interface SectionHeadingProps {
   title: string;
   hint?: string;
 }
-function SectionHeading(props: SectionHeadingProps): JSX.Element {
+export function SectionHeading(props: SectionHeadingProps): JSX.Element {
   return (
     <h2
       style={{
@@ -701,7 +701,7 @@ function SourceRowView(props: { row: SourceRow }): JSX.Element {
   );
 }
 
-function SourcesSection(props: { stats: CacheStats }): JSX.Element {
+export function SourcesSection(props: { stats: CacheStats }): JSX.Element {
   // Prefer the v8 per-piece breakdown; fall back to the legacy 4-bucket shape
   // if a stale cached payload predates it.
   const rows = (): SourceRow[] => {
@@ -966,7 +966,7 @@ function MarkTreeRow(props: {
   );
 }
 
-function NotesSection(props: { stats: CacheStats }): JSX.Element {
+export function NotesSection(props: { stats: CacheStats }): JSX.Element {
   const total = () => props.stats.total;
   const marks = () => [...props.stats.marks].sort((a, b) => a.label.localeCompare(b.label));
   const enrichments = () => props.stats.enrichments;
@@ -1009,18 +1009,15 @@ function NotesSection(props: { stats: CacheStats }): JSX.Element {
   );
 }
 
-// ---- Needs-enrichment backlog -------------------------------------------
-function BacklogSection(props: {
+// ---- Entities we have seen but hold no record for (shown on the Data page) -------------------------------------------
+export function EntityGapsSection(props: {
   rabbis: UnknownSummary<UnknownRabbi>;
   places: UnknownSummary<ObservedPlace>;
   concepts: UnknownSummary<ObservedConcept>;
-  reports?: { active: BugReport[]; done: BugReport[] };
 }): JSX.Element {
   const combinedTotal = () => props.rabbis.total + props.places.total + props.concepts.total;
   return (
     <>
-      {/* User-submitted bug reports at the top — check them off as you triage. */}
-      <Show when={props.reports}>{(rep) => <BacklogReports reports={rep()} />}</Show>
       <p style={{ 'font-size': '0.82rem', color: 'var(--fg)', margin: '0 0 0.7rem' }}>
         {t('usage.backlog.combined', { count: fmtInt(combinedTotal()) })}
       </p>
@@ -3075,9 +3072,7 @@ const TABS: Array<{ id: string; labelKey: string }> = [
   { id: 'mcp', labelKey: 'usage.tab.mcp' },
   { id: 'cost', labelKey: 'usage.tab.cost' },
   { id: 'health', labelKey: 'usage.tab.health' },
-  { id: 'contentIn', labelKey: 'usage.tab.contentIn' },
-  { id: 'contentOut', labelKey: 'usage.tab.contentOut' },
-  { id: 'backlog', labelKey: 'usage.tab.backlog' },
+  { id: 'reports', labelKey: 'usage.tab.reports' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -3356,23 +3351,14 @@ export function UsagePage(): JSX.Element {
       health.refetch();
       cacheStats.refetch();
     },
-    contentIn: () => {
-      cacheStats.refetch();
-    },
-    contentOut: () => {
-      cacheStats.refetch();
-      backlog.refetch();
-    },
-    backlog: () => {
+    reports: () => {
       backlog.refetch();
     },
   };
 
-  const [tab, setTab] = createSignal<string>(readStored<string>('usage.tab') ?? 'traffic');
-  const selectTab = (id: string) => {
-    setTab(id);
-    writeStored('usage.tab', id);
-  };
+  // Always opens on Traffic; the tab is not remembered between visits.
+  const [tab, setTab] = createSignal<string>('traffic');
+  const selectTab = (id: string) => setTab(id);
 
   const interval = setInterval(() => tabRefetch[tab()]?.(), 30000);
   onCleanup(() => clearInterval(interval));
@@ -3473,35 +3459,15 @@ export function UsagePage(): JSX.Element {
         </SectionShell>
       </Show>
 
-      <Show when={tab() === 'contentIn'}>
-        <SectionShell section={cacheStats} skeletonRows={5}>
-          {(cs) => (
-            <>
-              <SectionHeading
-                title={t('usage.sources.title')}
-                hint={t('usage.sources.hint', { count: fmtInt(cs.total) })}
-              />
-              <SourcesSection stats={cs} />
-            </>
-          )}
-        </SectionShell>
-      </Show>
-
-      <Show when={tab() === 'contentOut'}>
-        <SectionShell section={cacheStats} skeletonRows={8}>
-          {(cs) => <NotesSection stats={cs} />}
-        </SectionShell>
-      </Show>
-
-      <Show when={tab() === 'backlog'}>
+      <Show when={tab() === 'reports'}>
         <SectionShell section={backlog} skeletonRows={6}>
           {(b) => (
-            <BacklogSection
-              rabbis={b.rabbis}
-              places={b.places}
-              concepts={b.concepts}
-              reports={b.reports}
-            />
+            <Show
+              when={b.reports}
+              fallback={<p style={{ color: 'var(--muted)' }}>{t('usage.reports.empty')}</p>}
+            >
+              {(rep) => <BacklogReports reports={rep()} />}
+            </Show>
           )}
         </SectionShell>
       </Show>
