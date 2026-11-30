@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Apps can name themselves and report their own use',
+    body: 'Anyone calling the API can now send an X-App header, so their calls are counted under their app. An app that keeps its own copy of the data can report how much it used it. Direct API callers also have a speed limit, which for now is only logged. The Connect page explains all of it.',
+  },
+  {
+    date: '2026-11-30',
     title: 'Questions: ask your own, and every answer quotes its sources',
     body: 'The Questions chip now has two questions for newcomers and two harder ones, and a box to ask your own (10 new questions a day). Each claim in an answer shows the exact words it rests on: the Gemara itself, Rashi, Tosafot and the other rishonim, and passages Sefaria links from the daf (other Gemara, Mishnah, Tosefta, Yerushalmi, Tanakh, and the Rambam and Shulchan Arukh). Each comes with links to the full passage, the line on the daf and Sefaria. A question that is off-topic, or that the daf does not answer, gets a plain "no" instead of a guess.',
   },

@@ -47,6 +47,7 @@ import { ArtifactStore, type KVStore, type Staleness } from '@corpus/core/store/
 import { authorityOf, type StoredArtifact } from '@corpus/core/store/envelope';
 import { producerKeyInfo, talmudLegacyKeyScheme } from '@corpus/core/store/key-schemes';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
+import { rateLimitMiddleware } from '@corpus/core/telemetry/rate-limit';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -270,6 +271,7 @@ import { readEnrichedForPerson, registerRabbiAdminRoutes } from './routes/rabbi-
 import { registerRegionMesorahRoutes } from './routes/region-mesorah';
 import { registerTranslateRoutes } from './routes/translate';
 import { registerUsageRoutes } from './routes/usage';
+import { registerUsageReportRoutes } from './routes/usage-report';
 import { enqueueTsFromRunId, makeRunId } from './run-id';
 import { buildSourceResolvers, type CommentariesSlice, type GemaraSlice } from './run-sources';
 import { sageGraph } from './sage-graph';
@@ -406,6 +408,26 @@ app.use(
   surfaceMiddleware<Bindings>((env) => env.SURFACE),
 );
 
+// A per-caller speed limit for direct API clients (not the browser app, not the
+// MCP bridge). Starts in `report` mode: it logs who went over and refuses no
+// one. API_RATE_LIMIT_MODE=enforce turns on the 429s. A trusted operator is
+// never limited.
+app.use(
+  '/api/*',
+  rateLimitMiddleware<Bindings>({
+    getLimiter: (env) => env.API_LIMITER,
+    getGenerationLimiter: (env) => env.API_GEN_LIMITER,
+    getMode: (env) => env.API_RATE_LIMIT_MODE,
+    getSink: (env) => env.SURFACE,
+    isGeneration: (c) => {
+      const url = new URL(c.req.url);
+      if (url.searchParams.get('generate')) return true;
+      return c.req.method === 'POST' && /^\/api\/(run|daf-generate)(\/|$)/.test(url.pathname);
+    },
+    isExempt: (c) => isTrustedRequest(c),
+  }),
+);
+
 // Staging shows production's numbers. Analytics pages read prod, so staging
 // forwards those reads to talmud.dev. Staging's own usage is thin and would
 // make every chart look empty.
@@ -424,6 +446,7 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.get('/api/health', (c) => c.json({ ok: true }));
+registerUsageReportRoutes(app);
 
 // Serve the SPA shell for the bare domain. wrangler's run_worker_first = ["/"]
 // routes "/" through the Worker (so the redirect middleware above can see it on

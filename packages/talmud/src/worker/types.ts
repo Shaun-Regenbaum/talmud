@@ -131,6 +131,13 @@ export interface Bindings {
   // and one per MCP request. Read back on the Usage page's MCP tab through the
   // account SQL API (surface-analytics.ts). Optional: absent = no telemetry.
   SURFACE?: AnalyticsEngineDataset;
+  // Workers Rate Limiting bindings (wrangler.toml `ratelimits`): one bucket for
+  // direct API reads, a tighter one for anything that can start paid generation.
+  // Optional: absent = no limit. API_RATE_LIMIT_MODE is off | report | enforce
+  // (default report: log who went over, refuse no one).
+  API_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
+  API_GEN_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
+  API_RATE_LIMIT_MODE?: string;
   // Shared secret gating the privileged /api/run knobs (ad_hoc,
   // model_override, bypass_cache) and the admin mutation endpoints. Presented
   // by trusted tools as the `x-studio-secret` header. UNSET => every request is

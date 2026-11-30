@@ -4,6 +4,7 @@ import type { McpEvent } from '../src/mcp/code-mode';
 import {
   classifySurface,
   clientHash,
+  declaredApp,
   hitDataPoint,
   mcpDataPoint,
   mcpOutcome,
@@ -74,6 +75,7 @@ describe('data points', () => {
       '2xx',
       'node',
       'abc',
+      '',
     ]);
     expect(p.doubles).toEqual([42, 1]);
   });
@@ -150,5 +152,30 @@ describe('surfaceMiddleware', () => {
     const res = await app.request('/api/daf-view/Sotah/4a', {}, {});
     expect(res.status).toBe(200);
     expect(points).toHaveLength(0);
+  });
+});
+
+describe('declaredApp', () => {
+  it('reads the X-App header', () => {
+    expect(declaredApp(headers({ 'x-app': 'Safran' }))).toBe('Safran');
+    expect(declaredApp(headers({ 'x-app': '  my-app.v2 ' }))).toBe('my-app.v2');
+  });
+  it('is empty when absent, too long, or carrying odd characters', () => {
+    expect(declaredApp(headers({}))).toBe('');
+    expect(declaredApp(headers({ 'x-app': 'a'.repeat(41) }))).toBe('');
+    expect(declaredApp(headers({ 'x-app': '<script>' }))).toBe('');
+  });
+  it('is written into the hit row', () => {
+    const p = hitDataPoint({
+      surface: 'api',
+      route: '/api/x',
+      method: 'GET',
+      status: 200,
+      ms: 1,
+      ua: 'node',
+      client: 'abc',
+      app: 'Safran',
+    });
+    expect(p.blobs?.[7]).toBe('Safran');
   });
 });
