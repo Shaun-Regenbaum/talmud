@@ -1027,6 +1027,33 @@ export const FR: Record<string, string> = {
   'usage.tab.contentIn': 'Contenu entrant',
   'usage.tab.contentOut': 'Contenu sortant',
   'usage.tab.mcp': 'MCP',
+  'usage.tab.api': 'API',
+  'usage.api.intro':
+    "Qui appelle l'API directement (curl, scripts, agents, autres sites), 30 derniers jours. Les appelants qui envoient un en-tête X-App sont nommés exactement. Les anciens appels sont étiquetés selon ce que l'on peut savoir : l'application dans le User-Agent, ou une plage connue d'assistants IA. Rien n'est deviné ; le reste dit ce que nous ignorons.",
+  'usage.api.callers': "Qui appelle l'API",
+  'usage.api.col.caller': 'Appelant',
+  'usage.api.col.how': 'Comment on le sait',
+  'usage.api.col.calls': 'Appels',
+  'usage.api.col.addresses': 'Adresses',
+  'usage.api.col.last': 'Vu pour la dernière fois',
+  'usage.api.kind.declared': 'a envoyé X-App',
+  'usage.api.kind.named': 'nommé dans le User-Agent',
+  'usage.api.kind.assistant': "plage connue d'assistant IA",
+  'usage.api.kind.browser': 'navigateur, autre site',
+  'usage.api.kind.silent': "n'a pas envoyé de User-Agent",
+  'usage.api.kind.unlabeled': 'outil générique, non identifié',
+  'usage.api.reported': 'Déclaré par les applications',
+  'usage.api.reportedHint':
+    "Les applications qui gardent leur propre copie nous disent combien elles l'utilisent (POST /api/usage-report). Ces chiffres sont leur propre parole, non comptés ici, donc séparés du tableau ci-dessus.",
+  'usage.api.col.app': 'Application',
+  'usage.api.col.reportedCalls': 'Appels déclarés',
+  'usage.api.col.routes': 'Types de pages',
+  'usage.api.col.lastReport': 'Dernier rapport',
+  'usage.api.overLimit': 'Ont dépassé la limite de vitesse',
+  'usage.api.overLimitHint':
+    "Requêtes au-dessus de la limite par adresse. Pour l'instant la limite est seulement notée ; personne n'est refusé.",
+  'usage.api.col.bucket': 'Limite',
+  'usage.api.none': 'Rien pour le moment',
   'usage.surfaces.intro':
     "Requêtes arrivées au worker, par canal : app (un navigateur sur le site), mcp (via le pont MCP), api (curl, serveurs, autres sites). Les pages chaudes sont servies par le cache de périphérie et n'atteignent jamais le worker, donc app est sous-estimé ; Trafic donne le total réel.",
   'usage.surfaces.notConfigured':

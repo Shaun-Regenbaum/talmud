@@ -8,6 +8,7 @@ import { ChartCard, type LinePoint, LineChart as SharedLineChart } from '@corpus
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
 import { createMemo, createResource, createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
+import type { CallerGroup } from '../worker/caller-labels';
 import type { AppSurfaceUsage, SurfaceUsage } from '../worker/surface-analytics';
 import { BillingLedger } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
@@ -3070,6 +3071,7 @@ function BacklogReports(props: {
 const TABS: Array<{ id: string; labelKey: string }> = [
   { id: 'traffic', labelKey: 'usage.tab.traffic' },
   { id: 'mcp', labelKey: 'usage.tab.mcp' },
+  { id: 'api', labelKey: 'usage.tab.api' },
   { id: 'cost', labelKey: 'usage.tab.cost' },
   { id: 'health', labelKey: 'usage.tab.health' },
   { id: 'reports', labelKey: 'usage.tab.reports' },
@@ -3288,6 +3290,146 @@ function AppSurfaceBlock(props: { name: string; a: AppSurfaceUsage }): JSX.Eleme
   );
 }
 
+const dayOnly = (ts: string): string => ts.slice(0, 10);
+
+/** The "API" tab: who calls the API directly, what apps report about their own
+ *  use, and who went over the speed limit. Measured and reported use are kept
+ *  in separate tables so they are never added together by accident. */
+function ApiBlock(props: { name: string; a: AppSurfaceUsage }): JSX.Element {
+  const api = () => props.a.api;
+  const callerCols: Column<CallerGroup>[] = [
+    { key: 'label', header: t('usage.api.col.caller'), cell: (r) => r.label },
+    {
+      key: 'kind',
+      header: t('usage.api.col.how'),
+      muted: true,
+      cell: (r) => t(`usage.api.kind.${r.kind}`),
+    },
+    {
+      key: 'calls',
+      header: t('usage.api.col.calls'),
+      align: 'right',
+      sortValue: (r) => r.calls,
+      cell: (r) => fmtInt(r.calls),
+    },
+    {
+      key: 'clients',
+      header: t('usage.api.col.addresses'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.clients,
+      cell: (r) => fmtInt(r.clients),
+    },
+    {
+      key: 'last',
+      header: t('usage.api.col.last'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.last,
+      cell: (r) => dayOnly(r.last),
+    },
+  ];
+  type Reported = NonNullable<AppSurfaceUsage['api']>['reported'][number];
+  const reportedCols: Column<Reported>[] = [
+    { key: 'app', header: t('usage.api.col.app'), cell: (r) => r.app },
+    {
+      key: 'calls',
+      header: t('usage.api.col.reportedCalls'),
+      align: 'right',
+      sortValue: (r) => r.calls,
+      cell: (r) => fmtInt(r.calls),
+    },
+    {
+      key: 'routes',
+      header: t('usage.api.col.routes'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.routes,
+      cell: (r) => fmtInt(r.routes),
+    },
+    {
+      key: 'last',
+      header: t('usage.api.col.lastReport'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.last,
+      cell: (r) => dayOnly(r.last),
+    },
+  ];
+  return (
+    <div style={{ 'margin-bottom': '2rem' }}>
+      <h3 style={{ margin: '0 0 0.5rem', 'font-size': '1.05rem' }}>{props.name}</h3>
+      <Show
+        when={props.a.ok && api()}
+        fallback={
+          <p style={{ color: 'var(--muted)', 'font-size': '0.82rem' }}>
+            {t('usage.surfaces.noData', { error: props.a.error ?? '' })}
+          </p>
+        }
+      >
+        {(x) => (
+          <>
+            <SectionHeading title={t('usage.api.callers')} />
+            <DataTable
+              columns={callerCols}
+              rows={x().callers}
+              initialSort={{ key: 'calls', dir: 'desc' }}
+              maxRows={15}
+              emptyText={t('usage.api.none')}
+            />
+            <SectionHeading title={t('usage.api.reported')} hint={t('usage.api.reportedHint')} />
+            <DataTable
+              columns={reportedCols}
+              rows={x().reported}
+              initialSort={{ key: 'calls', dir: 'desc' }}
+              maxRows={15}
+              emptyText={t('usage.api.none')}
+            />
+            <SectionHeading title={t('usage.api.overLimit')} hint={t('usage.api.overLimitHint')} />
+            <Show
+              when={x().overLimit.length > 0}
+              fallback={
+                <p style={{ color: 'var(--muted)', 'font-size': '0.8rem' }}>
+                  {t('usage.api.none')}
+                </p>
+              }
+            >
+              <ul style={{ margin: 0, 'padding-left': '1rem', 'font-size': '0.82rem' }}>
+                <For each={x().overLimit}>
+                  {(o) => (
+                    <li>
+                      <strong>{o.app}</strong> · {o.bucket} · {fmtInt(o.count)}
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Show>
+          </>
+        )}
+      </Show>
+    </div>
+  );
+}
+
+function ApiSection(props: { usage: SurfaceUsage }): JSX.Element {
+  return (
+    <Show
+      when={props.usage.configured}
+      fallback={
+        <p style={{ color: 'var(--muted)', 'font-size': '0.82rem' }}>
+          {t('usage.surfaces.notConfigured')}
+        </p>
+      }
+    >
+      <p style={{ color: 'var(--muted)', 'font-size': '0.82rem', 'margin-bottom': '1rem' }}>
+        {t('usage.api.intro')}
+      </p>
+      <ApiBlock name="talmud.dev" a={props.usage.apps.talmud} />
+      <ApiBlock name="tanach.dev" a={props.usage.apps.tanach} />
+    </Show>
+  );
+}
+
 function SurfacesSection(props: { usage: SurfaceUsage }): JSX.Element {
   const u = () => props.usage;
   return (
@@ -3435,6 +3577,12 @@ export function UsagePage(): JSX.Element {
       <Show when={tab() === 'mcp'}>
         <SectionShell section={surfaces} skeletonRows={5}>
           {(u) => <SurfacesSection usage={u} />}
+        </SectionShell>
+      </Show>
+
+      <Show when={tab() === 'api'}>
+        <SectionShell section={surfaces} skeletonRows={5}>
+          {(u) => <ApiSection usage={u} />}
         </SectionShell>
       </Show>
 
