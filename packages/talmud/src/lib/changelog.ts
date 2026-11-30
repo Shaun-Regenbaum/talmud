@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: '23 more sages in our list',
+    body: 'We added sages that Sefaria lists and we were missing, such as Rav Kahana (IV), Rabbi Shimon b. Menasya, Rabbi Pappeyas and Rabbi Levitas of Yavneh. Each can now be named in the text.',
+  },
+  {
+    date: '2026-11-30',
     title: 'Changelog link in the footer',
     body: 'The footer at the bottom of the reader now links to this changelog.',
   },
