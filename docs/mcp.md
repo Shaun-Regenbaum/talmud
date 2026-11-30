@@ -18,7 +18,7 @@ For a client that takes a JSON configuration:
 }
 ```
 
-The endpoint is open and read-focused. No key is needed for reading. The live connect guide is [talmud.dev/#mcp](https://talmud.dev/#mcp).
+The endpoint is open and read-focused. No key is needed for reading. The live connect guide is [talmud.dev/#connect](https://talmud.dev/#connect).
 
 ## What the server is
 
@@ -78,7 +78,7 @@ All of these are described in `mcp-openapi.ts`; `search` finds them. A few that 
 2. Describe it in `mcp-openapi.ts`: path, parameters, response shape, and a plain sentence about what it is for and when it is partial. The description is the only guidance the model gets; write it for a model that has never seen the app.
 3. If the change affects how a model should behave on a cold page, update the `info.description` block at the top of the spec and the test in `tests/mcp-spec.test.ts`.
 4. Add a unit test next to the existing ones in `packages/talmud/tests`. The worker is importable in Node; the Cloudflare runtime is stubbed.
-5. Keep the connect page (`packages/talmud/src/client/McpPage.tsx`) in step if the worked example changes.
+5. Keep the connect page (`packages/talmud/src/client/ConnectPage.tsx`) in step if the worked example changes.
 
 ## Ideas for contributions
 

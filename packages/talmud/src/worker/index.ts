@@ -7087,7 +7087,6 @@ export const WHOLE_DAF_WARM_ENRICHMENTS = [
   'argument-overview.flow',
   'argument-overview.synthesis',
   'tidbit.essay',
-  'questions.starter',
   'biyun.essay',
 ] as const;
 

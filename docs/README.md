@@ -33,5 +33,5 @@ The contributor workflow itself (worktree, checks, pull request) is in [../CONTR
 
 - [talmud.dev/#howitworks](https://talmud.dev/#howitworks) walks the four primitives on a real daf and draws the live build graph from the running registry.
 - [talmud.dev/#tutorial](https://talmud.dev/#tutorial) is the reader's guided tour, on Berakhot 8a.
-- [talmud.dev/#mcp](https://talmud.dev/#mcp) is the connect guide for MCP clients.
+- [talmud.dev/#connect](https://talmud.dev/#connect) is the connect guide for MCP clients.
 - [talmud.dev/#usage](https://talmud.dev/#usage) shows generation cost, cache health, and traffic.
