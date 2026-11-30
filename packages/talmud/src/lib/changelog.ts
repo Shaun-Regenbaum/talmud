@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Analytics has an API tab',
+    body: 'A new API tab on Analytics shows who calls the API directly: apps that name themselves, apps that report their own use, and who went over the speed limit. Older calls from AI assistants and named apps are labeled too, without changing any stored numbers.',
+  },
+  {
+    date: '2026-11-30',
     title: 'Apps can name themselves and report their own use',
     body: 'Anyone calling the API can now send an X-App header, so their calls are counted under their app. An app that keeps its own copy of the data can report how much it used it. Direct API callers also have a speed limit, which for now is only logged. The Connect page explains all of it.',
   },
