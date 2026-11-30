@@ -3635,7 +3635,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               <a class="ui-button" href="#usage">
                 {t('header.usage')}
               </a>
-              <a class="ui-button" href="#mcp">
+              <a class="ui-button" href="#connect">
                 {t('header.connect')}
               </a>
               <a class="ui-button" href="#data">
@@ -4136,7 +4136,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href="#mcp"
+                href="#connect"
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
