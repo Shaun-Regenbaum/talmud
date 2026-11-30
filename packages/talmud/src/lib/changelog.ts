@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-11-30',
+    title: '15 more sages, written from the text',
+    body: 'Sages the Talmud names but Sefaria does not list now have a short entry, drafted from the passages that mention them, such as Rav Kahana (I), Ulla bar Rav and Rav Chaviva. They are marked as not yet reviewed.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The Connect page is now in my own words',
     body: 'The Connect page is written in the first person. It says plainly that I pay for the servers and the AI myself, and asks people to read from here instead of keeping a copy.',
     pr: 895,
