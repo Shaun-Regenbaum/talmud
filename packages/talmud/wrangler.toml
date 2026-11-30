@@ -33,6 +33,20 @@ routes = [
 binding = "SURFACE"
 dataset = "talmud_surface"
 
+# A per-caller speed limit for direct API clients (see @corpus/core/telemetry/
+# rate-limit). Two buckets, per IP address, per 60 seconds: ordinary reads, and
+# the tighter one for requests that can start paid AI work. API_RATE_LIMIT_MODE
+# (report | enforce | off) decides whether going over is only logged or refused.
+[[ratelimits]]
+name = "API_LIMITER"
+namespace_id = "1001"
+simple = { limit = 300, period = 60 }
+
+[[ratelimits]]
+name = "API_GEN_LIMITER"
+namespace_id = "1002"
+simple = { limit = 20, period = 60 }
+
 [assets]
 directory = "./dist/client"
 binding = "ASSETS"
@@ -288,6 +302,17 @@ binding = "ENRICHMENT_QUEUE"
 [[env.staging.kv_namespaces]]
 binding = "CACHE"
 id = "74de4dafe9e94071bcce4ac2873ba043"
+
+# Rate limits are not inherited by environments; staging counts on its own.
+[[env.staging.ratelimits]]
+name = "API_LIMITER"
+namespace_id = "1011"
+simple = { limit = 300, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "API_GEN_LIMITER"
+namespace_id = "1012"
+simple = { limit = 20, period = 60 }
 
 [[env.staging.d1_databases]]
 binding = "BILLING_DB"

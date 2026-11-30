@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Apps can name themselves and report their own use',
+    body: 'Anyone calling the API can now send an X-App header, so their calls are counted under their app. An app that keeps its own copy of the data can report how much it used it. Direct API callers also have a speed limit, which for now is only logged. The Connect page explains all of it.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The Data page shows the daf with its notes on it',
     body: 'On the Data page, one real daf is shown with each note marked where it sits: underlined words, coloured bars beside the lines, and a panel that shows the note when you point at it.',
   },
