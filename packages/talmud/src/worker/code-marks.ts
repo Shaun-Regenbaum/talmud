@@ -802,8 +802,8 @@ export const CODE_MARKS: MarkDefinition[] = [
       fn: 'whole-daf-instance',
     },
     status: 'promoted',
-    // Hidden from readers until we like it on staging.
-    experimental: true,
+    // Generates when a reader opens the chip. Not in the neighbour warm list
+    // yet: it only costs money on dafs people actually open.
     def_hash: 'questions-v1',
     cache_version: '1',
     source: 'code',
@@ -815,7 +815,7 @@ export const CODE_MARKS: MarkDefinition[] = [
     label: "Bi'yun",
     description:
       "Whole-daf עיון: a deep dive into ONE halachic/conceptual problem on the daf that the rishonim are wrestling with — the difficulty, the competing approaches, what's at stake. The lomdus counterpart to the Tidbit. Grounded on the full daf + commentaries + the rishonim/argument/halacha analysis it depends on.",
-    category: 'canon',
+    category: 'archived',
     // Whole-daf chip, sibling of the tidbit. Same deterministic anchorless
     // instance carrying the chip + biyun.essay enrichment.
     anchor: 'whole-daf',
@@ -919,7 +919,7 @@ export const CODE_MARKS: MarkDefinition[] = [
     label: 'Charts',
     description:
       'Experimental: comparison-table gutter icons + sidebar for dense, multi-opinion regions. Grounded on dafyomi.co.il charts where present, generated from gemara + commentaries otherwise.',
-    category: 'experimental',
+    category: 'archived',
     experimental: true,
     anchor: 'segment-range',
     render: {
@@ -1016,7 +1016,7 @@ export const CODE_MARKS: MarkDefinition[] = [
     label: 'Yerushalmi parallels',
     description:
       'Bavli sections with a direct Yerushalmi parallel — gutter icons + a sidebar contrasting the two Talmuds.',
-    category: 'canon',
+    category: 'archived',
     anchor: 'segment-range',
     render: {
       kind: 'gutter+sidebar',

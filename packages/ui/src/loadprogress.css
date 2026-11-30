@@ -15,20 +15,38 @@
   color: var(--muted);
 }
 .loadprogress.sticky {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  padding: 0.4rem 0.25rem;
-  margin-bottom: 0.5rem;
+  /* A floating pill, not part of the page flow: it takes no layout space (so
+     the page never jumps when it appears or hides), it never sits on the sticky
+     reader header, and pointer-events:none lets every click pass through it. */
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 0.45rem 0.7rem 0.5rem;
+  background: var(--surface, var(--bg));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
+  pointer-events: none;
 }
 .loadprogress.banner {
+  pointer-events: none;
   max-width: 900px;
   margin: 0 auto;
   padding: 8px 20px 6px;
 }
 .loadprogress.embedded {
-  position: static;
-  margin-bottom: 0;
+  /* Mobile: rides just above the fixed bottom shelf (its containing block),
+     overlapping nothing and blocking no taps. */
+  position: absolute;
+  left: 0.8rem;
+  right: 0.8rem;
+  bottom: calc(100% + 0.4rem);
+  transform: none;
+  width: auto;
+  margin: 0;
 }
 
 .loadprogress-row {
@@ -88,18 +106,26 @@
   line-height: 1.4;
 }
 .loadprogress-notice.sticky {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  margin-bottom: 0.5rem;
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(26rem, calc(100vw - 2rem));
+  pointer-events: none;
 }
 .loadprogress-notice.banner {
   max-width: 900px;
   margin: 0 auto 0.5rem;
 }
 .loadprogress-notice.embedded {
-  position: static;
-  margin-bottom: 0;
+  position: absolute;
+  left: 0.8rem;
+  right: 0.8rem;
+  bottom: calc(100% + 0.4rem);
+  transform: none;
+  width: auto;
+  margin: 0;
 }
 .loadprogress-notice.paused {
   border: 1px solid #9a6a2a;
