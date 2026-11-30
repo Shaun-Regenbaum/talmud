@@ -137,6 +137,34 @@ class PlacementStoreTests(unittest.TestCase):
         again = pl.changes_for(manifest['sourceReadingStore'], self.selection, pin, self.artifact, manifest['revision'], rows)
         self.assertEqual(again['records'], [])
 
+    def test_prepare_an_imported_release_produces_no_changes_and_verifies(self):
+        pin = pl.sha(self.selection)
+        selection_path = self.root / 'placement-selection.json'
+        selection_path.write_text(self.selection)
+        artifact_path = self.root / 'placement-artifact.json'
+        artifact_path.write_text(self.artifact)
+        first_output = self.root / 'first-prepare'
+        first = stores.prepare_placements('bavli', selection_path, pin, artifact_path,
+                                          self.root / 'store.sqlite', self.readings['revision'], first_output)
+        changes = json.loads((first_output / 'changes.json').read_text())
+        expected = pl.changes_for(self.readings['sourceReadingStore'], self.selection, pin, self.artifact,
+                                  self.readings['revision'], self.rows)
+        self.assertEqual(changes, expected)
+        self.assertGreater(first['records'], 1)
+        manifest = self.helper.release(self.helper.extend(changes, 'readings', 'placements', checked_selections=[pin]), 'placements')
+
+        retry_output = self.root / 'retry-prepare'
+        retry = stores.prepare_placements('bavli', selection_path, pin, artifact_path,
+                                          self.root / 'store.sqlite', manifest['revision'], retry_output)
+        again = json.loads((retry_output / 'changes.json').read_text())
+        self.assertEqual(again['records'], [])
+        self.assertEqual(retry['records'], 0)
+        self.assertEqual(again['parentRevision'], manifest['revision'])
+        self.assertEqual((retry_output / 'artifacts' / (pl.sha(self.artifact) + '.json')).read_text(), self.artifact)
+        verified = self.helper.release(self.helper.extend(again, 'placements', 'retry', checked_selections=[pin]), 'retry')
+        self.assertEqual(verified['recordCount'], manifest['recordCount'])
+        self.assertEqual(verified['recordSetSha256'], manifest['recordSetSha256'])
+
     def test_pins_and_counts_come_from_the_selection(self):
         with self.assertRaisesRegex(ValueError, 'not the one that was pinned'):
             pl.selected_cases(self.selection, '0' * 64)
