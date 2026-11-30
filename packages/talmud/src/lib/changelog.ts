@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Changelog link in the footer',
+    body: 'The footer at the bottom of the reader now links to this changelog.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The loading bar no longer gets in the way',
     body: 'While a daf loads, the progress bar now floats at the bottom of the screen (just above the Read and Translate buttons on a phone). It no longer pushes the page around or covers the header, and you can click or tap straight through it.',
     pr: 886,
