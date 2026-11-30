@@ -7,7 +7,10 @@
 import { FilterChip } from '@corpus/ui/Study';
 import { createSignal, For, type JSX, Show } from 'solid-js';
 import './debug-controls.css';
+import { DataFlow } from './DataFlow';
+import { DataSky } from './DataSky';
 import { DataStart } from './DataStart';
+import './data-page.css';
 import { t } from './i18n';
 import {
   type BacklogSectionData,
@@ -31,6 +34,8 @@ const LINKS: Array<{ href: string; name: string; desc: string }> = [
 
 const TABS: Array<{ id: string; labelKey: string }> = [
   { id: 'overview', labelKey: 'data.tab.overview' },
+  { id: 'flow', labelKey: 'data.tab.flow' },
+  { id: 'sages', labelKey: 'data.tab.sages' },
   { id: 'read', labelKey: 'data.tab.read' },
   { id: 'made', labelKey: 'data.tab.made' },
   { id: 'gaps', labelKey: 'data.tab.gaps' },
@@ -44,7 +49,7 @@ export function DataPage(): JSX.Element {
     <main
       class="page-shell usage-page"
       style={{
-        '--page-max': '960px',
+        '--page-max': '1160px',
         'font-family': 'system-ui, -apple-system, sans-serif',
         color: 'var(--fg)',
       }}
@@ -87,6 +92,16 @@ export function DataPage(): JSX.Element {
             )}
           </For>
         </ul>
+      </Show>
+
+      <Show when={tab() === 'flow'}>
+        <SectionShell section={stats} skeletonRows={8}>
+          {(cs) => <DataFlow stats={cs} />}
+        </SectionShell>
+      </Show>
+
+      <Show when={tab() === 'sages'}>
+        <DataSky />
       </Show>
 
       <Show when={tab() === 'read'}>

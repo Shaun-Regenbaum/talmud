@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'The Data page shows the printed daf with our notes in its margins',
+    body: 'The Data page now opens on the real printed page of the daf you were reading, with each of our notes in the margin and a line to the words it is about. Two new tabs show which texts each kind of note is written from, and a map of every sage by era and place.',
+  },
+  {
+    date: '2026-11-30',
     title: 'Long names no longer get cut off in the Data page graph',
     body: 'On the Data page, the sage link graph now has room for long names such as Rabbi Yehudah b. Ilai.',
   },

@@ -1,24 +1,28 @@
 /**
- * The top of #data. It takes one real line of one real daf and builds it up
- * one layer at a time: the words, where the line sits in the argument, who is
- * speaking, what it quotes, the law it teaches, a story, a parallel, what the
- * Rishonim say. Below that it draws the sage's real links to other sages.
- * Every item comes from the daf-view, daf text and rabbi-network endpoints.
- * Nothing here is sample data.
+ * The "On the daf" tab of #data. It draws the real printed page for the daf
+ * the reader is on (the same renderer and the same word alignment the reader
+ * uses), marks the exact words each of our notes is tied to, and puts the notes
+ * in the margins with a line to their words. A switch shows the plain page.
+ * Every note comes from /api/daf-view for that daf. Nothing is sample data.
  */
 import {
-  createEffect,
   createMemo,
   createResource,
   createSignal,
   For,
   type JSX,
-  on,
   onCleanup,
+  onMount,
   Show,
 } from 'solid-js';
-import { colorForGeneration } from './generations';
+import { DafRenderer } from '../lib/daf-render';
+import { normalizeHebrew } from '../lib/sefref/alignment';
+import { ensureMasechetIncipit } from './ensureMasechetIncipit';
+import { buildTokenRange } from './highlightRange';
 import { t } from './i18n';
+import { injectHadran } from './injectHadran';
+import { injectSegmentMarkers } from './injectSegmentMarkers';
+import { tokenizeHebrewHtml } from './tokenize';
 
 interface Instance {
   startSegIdx?: number;
@@ -27,627 +31,138 @@ interface Instance {
   excerpt?: string;
   fields?: Record<string, unknown>;
 }
-interface Piece {
-  kind: 'mark' | 'enrichment';
-  label: string;
-  parsed?: { instances?: Instance[] };
-}
 interface DafView {
-  pieces: Record<string, Piece>;
+  pieces: Record<string, { kind: string; parsed?: { instances?: Instance[] } }>;
 }
-interface SageRow {
-  slug: string;
-  canonical: string;
-  canonicalHe?: string;
-  aliases?: string[];
-  generation?: string | null;
-}
-interface NetEdge {
-  kind: string;
-  weight: number;
-  dafs: string[];
-  other: { slug: string; name: string; generation?: string };
-}
-interface Net {
-  dapim?: number;
-  node?: { name: string; generation?: string };
-  edges: NetEdge[];
+interface DafText {
+  mainText?: { hebrew?: string };
+  rashi?: { hebrew?: string };
+  tosafot?: { hebrew?: string };
+  mainSegmentsHe?: string[];
 }
 
-const NIQQUD = /[֑-ׇ]/g;
-const stripTags = (h: string) => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
+export const NOTE_KINDS = ['pesukim', 'rabbi', 'halacha', 'aggadata', 'yerushalmi'] as const;
+type Kind = (typeof NOTE_KINDS)[number];
+export const KIND_COLOR: Record<Kind, string> = {
+  pesukim: '#2f7d4f',
+  rabbi: '#b0457a',
+  halacha: '#1f6f8b',
+  aggadata: '#a8651d',
+  yerushalmi: '#6b4fa0',
+};
+const LEFT: Kind[] = ['pesukim', 'rabbi'];
+
+interface Note {
+  id: string;
+  kind: Kind;
+  title: string;
+  summary: string;
+  s?: number;
+  e?: number;
+  tokS?: number;
+  tokE?: number;
+  ex?: string;
+}
+
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
 
-async function loadDaf(ref: { tractate: string; page: string }) {
+function notesFrom(view: DafView | null): Note[] {
+  const out: Note[] = [];
+  const seen = new Set<string>();
+  for (const kind of NOTE_KINDS) {
+    (view?.pieces[kind]?.parsed?.instances ?? []).forEach((i, n) => {
+      const f = i.fields ?? {};
+      if (kind === 'rabbi') {
+        const slug = str(f.slug) || str(f.name);
+        if (!slug || seen.has(slug)) return;
+        seen.add(slug);
+      }
+      const title =
+        str(f.title) || str(f.topic) || str(f.verseRef) || str(f.yerushalmiRef) || str(f.name);
+      if (!title) return;
+      out.push({
+        id: `${kind}-${n}`,
+        kind,
+        title,
+        summary: str(f.summary),
+        s: num(i.startSegIdx) ?? num(i.segIdx),
+        e: num(i.endSegIdx) ?? num(i.startSegIdx) ?? num(i.segIdx),
+        tokS: num(f.tokenStart),
+        tokE: num(f.tokenEnd),
+        ex: str(i.excerpt) || str(f.excerpt) || undefined,
+      });
+    });
+  }
+  return out;
+}
+
+const norm = (w: string) => normalizeHebrew(w.replace(/[֑-ׇ]/g, '')).replace(/[^א-ת]/g, '');
+
+/** Find an excerpt as a run of printed words, ignoring vowels and punctuation.
+ *  "ר'" on the page counts as "רבי" in the excerpt and the other way round. */
+function findWords(words: HTMLElement[], excerpt: string): Range | null {
+  const want = excerpt.split(/\s+/).map(norm).filter(Boolean);
+  if (!want.length) return null;
+  const have = words.map((w) => norm(w.textContent ?? ''));
+  const eq = (a: string, b: string) =>
+    a === b || (a === 'ר' && b === 'רבי') || (a === 'רבי' && b === 'ר');
+  for (let i = 0; i + want.length <= have.length; i++) {
+    let ok = true;
+    for (let k = 0; k < want.length && ok; k++) ok = eq(have[i + k], want[k]);
+    if (ok) {
+      const r = document.createRange();
+      r.setStartBefore(words[i]);
+      r.setEndAfter(words[i + want.length - 1]);
+      return r;
+    }
+  }
+  return null;
+}
+
+interface Placed {
+  note: Note;
+  rects: DOMRect[];
+  exact: boolean;
+}
+
+function locate(mainCol: HTMLElement, note: Note): Placed | null {
+  let range: Range | null = null;
+  let exact = false;
+  if (note.s !== undefined && note.tokS !== undefined) {
+    range = buildTokenRange(mainCol, note.s, note.e ?? note.s, note.tokS, note.tokE);
+    exact = !!range;
+  }
+  if (!range && note.ex) {
+    const all = Array.from(mainCol.querySelectorAll<HTMLElement>('.daf-word'));
+    const inSeg =
+      note.s === undefined
+        ? all
+        : all.filter((w) => {
+            const s = Number(w.dataset.seg);
+            return s >= (note.s ?? 0) && s <= (note.e ?? note.s ?? 0);
+          });
+    range = findWords(inSeg, note.ex) ?? findWords(all, note.ex);
+    exact = !!range;
+  }
+  if (!range && note.s !== undefined) range = buildTokenRange(mainCol, note.s, note.e ?? note.s);
+  if (!range) return null;
+  const rects = Array.from(range.getClientRects()).filter((r) => r.width > 1);
+  return rects.length ? { note, rects, exact } : null;
+}
+
+async function load(ref: { tractate: string; page: string }) {
   const q = `${encodeURIComponent(ref.tractate)}/${encodeURIComponent(ref.page)}`;
   const [view, text] = await Promise.all([
     fetch(`/api/daf-view/${q}`).then((r) => (r.ok ? (r.json() as Promise<DafView>) : null)),
-    fetch(`/api/daf/${q}`).then((r) =>
-      r.ok ? (r.json() as Promise<{ mainSegmentsHe?: string[] }>) : null,
-    ),
+    fetch(`/api/daf/${q}`).then((r) => (r.ok ? (r.json() as Promise<DafText>) : null)),
   ]);
-  return { view, segments: (text?.mainSegmentsHe ?? []).map(stripTags) };
+  return { view, text };
 }
 
-/** Where an excerpt sits in a line, ignoring vowel marks. Offsets are in the original string. */
-function findExcerpt(seg: string, excerpt: string): [number, number] | null {
-  const map: number[] = [];
-  let norm = '';
-  for (let i = 0; i < seg.length; i++) {
-    if (/[֑-ׇ]/.test(seg[i])) continue;
-    norm += seg[i];
-    map.push(i);
-  }
-  const want = excerpt.replace(NIQQUD, '').trim();
-  if (!want) return null;
-  const at = norm.indexOf(want);
-  if (at < 0) return null;
-  return [map[at], map[at + want.length - 1] + 1];
-}
-
-type LayerId =
-  | 'text'
-  | 'argument'
-  | 'speakers'
-  | 'quotes'
-  | 'law'
-  | 'story'
-  | 'parallel'
-  | 'commentary';
-
-const COLORS: Record<LayerId, string> = {
-  text: '#444444',
-  argument: '#8b2a2a',
-  speakers: '#b0457a',
-  quotes: '#2f7d4f',
-  law: '#1f6f8b',
-  story: '#a8651d',
-  parallel: '#6b4fa0',
-  commentary: '#7a7a2a',
-};
-
-interface Item {
-  title: string;
-  body: string;
-  /** Exact words in the line this item is tied to, if it quotes them. */
-  words?: string;
-  /** Lines it covers, for items tied to a range. */
-  from?: number;
-  to?: number;
-  sages?: Array<{ slug: string; name: string; gen: string; words: string }>;
-}
-interface Layer {
-  id: LayerId;
-  items: Item[];
-}
-
-function covers(i: Instance, li: number): boolean {
-  const a = typeof i.startSegIdx === 'number' ? i.startSegIdx : i.segIdx;
-  if (typeof a !== 'number') return false;
-  const b = typeof i.endSegIdx === 'number' ? i.endSegIdx : a;
-  return li >= a && li <= b;
-}
-
-function layersFor(view: DafView | null, segments: string[], li: number): Layer[] {
-  const seg = segments[li] ?? '';
-  const inst = (key: string) => view?.pieces[key]?.parsed?.instances ?? [];
-  const ex = (i: Instance) => str(i.excerpt) || str(i.fields?.excerpt);
-  const rng = (i: Instance) => ({
-    from: typeof i.startSegIdx === 'number' ? i.startSegIdx : i.segIdx,
-    to: typeof i.endSegIdx === 'number' ? i.endSegIdx : (i.startSegIdx ?? i.segIdx),
-  });
-  const mk = (i: Instance, title: string, body: string): Item => ({
-    title,
-    body,
-    ...rng(i),
-    words: ex(i) && findExcerpt(seg, ex(i)) ? ex(i) : undefined,
-  });
-
-  const sageList: NonNullable<Item['sages']> = [];
-  for (const i of inst('rabbi')) {
-    const f = i.fields ?? {};
-    if (ex(i) && findExcerpt(seg, ex(i)) && str(f.slug)) {
-      if (!sageList.some((s) => s.slug === f.slug))
-        sageList.push({
-          slug: str(f.slug),
-          name: str(f.name),
-          gen: str(f.generation),
-          words: ex(i),
-        });
-    }
-  }
-  const moves = inst('argument-move').filter((i) => covers(i, li));
-  const speakers: Item[] = moves.map((i) => ({
-    title: str(i.fields?.voice) || str(i.fields?.role),
-    body: str(i.fields?.summary),
-    words: ex(i) && findExcerpt(seg, ex(i)) ? ex(i) : undefined,
-  }));
-  if (sageList.length) {
-    if (speakers.length === 0) speakers.push({ title: '', body: '' });
-    speakers[0].sages = sageList;
-  }
-
-  const comments: Item[] = inst('rishonim')
-    .filter((i) => i.segIdx === li)
-    .map((i) => {
-      const cs = (i.fields?.comments as Array<{ work?: string; textHe?: string }>) ?? [];
-      const works = [...new Set(cs.map((c) => c.work).filter(Boolean))].join(', ');
-      const first = stripTags(cs[0]?.textHe ?? '');
-      return {
-        title: t('data.layers.comments', { n: String(cs.length), works }),
-        body: first.length > 260 ? `${first.slice(0, 260)}…` : first,
-      };
-    });
-
-  const layers: Layer[] = [
-    { id: 'text', items: [{ title: '', body: '' }] },
-    {
-      id: 'argument',
-      items: inst('argument')
-        .filter((i) => covers(i, li))
-        .map((i) => mk(i, str(i.fields?.title), str(i.fields?.summary))),
-    },
-    { id: 'speakers', items: speakers },
-    {
-      id: 'quotes',
-      items: inst('pesukim')
-        .filter((i) => covers(i, li))
-        .map((i) => mk(i, str(i.fields?.verseRef), str(i.fields?.summary))),
-    },
-    {
-      id: 'law',
-      items: inst('halacha')
-        .filter((i) => covers(i, li))
-        .map((i) => mk(i, str(i.fields?.topic), str(i.fields?.summary))),
-    },
-    {
-      id: 'story',
-      items: inst('aggadata')
-        .filter((i) => covers(i, li))
-        .map((i) => mk(i, str(i.fields?.title), str(i.fields?.summary))),
-    },
-    {
-      id: 'parallel',
-      items: inst('yerushalmi')
-        .filter((i) => covers(i, li))
-        .map((i) => mk(i, str(i.fields?.yerushalmiRef), str(i.fields?.summary))),
-    },
-    { id: 'commentary', items: comments },
-  ];
-  return layers.filter((l) => l.items.length > 0);
-}
-
-/** The Hebrew line, with the exact words of every layer shown so far marked in that layer's colour. */
-function HebrewLine(props: { seg: string; layers: Layer[] }): JSX.Element {
-  const runs = createMemo(() => {
-    const spans: Array<{ a: number; b: number; color: string }> = [];
-    for (const l of props.layers) {
-      for (const it of l.items) {
-        if (!it.words) continue;
-        const hit = findExcerpt(props.seg, it.words);
-        if (hit) spans.push({ a: hit[0], b: hit[1], color: COLORS[l.id] });
-      }
-      if (l.id === 'speakers') {
-        for (const s of l.items.flatMap((x) => x.sages ?? [])) {
-          const hit = findExcerpt(props.seg, s.words);
-          if (hit) spans.push({ a: hit[0], b: hit[1], color: COLORS.speakers });
-        }
-      }
-    }
-    const cuts = new Set<number>([0, props.seg.length]);
-    for (const s of spans) {
-      cuts.add(s.a);
-      cuts.add(s.b);
-    }
-    const pts = [...cuts].sort((x, y) => x - y);
-    const out: Array<{ text: string; color?: string }> = [];
-    for (let k = 0; k < pts.length - 1; k++) {
-      const a = pts[k];
-      const b = pts[k + 1];
-      const on = spans.filter((s) => s.a <= a && s.b >= b);
-      out.push({ text: props.seg.slice(a, b), color: on[on.length - 1]?.color });
-    }
-    return out;
-  });
-  return (
-    <p
-      dir="rtl"
-      lang="he"
-      style={{
-        margin: 0,
-        'font-size': '1.55rem',
-        'line-height': 2.1,
-        'font-family': "'Frank Ruhl Libre', 'Times New Roman', serif",
-      }}
-    >
-      <For each={runs()}>
-        {(r) => (
-          <span
-            style={
-              r.color
-                ? {
-                    background: `${r.color}26`,
-                    'box-shadow': `inset 0 -3px 0 ${r.color}`,
-                    'border-radius': '2px',
-                  }
-                : undefined
-            }
-          >
-            {r.text}
-          </span>
-        )}
-      </For>
-    </p>
-  );
-}
-
-const muted = { color: 'var(--muted)' } as const;
-const sectionTitle = { margin: '2rem 0 0.2rem', 'font-size': '1.15rem' } as const;
-const hint = {
-  margin: '0 0 0.8rem',
-  ...muted,
-  'font-size': '0.88rem',
-  'max-width': '62ch',
-} as const;
-function pinText(it: Item, li: number): string {
-  if (it.words) return t('data.layers.pin.words');
-  if (typeof it.from === 'number' && typeof it.to === 'number' && it.to > it.from)
-    return t('data.layers.pin.lines', { a: String(it.from + 1), b: String(it.to + 1) });
-  return t('data.layers.pin.line', { n: String(li + 1) });
-}
-
-function LayerCard(props: { layer: Layer; li: number; onSage: (slug: string) => void }) {
-  const color = COLORS[props.layer.id];
-  return (
-    <section
-      style={{
-        'border-left': `4px solid ${color}`,
-        padding: '0.15rem 0 0.15rem 0.9rem',
-        margin: '0 0 1rem',
-      }}
-    >
-      <h4 style={{ margin: 0, 'font-size': '0.95rem', color }}>
-        {t(`data.layers.${props.layer.id}.title`)}
-      </h4>
-      <p style={{ margin: '0 0 0.45rem', ...muted, 'font-size': '0.82rem' }}>
-        {t(`data.layers.${props.layer.id}.desc`)}
-      </p>
-      <Show when={props.layer.id !== 'text'}>
-        <For each={props.layer.items}>
-          {(it) => (
-            <div style={{ margin: '0 0 0.6rem' }}>
-              <Show when={it.title}>
-                <strong style={{ 'font-size': '0.92rem' }}>{it.title}</strong>
-              </Show>
-              <Show when={it.body}>
-                <p
-                  style={{
-                    margin: '0.1rem 0 0',
-                    'font-size': '0.9rem',
-                    'max-width': '66ch',
-                    ...(props.layer.id === 'commentary'
-                      ? { direction: 'rtl', 'text-align': 'right' }
-                      : {}),
-                  }}
-                >
-                  {it.body}
-                </p>
-              </Show>
-              <Show when={it.sages}>
-                <div
-                  style={{
-                    display: 'flex',
-                    'flex-wrap': 'wrap',
-                    gap: '0.35rem',
-                    'margin-top': '0.3rem',
-                  }}
-                >
-                  <For each={it.sages}>
-                    {(s) => (
-                      <button
-                        type="button"
-                        onClick={() => props.onSage(s.slug)}
-                        style={{
-                          border: `2px solid ${colorForGeneration(s.gen)}`,
-                          background: 'transparent',
-                          color: 'var(--fg)',
-                          'border-radius': '999px',
-                          padding: '0.1rem 0.65rem',
-                          'font-size': '0.82rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {s.name}
-                      </button>
-                    )}
-                  </For>
-                </div>
-              </Show>
-              <Show when={props.layer.id !== 'speakers' || it.body}>
-                <p style={{ margin: '0.15rem 0 0', ...muted, 'font-size': '0.75rem' }}>
-                  {pinText(it, props.li)}
-                </p>
-              </Show>
-            </div>
-          )}
-        </For>
-      </Show>
-    </section>
-  );
-}
-
-const EDGE_COLORS: Record<string, string> = {
-  opposes: '#b22d2d',
-  'responds-to': '#d9822b',
-  supports: '#2f7d4f',
-  cites: '#7a8794',
-  resolves: '#2b6cb0',
-};
-
-function SageGraph(props: { slug: string; onSage: (slug: string) => void }): JSX.Element {
-  const [net] = createResource(
-    () => props.slug,
-    (slug) =>
-      fetch(`/api/rabbi-network/${encodeURIComponent(slug)}`).then((r) =>
-        r.ok ? (r.json() as Promise<Net>) : null,
-      ),
-  );
-  const nodes = createMemo(() => {
-    const by = new Map<
-      string,
-      {
-        slug: string;
-        name: string;
-        gen: string;
-        weight: number;
-        kinds: Map<string, number>;
-        dafs: Set<string>;
-      }
-    >();
-    for (const e of net()?.edges ?? []) {
-      const n = by.get(e.other.slug) ?? {
-        slug: e.other.slug,
-        name: e.other.name,
-        gen: e.other.generation ?? '',
-        weight: 0,
-        kinds: new Map<string, number>(),
-        dafs: new Set<string>(),
-      };
-      n.weight += e.weight;
-      n.kinds.set(e.kind, (n.kinds.get(e.kind) ?? 0) + e.weight);
-      for (const d of e.dafs) n.dafs.add(d);
-      by.set(e.other.slug, n);
-    }
-    return [...by.values()].sort((a, b) => b.weight - a.weight).slice(0, 14);
-  });
-  const W = 1000;
-  const H = 460;
-  const pos = (k: number, n: number) => {
-    const ang = (k / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2;
-    return { x: W / 2 + Math.cos(ang) * 270, y: H / 2 + Math.sin(ang) * 175, ang };
-  };
-  const kindsUsed = () => [...new Set(nodes().flatMap((n) => [...n.kinds.keys()]))];
-  return (
-    <Show when={!net.loading} fallback={<p style={hint}>{t('data.graph.loading')}</p>}>
-      <Show when={nodes().length > 0} fallback={<p style={hint}>{t('data.graph.none')}</p>}>
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          role="img"
-          aria-label={t('data.graph.title')}
-          style={{ width: '100%', 'max-width': `${W}px`, height: 'auto', display: 'block' }}
-        >
-          <For each={nodes()}>
-            {(n, k) => {
-              const p = pos(k(), nodes().length);
-              const main = [...n.kinds.entries()].sort((a, b) => b[1] - a[1])[0][0];
-              return (
-                <line
-                  x1={W / 2}
-                  y1={H / 2}
-                  x2={p.x}
-                  y2={p.y}
-                  stroke={EDGE_COLORS[main] ?? '#999'}
-                  stroke-width={Math.min(1.5 + n.weight * 0.9, 9)}
-                  stroke-opacity="0.75"
-                >
-                  <title>{`${[...n.kinds.keys()].map((x) => t(`data.graph.kind.${x}`)).join(', ')} · ${[...n.dafs].slice(0, 6).join(', ')}`}</title>
-                </line>
-              );
-            }}
-          </For>
-          <For each={nodes()}>
-            {(n, k) => {
-              const p = pos(k(), nodes().length);
-              const right = Math.cos(p.ang) >= 0;
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: a button cannot be an SVG group; keyboard and click are both handled
-                <g
-                  role="button"
-                  tabindex="0"
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => props.onSage(n.slug)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') props.onSage(n.slug);
-                  }}
-                >
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={9}
-                    fill={colorForGeneration(n.gen)}
-                    stroke="#fff"
-                    stroke-width="2"
-                  />
-                  <text
-                    x={p.x + (right ? 14 : -14)}
-                    y={p.y + 4}
-                    text-anchor={right ? 'start' : 'end'}
-                    font-size="13"
-                    fill="currentColor"
-                  >
-                    {n.name}
-                  </text>
-                </g>
-              );
-            }}
-          </For>
-          <circle
-            cx={W / 2}
-            cy={H / 2}
-            r={15}
-            fill={colorForGeneration(net()?.node?.generation)}
-            stroke="#222"
-            stroke-width="2.5"
-          />
-          <text
-            x={W / 2}
-            y={H / 2 + 34}
-            text-anchor="middle"
-            font-size="14"
-            font-weight="700"
-            fill="currentColor"
-          >
-            {net()?.node?.name}
-          </text>
-        </svg>
-        <div
-          style={{
-            display: 'flex',
-            'flex-wrap': 'wrap',
-            gap: '0.9rem',
-            margin: '0.5rem 0',
-            'font-size': '0.8rem',
-          }}
-        >
-          <For each={kindsUsed()}>
-            {(k) => (
-              <span style={{ display: 'inline-flex', 'align-items': 'center', gap: '0.3rem' }}>
-                <span
-                  style={{
-                    width: '1.4rem',
-                    height: '4px',
-                    background: EDGE_COLORS[k] ?? '#999',
-                    display: 'inline-block',
-                  }}
-                />
-                {t(`data.graph.kind.${k}`)}
-              </span>
-            )}
-          </For>
-        </div>
-        <p style={{ ...hint, 'margin-bottom': '0.3rem' }}>
-          {t('data.graph.hint', { name: net()?.node?.name ?? '', dafs: String(net()?.dapim ?? 0) })}
-        </p>
-        <a href={`#sages/${props.slug}`}>
-          {t('data.graph.open', { name: net()?.node?.name ?? '' })} →
-        </a>
-      </Show>
-    </Show>
-  );
-}
-
-function SageSearch(props: { onSage: (slug: string) => void }): JSX.Element {
-  const [rows] = createResource(() =>
-    fetch('/api/sages-index').then((r) =>
-      r.ok ? (r.json() as Promise<{ rows: SageRow[] }>) : null,
-    ),
-  );
-  const [q, setQ] = createSignal('');
-  const hits = createMemo(() => {
-    const s = q().trim().toLowerCase();
-    if (s.length < 2) return [];
-    const he = q().replace(NIQQUD, '').trim();
-    return (rows()?.rows ?? [])
-      .filter(
-        (r) =>
-          r.canonical.toLowerCase().includes(s) ||
-          (r.canonicalHe ?? '').includes(he) ||
-          (r.aliases ?? []).some((a) => a.toLowerCase().includes(s)),
-      )
-      .slice(0, 8);
-  });
-  return (
-    <div style={{ position: 'relative', 'max-width': '420px' }}>
-      <input
-        type="search"
-        value={q()}
-        placeholder={t('data.search.placeholder')}
-        aria-label={t('data.search.placeholder')}
-        onInput={(e) => setQ(e.currentTarget.value)}
-        style={{
-          width: '100%',
-          padding: '0.5rem 0.7rem',
-          border: '1px solid var(--line)',
-          'border-radius': '6px',
-          background: 'var(--card-bg, transparent)',
-          color: 'var(--fg)',
-          'font-size': '0.95rem',
-          'box-sizing': 'border-box',
-        }}
-      />
-      <Show when={q().trim().length >= 2}>
-        <ul
-          style={{
-            'list-style': 'none',
-            margin: '0.3rem 0 0',
-            padding: 0,
-            border: '1px solid var(--line)',
-            'border-radius': '6px',
-          }}
-        >
-          <Show
-            when={hits().length > 0}
-            fallback={
-              <li style={{ padding: '0.5rem 0.7rem', ...muted }}>{t('data.search.none')}</li>
-            }
-          >
-            <For each={hits()}>
-              {(r) => (
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      props.onSage(r.slug);
-                      setQ('');
-                    }}
-                    style={{
-                      display: 'flex',
-                      'justify-content': 'space-between',
-                      width: '100%',
-                      padding: '0.4rem 0.7rem',
-                      background: 'transparent',
-                      border: 0,
-                      color: 'var(--fg)',
-                      cursor: 'pointer',
-                      'text-align': 'start',
-                    }}
-                  >
-                    <span>
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          width: '0.7rem',
-                          height: '0.7rem',
-                          'border-radius': '50%',
-                          background: colorForGeneration(r.generation),
-                          'margin-inline-end': '0.5rem',
-                        }}
-                      />
-                      {r.canonical}
-                    </span>
-                    <span dir="rtl" lang="he" style={muted}>
-                      {r.canonicalHe}
-                    </span>
-                  </button>
-                </li>
-              )}
-            </For>
-          </Show>
-        </ul>
-      </Show>
-    </div>
-  );
-}
+const CALLOUT_W = 220;
+const DAF_W = 600;
+const GAP = 24;
 
 export function DataStart(): JSX.Element {
   const params = new URLSearchParams(window.location.search);
@@ -656,211 +171,287 @@ export function DataStart(): JSX.Element {
     page: params.get('page') ?? '2a',
   });
   const [draft, setDraft] = createSignal(`${ref().tractate} ${ref().page}`);
-  const [data] = createResource(ref, loadDaf);
-  const [line, setLine] = createSignal<number | null>(null);
-  const [upTo, setUpTo] = createSignal(1);
-  const [sage, setSage] = createSignal('rabban-gamliel');
+  const [data] = createResource(ref, load);
+  const [plain, setPlain] = createSignal(false);
+  const [hot, setHot] = createSignal<string | null>(null);
+  const [off, setOff] = createSignal<Set<Kind>>(new Set());
+  const [placed, setPlaced] = createSignal<Placed[]>([]);
+  const [tops, setTops] = createSignal<Record<string, number>>({});
+  const [stageH, setStageH] = createSignal(0);
+  const [origin, setOrigin] = createSignal({ x: 0, y: 0 });
+  let stage: HTMLDivElement | undefined;
+  let pageBox: HTMLDivElement | undefined;
+  const calloutEls: Record<string, HTMLDivElement> = {};
 
-  const segs = () => data()?.segments ?? [];
-  const richness = (li: number) => layersFor(data()?.view ?? null, segs(), li).length;
-  // The richest line is the best first example.
-  const best = createMemo(() => {
-    let b = 0;
-    let n = -1;
-    for (let i = 0; i < segs().length; i++) {
-      const r = richness(i);
-      if (r > n) {
-        n = r;
-        b = i;
-      }
-    }
-    return b;
+  const amud = () => (ref().page.endsWith('b') ? 'b' : 'a');
+  const html = createMemo(() => {
+    const d = data()?.text;
+    if (!d?.mainText?.hebrew) return null;
+    let main = tokenizeHebrewHtml(d.mainText.hebrew);
+    if (/^2a$/i.test(ref().page)) main = ensureMasechetIncipit(main);
+    if (d.mainSegmentsHe?.length) main = injectSegmentMarkers(main, d.mainSegmentsHe).html;
+    return {
+      main: injectHadran(main),
+      inner: d.rashi?.hebrew ? injectHadran(tokenizeHebrewHtml(d.rashi.hebrew)) : '',
+      outer: d.tosafot?.hebrew ? injectHadran(tokenizeHebrewHtml(d.tosafot.hebrew)) : '',
+    };
   });
-  const cur = () => line() ?? best();
-  const layers = createMemo(() => layersFor(data()?.view ?? null, segs(), cur()));
+  const notes = createMemo(() => notesFrom(data()?.view ?? null));
+  const kindsHere = () => NOTE_KINDS.filter((k) => notes().some((n) => n.kind === k));
+  const shown = () => placed().filter((p) => !off().has(p.note.kind));
 
-  // Build the layers up one at a time, then stop. Any click on a step also stops it.
-  let timer: ReturnType<typeof setInterval> | undefined;
-  const stop = () => {
-    if (timer) clearInterval(timer);
-    timer = undefined;
+  // Positions are kept relative to the stage, so they survive scrolling.
+  const rel = (r: DOMRect) => ({
+    x: r.left - origin().x,
+    y: r.top - origin().y,
+    w: r.width,
+    h: r.height,
+  });
+
+  // Measure where each note's words sit, then stack the margin notes beside them.
+  let raf = 0;
+  const measure = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const main = pageBox?.querySelector<HTMLElement>('.daf-main');
+      if (!main || !stage) return;
+      const st = stage.getBoundingClientRect();
+      setOrigin({ x: st.left, y: st.top });
+      setPlaced(
+        notes()
+          .map((n) => locate(main, n))
+          .filter((p): p is Placed => !!p),
+      );
+      requestAnimationFrame(stack);
+    });
   };
-  const play = () => {
-    stop();
-    setUpTo(1);
-    timer = setInterval(() => {
-      if (upTo() >= layers().length) return stop();
-      setUpTo((n) => n + 1);
-    }, 1400);
+  const stack = () => {
+    const next: Record<string, number> = {};
+    let bottom = pageBox?.offsetHeight ?? 0;
+    for (const left of [true, false]) {
+      const side = shown()
+        .filter((p) => LEFT.includes(p.note.kind) === left)
+        .map((p) => {
+          const r = rel(p.rects[0]);
+          return { p, y: r.y + r.h / 2 };
+        })
+        .sort((a, b) => a.y - b.y);
+      let floor = 0;
+      for (const { p, y } of side) {
+        const h = calloutEls[p.note.id]?.offsetHeight ?? 90;
+        const top = Math.max(y - Math.min(22, h / 2), floor);
+        next[p.note.id] = top;
+        floor = top + h + 10;
+      }
+      bottom = Math.max(bottom, floor);
+    }
+    setTops(next);
+    setStageH(bottom);
   };
-  createEffect(on([() => cur(), () => data()], () => layers().length > 0 && play()));
-  onCleanup(stop);
+  onMount(() => {
+    window.addEventListener('resize', measure);
+    onCleanup(() => window.removeEventListener('resize', measure));
+  });
 
-  // The first sage named on the chosen line starts the graph.
-  createEffect(
-    on(layers, (ls) => {
-      const s = ls.find((l) => l.id === 'speakers')?.items.flatMap((i) => i.sages ?? [])[0];
-      if (s) setSage(s.slug);
-    }),
-  );
-
-  const shown = () => layers().slice(0, upTo());
+  const pageLeft = CALLOUT_W + GAP;
+  const pageRight = pageLeft + DAF_W;
   const go = (e: Event) => {
     e.preventDefault();
     const m = draft()
       .trim()
       .match(/^(.+?)\s+(\d+[ab])$/i);
-    if (m) {
-      setLine(null);
-      setRef({ tractate: m[1], page: m[2].toLowerCase() });
+    if (m) setRef({ tractate: m[1], page: m[2].toLowerCase() });
+  };
+  const toggleKind = (k: Kind) => {
+    setOff((o) => {
+      const c = new Set(o);
+      if (c.has(k)) c.delete(k);
+      else c.add(k);
+      return c;
+    });
+    requestAnimationFrame(stack);
+  };
+
+  const leader = (p: Placed): string => {
+    const top = tops()[p.note.id];
+    if (top === undefined) return '';
+    const left = LEFT.includes(p.note.kind);
+    const ey = top + 18;
+    const ex = left ? CALLOUT_W : pageRight + GAP;
+    const first = rel(p.rects[0]);
+    const last = rel(p.rects[p.rects.length - 1]);
+    if (!p.exact) {
+      // Tied to whole lines: a bracket down the edge of the page.
+      const bx = left ? pageLeft + 6 : pageRight - 6;
+      const tick = left ? 6 : -6;
+      const y0 = first.y;
+      const y1 = last.y + last.h;
+      return `M${bx + tick} ${y0} H${bx} V${y1} H${bx + tick} M${bx} ${(y0 + y1) / 2} L${ex} ${ey}`;
     }
+    // Hebrew runs right to left, so the words start at their right edge.
+    const ax = left ? first.x + first.w : first.x;
+    const ay = first.y + first.h / 2;
+    const mid = left ? pageLeft - 8 : pageRight + 8;
+    return `M${ex} ${ey} C${mid} ${ey}, ${mid} ${ay}, ${ax} ${ay}`;
   };
 
   return (
     <div>
-      <SageSearch onSage={setSage} />
-
-      <h3 style={sectionTitle}>{t('data.layers.title')}</h3>
-      <p style={hint}>{t('data.layers.intro')}</p>
-      <form
-        onSubmit={go}
-        style={{
-          display: 'flex',
-          gap: '0.4rem',
-          'align-items': 'center',
-          'margin-bottom': '0.8rem',
-        }}
-      >
-        <input
-          value={draft()}
-          onInput={(e) => setDraft(e.currentTarget.value)}
-          aria-label={t('data.layers.dafLabel')}
-          style={{
-            width: '11rem',
-            padding: '0.3rem 0.5rem',
-            border: '1px solid var(--line)',
-            'border-radius': '6px',
-            background: 'transparent',
-            color: 'var(--fg)',
-          }}
-        />
-        <button type="submit" class="btn" style={{ padding: '0.3rem 0.8rem' }}>
-          {t('data.layers.go')}
-        </button>
-      </form>
-
-      <Show when={!data.loading} fallback={<p style={hint}>{t('data.layers.loading')}</p>}>
-        <Show
-          when={segs().length > 0 && Object.keys(data()?.view?.pieces ?? {}).length > 0}
-          fallback={
-            <p style={hint}>{t('data.layers.cold', { daf: `${ref().tractate} ${ref().page}` })}</p>
-          }
-        >
-          <div
-            style={{
-              display: 'flex',
-              'flex-wrap': 'wrap',
-              gap: '0.25rem',
-              'margin-bottom': '0.7rem',
-            }}
-          >
-            <For each={segs()}>
-              {(_, i) => (
-                <button
-                  type="button"
-                  aria-label={t('data.layers.line', {
-                    n: String(i() + 1),
-                    total: String(segs().length),
-                  })}
-                  onClick={() => setLine(i())}
-                  style={{
-                    width: '2rem',
-                    height: '2rem',
-                    'border-radius': '6px',
-                    border: `1px solid ${cur() === i() ? 'var(--accent, #8b2a2a)' : 'var(--line)'}`,
-                    background: cur() === i() ? 'var(--accent, #8b2a2a)' : 'transparent',
-                    color: cur() === i() ? '#fff' : 'var(--fg)',
-                    cursor: 'pointer',
-                    'font-size': '0.78rem',
-                    opacity: richness(i()) > 1 ? 1 : 0.55,
-                  }}
-                >
-                  {i() + 1}
-                </button>
-              )}
-            </For>
-          </div>
-
-          <div
-            style={{
-              border: '1px solid var(--line)',
-              'border-radius': '8px',
-              padding: '1rem 1.2rem',
-              'margin-bottom': '1rem',
-            }}
-          >
-            <HebrewLine seg={segs()[cur()] ?? ''} layers={shown()} />
-          </div>
-
-          <div
-            role="tablist"
-            style={{
-              display: 'flex',
-              'flex-wrap': 'wrap',
-              gap: '0.35rem',
-              'margin-bottom': '1rem',
-            }}
-          >
-            <For each={layers()}>
-              {(l, i) => (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={i() < upTo()}
-                  onClick={() => {
-                    stop();
-                    setUpTo(i() + 1);
-                  }}
-                  style={{
-                    border: `1px solid ${COLORS[l.id]}`,
-                    background: i() < upTo() ? COLORS[l.id] : 'transparent',
-                    color: i() < upTo() ? '#fff' : COLORS[l.id],
-                    'border-radius': '999px',
-                    padding: '0.15rem 0.75rem',
-                    'font-size': '0.8rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {i() + 1}. {t(`data.layers.${l.id}.title`)}
-                </button>
-              )}
-            </For>
+      <p class="data-lede">{t('data.daf.lede')}</p>
+      <div class="data-controls">
+        <fieldset class="data-switch">
+          <button type="button" classList={{ on: !plain() }} onClick={() => setPlain(false)}>
+            {t('data.daf.withNotes')}
+          </button>
+          <button type="button" classList={{ on: plain() }} onClick={() => setPlain(true)}>
+            {t('data.daf.plain')}
+          </button>
+        </fieldset>
+        <For each={kindsHere()}>
+          {(k) => (
             <button
               type="button"
-              onClick={play}
-              style={{
-                border: 0,
-                background: 'transparent',
-                color: 'var(--muted)',
-                'text-decoration': 'underline',
-                cursor: 'pointer',
-                'font-size': '0.8rem',
-              }}
+              class="data-kind"
+              classList={{ off: off().has(k) }}
+              style={{ '--c': KIND_COLOR[k] }}
+              onClick={() => toggleKind(k)}
             >
-              {t('data.layers.replay')}
+              {t(`data.daf.kind.${k}`)}
             </button>
-          </div>
+          )}
+        </For>
+        <form onSubmit={go} class="data-pick">
+          <input
+            value={draft()}
+            onInput={(e) => setDraft(e.currentTarget.value)}
+            aria-label={t('data.daf.pick')}
+          />
+          <button type="submit">{t('data.daf.go')}</button>
+        </form>
+      </div>
 
-          <For each={shown()}>{(l) => <LayerCard layer={l} li={cur()} onSage={setSage} />}</For>
-          <Show when={layers().length <= 1}>
-            <p style={hint}>{t('data.layers.none')}</p>
-          </Show>
+      <Show when={!data.loading} fallback={<p class="data-muted">{t('data.daf.loading')}</p>}>
+        <Show when={html()} fallback={<p class="data-muted">{t('data.daf.missing')}</p>}>
+          {(h) => (
+            <div class="data-stage-scroll">
+              <div
+                ref={stage}
+                class="data-stage"
+                classList={{ plain: plain() }}
+                style={{
+                  width: `${pageRight + GAP + CALLOUT_W}px`,
+                  height: `${stageH()}px`,
+                }}
+              >
+                <div
+                  ref={pageBox}
+                  class="data-page"
+                  style={{ left: `${pageLeft}px`, width: `${DAF_W}px` }}
+                >
+                  <DafRenderer
+                    main={h().main}
+                    inner={h().inner}
+                    outer={h().outer}
+                    amud={amud()}
+                    options={{ contentWidth: DAF_W, mainWidth: 0.48 }}
+                    onLayout={() => setTimeout(measure, 30)}
+                  />
+                </div>
+
+                <div class="data-overlay">
+                  <For each={shown().filter((p) => p.exact)}>
+                    {(p) => (
+                      <For each={p.rects}>
+                        {(r) => {
+                          const b = rel(r);
+                          return (
+                            <div
+                              class="data-hl"
+                              classList={{
+                                hot: hot() === p.note.id,
+                                dim: !!hot() && hot() !== p.note.id,
+                              }}
+                              style={{
+                                left: `${b.x}px`,
+                                top: `${b.y}px`,
+                                width: `${b.w}px`,
+                                height: `${b.h}px`,
+                                '--c': KIND_COLOR[p.note.kind],
+                              }}
+                            />
+                          );
+                        }}
+                      </For>
+                    )}
+                  </For>
+                </div>
+
+                <svg class="data-leaders" aria-hidden="true">
+                  <For each={shown()}>
+                    {(p) => (
+                      <path
+                        d={leader(p)}
+                        fill="none"
+                        stroke={KIND_COLOR[p.note.kind]}
+                        stroke-width={hot() === p.note.id ? 2.4 : 1.5}
+                        opacity={hot() && hot() !== p.note.id ? 0.12 : 0.9}
+                      />
+                    )}
+                  </For>
+                </svg>
+
+                <For each={shown()}>
+                  {(p) => {
+                    const n = p.note;
+                    const left = LEFT.includes(n.kind);
+                    const sum =
+                      n.summary.length > 170
+                        ? `${n.summary.slice(0, 168).replace(/\s\S*$/, '')}…`
+                        : n.summary;
+                    return (
+                      // biome-ignore lint/a11y/noStaticElementInteractions: hover only links a margin note to its words; all the note text is visible without it
+                      <div
+                        ref={(el) => {
+                          calloutEls[n.id] = el;
+                        }}
+                        role="presentation"
+                        class="data-callout"
+                        classList={{ hot: hot() === n.id, dim: !!hot() && hot() !== n.id }}
+                        style={{
+                          '--c': KIND_COLOR[n.kind],
+                          left: left ? '0px' : `${pageRight + GAP}px`,
+                          top: `${tops()[n.id] ?? 0}px`,
+                          width: `${CALLOUT_W}px`,
+                          visibility: tops()[n.id] === undefined ? 'hidden' : 'visible',
+                        }}
+                        onMouseEnter={() => setHot(n.id)}
+                        onMouseLeave={() => setHot(null)}
+                      >
+                        <div class="k">{t(`data.daf.kind.${n.kind}`)}</div>
+                        <b>{n.title}</b>
+                        <Show when={n.kind !== 'rabbi' && sum}>
+                          <span>{sum}</span>
+                        </Show>
+                        <div class="how">
+                          {p.exact
+                            ? t('data.daf.tiedWords')
+                            : t('data.daf.tiedLines', {
+                                a: String((n.s ?? 0) + 1),
+                                b: String((n.e ?? n.s ?? 0) + 1),
+                              })}
+                        </div>
+                      </div>
+                    );
+                  }}
+                </For>
+              </div>
+            </div>
+          )}
         </Show>
       </Show>
-
-      <h3 style={sectionTitle}>{t('data.graph.title')}</h3>
-      <p style={hint}>{t('data.graph.intro')}</p>
-      <SageGraph slug={sage()} onSage={setSage} />
+      <Show when={!data.loading && html() && notes().length === 0}>
+        <p class="data-muted">{t('data.daf.noNotes')}</p>
+      </Show>
     </div>
   );
 }
