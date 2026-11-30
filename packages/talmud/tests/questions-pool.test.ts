@@ -90,3 +90,117 @@ describe('quotes with Hebrew quote marks', () => {
     expect(quoteInPassage('בן ע״ח שנים', 'הוה כלב בן ע"ח שנים כשנשלח')).toBe(true);
   });
 });
+
+describe('quoted claims, levels and scope', () => {
+  const raw = {
+    scope: 'on-daf',
+    refusal: '',
+    questions: [
+      {
+        level: 'beginner',
+        q: 'Only one quoted claim?',
+        claims: [
+          { text: 'Quoted.', cites: [{ id: 'G1', quote: 'מאימתי קורין את שמע' }] },
+          { text: 'Cited, not quoted.', cites: [{ id: 'G2', quote: '' }] },
+        ],
+      },
+      {
+        level: 'advanced',
+        q: 'Two quoted claims?',
+        claims: [
+          { text: 'One.', cites: [{ id: 'G1', quote: 'מאימתי קורין את שמע' }] },
+          {
+            text: 'Two, from two passages.',
+            cites: [
+              { id: 'G2', quote: 'משעה שהכהנים נכנסים' },
+              { id: 'C1', quote: 'תנא היכא קאי' },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  it('counts a claim as quoted only when a cite has verified words', () => {
+    const { parsed } = groundAnswers(raw, pool);
+    expect(parsed.questions[0].claims.map((c) => c.quoted)).toEqual([true, false]);
+    expect(parsed.questions[0].claims[1].cites).toHaveLength(1);
+  });
+  it('drops a question with too few quoted claims and keeps every cite of a multi-source claim', () => {
+    const { parsed } = groundAnswers(raw, pool, { minQuotedClaims: 2 });
+    expect(parsed.questions.map((q) => q.q)).toEqual(['Two quoted claims?']);
+    expect(parsed.questions[0].claims[1].cites.map((c) => c.id)).toEqual(['G2', 'C1']);
+    expect(parsed.questions[0].level).toBe('advanced');
+  });
+  it('keeps the scope and refusal of a typed question', () => {
+    const refused = groundAnswers(
+      { scope: 'off-topic', refusal: 'Not about the daf.', questions: [] },
+      pool,
+    );
+    expect(refused.parsed).toEqual({
+      questions: [],
+      scope: 'off-topic',
+      refusal: 'Not about the daf.',
+    });
+  });
+});
+
+describe('linked passages', () => {
+  const withLinks = buildPool({
+    tractate: 'Berakhot',
+    page: '2a',
+    segmentsHe: ['מאימתי קורין את שמע בערבין'],
+    segmentsEn: [''],
+    commentary: [],
+    linked: [
+      {
+        kind: 'code',
+        label: 'Mishneh Torah',
+        ref: 'Mishneh Torah, Shema 1:9',
+        hebrew: 'זמן קריאת שמע של ערבית',
+        english: '',
+        segStart: 0,
+        segEnd: 0,
+      },
+      {
+        kind: 'parallel',
+        label: 'Tosefta',
+        ref: 'Tosefta Berakhot 1:1',
+        hebrew: 'מאימתי קורין את שמע בערבית',
+        english: '',
+        segStart: 0,
+        segEnd: 0,
+      },
+    ],
+  });
+  it('numbers parallels P and codes H, after the daf and its commentary', () => {
+    expect(withLinks.map((e) => e.id)).toEqual(['G1', 'P1', 'H1']);
+    expect(withLinks[2].kind).toBe('code');
+  });
+  it('lets a claim cite a parallel and a code, each with its own verified quote', () => {
+    const { parsed } = groundAnswers(
+      {
+        questions: [
+          {
+            q: 'Where else is this?',
+            claims: [
+              { text: 'The Gemara.', cites: [{ id: 'G1', quote: 'מאימתי קורין את שמע' }] },
+              {
+                text: 'The Tosefta and the Rambam.',
+                cites: [
+                  { id: 'P1', quote: 'קורין את שמע בערבית' },
+                  { id: 'H1', quote: 'זמן קריאת שמע' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      withLinks,
+      { minQuotedClaims: 2 },
+    );
+    expect(parsed.questions[0].claims[1].cites.map((c) => [c.id, c.kind])).toEqual([
+      ['P1', 'parallel'],
+      ['H1', 'code'],
+    ]);
+  });
+});

@@ -64,6 +64,11 @@ export interface Bindings {
   BUILD_SHA?: string;
   STAGING_SOURCE?: Fetcher;
   GENERATION_DISABLED?: string;
+  /** '1' pauses typed questions on the Questions chip. */
+  QUESTIONS_ASK_DISABLED?: string;
+  /** Overrides for the daily limits on typed questions (see question-limits.ts). */
+  QUESTIONS_SESSION_DAILY?: string;
+  QUESTIONS_IP_DAILY?: string;
   BILLING_DB?: D1Database;
   SAGE_GRAPH_DB?: D1Database;
   // Source-reading stores (talmud-source-readings-bavli / -other). Each data release adds a

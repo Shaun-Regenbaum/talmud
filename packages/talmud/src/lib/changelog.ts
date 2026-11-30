@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-11-30',
+    title: 'Questions: ask your own, and every answer quotes its sources',
+    body: 'The Questions chip now has two questions for newcomers and two harder ones, and a box to ask your own (10 new questions a day). Each claim in an answer shows the exact words it rests on: the Gemara itself, Rashi, Tosafot and the other rishonim, and passages Sefaria links from the daf (other Gemara, Mishnah, Tosefta, Yerushalmi, Tanakh, and the Rambam and Shulchan Arukh). Each comes with links to the full passage, the line on the daf and Sefaria. A question that is off-topic, or that the daf does not answer, gets a plain "no" instead of a guess.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The Data page shows the daf with its notes on it',
     body: 'On the Data page, one real daf is shown with each note marked where it sits: underlined words, coloured bars beside the lines, and a panel that shows the note when you point at it.',
   },
