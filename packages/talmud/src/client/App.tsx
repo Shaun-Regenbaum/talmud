@@ -6,6 +6,7 @@ import { ArgumentGraphPage } from './ArgumentGraphPage';
 import { ChangelogPage } from './ChangelogPage';
 import Compare from './Compare';
 import DafViewer from './DafViewer';
+import { DataPage } from './DataPage';
 import { HowItWorksPage } from './HowItWorksPage';
 import { InitialReadingsPage } from './InitialReadingsPage';
 import { McpPage } from './McpPage';
@@ -37,6 +38,7 @@ const KNOWN_ROUTES = new Set([
   'spine',
   'howitworks',
   'argument',
+  'data',
 ]);
 
 function currentRoute() {
@@ -144,6 +146,9 @@ export default function App() {
         </Match>
         <Match when={route() === 'howitworks'}>
           <HowItWorksPage />
+        </Match>
+        <Match when={route() === 'data'}>
+          <DataPage />
         </Match>
         <Match when={route() === 'argument'}>
           <ArgumentGraphPage />

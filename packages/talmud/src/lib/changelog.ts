@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'A Data page, and a shorter footer',
+    body: 'The footer now has six links: About, Analytics, Data, Connect, GitHub and Tanach. The new Data page shows what we read, what we make from it, and the names we have not matched yet, and links to People, the passage map, text alignment and How it works. Usage is now called Analytics and always opens on Traffic.',
+    pr: 880,
+  },
+  {
+    date: '2026-11-30',
     title: 'The Geography chip is now Bavel & Israel, with a map for each land',
     body: 'The panel opens with a bar showing how many of the daf’s sages come from Eretz Yisrael and how many from Bavel, and how many lived in both. Below it are two maps side by side, one for each land. If every sage on the daf is from one land, you get a single larger map.',
   },
