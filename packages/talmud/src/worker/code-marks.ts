@@ -802,8 +802,8 @@ export const CODE_MARKS: MarkDefinition[] = [
       fn: 'whole-daf-instance',
     },
     status: 'promoted',
-    // Hidden from readers until we like it on staging.
-    experimental: true,
+    // Generates when a reader opens the chip. Not in the neighbour warm list
+    // yet: it only costs money on dafs people actually open.
     def_hash: 'questions-v1',
     cache_version: '1',
     source: 'code',
