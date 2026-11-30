@@ -231,6 +231,24 @@ export const FR: Record<string, string> = {
   'data.tab.read': 'Ce que nous lisons',
   'data.tab.made': 'Ce que nous produisons',
   'data.tab.gaps': 'Pas encore associé',
+  'data.start.intro':
+    'Voici un vrai daf, {daf}, suivi de nos notes jusqu’à la page que vous lisez.',
+  'data.start.change': 'Choisir un autre daf',
+  'data.start.pick': 'Quel daf ? Par exemple : Berakhot 2a',
+  'data.start.loading': 'Lecture du daf…',
+  'data.start.cold':
+    'Nous n’avons pas encore écrit de notes pour {daf}. Choisissez un daf ouvert dans le lecteur.',
+  'data.start.made.title': 'Ce que nous avons écrit pour ce daf',
+  'data.start.made.hint': '{count} notes sur {daf}, de ces types. Chaque case montre la première.',
+  'data.start.pin.title': 'Comment chaque note est liée au texte',
+  'data.start.pin.hint':
+    'Une note peut viser des mots exacts, quelques lignes, ou seulement le daf entier. Les mots exacts sont les plus utiles.',
+  'data.start.pin.words': '{n} sur des mots exacts',
+  'data.start.pin.lines': '{n} sur des lignes',
+  'data.start.pin.daf': '{n} sur le daf entier',
+  'data.start.graph.title': 'À quoi les notes se relient',
+  'data.start.graph.hint':
+    '{sages} sages sont nommés sur ce daf, et nous avons trouvé {links} liens vers d’autres endroits du Talmud et de la Bible. La couleur est l’époque du sage.',
   'data.sources.title': 'Ce que nous lisons',
   'data.notes.title': 'Ce que nous produisons',
   'data.gaps.title': 'Ce que nous n’avons pas encore associé',

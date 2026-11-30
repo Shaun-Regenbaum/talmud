@@ -523,6 +523,41 @@ const CATALOG = {
   'data.tab.read': { en: 'What we read', he: 'מה אנחנו קוראים' },
   'data.tab.made': { en: 'What we make', he: 'מה אנחנו מפיקים' },
   'data.tab.gaps': { en: 'Not matched yet', he: 'עדיין לא הותאם' },
+  'data.start.intro': {
+    en: 'Here is one real daf, {daf}, followed from our notes to the page you read.',
+    he: 'הנה דף אחד אמיתי, {daf}, מהערות שלנו ועד הדף שאתם קוראים.',
+  },
+  'data.start.change': { en: 'Pick another daf', he: 'בחירת דף אחר' },
+  'data.start.pick': {
+    en: 'Which daf? For example: Berakhot 2a',
+    he: 'איזה דף? למשל: Berakhot 2a',
+  },
+  'data.start.loading': { en: 'Reading the daf…', he: 'קורא את הדף…' },
+  'data.start.cold': {
+    en: 'We have not written notes for {daf} yet. Pick a daf you have opened in the reader.',
+    he: 'עדיין לא כתבנו הערות עבור {daf}. בחרו דף שפתחתם בקורא.',
+  },
+  'data.start.made.title': { en: 'What we wrote for this daf', he: 'מה כתבנו על הדף' },
+  'data.start.made.hint': {
+    en: '{count} notes on {daf}, in these kinds. Each box shows the first one.',
+    he: '{count} הערות על {daf}, מהסוגים האלה. בכל תיבה מופיעה הראשונה.',
+  },
+  'data.start.pin.title': {
+    en: 'How each note is tied to the text',
+    he: 'איך כל הערה קשורה לטקסט',
+  },
+  'data.start.pin.hint': {
+    en: 'A note can point at exact words, at a few lines, or only at the daf as a whole. Exact words are the most useful.',
+    he: 'הערה יכולה להצביע על מילים מדויקות, על כמה שורות, או רק על הדף כולו. מילים מדויקות הן המועילות ביותר.',
+  },
+  'data.start.pin.words': { en: '{n} on exact words', he: '{n} על מילים מדויקות' },
+  'data.start.pin.lines': { en: '{n} on lines', he: '{n} על שורות' },
+  'data.start.pin.daf': { en: '{n} on the whole daf', he: '{n} על הדף כולו' },
+  'data.start.graph.title': { en: 'What the notes connect to', he: 'למה ההערות מתחברות' },
+  'data.start.graph.hint': {
+    en: '{sages} sages are named on this daf, and we found {links} links from it to other places in the Talmud and the Bible. The colour is the sage’s era.',
+    he: '{sages} חכמים נזכרים בדף, ומצאנו {links} קישורים ממנו למקומות אחרים בתלמוד ובתנ״ך. הצבע הוא תקופת החכם.',
+  },
   'data.sources.title': { en: 'What we read', he: 'מה אנחנו קוראים' },
   'data.notes.title': { en: 'What we make', he: 'מה אנחנו מפיקים' },
   'data.gaps.title': { en: 'What we have not matched yet', he: 'מה שעדיין לא הותאם' },
