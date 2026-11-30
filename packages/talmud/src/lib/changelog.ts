@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'The Data page shows the daf with its notes on it',
+    body: 'On the Data page, one real daf is shown with each note marked where it sits: underlined words, coloured bars beside the lines, and a panel that shows the note when you point at it.',
+  },
+  {
+    date: '2026-11-30',
     title: '15 more sages, written from the text',
     body: 'Sages the Talmud names but Sefaria does not list now have a short entry, drafted from the passages that mention them, such as Rav Kahana (I), Ulla bar Rav and Rav Chaviva. They are marked as not yet reviewed.',
   },

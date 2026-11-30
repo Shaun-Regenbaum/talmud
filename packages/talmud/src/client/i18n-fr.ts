@@ -249,6 +249,14 @@ export const FR: Record<string, string> = {
   'data.start.graph.title': 'À quoi les notes se relient',
   'data.start.graph.hint':
     '{sages} sages sont nommés sur ce daf, et nous avons trouvé {links} liens vers d’autres endroits du Talmud et de la Bible. La couleur est l’époque du sage.',
+  'data.start.daf.title': 'Le daf, et ce que nous y avons rattaché',
+  'data.start.daf.hint':
+    '{count} notes. {words} sur des mots exacts (soulignés), {lines} sur quelques lignes (les barres colorées sur le côté), et {daf} sur le daf entier. Survolez-en une pour la lire. Cliquez sur un type pour le masquer.',
+  'data.start.wholeDaf': 'Sur le daf entier :',
+  'data.start.hover': 'Survolez un soulignement ou une barre colorée pour lire la note.',
+  'data.start.pinnedWords': 'Liée à ces mots exacts.',
+  'data.start.pinnedLines': 'Liée aux lignes {a} à {b}.',
+  'data.start.pinnedDaf': 'Liée au daf entier.',
   'data.sources.title': 'Ce que nous lisons',
   'data.notes.title': 'Ce que nous produisons',
   'data.gaps.title': 'Ce que nous n’avons pas encore associé',
