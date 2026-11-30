@@ -21,6 +21,7 @@ const EXPECTED_ROUTES = [
   'GET /api/billing',
   'ALL /*',
   'ALL /api/*',
+  'ALL /api/*',
   'GET /api/health',
   'GET /',
   'ALL /mcp',
