@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'The test site shows the real Analytics numbers',
+    body: 'On staging.talmud.dev, the Analytics page now reads the live site’s numbers instead of an empty page, and staging visits are counted in them.',
+  },
+  {
+    date: '2026-11-30',
     title: 'A Data page, and a shorter footer',
     body: 'The footer now has six links: About, Analytics, Data, Connect, GitHub and Tanach. The new Data page shows what we read, what we make from it, and the names we have not matched yet, and links to People, the passage map, text alignment and How it works. Usage is now called Analytics and always opens on Traffic.',
     pr: 880,
