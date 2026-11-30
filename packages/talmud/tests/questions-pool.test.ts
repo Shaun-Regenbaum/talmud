@@ -143,3 +143,64 @@ describe('quoted claims, levels and scope', () => {
     });
   });
 });
+
+describe('linked passages', () => {
+  const withLinks = buildPool({
+    tractate: 'Berakhot',
+    page: '2a',
+    segmentsHe: ['מאימתי קורין את שמע בערבין'],
+    segmentsEn: [''],
+    commentary: [],
+    linked: [
+      {
+        kind: 'code',
+        label: 'Mishneh Torah',
+        ref: 'Mishneh Torah, Shema 1:9',
+        hebrew: 'זמן קריאת שמע של ערבית',
+        english: '',
+        segStart: 0,
+        segEnd: 0,
+      },
+      {
+        kind: 'parallel',
+        label: 'Tosefta',
+        ref: 'Tosefta Berakhot 1:1',
+        hebrew: 'מאימתי קורין את שמע בערבית',
+        english: '',
+        segStart: 0,
+        segEnd: 0,
+      },
+    ],
+  });
+  it('numbers parallels P and codes H, after the daf and its commentary', () => {
+    expect(withLinks.map((e) => e.id)).toEqual(['G1', 'P1', 'H1']);
+    expect(withLinks[2].kind).toBe('code');
+  });
+  it('lets a claim cite a parallel and a code, each with its own verified quote', () => {
+    const { parsed } = groundAnswers(
+      {
+        questions: [
+          {
+            q: 'Where else is this?',
+            claims: [
+              { text: 'The Gemara.', cites: [{ id: 'G1', quote: 'מאימתי קורין את שמע' }] },
+              {
+                text: 'The Tosefta and the Rambam.',
+                cites: [
+                  { id: 'P1', quote: 'קורין את שמע בערבית' },
+                  { id: 'H1', quote: 'זמן קריאת שמע' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      withLinks,
+      { minQuotedClaims: 2 },
+    );
+    expect(parsed.questions[0].claims[1].cites.map((c) => [c.id, c.kind])).toEqual([
+      ['P1', 'parallel'],
+      ['H1', 'code'],
+    ]);
+  });
+});

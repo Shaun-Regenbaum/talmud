@@ -15,11 +15,28 @@
 import { normalizeHebrew } from '../place/verbatim';
 import type { RishonComment } from '../sefref/sefaria/client';
 
+/** gemara = a line of this daf; commentary = Rashi, Tosafot, rishonim;
+ *  parallel = a passage Sefaria links from this daf (another Gemara, Mishnah,
+ *  Tosefta, Yerushalmi, Midrash, Tanakh); code = a Rambam / Tur / Shulchan Arukh
+ *  ruling linked to the daf. */
+export type PoolKind = 'gemara' | 'commentary' | 'parallel' | 'code';
+
+/** A linked passage the resolver hands to buildPool. */
+export interface LinkedPassage {
+  kind: 'parallel' | 'code';
+  label: string;
+  ref: string;
+  hebrew: string;
+  english: string;
+  segStart: number;
+  segEnd: number;
+}
+
 export interface PoolEntry {
   /** "G3" = Gemara line 3 of the daf (1-based), "C12" = the 12th commentary. */
   id: string;
-  kind: 'gemara' | 'commentary';
-  /** "Gemara", "Rashi", "Tosafot", "Ramban", ... */
+  kind: PoolKind;
+  /** "Gemara", "Rashi", "Tosafot", "Ramban", "Tosefta", "Mishneh Torah", ... */
   label: string;
   /** A ref a reader can follow (Sefaria style). */
   ref: string;
@@ -33,7 +50,7 @@ export interface PoolEntry {
 /** A citation as stored on a finished answer. */
 export interface GroundedCite {
   id: string;
-  kind: 'gemara' | 'commentary';
+  kind: PoolKind;
   label: string;
   ref: string;
   seg: number;
@@ -84,6 +101,8 @@ export function buildPool(input: {
   segmentsHe: string[];
   segmentsEn: string[];
   commentary: RishonComment[];
+  /** Parallel passages and code rulings linked to the daf. */
+  linked?: LinkedPassage[];
 }): PoolEntry[] {
   const out: PoolEntry[] = [];
   input.segmentsHe.forEach((he, i) => {
@@ -118,6 +137,26 @@ export function buildPool(input: {
       segEnd: c.segEnd,
     });
   });
+  // Linked passages come last: parallels (P1..) then codes (H1..), each in the
+  // order of the daf line they hang from.
+  const byLine = (a: LinkedPassage, b: LinkedPassage) => a.segStart - b.segStart;
+  const linked = (input.linked ?? []).filter((l) => (l.hebrew ?? '').trim());
+  let p = 0;
+  let h = 0;
+  for (const kind of ['parallel', 'code'] as const) {
+    for (const l of linked.filter((x) => x.kind === kind).sort(byLine)) {
+      out.push({
+        id: kind === 'parallel' ? `P${++p}` : `H${++h}`,
+        kind,
+        label: l.label,
+        ref: l.ref,
+        he: l.hebrew.trim(),
+        en: (l.english ?? '').trim(),
+        seg: l.segStart,
+        segEnd: l.segEnd,
+      });
+    }
+  }
   return out;
 }
 
@@ -128,7 +167,13 @@ export function formatPoolForPrompt(pool: PoolEntry[]): { text: string; shown: S
   let used = 0;
   for (const e of pool) {
     const body = cap(e.he, e.kind === 'gemara' ? 2000 : PROMPT_HE_PER_PASSAGE);
-    const line = `[${e.id}] ${e.label}${e.kind === 'commentary' ? ` on line ${e.seg + 1}` : ''}: ${body}`;
+    const where =
+      e.kind === 'commentary'
+        ? ` on line ${e.seg + 1}`
+        : e.kind === 'gemara'
+          ? ''
+          : ` (${e.ref}, linked to line ${e.seg + 1})`;
+    const line = `[${e.id}] ${e.label}${where}: ${body}`;
     if (used + line.length > PROMPT_TOTAL_CHARS) break;
     lines.push(line);
     shown.add(e.id);

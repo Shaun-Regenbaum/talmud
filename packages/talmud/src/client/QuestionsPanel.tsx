@@ -33,7 +33,7 @@ import './questions.css';
 
 export interface QuestionCite {
   id: string;
-  kind: 'gemara' | 'commentary';
+  kind: 'gemara' | 'commentary' | 'parallel' | 'code';
   label: string;
   ref: string;
   seg: number;

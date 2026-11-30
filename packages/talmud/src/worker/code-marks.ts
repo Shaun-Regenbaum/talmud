@@ -3457,8 +3457,8 @@ How many: exactly 4 questions, in this order.
 Each answer is 3-5 claims, ONE step of the reasoning per claim. Every claim is one sentence and needs at least one cite WITH quoted words.
 
 CITING (this is the whole job):
-- You may cite ONLY ids from the numbered list below ("G3" = Gemara line 3, "C12" = commentary 12). Never invent an id. Never cite something that is not in the list.
-- A claim about what the Gemara says cites the Gemara line (G...). A claim about what Rashi, Tosafot or another commentator says cites that commentary passage (C...), and you say who it is in the sentence ("Rashi explains that...").
+- You may cite ONLY ids from the numbered list below. "G3" = Gemara line 3 of this daf, "C12" = a commentary (Rashi, Tosafot, a rishon), "P4" = a parallel passage elsewhere (another Gemara, Mishnah, Tosefta, Yerushalmi, Midrash, Tanakh), "H2" = a ruling in the Rambam, Tur or Shulchan Arukh. Never invent an id. Never cite something that is not in the list.
+- A claim about what the Gemara says cites the Gemara line (G...). A claim about what Rashi, Tosafot or another commentator says cites that commentary passage (C...), and you say who it is in the sentence ("Rashi explains that..."). A claim about a parallel or a halachic ruling cites its P or H passage and names it ("The Tosefta says...", "The Rambam rules...").
 - "quote" is the exact Hebrew/Aramaic words from that passage that the claim rests on: copy them letter for letter, 2-12 words. If you cannot copy exact words, leave quote as an empty string. Do not paraphrase inside quote. Hebrew abbreviations and numbers are written with gershayim (like ע״ח or רש״י): inside the JSON write the gershayim as the Hebrew mark ״ (U+05F4) and the geresh as ׳ (U+05F3), NEVER as a plain straight quote ", because a straight quote inside a string breaks the JSON.
 - Every cite should carry a quote. A claim with a cite but no quote is shown to the reader as "source not quoted", so avoid it.
 - If an answer needs more than one passage (a calculation, a proof from a verse plus the Gemara, Rashi against Tosafot), break it into steps. Each step cites and quotes the passage it uses. A step that puts two passages together lists BOTH cites, each with its own quote. Do not state a conclusion that none of the quoted passages says.
@@ -3498,7 +3498,7 @@ CODE_ENRICHMENTS.push(
       dependencies: ['question-sources', { enrichment: 'argument-overview.synthesis' }],
       passes: ['questions-ground'],
       defHash: 'questions.starter-v1',
-      cacheVersion: '2', // v2: 2 beginner + 2 advanced questions, quoted claims, Rashi/Tosafot in the pool
+      cacheVersion: '2', // v2: 2 beginner + 2 advanced, quoted claims, Rashi/Tosafot + parallels + codes in the pool
       model: ARGUMENT_PRO_MODEL,
     },
   ),
@@ -3541,8 +3541,8 @@ Output STRICT JSON only:
 When you answer, "questions" has exactly one item with 2-6 claims, one step of the reasoning per claim. When you do not answer, "questions" is an empty list.
 
 CITING (this is the whole job):
-- Cite ONLY ids from the numbered list ("G3" = Gemara line 3, "C12" = commentary 12). Never invent an id.
-- A claim about what the Gemara says cites the Gemara line (G...). A claim about what Rashi, Tosafot or another commentator says cites that passage (C...) and names them in the sentence.
+- Cite ONLY ids from the numbered list ("G3" = Gemara line 3 of this daf, "C12" = a commentary, "P4" = a parallel passage elsewhere, "H2" = a Rambam / Tur / Shulchan Arukh ruling). Never invent an id.
+- A claim about what the Gemara says cites the Gemara line (G...). A claim about what Rashi, Tosafot or another commentator says cites that passage (C...) and names them in the sentence. A parallel elsewhere (another Gemara, Mishnah, Tosefta, Yerushalmi, Midrash, Tanakh) is a P passage; a Rambam, Tur or Shulchan Arukh ruling is an H passage. Cite it and name it.
 - Every claim needs a cite WITH a quote: the exact Hebrew/Aramaic words, copied letter for letter, 2-12 words. A cite with no quote is shown as "source not quoted".
 - If the answer needs more than one passage, break it into steps. Each step cites and quotes what it uses. A step that puts two passages together lists both cites, each with its own quote.
 - If the passages only partly answer the question, answer the part they support and say in a claim what they do not say. Do not fill the gap from memory.
