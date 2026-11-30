@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'French: names and terms are spelled one way',
+    body: 'In French, each sage is now spelled the same way all through a daf (Méïr, Yohanan, Shmouel, Rachi, Tossafot), the page text is called the Guemara, and the Hebrew comes first with the French in parentheses. The Geography card no longer shows English lines in French.',
+    pr: 882,
+  },
+  {
+    date: '2026-11-30',
     title: 'A Data page, and a shorter footer',
     body: 'The footer now has six links: About, Analytics, Data, Connect, GitHub and Tanach. The new Data page shows what we read, what we make from it, and the names we have not matched yet, and links to People, the passage map, text alignment and How it works. Usage is now called Analytics and always opens on Traffic.',
     pr: 880,
