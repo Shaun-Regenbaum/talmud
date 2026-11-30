@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    title: 'Early preview: a Questions chip with cited answers',
+    body: 'A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. For now it only shows in dev mode.',
+    pr: 881,
+  },
+  {
+    date: '2026-11-30',
     title: 'A Data page, and a shorter footer',
     body: 'The footer now has six links: About, Analytics, Data, Connect, GitHub and Tanach. The new Data page shows what we read, what we make from it, and the names we have not matched yet, and links to People, the passage map, text alignment and How it works. Usage is now called Analytics and always opens on Traffic.',
     pr: 880,
