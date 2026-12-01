@@ -76,9 +76,28 @@ export function langKey(enKey: string, lang: FillLang): string | null {
   return `${m[1]}:${m[2]}:${m[3]}:${lang}:${rest}`;
 }
 
-// Keys whose strings are data in marks even though they read like words: a
-// rabbi's canonical name is a lookup key, not prose.
-const MARK_DATA_KEYS = new Set(['name', 'canonical', 'genSource', 'speaker', 'role']);
+// Keys whose strings are data even though they read like words. A verseRef or
+// sourceRef is looked up on Sefaria ("Exode 25:8" finds nothing); a rabbi's
+// name/canonical/rabbiNames and a commentary's work are lookup keys; `voice`
+// and `role` are labels the client matches on; `en` is the English gloss by
+// definition. Seen live: the pesukim mark's verseRef came back as "Exode 25:8".
+const DATA_KEYS = new Set([
+  'name',
+  'canonical',
+  'rabbiNames',
+  'genSource',
+  'speaker',
+  'role',
+  'voice',
+  'work',
+  'works',
+  'en',
+  'term',
+  'computedAt',
+  'citationStyle',
+]);
+const isDataKey = (key: string) =>
+  PROTECTED_KEYS.has(key) || DATA_KEYS.has(key) || /Refs?$/.test(key);
 
 /** A string worth translating: has Latin letters and is not an enum-like token
  *  (`amora-bavel-2`, `whole-daf`, `supporting-evidence`). */
@@ -96,12 +115,11 @@ interface Slot {
 }
 
 /** Every translatable string in a note, with where it lives. */
-export function collectProse(value: unknown, kind: 'mark' | 'enrichment'): Slot[] {
+export function collectProse(value: unknown, _kind: 'mark' | 'enrichment'): Slot[] {
   const out: Slot[] = [];
   const walk = (v: unknown, path: (string | number)[], key: string | null) => {
     if (typeof v === 'string') {
-      if (key !== null && PROTECTED_KEYS.has(key)) return;
-      if (kind === 'mark' && key !== null && MARK_DATA_KEYS.has(key)) return;
+      if (key !== null && isDataKey(key)) return;
       if (isProse(v)) out.push({ path, text: v });
       return;
     }

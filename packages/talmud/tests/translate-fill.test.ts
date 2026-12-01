@@ -49,6 +49,25 @@ describe('collectProse / applyProse', () => {
     };
     expect(collectProse(mark, 'mark').map((s) => s.text)).toEqual(['Head of Mahoza.']);
   });
+  it('never translates references or lookup labels (seen live: verseRef became "Exode 25:8")', () => {
+    const mark = {
+      instances: [
+        {
+          fields: {
+            verseRef: 'Exodus 25:8',
+            sourceRef: 'Rashi on Temurah 31b:1',
+            voice: 'Mishnah',
+            rabbiNames: ['Rabbi Abbahu'],
+            work: 'Rashi',
+            summary: 'Rabbi Abbahu cites this verse.',
+          },
+        },
+      ],
+    };
+    expect(collectProse(mark, 'mark').map((s) => s.text)).toEqual([
+      'Rabbi Abbahu cites this verse.',
+    ]);
+  });
   it('puts translations back without touching anything else', () => {
     const slots = collectProse(note, 'enrichment');
     const out = applyProse(note, slots, [
