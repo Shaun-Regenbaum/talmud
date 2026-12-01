@@ -169,6 +169,7 @@ import {
   RUN_RETRY_AFTER_S,
 } from './follow-up';
 import { registerHebraizeRoutes } from './hebraize-route';
+import { aliasRedirect } from './host-redirect';
 import { stripHtmlServer } from './html-text';
 import { readJsonBody } from './http-helpers';
 import {
@@ -402,26 +403,16 @@ app.get('/api/billing', async (c) => {
 
 /** The public name. Every other hostname on this worker is an alias for it. */
 const CANONICAL_HOST = new URL(PUBLIC_ORIGIN).hostname;
-/** Aliases that redirect to CANONICAL_HOST. www.talmud.dev is deliberately
- *  absent — it is served as-is, same as it was before. */
-const LEGACY_HOSTS = new Set(['talmud.shaunregenbaum.com']);
 
 /**
- * Send browsers on a legacy hostname to the canonical one, path and query
- * intact, so the app has a single public name.
- *
- * The machine surfaces are exempt and keep answering on every hostname: /mcp
- * is POST-based (a redirect asks the client to re-issue the POST, which not
- * every MCP client does) and /api/* has callers — the OpenAPI spec still
- * advertises the legacy host as its server. Redirecting those would break
- * live clients to buy nothing; only the browsing surface needs one name.
+ * Send browsers on an alias hostname to the canonical one, path and query
+ * intact, so the app has a single public name. francais.talmud.dev arrives with
+ * French turned on. See host-redirect.ts for what is exempt and why.
  */
 app.use('*', async (c, next) => {
-  const url = new URL(c.req.url);
-  if (!LEGACY_HOSTS.has(url.hostname)) return next();
-  if (url.pathname === '/mcp' || url.pathname.startsWith('/api/')) return next();
-  url.hostname = CANONICAL_HOST;
-  return c.redirect(url.toString(), 301);
+  const to = aliasRedirect(c.req.url, c.req.method, CANONICAL_HOST);
+  if (!to) return next();
+  return c.redirect(to, 301);
 });
 
 // Surface telemetry: which way each /api request came in (a browser on the
@@ -7409,8 +7400,8 @@ async function evictCascadeEntries(
   for (const id of ids) {
     const def = await loadEnrichmentDef(env, id);
     if (!def) continue;
-    // Whole-daf instance ({fields:{}}) — id is lang-safe, so evict both langs.
-    for (const lang of ['en', 'he'] as const) {
+    // Whole-daf instance ({fields:{}}) — id is lang-safe, so evict every lang.
+    for (const lang of ['en', 'he', 'fr'] as const) {
       const key = store.keyFor(enrichKeyInfo(def), { instanceId: wholeIid, unit, lang });
       if (key) {
         await store.evict(key);
