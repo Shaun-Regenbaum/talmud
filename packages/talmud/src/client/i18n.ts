@@ -497,10 +497,6 @@ const CATALOG = {
   'data.tab.overview': { en: 'On the daf', he: 'על הדף' },
   'data.tab.flow': { en: "How it's made", he: 'איך זה נבנה' },
   'data.tab.sages': { en: 'The sages', he: 'החכמים' },
-  'data.daf.lede': {
-    en: 'This is the daf as it was printed in Vilna: the Gemara in the middle, Rashi on the inside edge, Tosafot on the outside. Each coloured mark is a note we wrote, tied to the exact words it is about. Point at a note to see where it lands.',
-    he: 'זה הדף כפי שנדפס בווילנא: הגמרא באמצע, רש״י בצד הפנימי ותוספות בצד החיצוני. כל סימון צבעוני הוא הערה שכתבנו, קשורה למילים המדויקות שהיא עוסקת בהן. העבירו עכבר על הערה כדי לראות היכן היא נוחתת.',
-  },
   'data.made.lede': {
     en: 'Every page on this site is built in two steps. First we gather texts about the daf. Then we write notes from them. On the left is what we read, on the right what we write, and a line joins each note to the texts it is written from. Point at a card to follow its lines. Click it to open it.',
     he: 'כל עמוד באתר נבנה בשני שלבים. קודם אנו אוספים טקסטים על הדף. אחר כך אנו כותבים מהם הערות. מימין מה שאנו קוראים, משמאל מה שאנו כותבים, וקו מחבר כל הערה לטקסטים שהיא נכתבת מהם. העבירו עכבר על כרטיס כדי לעקוב אחרי הקווים שלו. לחצו כדי לפתוח אותו.',
@@ -797,6 +793,102 @@ const CATALOG = {
     en: '{n} of {of} dafim',
     he: '{n} מתוך {of} דפים',
   },
+  'data.daf.lede': {
+    en: 'This is the daf as it was printed in Vilna: the Gemara in the middle, Rashi on the inside edge, Tosafot on the outside. You can look at it two ways. Our notes puts each note we wrote in the margin, with a line to the words it is about. What we read lists every text we gathered for this page. Point at one to see which lines of the Gemara it belongs to.',
+    he: 'זה הדף כפי שנדפס בווילנא: הגמרא באמצע, רש״י בצד הפנימי ותוספות בצד החיצוני. אפשר להסתכל עליו בשתי דרכים. ההערות שלנו מציגות כל הערה שכתבנו בשוליים, עם קו למילים שהיא עוסקת בהן. מה שקראנו מציג כל טקסט שאספנו לעמוד הזה. העבירו עכבר על אחד מהם כדי לראות לאילו שורות בגמרא הוא שייך.',
+  },
+  'data.daf.lens.notes': {
+    en: 'Our notes ({n})',
+    he: 'ההערות שלנו ({n})',
+  },
+  'data.daf.lens.read': {
+    en: 'What we read ({n})',
+    he: 'מה שקראנו ({n})',
+  },
+  'data.daf.stats': {
+    en: 'For this page we read {read} texts. {line} are tied to a line of the Gemara and {whole} are about the page as a whole. We wrote {notes} notes on it, and {exact} of them are tied to exact words.',
+    he: 'לעמוד הזה קראנו {read} טקסטים. {line} קשורים לשורה בגמרא ו-{whole} עוסקים בעמוד כולו. כתבנו עליו {notes} הערות, ו-{exact} מהן קשורות למילים מדויקות.',
+  },
+  'data.daf.prev': {
+    en: 'Previous side',
+    he: 'העמוד הקודם',
+  },
+  'data.daf.next': {
+    en: 'Next side',
+    he: 'העמוד הבא',
+  },
+  'data.daf.how.tokens': {
+    en: 'Placed by the word positions we stored',
+    he: 'מוקמה לפי מיקומי המילים ששמרנו',
+  },
+  'data.daf.how.excerpt': {
+    en: 'Placed by finding its quoted words on the page',
+    he: 'מוקמה לפי מציאת המילים שהיא מצטטת בדף',
+  },
+  'data.daf.how.lines': {
+    en: 'Tied to whole sentences, not exact words',
+    he: 'קשורה למשפטים שלמים, לא למילים מדויקות',
+  },
+  'data.daf.read.mishnah': {
+    en: 'The Mishnah',
+    he: 'המשנה',
+  },
+  'data.daf.read.rashi': {
+    en: 'Rashi',
+    he: 'רש״י',
+  },
+  'data.daf.read.tosafot': {
+    en: 'Tosafot',
+    he: 'תוספות',
+  },
+  'data.daf.read.rishonim': {
+    en: 'Other Rishonim',
+    he: 'ראשונים אחרים',
+  },
+  'data.daf.read.halacha': {
+    en: 'Where the law is written down',
+    he: 'היכן נפסקה ההלכה',
+  },
+  'data.daf.read.aids': {
+    en: 'Daf Yomi study aids',
+    he: 'עזרי לימוד לדף היומי',
+  },
+  'data.daf.read.topics': {
+    en: 'Sefaria topics',
+    he: 'נושאים בספריא',
+  },
+  'data.daf.read.onLine': {
+    en: '{n} of {of} tied to a line',
+    he: '{n} מתוך {of} קשורים לשורה',
+  },
+  'data.daf.tie.whole': {
+    en: 'About the page as a whole',
+    he: 'עוסק בעמוד כולו',
+  },
+  'data.daf.tie.opening': {
+    en: 'Matched by its opening words',
+    he: 'הותאם לפי מילותיו הראשונות',
+  },
+  'data.daf.tie.link': {
+    en: 'Sefaria links it to this line',
+    he: 'ספריא מקשרת אותו לשורה הזו',
+  },
+  'data.daf.tie.mishnah': {
+    en: 'The Mishnah printed on this page',
+    he: 'המשנה שנדפסה בעמוד הזה',
+  },
+  'data.daf.tie.term': {
+    en: 'We found the term in the text',
+    he: 'מצאנו את המונח בטקסט',
+  },
+  'data.daf.tie.phrase': {
+    en: 'We found a phrase both share',
+    he: 'מצאנו ביטוי משותף לשניהם',
+  },
+  'data.daf.tie.line': {
+    en: 'Tied to a line',
+    he: 'קשור לשורה',
+  },
   'data.daf.pick': { en: 'Which daf, for example Berakhot 2a', he: 'איזה דף, למשל Berakhot 2a' },
   'data.daf.go': { en: 'Show', he: 'הצג' },
   'data.daf.loading': { en: 'Opening the daf…', he: 'פותח את הדף…' },
@@ -808,8 +900,6 @@ const CATALOG = {
     en: 'We have not written notes for this daf yet. Open it in the reader first.',
     he: 'עדיין לא כתבנו הערות לדף הזה. פתחו אותו קודם בקורא.',
   },
-  'data.daf.tiedWords': { en: 'Tied to the marked words', he: 'קשורה למילים המסומנות' },
-  'data.daf.tiedLines': { en: 'Tied to lines {a} to {b}', he: 'קשורה לשורות {a} עד {b}' },
   'data.daf.kind.pesukim': { en: 'Verse quoted', he: 'פסוק מצוטט' },
   'data.daf.kind.rabbi': { en: 'Sage', he: 'חכם' },
   'data.daf.kind.halacha': { en: 'Law', he: 'הלכה' },

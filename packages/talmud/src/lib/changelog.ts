@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'The Data page uses the full screen, and shows what we read for each page',
+    body: 'The Data page now fills the screen. On the printed daf, each note sits in the margin nearer its words, so both sides fill evenly, and each note says how it was placed. A new view lists every text we gathered for the page, grouped by kind. Point at one to see which lines of the Gemara it belongs to and how it was tied there. Arrows step to the next or previous side of the daf.',
+  },
+  {
+    date: '2026-12-01',
     title: 'A clearer How it is made, and a sage explorer you can search',
     body: 'On the Data page, How it is made is now cards for every text we read and every note we write, joined by lines. Click a card to see its parts and how much of the Talmud has it. The sages tab now shows one sage at a time: everyone we found them talking with, by generation and by Land of Israel or Babylonia, coloured by whether they disagree, agree, discuss or quote each other. A search box finds any sage in English or Hebrew.',
   },
