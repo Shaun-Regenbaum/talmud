@@ -213,30 +213,18 @@ export const FR: Record<string, string> = {
   'data.back': '← Retour au daf',
   'data.intro':
     'Ce que nous collectons, ce que nous en tirons, et comment cela est aligné sur le texte. Cette page est un premier jet et va changer.',
-  'data.explore': 'Voir de plus près',
-  'data.people.name': 'Personnes',
-  'data.people.desc':
-    'Tous les sages trouvés dans le texte, qui ils étaient et avec qui ils apparaissent.',
-  'data.passage.name': 'Carte du passage',
-  'data.passage.desc':
-    "Comment les arguments d'un daf s'enchaînent, section par section et voix par voix.",
-  'data.align.name': 'Alignement sur le texte',
-  'data.align.desc':
-    'Comment chaque note est rattachée aux mots exacts dont elle parle, daf par daf.',
-  'data.how.name': 'Comment ça marche',
-  'data.how.desc': 'Les étapes du texte brut à la page finie, dessinées sous forme de carte.',
-  'data.changelog.name': 'Journal des modifications',
-  'data.changelog.desc': 'Ce qui a changé sur le site, du plus récent au plus ancien.',
-  'data.tab.read': 'Ce que nous lisons',
-  'data.tab.made': 'Ce que nous produisons',
   'data.tab.gaps': 'Pas encore associé',
   'data.tab.overview': 'Sur le daf',
   'data.tab.flow': "Comment c'est fait",
   'data.tab.sages': 'Les sages',
   'data.daf.lede':
-    "Voici le daf tel qu'il fut imprimé à Vilna : la Guemara au centre, Rachi sur le bord intérieur, Tossafot sur le bord extérieur. Chaque marque colorée est une note que nous avons écrite, liée aux mots exacts dont elle parle. Survolez une note pour voir où elle se pose, ou passez à la page seule.",
-  'data.daf.withNotes': 'Avec nos notes',
-  'data.daf.plain': 'La page imprimée',
+    "Voici le daf tel qu'il fut imprimé à Vilna : la Guemara au centre, Rachi sur le bord intérieur, Tossafot sur le bord extérieur. Chaque marque colorée est une note que nous avons écrite, liée aux mots exacts dont elle parle. Survolez une note pour voir où elle se pose.",
+  'data.flow.lede':
+    "À gauche, les textes que nous lisons pour chaque daf. À droite, les notes que nous en tirons. Une ligne signifie qu'une note est écrite à partir de ce texte. Survolez un élément pour le suivre, ou cliquez pour trouver sa ligne dans les tableaux complets plus bas. Les barres montrent la part du Talmud couverte, sur {total} pages.",
+  'data.full.read': 'Ce que nous lisons : toutes les sources',
+  'data.full.write': 'Ce que nous écrivons : tous les types de notes',
+  'data.full.writeHint':
+    'combien de pages ont chaque note, en anglais et en hébreu. Cliquez sur une ligne pour voir les notes construites dessus.',
   'data.daf.pick': 'Quel daf, par exemple Berakhot 2a',
   'data.daf.go': 'Afficher',
   'data.daf.loading': 'Ouverture du daf…',
@@ -251,8 +239,6 @@ export const FR: Record<string, string> = {
   'data.daf.kind.aggadata': 'Récit',
   'data.daf.kind.yerushalmi': 'Parallèle',
   'data.flow.title': 'Des textes que nous lisons aux notes que nous écrivons',
-  'data.flow.lede':
-    "À gauche, les textes que nous lisons pour chaque daf. À droite, les notes que nous en tirons. Une ligne signifie qu'une note est écrite à partir de ce texte. Survolez un élément pour le suivre. Les barres montrent la part du Talmud couverte, sur {total} pages.",
   'data.flow.read': 'CE QUE NOUS LISONS',
   'data.flow.write': 'CE QUE NOUS ÉCRIVONS',
   'data.flow.pagesHave': "pages l'ont, sur {total}",
@@ -364,7 +350,6 @@ export const FR: Record<string, string> = {
   'data.sky.kind.answers': 'répond à',
   'data.sky.kind.asks': 'interroge',
   'data.sky.kind.resolves': 'tranche',
-  'data.sources.title': 'Ce que nous lisons',
   'data.notes.title': 'Ce que nous produisons',
   'data.gaps.title': 'Ce que nous n’avons pas encore associé',
   'dev.usageReports': 'Analytique',

@@ -80,10 +80,21 @@ const dotColor = (g: string) =>
   /tanna|zugim/.test(g) ? '#e8806f' : /amora/.test(g) ? '#f2b48a' : '#f7d9a8';
 const kindLabel = (k: string) => (KINDS.has(k) ? t(`data.sky.kind.${k}`) : k.replace(/[_-]/g, ' '));
 
+let netLoad: Promise<Net | null> | null = null;
+/** One fetch of the sage network per page load. #data calls this when it opens so the
+ *  map is usually ready before the tab is clicked, and switching tabs never refetches. */
+export function loadSageNetwork(): Promise<Net | null> {
+  netLoad ??= fetch('/api/sage-graph/network')
+    .then((r) => (r.ok ? (r.json() as Promise<Net>) : null))
+    .catch(() => null);
+  netLoad.then((n) => {
+    if (!n) netLoad = null;
+  });
+  return netLoad;
+}
+
 export function DataSky(): JSX.Element {
-  const [net] = createResource(() =>
-    fetch('/api/sage-graph/network').then((r) => (r.ok ? (r.json() as Promise<Net>) : null)),
-  );
+  const [net] = createResource(loadSageNetwork);
   const params = new URLSearchParams(window.location.search);
   const tractate = params.get('tractate') ?? 'Berakhot';
   const page = params.get('page') ?? '2a';

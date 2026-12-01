@@ -17,26 +17,6 @@
   flex-wrap: wrap;
   margin: 0 0 1rem;
 }
-.data-switch {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-}
-.data-switch button {
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  padding: 0.3rem 0.85rem;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-.data-switch button.on {
-  background: var(--fg);
-  color: var(--bg);
-}
 .data-kind {
   border: 1px solid var(--c);
   background: color-mix(in srgb, var(--c) 14%, transparent);
@@ -93,6 +73,7 @@
 .data-page {
   position: absolute;
   top: 0;
+  z-index: 2;
 }
 .data-overlay,
 .data-leaders {
@@ -102,6 +83,8 @@
   height: 100%;
   pointer-events: none;
   overflow: visible;
+  /* Under the page, so the letters print over the highlights and lines. */
+  z-index: 1;
 }
 .data-hl {
   position: absolute;
@@ -127,6 +110,7 @@
   padding: 0.45rem 0.6rem;
   font-size: 0.8rem;
   line-height: 1.38;
+  z-index: 3;
   transition:
     opacity 0.25s,
     box-shadow 0.2s;
@@ -154,13 +138,6 @@
 .data-callout.hot {
   box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
 }
-.data-stage.plain .data-overlay,
-.data-stage.plain .data-leaders,
-.data-stage.plain .data-callout {
-  opacity: 0;
-  pointer-events: none;
-}
-
 /* Where it all comes from */
 .data-flow {
   display: grid;
@@ -342,4 +319,16 @@
   color: var(--muted);
   margin: 0.4rem 0 0.8rem;
   padding-right: 360px;
+}
+
+/* The full tables under the source map, lit from the diagram */
+.data-full {
+  margin-top: 2rem;
+}
+.data-full tr.data-row-hot > td {
+  background: color-mix(in srgb, var(--accent, #8b2a2a) 8%, transparent);
+}
+.data-full tr.data-row-flash > td {
+  background: color-mix(in srgb, var(--accent, #8b2a2a) 22%, transparent);
+  transition: background 0.3s;
 }
