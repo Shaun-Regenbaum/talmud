@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'Bold opening words on the daf, as in print',
+    body: 'Each Mishnah and Gemara now opens in bold: the מתני׳ or גמ׳ label and the word after it. In Rashi and Tosafot, the words each comment quotes from the daf (the dibbur hamatchil) are bold too, so you can see where each comment starts.',
+  },
+  {
+    date: '2026-12-01',
     title: 'The Data page uses the full screen, and shows what we read for each page',
     body: 'The Data page now fills the screen. On the printed daf, each note sits in the margin nearer its words, so both sides fill evenly, and each note says how it was placed. A new view lists every text we gathered for the page, grouped by kind. Point at one to see which lines of the Gemara it belongs to and how it was tied there. Arrows step to the next or previous side of the daf.',
   },
