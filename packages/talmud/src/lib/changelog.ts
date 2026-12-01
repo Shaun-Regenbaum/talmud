@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-02',
+    title: 'More pages in French and Hebrew',
+    body: 'Overnight, pages that have English notes but no French or Hebrew ones get a translation of the English. In French these are the notes. In Hebrew they show while a note is written from the daf in Hebrew, which then replaces them. Notes already written in French or Hebrew are never changed.',
+  },
+  {
     date: '2026-12-01',
     title: 'French is now a language of the site',
     body: 'Switch to FR at the top right and the whole page, with its cards and questions, is in French. The site now opens in French or Hebrew by itself if your browser is set to one of them. The daily daf is prepared in English, Hebrew and French. francais.talmud.dev now takes you to talmud.dev in French.',

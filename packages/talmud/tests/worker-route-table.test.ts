@@ -147,6 +147,8 @@ const EXPECTED_ROUTES = [
   'POST /api/bilingual',
   'GET /api/bilingual/glossary/:tractate/:page',
   'GET /api/admin/rabbi-enriched/:slug',
+  'POST /api/admin/translate-fill/:tractate/:page',
+  'GET /api/admin/translate-fill',
 ] as const;
 
 describe('worker route table', () => {

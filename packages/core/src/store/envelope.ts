@@ -56,6 +56,13 @@ export interface StoredArtifact {
  * everything else — 'computed', 'graph', 'lookup', … — → 'rule'). Delegating
  * to provenanceOf keeps the transport classification in ONE place.
  */
+/** A translated note standing in until a note written from the source replaces
+ *  it (talmud's translation fill marks Hebrew translations this way). Shown to
+ *  readers, but every "is this note done?" check must treat it as missing. */
+export function isStandIn(v: unknown): boolean {
+  return !!v && typeof v === 'object' && (v as { stand_in?: unknown }).stand_in === true;
+}
+
 export function authorityOf(stored: StoredArtifact): Authority {
   return (
     stored.provenance?.authority ??
