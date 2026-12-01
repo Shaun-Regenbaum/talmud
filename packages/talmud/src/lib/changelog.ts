@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'Bold opening words on the daf, as in print',
+    body: 'Each Mishnah and Gemara now opens in bold: the מתני׳ or גמ׳ label and the word after it. In Rashi and Tosafot, the words each comment quotes from the daf (the dibbur hamatchil) are bold too, so you can see where each comment starts.',
+  },
+  {
+    date: '2026-12-01',
     title: 'A clearer How it is made, and a sage explorer you can search',
     body: 'On the Data page, How it is made is now cards for every text we read and every note we write, joined by lines. Click a card to see its parts and how much of the Talmud has it. The sages tab now shows one sage at a time: everyone we found them talking with, by generation and by Land of Israel or Babylonia, coloured by whether they disagree, agree, discuss or quote each other. A search box finds any sage in English or Hebrew.',
   },
