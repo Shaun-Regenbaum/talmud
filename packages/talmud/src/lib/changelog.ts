@@ -20,7 +20,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-12-01',
+    date: '2026-12-02',
     title: 'The translation status page shows what the job really did',
     body: 'The admin status for the overnight translation now shows when the job last ran, what it did and its running totals. Before, it said the job was off even when it was on.',
   },
