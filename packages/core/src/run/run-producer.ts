@@ -42,7 +42,7 @@ import { instanceIdOf, normalizeQualifier, qualifierHash } from '../cache/keys.t
 import { type ContentLang, langDirective } from '../cache/lang.ts';
 import type { CostStamp, InputRef, Provenance } from '../model/provenance.ts';
 import { authorityForTransport } from '../model/provenance.ts';
-import type { StoredArtifact } from '../store/envelope.ts';
+import { isStandIn, type StoredArtifact } from '../store/envelope.ts';
 import { buildDafPreamble, pointerizeDafVars } from './daf-preamble.ts';
 import { outputMatchesShallow, repairSuffix, validateOutput } from './output-validation';
 import type { ResolvedInputs, RunDependency } from './producer-run.ts';
@@ -485,7 +485,13 @@ export async function runProducer<
       // (model drift stored before write-time validation existed) is served as
       // a MISS: the fresh write below overwrites it. Shallow on purpose — see
       // output-validation.ts.
-      if (hit && outputMatchesShallow(mdef.extractor.output_schema, hit.parsed)) {
+      // A translated stand-in is a miss too: it was shown while waiting, and
+      // the fresh write below replaces it with a note written from the source.
+      if (
+        hit &&
+        !isStandIn(hit) &&
+        outputMatchesShallow(mdef.extractor.output_schema, hit.parsed)
+      ) {
         return { ...hit, cache_hit: true };
       }
     }
@@ -512,6 +518,7 @@ export async function runProducer<
       // (covers both a drifted title AND legacy entries with no stamp).
       if (
         hit &&
+        !isStandIn(hit) &&
         (!sectionRange || hit.section_range === sectionRange) &&
         // Same healing rule as marks: a junk-shaped entry is a miss.
         outputMatchesShallow(edef.output_schema, hit.parsed)

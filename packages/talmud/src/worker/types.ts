@@ -153,4 +153,10 @@ export interface Bindings {
   // runs only the health-watch cron). Read by scheduled() in index.ts to route
   // cron work to the right isolate pool. See wrangler.generator.toml.
   WORKER_ROLE?: 'reader' | 'generator';
+  /** '1' turns on the nightly translation fill (generator only): empty French
+   *  and Hebrew notes are filled by translating the English one. See
+   *  translate-fill.ts. */
+  TRANSLATE_FILL?: string;
+  /** Nightly spend cap for the translation fill, in USD. Default 10. */
+  TRANSLATE_FILL_NIGHT_USD?: string;
 }

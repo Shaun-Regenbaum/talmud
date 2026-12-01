@@ -1,6 +1,11 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers';
 import { slugTractate } from '@corpus/core/cache/keys';
-import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
+import {
+  type ContentLang,
+  FRENCH_OUTPUT_DIRECTIVE,
+  HEBREW_OUTPUT_DIRECTIVE,
+  parseLang,
+} from '@corpus/core/cache/lang';
 import { releaseResponse, stagingGalleryRequest, withStaging } from '@corpus/core/cache/staging';
 import { continuationLink, type FlowEdge } from '@corpus/core/context/link';
 import { coordLabel } from '@corpus/core/context/types';
@@ -76,6 +81,7 @@ import type { EntityPiece } from '../lib/registry/entity';
 import type { ReviewedEra } from '../lib/sage-graph/types';
 import { adjacentAmud, sefariaAPI, TRACTATE_OPTIONS } from '../lib/sefref';
 import { isValidAmud, iterAmudim, TRACTATE_END_AMUD } from '../lib/sefref/amudim';
+import { TRACTATE_IDS } from '../lib/sefref/hebrewbooks/client';
 import {
   type BridgeSection,
   buildBridgeJevRequest,
@@ -138,6 +144,7 @@ import { coalesce } from './coalesce';
 import {
   CODE_ENRICHMENTS,
   CODE_MARKS,
+  FLASH_LATEST_MODEL,
   findCodeEnrichment,
   findCodeMark,
   RABBI_PIN_OUTPUT_SCHEMA,
@@ -312,6 +319,17 @@ import type {
   MarkDefinition as SchemaMarkDefinition,
 } from './studio-schema';
 import { recordTelemetry, runTelemetryRec } from './telemetry';
+import {
+  FILL_CURSOR_KEY,
+  type NoteRef as FillNoteRef,
+  type FillPorts,
+  type StoredNote as FillStoredNote,
+  fillDaf,
+  fillSpendKey,
+  isStandIn,
+  translateFillTick,
+  translatePrompt,
+} from './translate-fill';
 import type { Bindings, JobMessage, WaitUntilCtx } from './types';
 import { recordObservedConcept, recordObservedPlace, recordUnknownRabbi } from './unknown-registry';
 import { recordUsage } from './usage-rollup';
@@ -2603,6 +2621,10 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
 
   const pieces: Record<string, DafViewPiece> = {};
   const enumerated: EnumeratedPiece[] = [];
+  // Translated stand-ins shown in `pieces` but not yet done; kept out of the
+  // `cached` count so the reader's stall check sees progress when the real
+  // notes replace them.
+  let standIns = 0;
   const markCached = new Map<string, boolean>();
   const depsOf = (res: RunResult | null) =>
     (res as { deps_resolved?: Record<string, unknown> } | null)?.deps_resolved;
@@ -2620,11 +2642,14 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
       // reader re-runs it and the fresh write overwrites the junk.
       const res = raw && outputMatchesShallow(markOutputSchema(def), raw.parsed) ? raw : null;
       markCached.set(def.id, !!res);
+      // A translated stand-in is shown, but the daf still counts as missing it,
+      // so opening the page writes the real note over it.
+      if (res && isStandIn(res)) standIns += 1;
       // An experimental (dev-only) mark is never warmed, so an uncached one is
       // expected and must not hold the daf out of "complete".
       enumerated.push({
         producerId: def.id,
-        cold: !res,
+        cold: !res || isStandIn(res),
         demandDriven: isExperimentalProducer(def.id),
       });
       if (res) {
@@ -2666,6 +2691,10 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
             );
             const res =
               raw && outputMatchesShallow(enrichOutputSchema(def), raw.parsed) ? raw : null;
+            if (res && isStandIn(res)) {
+              standIns += 1;
+              anyCold = true;
+            }
             if (res) {
               pieces[pieceKey(def.id, instanceId)] = {
                 producerId: def.id,
@@ -2689,7 +2718,8 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
           keyForEnrichment(def, iid, { tractate, page }, undefined, lang),
         );
         const res = raw && outputMatchesShallow(enrichOutputSchema(def), raw.parsed) ? raw : null;
-        enumerated.push({ producerId: def.id, cold: !res, demandDriven });
+        if (res && isStandIn(res)) standIns += 1;
+        enumerated.push({ producerId: def.id, cold: !res || isStandIn(res), demandDriven });
         if (res) {
           pieces[pieceKey(def.id)] = {
             producerId: def.id,
@@ -2761,7 +2791,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
     lang,
     complete,
     total: enumerated.length,
-    cached: pieceCount,
+    cached: pieceCount - standIns,
     cold,
     ...progress,
     ...generation,
@@ -5579,7 +5609,10 @@ app.post('/api/run', async (c) => {
           const sectionRange = sectionRangeOf(def, job.mark_input);
           // A junk-shaped entry is a miss: fall through to enqueue, and the
           // consumer's runProducer regenerates + overwrites it.
+          // A translated stand-in is not served as final here: fall through
+          // so a note written from the source is generated to replace it.
           if (
+            !isStandIn(result) &&
             (!sectionRange || result.section_range === sectionRange) &&
             outputMatchesShallow(schema, result.parsed)
           ) {
@@ -7154,6 +7187,167 @@ app.get('/api/admin/rabbi-enriched/:slug', async (c) => {
 // ============================================================================
 
 const YOMI_WARM_CRON = '0 3 * * *';
+// Translation fill runs every 2 minutes from 04:00 to 10:58 UTC: the quietest
+// stretch of reader traffic (US night), clear of the 03:00 Daf Yomi warm.
+const TRANSLATE_FILL_CRON = '*/2 4-10 * * *';
+
+/** Every amud of Shas, in tractate order: the translation fill's walk. */
+const SHAS_AMUDIM: ReadonlyArray<readonly [string, string]> = Object.keys(TRACTATE_IDS).flatMap(
+  (t) => [...iterAmudim(t)].map((p) => [t, p] as const),
+);
+
+/** The English notes a reader page shows for this daf — the same enumeration
+ *  as /api/daf-view (marks + whole-daf + per-instance local enrichments),
+ *  minus what never reaches a production reader (staging-only, experimental,
+ *  demand-driven) and computed marks (they have one key for every language). */
+async function listFillNotes(
+  env: Bindings,
+  tractate: string,
+  page: string,
+): Promise<FillNoteRef[]> {
+  const out: FillNoteRef[] = [];
+  const skip = (id: string) => isStagingOnlyId(id) || isExperimentalProducer(id);
+  for (const def of CODE_MARKS) {
+    if (skip(def.id) || markKeyLang(def, 'fr') === 'en') continue;
+    out.push({ key: keyForMark(def, tractate, page, 'en'), producerId: def.id, kind: 'mark' });
+  }
+  const markAnchorById = new Map(CODE_MARKS.map((m) => [m.id, (m as { anchor?: string }).anchor]));
+  const iid = await instanceIdOf({ fields: {} });
+  const instCache = new Map<string, RawInstance[]>();
+  for (const def of CODE_ENRICHMENTS) {
+    if (def.scope !== 'local') continue;
+    if (def.target_mark === 'argument' && def.id !== 'argument.synthesis') continue;
+    if (skip(def.id) || (def as { demand_driven?: boolean }).demand_driven === true) continue;
+    const target = def.target_mark;
+    const perInstance = !!target && markAnchorById.get(target) !== 'whole-daf';
+    if (!perInstance) {
+      out.push({
+        key: keyForEnrichment(def, iid, { tractate, page }, undefined, 'en'),
+        producerId: def.id,
+        kind: 'enrichment',
+      });
+      continue;
+    }
+    let insts = instCache.get(target as string);
+    if (!insts) {
+      insts = await readMarkInstances(env, target as string, tractate, page);
+      instCache.set(target as string, insts);
+    }
+    for (const inst of insts) {
+      out.push({
+        key: keyForEnrichment(def, await instanceIdOf(inst), { tractate, page }, undefined, 'en'),
+        producerId: def.id,
+        kind: 'enrichment',
+      });
+    }
+  }
+  return out;
+}
+
+function translateFillPorts(env: Bindings): FillPorts {
+  return {
+    listNotes: (tractate, page) => listFillNotes(env, tractate, page),
+    readSource: async (ref) => {
+      const raw = await readCachedResult(env, ref.key);
+      if (!raw || authorityOf(raw) === 'human') return null;
+      const mdef = ref.kind === 'mark' ? findCodeMark(ref.producerId) : undefined;
+      const edef = ref.kind === 'enrichment' ? findCodeEnrichment(ref.producerId) : undefined;
+      const schema = mdef ? markOutputSchema(mdef) : edef ? enrichOutputSchema(edef) : undefined;
+      if (!outputMatchesShallow(schema, raw.parsed)) return null;
+      return raw as unknown as FillStoredNote;
+    },
+    exists: async (key) => !!(await env.CACHE?.get(key)),
+    write: (key, value) => writeCachedResult(env, key, value as unknown as RunResult),
+    normalizeFrench: (parsed, kind) =>
+      normalizeFrench(parsed, kind === 'mark' ? { protectKeys: ['name'] } : {}),
+    translate: async (lang, items, ctx) => {
+      const res = await runLLM(env, {
+        model: FLASH_LATEST_MODEL,
+        messages: [
+          {
+            role: 'system',
+            content: translatePrompt(
+              lang,
+              lang === 'fr' ? FRENCH_OUTPUT_DIRECTIVE : HEBREW_OUTPUT_DIRECTIVE,
+            ),
+          },
+          { role: 'user', content: JSON.stringify({ items }) },
+        ],
+        max_tokens: 8000,
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
+        thinking: false,
+        tag: 'translate-fill',
+        attribution: {
+          kind: 'translate',
+          producerId: ctx.producerId,
+          tractate: ctx.tractate,
+          page: ctx.page,
+          lang,
+        },
+      });
+      const usd = Number((res.usage as { cost?: unknown } | null)?.cost ?? 0) || 0;
+      try {
+        const parsed = JSON.parse(res.content) as { items?: unknown };
+        const got = parsed.items;
+        if (
+          Array.isArray(got) &&
+          got.length === items.length &&
+          got.every((s) => typeof s === 'string' && s.trim().length > 0)
+        ) {
+          return { items: got as string[], usd, model: res.model };
+        }
+      } catch {
+        /* fall through: not a usable list */
+      }
+      return { items: null, usd, model: res.model };
+    },
+  };
+}
+
+async function runTranslateFillTick(env: Bindings): Promise<void> {
+  if (env.TRANSLATE_FILL !== '1' || !env.CACHE) return;
+  const cap = Number(env.TRANSLATE_FILL_NIGHT_USD ?? '10') || 10;
+  const s = await translateFillTick(translateFillPorts(env), env.CACHE, SHAS_AMUDIM, {
+    nightCapUsd: cap,
+    now: new Date(),
+  });
+  console.log('[translate-fill]', JSON.stringify(s));
+}
+
+// POST /api/admin/translate-fill/:tractate/:page?lang=fr|he — fill one daf now
+// (studio auth). For checking the fill on staging before the cron runs it.
+app.post('/api/admin/translate-fill/:tractate/:page', async (c) => {
+  if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
+  const tractate = c.req.param('tractate');
+  const page = c.req.param('page');
+  if (!isValidAmud(tractate, page))
+    return c.json({ error: `unknown daf: ${tractate} ${page}` }, 404);
+  const lang = c.req.query('lang') === 'he' ? 'he' : 'fr';
+  const r = await fillDaf(translateFillPorts(c.env), tractate, page, lang, {
+    opBudget: 900,
+    spendLeftUsd: 1,
+  });
+  return c.json({ tractate, page, lang, ...r });
+});
+
+// GET /api/admin/translate-fill — where the night walk is and what it spent today.
+app.get('/api/admin/translate-fill', async (c) => {
+  const kv = c.env.CACHE;
+  if (!kv) return c.json({ error: 'no cache' }, 503);
+  const day = new Date().toISOString().slice(0, 10);
+  const cursor = JSON.parse((await kv.get(FILL_CURSOR_KEY)) ?? 'null') as {
+    idx?: number;
+  } | null;
+  const at = cursor?.idx != null ? SHAS_AMUDIM[cursor.idx] : undefined;
+  return c.json({
+    enabled: c.env.TRANSLATE_FILL === '1',
+    cursor,
+    at: at ? `${at[0]} ${at[1]}` : null,
+    totalAmudim: SHAS_AMUDIM.length,
+    spentTodayUsd: Number((await kv.get(fillSpendKey(day))) ?? '0') || 0,
+  });
+});
 
 // Mark → per-instance enrichments to warm. Mirrors the client's SECTION_PREFETCH
 // (src/client/dafPrefetch.ts) so an adjacent-daf deep-warm lands the exact cache
@@ -7903,6 +8097,10 @@ export default {
     // Generator role: all the heavy warming, on talmud-gen's own isolates.
     if (controller.cron === YOMI_WARM_CRON) {
       ctx.waitUntil(runYomiWarmCron(wrapped));
+    } else if (controller.cron === TRANSLATE_FILL_CRON) {
+      ctx.waitUntil(
+        runTranslateFillTick(wrapped).catch((e) => console.warn('[translate-fill] tick failed', e)),
+      );
     } else {
       // When a backlog backfill is enabled (KV flag `backfill-backlog:state`),
       // run it INSTEAD of the warm cron this tick so it gets the full

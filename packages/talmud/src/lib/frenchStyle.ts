@@ -18,7 +18,7 @@
  */
 
 /** Object keys whose string values are data, not prose. They are never touched. */
-const PROTECTED_KEYS = new Set([
+export const PROTECTED_KEYS = new Set([
   'id',
   'iid',
   'slug',

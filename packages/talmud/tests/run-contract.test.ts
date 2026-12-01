@@ -142,6 +142,20 @@ describe('POST /api/run — contract', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it('a3. a translated Hebrew stand-in is a MISS: 202 + enqueue, so a real note replaces it', async () => {
+    const heKey = keyForMark(argumentMark, 'Berakhot', '5a', 'he');
+    const standIn = { ...STORED_MARK_RESULT, stand_in: true, translated_from: 'en' };
+    const { env, send } = makeEnv({ [heKey]: JSON.stringify(standIn) });
+    const { status } = await postRun(env, {
+      mark_id: 'argument',
+      tractate: 'Berakhot',
+      page: '5a',
+      lang: 'he',
+    });
+    expect(status).toBe(202);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it('b. cold miss: 202 pending + runId + cacheKey, one queue send', async () => {
     const { env, send } = makeEnv();
     const { status, json } = await postRun(env, {

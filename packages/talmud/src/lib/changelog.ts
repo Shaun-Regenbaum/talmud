@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-02',
+    title: 'More pages in French and Hebrew',
+    body: 'Overnight, pages that have English notes but no French or Hebrew ones get a translation of the English. In French these are the notes. In Hebrew they show while a note is written from the daf in Hebrew, which then replaces them. Notes already written in French or Hebrew are never changed.',
+  },
+  {
     date: '2026-12-01',
     title: 'Page costs are now tracked in every language',
     body: 'The usage tools now show exactly what each daf cost to build, split by language and by card. Before, only some cards were counted and recent work did not show.',

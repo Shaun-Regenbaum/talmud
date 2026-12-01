@@ -630,7 +630,7 @@ const YERUSHALMI_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 // fall through to the Pro default without anyone choosing it;
 // aggadata.interpretation was pinned to Pro. Declared up top because CODE_MARKS and the rabbi
 // helpers below run at module load, before ARGUMENT_* further down.
-const FLASH_LATEST_MODEL = 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId;
+export const FLASH_LATEST_MODEL = 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId;
 
 export const CODE_MARKS: MarkDefinition[] = [
   {
