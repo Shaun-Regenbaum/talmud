@@ -19,6 +19,7 @@ import type { ContentLang } from '@corpus/core/cache/lang';
 import { createSignal } from 'solid-js';
 // French lives in its own file so the English/Hebrew catalog stays untouched.
 // A key with no French yet shows the English text.
+import { detectBrowserLang } from '../lib/browserLang';
 import { FR } from './i18n-fr';
 
 /** One language runs the whole page: the interface text, the cards the
@@ -49,8 +50,8 @@ function initialLang(): UiLang {
   }
   const stored = window.localStorage.getItem(STORAGE_KEY);
   if (isUiLang(stored)) return stored;
-  // francais.talmud.dev opens in French the first time.
-  return window.location.hostname.startsWith('francais.') ? 'fr' : 'en';
+  // First visit, no choice made yet: follow the browser's language list.
+  return detectBrowserLang(window.navigator.languages ?? [window.navigator.language]) ?? 'en';
 }
 
 const [uiLang, setLangSignal] = createSignal<UiLang>(initialLang());
