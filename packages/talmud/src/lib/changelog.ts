@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-01',
+    title: 'The translation status page shows what the job really did',
+    body: 'The admin status for the overnight translation now shows when the job last ran, what it did and its running totals. Before, it said the job was off even when it was on.',
+  },
+  {
     date: '2026-12-02',
     title: 'More pages in French and Hebrew',
     body: 'Overnight, pages that have English notes but no French or Hebrew ones get a translation of the English. In French these are the notes. In Hebrew they show while a note is written from the daf in Hebrew, which then replaces them. Notes already written in French or Hebrew are never changed. Verse references and names stay exactly as in the English.',
