@@ -76,7 +76,7 @@ Every model call goes through `packages/core/src/llm/llm.ts`, which:
 - reserves spending room before the call (`spend-reservations.ts`) so concurrent requests cannot overshoot together;
 - records the charge in the `corpus-billing` D1 database (`packages/core/src/telemetry/billing.ts`, migrations in `packages/talmud/migrations`). [cost-accounting.md](cost-accounting.md) explains what is and is not recorded.
 
-Two gates stop doomed work before it starts. `ai-down.ts` is a short-lived sentinel written after a provider failure. `ai-credits.ts` checks the actual prepaid balance at the cold-generation entry points so an empty account is known before a Workflow is spawned. Both feed the shared "AI paused" banner (`packages/ui/src/AiStatusBanner.tsx`). `PAUSED_PRODUCERS` in `wrangler.toml` turns off individual expensive producers on cold pages.
+Two gates stop doomed work before it starts. `ai-down.ts` is a short-lived sentinel written after a provider failure. `ai-credits.ts` checks the actual prepaid balance at the cold-generation entry points so an empty account is known before a Workflow is spawned. Both feed the shared "AI paused" banner (`packages/ui/src/AiStatusBanner.tsx`).
 
 Running out of credit is a normal state for this project, not an incident. The banner says so.
 
