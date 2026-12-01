@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-01',
+    title: 'Pre-built dafim now include the argument summary',
+    body: 'When a daf is built ahead of time (in any language), the short summary of each argument section is now built too. Before, the first reader had to wait for it.',
+  },
+  {
     date: '2026-11-30',
     title: 'Changelog link in the footer',
     body: 'The footer at the bottom of the reader now links to this changelog.',
