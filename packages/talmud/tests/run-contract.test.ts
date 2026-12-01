@@ -49,9 +49,13 @@ function makeCtx(): ExecutionContext {
   } as unknown as ExecutionContext;
 }
 
-async function postRun(env: Bindings, body: unknown): Promise<{ status: number; json: unknown }> {
+async function postRun(
+  env: Bindings,
+  body: unknown,
+  url = 'https://test.local/api/run',
+): Promise<{ status: number; json: unknown }> {
   const res = await worker.fetch(
-    new Request('https://test.local/api/run', {
+    new Request(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -258,11 +262,13 @@ describe('POST /api/run — contract', () => {
 
   it('d. experimental gate: cold miss on the chart mark (untrusted) is skipped, not enqueued', async () => {
     const { env, send } = makeEnv();
-    const { status, json } = await postRun(env, {
-      mark_id: 'chart',
-      tractate: 'Berakhot',
-      page: '5a',
-    });
+    // chart is staging-only (production refuses it outright, see d2), so
+    // exercise the experimental gate from a local machine, where it is allowed.
+    const { status, json } = await postRun(
+      env,
+      { mark_id: 'chart', tractate: 'Berakhot', page: '5a' },
+      'http://localhost:8787/api/run',
+    );
     expect(status).toBe(200);
     expect(json).toEqual({
       status: 'skipped',
@@ -272,6 +278,13 @@ describe('POST /api/run — contract', () => {
     });
     expect(send).not.toHaveBeenCalled();
     expect(json).toMatchSnapshot();
+  });
+
+  it('d2. production refuses a staging-only mark before any paid work', async () => {
+    const { env, send } = makeEnv();
+    const { status } = await postRun(env, { mark_id: 'chart', tractate: 'Berakhot', page: '5a' });
+    expect(status).toBe(404);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('e. budget paused: 429 with paused/scope/retryAfter, nothing enqueued', async () => {

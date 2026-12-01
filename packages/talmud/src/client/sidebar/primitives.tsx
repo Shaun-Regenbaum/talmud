@@ -21,6 +21,7 @@
  */
 import { INK } from '@corpus/ui/palette';
 import { createEffect, createSignal, For, type JSX, Show } from 'solid-js';
+import { isStagingOrLocalHost } from '../../lib/stagingOnly';
 import { type CatalogKey, lang, t } from '../i18n';
 import MarkEnrichmentCards, { InspectDot } from '../MarkEnrichmentCards';
 import QAPanel from '../QAPanel';
@@ -759,7 +760,9 @@ export function QASection(props: {
   instance: unknown;
   tractate: string;
   page: string;
-}): JSX.Element {
+}): JSX.Element | null {
+  // The Q&A answers are staging-only for now (see lib/stagingOnly.ts).
+  if (!isStagingOrLocalHost(window.location.hostname)) return null;
   return (
     <QAPanel
       mark={props.mark}

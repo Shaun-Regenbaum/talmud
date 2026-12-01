@@ -1,11 +1,16 @@
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
+import { isStagingOrLocalHost } from '../src/lib/stagingOnly';
 import { app as workerApp } from '../src/worker/index';
 import {
   registerEnrichmentDefRoutes,
   registerMarkDefRoutes,
 } from '../src/worker/routes/definitions';
-import { isStagingOnlyId, stagingOnlyHidden } from '../src/worker/staging-only';
+import {
+  isStagingOnlyId,
+  stagingOnlyBlockedInRun,
+  stagingOnlyHidden,
+} from '../src/worker/staging-only';
 import type { Bindings } from '../src/worker/types';
 
 describe('isStagingOnlyId', () => {
@@ -14,9 +19,45 @@ describe('isStagingOnlyId', () => {
     expect(isStagingOnlyId('questions.starter')).toBe(true);
     expect(isStagingOnlyId('questions.ask')).toBe(true);
     expect(isStagingOnlyId('questionsX')).toBe(false);
-    expect(isStagingOnlyId('argument-move.suggested-questions')).toBe(false);
     expect(isStagingOnlyId('tidbit')).toBe(false);
     expect(isStagingOnlyId(undefined)).toBe(false);
+  });
+});
+
+describe('the Q&A box and archived marks are staging-only too', () => {
+  it('matches every per-card answer and suggested-question producer', () => {
+    expect(isStagingOnlyId('aggadata.qa')).toBe(true);
+    expect(isStagingOnlyId('pesukim.qa')).toBe(true);
+    expect(isStagingOnlyId('argument-move.qa')).toBe(true);
+    expect(isStagingOnlyId('argument-move.suggested-questions')).toBe(true);
+    expect(isStagingOnlyId('aggadata.suggested-questions')).toBe(true);
+    expect(isStagingOnlyId('aggadata.synthesis')).toBe(false);
+    expect(isStagingOnlyId('aggadata.interpretation')).toBe(false);
+  });
+  it("matches the archived marks: Bi'yun, charts, Yerushalmi parallels", () => {
+    expect(isStagingOnlyId('biyun')).toBe(true);
+    expect(isStagingOnlyId('chart')).toBe(true);
+    expect(isStagingOnlyId('yerushalmi')).toBe(true);
+    expect(isStagingOnlyId('yerushalmi.synthesis')).toBe(true);
+    expect(isStagingOnlyId('rabbi')).toBe(false);
+  });
+});
+
+describe('stagingOnlyBlockedInRun', () => {
+  it('blocks generation unless APP_ENV says staging or local', () => {
+    expect(stagingOnlyBlockedInRun({})).toBe(true);
+    expect(stagingOnlyBlockedInRun({ APP_ENV: 'production' })).toBe(true);
+    expect(stagingOnlyBlockedInRun({ APP_ENV: 'staging' })).toBe(false);
+    expect(stagingOnlyBlockedInRun({ APP_ENV: 'local' })).toBe(false);
+  });
+});
+
+describe('isStagingOrLocalHost', () => {
+  it('is true only for staging and local hosts', () => {
+    expect(isStagingOrLocalHost('staging.talmud.dev')).toBe(true);
+    expect(isStagingOrLocalHost('localhost')).toBe(true);
+    expect(isStagingOrLocalHost('talmud.dev')).toBe(false);
+    expect(isStagingOrLocalHost('francais.talmud.dev')).toBe(false);
   });
 });
 

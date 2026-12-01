@@ -291,7 +291,12 @@ import {
   readCachedYerushalmi,
 } from './source-cache';
 import { computeCoverage, isKnownTractate } from './spine-coverage';
-import { isStagingOnlyId, stagingOnlyHidden } from './staging-only';
+import {
+  isStagingOnlyId,
+  StagingOnlyProducerError,
+  stagingOnlyBlockedInRun,
+  stagingOnlyHidden,
+} from './staging-only';
 import {
   type EnrichmentDefinition,
   listEnrichments,
@@ -5028,6 +5033,11 @@ async function runMarkOnce(
   page: string,
   bypassCache: boolean,
 ): Promise<RunResult> {
+  // Staging-only marks never spend on production, whatever path asked for them
+  // (reader run, queue, workflow, neighbour warm).
+  if (isStagingOnlyId(def.id) && stagingOnlyBlockedInRun(rc.env)) {
+    throw new StagingOnlyProducerError(def.id);
+  }
   const res = (await runProducer(RUN_PORTS, rc, 'mark', def, tractate, page, undefined, {
     bypassCache,
     lang: rc.lang,
@@ -5133,6 +5143,11 @@ async function runEnrichmentOnce(
   // dozens of redundant runs/daf of the identical whole-daf result (e.g.
   // daf-background.concepts fired ~22x/daf). Keying every caller to one instance
   // makes them share one cache entry; idempotent for callers already passing it.
+  // Staging-only producers (Questions, every *.qa answer, archived marks) never
+  // spend on production, whatever path asked for them.
+  if (isStagingOnlyId(def.id) && stagingOnlyBlockedInRun(rc.env)) {
+    throw new StagingOnlyProducerError(def.id);
+  }
   const effInput = isWholeDafEnrichment(def) ? { fields: {} } : markInput;
   const res = (await runProducer(RUN_PORTS, rc, 'enrich', def, tractate, page, effInput, {
     bypassCache,
