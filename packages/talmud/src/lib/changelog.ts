@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-01',
+    title: 'Every Flash note now uses the newest Flash model',
+    body: 'Argument, pesukim, background and the other notes that used DeepSeek V4 Flash now use V4.1 Flash, the October version. It is newer and costs less per word at the cheapest hosts. Notes already written stay as they are.',
+  },
+  {
+    date: '2026-12-01',
     title: 'Rabbi, halacha and story notes now use a cheaper model',
     body: 'New rabbi notes, halacha notes and story interpretations are written by DeepSeek V4.1 Flash instead of V4 Pro. It costs about a tenth as much. Notes already written stay as they are.',
   },

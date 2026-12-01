@@ -624,10 +624,11 @@ const YERUSHALMI_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 זהה את קטעי הבבלי שיש להם מקבילה ישירה בירושלמי והסבר את ההבדלים קטע-אחר-קטע (לפי תיוגי ה-[Bavli seg N] שבמתאר). החזר JSON לפי הסכמה (instances ריק אם אין מקבילה אמיתית).`;
 
-// The newest Flash (V4.1, 17 Oct 2026). About a tenth of Pro's price per
-// token. The rabbi and halacha notes used to fall through to the Pro default
-// without anyone choosing it; aggadata.interpretation was pinned to Pro.
-// Moved here to cut cost. Declared up top because CODE_MARKS and the rabbi
+// The newest Flash (V4.1, 17 Oct 2026), used by every Flash note. About a
+// tenth of Pro's price per token, and cheaper per token than the older V4
+// Flash at the cheapest OpenRouter hosts. The rabbi and halacha notes used to
+// fall through to the Pro default without anyone choosing it;
+// aggadata.interpretation was pinned to Pro. Declared up top because CODE_MARKS and the rabbi
 // helpers below run at module load, before ARGUMENT_* further down.
 const FLASH_LATEST_MODEL = 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId;
 
@@ -691,7 +692,7 @@ export const CODE_MARKS: MarkDefinition[] = [
       // schema even with `reasoning: { enabled: false }`. V4 Flash returns
       // 11 sections in ~70s on a fresh full daf, sub-second on cache hit.
       // V4 Pro stays as the global default for simpler marks (rabbi).
-      model: 'openrouter/deepseek/deepseek-v4-flash' as LLMModelId,
+      model: FLASH_LATEST_MODEL,
       system_prompt: ARGUMENT_SYSTEM_PROMPT,
       user_prompt_template: ARGUMENT_USER_TEMPLATE,
       system_prompt_he: ARGUMENT_SYSTEM_PROMPT_HE,
@@ -971,7 +972,7 @@ export const CODE_MARKS: MarkDefinition[] = [
     },
     extractor: {
       kind: 'llm',
-      model: 'openrouter/deepseek/deepseek-v4-flash' as LLMModelId,
+      model: FLASH_LATEST_MODEL,
       system_prompt: AGGADATA_SYSTEM_PROMPT,
       user_prompt_template: AGGADATA_USER_TEMPLATE,
       system_prompt_he: AGGADATA_SYSTEM_PROMPT_HE,
@@ -1001,7 +1002,7 @@ export const CODE_MARKS: MarkDefinition[] = [
     },
     extractor: {
       kind: 'llm',
-      model: 'openrouter/deepseek/deepseek-v4-flash' as LLMModelId,
+      model: FLASH_LATEST_MODEL,
       system_prompt: PESUKIM_SYSTEM_PROMPT,
       user_prompt_template: PESUKIM_USER_TEMPLATE,
       system_prompt_he: PESUKIM_SYSTEM_PROMPT_HE,
@@ -2301,7 +2302,7 @@ const _ARGUMENT_ROLE_ENUM = [
   'other',
 ] as const;
 
-const ARGUMENT_FLASH_MODEL = 'openrouter/deepseek/deepseek-v4-flash' as LLMModelId;
+const ARGUMENT_FLASH_MODEL = FLASH_LATEST_MODEL;
 // Used by argument-move.qa specifically — this is the "go deeper" path the
 // learner explicitly opts into, so the extra capacity is worth it. Flash
 // tends to skim the "explain the category" instruction even when prompted

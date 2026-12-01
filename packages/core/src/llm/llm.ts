@@ -576,6 +576,13 @@ export function defaultDeepseekProviderPrefs(orSlug: string):
     }
   | undefined {
   if (!orSlug.startsWith('deepseek/')) return undefined;
+  // V4.1 Flash: first-party lists $0.15/M input, cache $0.003/M; the cheapest
+  // OpenRouter hosts list $0.02/M input, cache $0.001/M (Dec 2026). First-party
+  // never wins at any cache-hit rate, so send these to the cheapest host.
+  // (First-party is also blocked by the current workspace's privacy setting.)
+  if (orSlug.startsWith('deepseek/deepseek-v4.1-flash')) {
+    return { sort: 'price' as const, allow_fallbacks: true, require_parameters: true };
+  }
   return {
     order: ['deepseek'],
     sort: 'price' as const,
