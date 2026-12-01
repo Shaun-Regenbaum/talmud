@@ -17,7 +17,11 @@ export interface DafSpend {
   /** One entry per page seen; each splits its spend by language and by card. */
   pages: Record<
     string,
-    { total: DafSpendRow; byLang: Record<string, DafSpendRow>; byProducer: Record<string, DafSpendRow> }
+    {
+      total: DafSpendRow;
+      byLang: Record<string, DafSpendRow>;
+      byProducer: Record<string, DafSpendRow>;
+    }
   >;
   /** Whole-listing totals per language. */
   byLang: Record<string, DafSpendRow>;
@@ -59,7 +63,11 @@ export function summarizeDafSpend(
     const m = k.metadata as Partial<DafCostMeta> | undefined;
     if (!id || !m || typeof m.c !== 'number') continue;
     if (opts.since && typeof m.t === 'number' && m.t < opts.since) continue;
-    const page = (out.pages[id.page] ??= { total: { calls: 0, usd: 0 }, byLang: {}, byProducer: {} });
+    let page = out.pages[id.page];
+    if (!page) {
+      page = { total: { calls: 0, usd: 0 }, byLang: {}, byProducer: {} };
+      out.pages[id.page] = page;
+    }
     const producer = `${m.p ?? 'unknown'}${id.lang === 'en' ? '' : `:${id.lang}`}`;
     bump(page.total, m.c);
     page.byLang[id.lang] = bump(page.byLang[id.lang], m.c);

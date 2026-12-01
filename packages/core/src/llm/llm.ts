@@ -330,7 +330,9 @@ export interface DafCostMeta {
 }
 
 /** Billed cost when known, else the list-price estimate, else 0. */
-export function ledgerUsd(e: Pick<CostLedgerEntry, 'cost' | 'cost_in_est' | 'cost_out_est'>): number {
+export function ledgerUsd(
+  e: Pick<CostLedgerEntry, 'cost' | 'cost_in_est' | 'cost_out_est'>,
+): number {
   if (typeof e.cost === 'number') return e.cost;
   return (e.cost_in_est ?? 0) + (e.cost_out_est ?? 0);
 }

@@ -8,7 +8,10 @@ const k = (page: string, lang: string, c: number, p: string, t = 1000) => ({
 
 describe('daf spend', () => {
   it('parses a key', () => {
-    expect(parseDafCostKey('llmcost-daf:v1:Berakhot:2a:fr:abc-d')).toEqual({ page: '2a', lang: 'fr' });
+    expect(parseDafCostKey('llmcost-daf:v1:Berakhot:2a:fr:abc-d')).toEqual({
+      page: '2a',
+      lang: 'fr',
+    });
     expect(parseDafCostKey('llmcost:v1:abc')).toBeNull();
   });
 
@@ -30,7 +33,11 @@ describe('daf spend', () => {
   it('drops calls before since and keys without cost', () => {
     const r = summarizeDafSpend(
       'Berakhot',
-      [k('2a', 'en', 0.1, 'rabbi', 500), k('2a', 'en', 0.2, 'rabbi', 2000), { name: 'llmcost-daf:v1:Berakhot:2a:en:x' }],
+      [
+        k('2a', 'en', 0.1, 'rabbi', 500),
+        k('2a', 'en', 0.2, 'rabbi', 2000),
+        { name: 'llmcost-daf:v1:Berakhot:2a:en:x' },
+      ],
       { since: 1000 },
     );
     expect(r.total.usd).toBeCloseTo(0.2);
