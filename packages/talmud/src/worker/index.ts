@@ -47,6 +47,7 @@ import { ArtifactStore, type KVStore, type Staleness } from '@corpus/core/store/
 import { authorityOf, type StoredArtifact } from '@corpus/core/store/envelope';
 import { producerKeyInfo, talmudLegacyKeyScheme } from '@corpus/core/store/key-schemes';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
+import { rateLimitMiddleware } from '@corpus/core/telemetry/rate-limit';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -212,6 +213,17 @@ import {
   loadMarkDef,
 } from './producer-registry';
 import {
+  ASK_ENRICHMENT,
+  ASK_MAX_CHARS,
+  ASK_MIN_CHARS,
+  askDisabled,
+  gateAsk,
+  isCustomQuestionEnrichment,
+  newSessionCookie,
+  type Quota,
+  readSessionId,
+} from './question-limits';
+import {
   canonicalSlug,
   groundRabbiInstances,
   groundRabbiNames,
@@ -254,10 +266,12 @@ import { registerEnrichmentDefRoutes, registerMarkDefRoutes } from './routes/def
 import { registerHalachaRoutes } from './routes/halacha';
 import { registerObservationRoutes } from './routes/observations';
 import { registerQaRoutes } from './routes/qa';
+import { clientIp as questionsClientIp, registerQuestionsRoutes } from './routes/questions';
 import { readEnrichedForPerson, registerRabbiAdminRoutes } from './routes/rabbi-admin';
 import { registerRegionMesorahRoutes } from './routes/region-mesorah';
 import { registerTranslateRoutes } from './routes/translate';
 import { registerUsageRoutes } from './routes/usage';
+import { registerUsageReportRoutes } from './routes/usage-report';
 import { enqueueTsFromRunId, makeRunId } from './run-id';
 import { buildSourceResolvers, type CommentariesSlice, type GemaraSlice } from './run-sources';
 import { sageGraph } from './sage-graph';
@@ -277,6 +291,7 @@ import {
   readCachedYerushalmi,
 } from './source-cache';
 import { computeCoverage, isKnownTractate } from './spine-coverage';
+import { isStagingOnlyId, stagingOnlyHidden } from './staging-only';
 import {
   type EnrichmentDefinition,
   listEnrichments,
@@ -394,7 +409,45 @@ app.use(
   surfaceMiddleware<Bindings>((env) => env.SURFACE),
 );
 
+// A per-caller speed limit for direct API clients (not the browser app, not the
+// MCP bridge). Starts in `report` mode: it logs who went over and refuses no
+// one. API_RATE_LIMIT_MODE=enforce turns on the 429s. A trusted operator is
+// never limited.
+app.use(
+  '/api/*',
+  rateLimitMiddleware<Bindings>({
+    getLimiter: (env) => env.API_LIMITER,
+    getGenerationLimiter: (env) => env.API_GEN_LIMITER,
+    getMode: (env) => env.API_RATE_LIMIT_MODE,
+    getSink: (env) => env.SURFACE,
+    isGeneration: (c) => {
+      const url = new URL(c.req.url);
+      if (url.searchParams.get('generate')) return true;
+      return c.req.method === 'POST' && /^\/api\/(run|daf-generate)(\/|$)/.test(url.pathname);
+    },
+    isExempt: (c) => isTrustedRequest(c),
+  }),
+);
+
+// Staging shows production's numbers. Analytics pages read prod, so staging
+// forwards those reads to talmud.dev. Staging's own usage is thin and would
+// make every chart look empty.
+const PROD_USAGE_READS = /^\/api\/(usage(\/|$)|admin\/(cache-stats|llm-cost)$)/;
+app.use('/api/*', async (c, next) => {
+  if (c.env.APP_ENV !== 'staging' || c.req.method !== 'GET') return next();
+  const { pathname, search } = new URL(c.req.url);
+  if (!PROD_USAGE_READS.test(pathname)) return next();
+  const prod = await fetch(`https://talmud.dev${pathname}${search}`, {
+    headers: { accept: 'application/json' },
+  });
+  return new Response(prod.body, {
+    status: prod.status,
+    headers: { 'content-type': prod.headers.get('content-type') ?? 'application/json' },
+  });
+});
+
 app.get('/api/health', (c) => c.json({ ok: true }));
+registerUsageReportRoutes(app);
 
 // Serve the SPA shell for the bare domain. wrangler's run_worker_first = ["/"]
 // routes "/" through the Worker (so the redirect middleware above can see it on
@@ -4490,7 +4543,7 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
       bypass_cache: a.bypassCache,
       tag: `enrich:${def.id}`,
       attribution: {
-        kind: def.id.endsWith('.qa') ? ('qa' as const) : ('enrichment' as const),
+        kind: isCustomQuestionEnrichment(def.id) ? ('qa' as const) : ('enrichment' as const),
         producerId: def.id,
         tractate: a.tractate,
         page: a.page,
@@ -4499,12 +4552,12 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
       },
       // Custom Q&A enrichments (<mark>.qa) count against the hourly custom-question
       // budget; everything else only against the daily total. See ./budget.
-      cost_class: def.id.endsWith('.qa') ? 'custom-question' : undefined,
+      cost_class: isCustomQuestionEnrichment(def.id) ? 'custom-question' : undefined,
       // .qa prompts carry the reader's typed question — the one producer path
       // with user content. Keep those requests off providers that may retain
       // or train on inputs (the account-level OpenRouter privacy setting
       // allows training providers for the public-domain enrichment traffic).
-      data_collection: def.id.endsWith('.qa') ? ('deny' as const) : undefined,
+      data_collection: isCustomQuestionEnrichment(def.id) ? ('deny' as const) : undefined,
     });
   },
   // Post-generation processing via the standardized check layer
@@ -5435,6 +5488,13 @@ app.post('/api/run', async (c) => {
   const raw = parsed.value;
   const body = raw as Partial<JobMessage>;
   if (!body.tractate || !body.page) return c.json({ error: 'tractate and page required' }, 400);
+  // Kept off production on purpose (see staging-only.ts): never start paid work for it.
+  if (
+    (isStagingOnlyId(body.mark_id) || isStagingOnlyId(body.enrichment_id)) &&
+    stagingOnlyHidden(c.env, c.req.url)
+  ) {
+    return c.json({ error: 'not available here' }, 404);
+  }
   // Same daf-extent gate as /api/daf-generate: a producer run on a page that
   // doesn't exist is a doomed queue job (permanent Sefaria ref error on every
   // retry) — refuse it at the entrance instead.
@@ -5477,6 +5537,30 @@ app.post('/api/run', async (c) => {
         : undefined,
     lang: body.lang === 'he' || body.lang === 'fr' ? body.lang : undefined,
   };
+
+  // A typed question: tidy it, and refuse one that is empty or too long before
+  // anything is looked up or charged. Studio callers are exempt from the limits
+  // below, not from this.
+  if (job.enrichment_id === ASK_ENRICHMENT) {
+    const clean = [...(job.user_question ?? '').replace(/\s+/g, ' ')]
+      .filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127)
+      .join('')
+      .trim();
+    if (clean.length < ASK_MIN_CHARS) {
+      return c.json({ status: 'error', error: 'Type a question first.', refused: 'empty' }, 400);
+    }
+    if (clean.length > ASK_MAX_CHARS) {
+      return c.json(
+        {
+          status: 'error',
+          error: `Keep the question under ${ASK_MAX_CHARS} characters.`,
+          refused: 'too-long',
+        },
+        400,
+      );
+    }
+    job.user_question = clean;
+  }
 
   // Whole-daf enrichments have exactly ONE instance per daf: collapse whatever
   // mark_input the caller sent (usually none) to the canonical {fields:{}}
@@ -5588,7 +5672,7 @@ app.post('/api/run', async (c) => {
         // client polls a run that will never start and keeps the updating
         // marker up (experimental cards stay stale until explicitly warmed;
         // budget-paused stays stale until budget frees).
-        const customRun = !!(job.enrichment_id.endsWith('.qa') && job.user_question);
+        const customRun = isCustomQuestionEnrichment(job.enrichment_id) && !!job.user_question;
         let refreshing = false;
         if (
           c.env.ENRICHMENT_QUEUE &&
@@ -5659,10 +5743,59 @@ app.post('/api/run', async (c) => {
     }
   }
 
+  // Typed questions: the cache hit above was free. A NEW question is limited per
+  // session, per IP and per minute, and can be switched off with one env var.
+  // Runs after the paused checks so a paused request does not use up a question.
+  let askQuota: Quota | undefined;
+  if (job.enrichment_id === ASK_ENRICHMENT && !trusted) {
+    if (askDisabled(c.env)) {
+      return c.json(
+        {
+          status: 'error',
+          error: 'Questions are paused for now. Please try again later.',
+          disabled: true,
+        },
+        503,
+      );
+    }
+    let sid = readSessionId(c.req.header('cookie'));
+    if (!sid) {
+      const fresh = newSessionCookie();
+      sid = fresh.id;
+      c.header('Set-Cookie', fresh.header);
+    }
+    const gate = await gateAsk(
+      c.env,
+      sid,
+      questionsClientIp(c),
+      await qualifierHash(job.user_question ?? ''),
+    );
+    askQuota = gate.quota;
+    if (!gate.ok) {
+      const why =
+        gate.scope === 'burst'
+          ? 'You are asking quickly. Wait a minute and try again.'
+          : gate.scope === 'session'
+            ? "You've used today's questions. They reset at midnight UTC. Questions others have already asked still open instantly."
+            : 'Too many questions came from this network today. Please try again tomorrow.';
+      return c.json(
+        {
+          status: 'error',
+          error: why,
+          rateLimited: true,
+          scope: gate.scope,
+          retryAfter: gate.retryAfter,
+          quota: gate.quota,
+        },
+        429,
+      );
+    }
+  }
+
   // Budget gate before enqueueing real LLM work. Cache hits already returned
   // above (free, ungated). The queue consumer re-checks at the runLLM
   // chokepoint, but failing here gives the client an immediate paused signal.
-  const customRun = !!(job.enrichment_id?.endsWith('.qa') && job.user_question);
+  const customRun = isCustomQuestionEnrichment(job.enrichment_id) && !!job.user_question;
   const gate = await checkBudget(c.env, { custom: customRun });
   if (!gate.ok) {
     return c.json(
@@ -5698,6 +5831,7 @@ app.post('/api/run', async (c) => {
       status: 'pending',
       runId: job.runId,
       cacheKey: cacheKey ?? undefined,
+      ...(askQuota ? { quota: askQuota } : {}),
       ...pendingRunFollowUp(job.runId, cacheKey),
     },
     202,
@@ -5902,6 +6036,7 @@ registerAdminOpsRoutes(app);
 // --- Q&A on a move ------------------------------------------------------
 // The /api/qa/* endpoints and their KV registry now live in ./routes/qa.
 registerQaRoutes(app);
+registerQuestionsRoutes(app);
 
 // --- Telemetry + /usage dashboard ---------------------------------------
 //

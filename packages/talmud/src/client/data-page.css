@@ -1,0 +1,334 @@
+/* #data: the annotated page, the source map and the sage map. */
+.data-lede {
+  margin: 0 0 0.9rem;
+  color: var(--muted);
+  max-width: 66ch;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.data-muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.data-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 1rem;
+}
+.data-kind {
+  border: 1px solid var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.data-kind::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--c);
+  margin-inline-end: 0.4rem;
+}
+.data-kind.off {
+  opacity: 0.4;
+  background: transparent;
+}
+.data-pick {
+  display: flex;
+  gap: 0.3rem;
+  margin-inline-start: auto;
+}
+.data-pick input {
+  width: 9.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+}
+.data-pick button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  padding: 0.25rem 0.7rem;
+  cursor: pointer;
+}
+
+/* The annotated page */
+.data-stage-scroll {
+  overflow-x: auto;
+  padding-bottom: 1rem;
+}
+.data-stage {
+  position: relative;
+  margin: 0 auto;
+}
+.data-page {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+}
+.data-overlay,
+.data-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  /* Under the page, so the letters print over the highlights and lines. */
+  z-index: 1;
+}
+.data-hl {
+  position: absolute;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  box-shadow: inset 0 -2px 0 var(--c);
+  border-radius: 2px;
+  transition:
+    opacity 0.2s,
+    background 0.2s;
+}
+.data-hl.hot {
+  background: color-mix(in srgb, var(--c) 34%, transparent);
+}
+.data-hl.dim {
+  opacity: 0.25;
+}
+.data-callout {
+  position: absolute;
+  background: var(--card-bg, #fffdf8);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--c);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  z-index: 3;
+  transition:
+    opacity 0.25s,
+    box-shadow 0.2s;
+}
+.data-callout .k {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.data-callout b {
+  display: block;
+  font-size: 0.84rem;
+  margin: 0.05rem 0 0.15rem;
+}
+.data-callout .how {
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+.data-callout.dim {
+  opacity: 0.25;
+}
+.data-callout.hot {
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
+}
+/* Where it all comes from */
+.data-flow {
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  gap: 1.5rem;
+  align-items: start;
+}
+.data-flow-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.data-flow-svg text {
+  font:
+    12.5px system-ui,
+    sans-serif;
+  fill: var(--fg);
+}
+.data-flow-svg text.h {
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  fill: var(--muted);
+}
+.data-flow-svg text.sub {
+  font-size: 11.5px;
+  fill: var(--muted);
+}
+.data-panel {
+  position: sticky;
+  top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  min-height: 15rem;
+  background: var(--card-bg, transparent);
+}
+.data-panel h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.1rem;
+}
+.data-panel p {
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.data-panel .num {
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+.data-panel .bar {
+  height: 6px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 0.3rem 0 0.6rem;
+}
+.data-panel .bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent, #8b2a2a);
+}
+@media (max-width: 820px) {
+  .data-flow {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Everyone in the Talmud */
+.data-sky {
+  position: relative;
+  background: #1b1714;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.data-sky canvas {
+  display: block;
+  width: 100%;
+  height: 640px;
+  cursor: crosshair;
+}
+.data-sky-bar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+}
+.data-sky-search {
+  width: 300px;
+}
+.data-sky-search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #4a4038;
+  background: rgba(30, 26, 22, 0.92);
+  color: #f2ead9;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+.data-sky-search ul,
+.data-sky-info ul {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+}
+.data-sky-search ul {
+  background: rgba(30, 26, 22, 0.96);
+  border: 1px solid #4a4038;
+  border-radius: 8px;
+}
+.data-sky-search button,
+.data-sky-info li button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  cursor: pointer;
+  color: #efe6d6;
+  font:
+    13px system-ui,
+    sans-serif;
+}
+.data-sky-search button {
+  padding: 0.35rem 0.75rem;
+}
+.data-sky-info {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 320px;
+  background: rgba(30, 26, 22, 0.94);
+  color: #efe6d6;
+  border: 1px solid #4a4038;
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  font:
+    13.5px / 1.45 system-ui,
+    sans-serif;
+}
+.data-sky-info h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #fff;
+}
+.data-sky-info .he {
+  font-size: 1.05rem;
+  color: #d8c8ad;
+}
+.data-sky-info .meta {
+  color: #a8998a;
+  font-size: 12px;
+}
+.data-sky-info ul {
+  max-height: 170px;
+  overflow: auto;
+}
+.data-sky-info li button {
+  padding: 2px 0;
+  border-bottom: 1px solid #3a322b;
+}
+.data-sky-info li button span:last-child {
+  color: #a8998a;
+  white-space: nowrap;
+}
+.data-sky-info a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: #e9c9a0;
+  font-size: 12.5px;
+}
+.data-sky-eras {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin: 0.4rem 0 0.8rem;
+  padding-right: 360px;
+}
+
+/* The full tables under the source map, lit from the diagram */
+.data-full {
+  margin-top: 2rem;
+}
+.data-full tr.data-row-hot > td {
+  background: color-mix(in srgb, var(--accent, #8b2a2a) 8%, transparent);
+}
+.data-full tr.data-row-flash > td {
+  background: color-mix(in srgb, var(--accent, #8b2a2a) 22%, transparent);
+  transition: background 0.3s;
+}

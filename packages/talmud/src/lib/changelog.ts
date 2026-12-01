@@ -21,8 +21,89 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'Tidier lines on the Data page, and one tab for how it is made',
+    body: 'On the printed daf, each note now has a straight line that runs out under its words and turns once in the margin, and no two lines cross. The lists of what we read and what we write now sit under the map that joins them; click either side of the map to jump to its row. The map of the sages opens much faster.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page shows the printed daf with our notes in its margins',
+    body: 'The Data page now opens on the real printed page of the daf you were reading, with each of our notes in the margin and a line to the words it is about. Two new tabs show which texts each kind of note is written from, and a map of every sage by era and place.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Long names no longer get cut off in the Data page graph',
+    body: 'On the Data page, the sage link graph now has room for long names such as Rabbi Yehudah b. Ilai.',
+  },
+  {
+    date: '2026-12-01',
     title: 'Pre-built dafim now include the argument summary',
     body: 'When a daf is built ahead of time (in any language), the short summary of each argument section is now built too. Before, the first reader had to wait for it.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page builds up one line of the daf, layer by layer',
+    body: 'Pick a line and watch what we add to it: where it sits in the argument, who speaks, the verse it quotes, the law, a story, a parallel, what the Rishonim say. Below, search for any sage and see who they are linked to.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Questions chip is back on the test site only',
+    body: 'The Questions chip is still being worked on, so it is hidden on talmud.dev again and stays on staging.talmud.dev. Nothing else changes.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Analytics can name callers once they are confirmed',
+    body: 'The API tab on Analytics now shows callers I have confirmed as my own jobs, instead of lumping them in with unknown callers. The speed limit also never applies to a real browser, such as a link opened inside a phone app.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Analytics has an API tab',
+    body: 'A new API tab on Analytics shows who calls the API directly: apps that name themselves, apps that report their own use, and who went over the speed limit. Older calls from AI assistants and named apps are labeled too, without changing any stored numbers.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Apps can name themselves and report their own use',
+    body: 'Anyone calling the API can now send an X-App header, so their calls are counted under their app. An app that keeps its own copy of the data can report how much it used it. Direct API callers also have a speed limit, which for now is only logged. The Connect page explains all of it.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Questions: ask your own, and every answer quotes its sources',
+    body: 'The Questions chip now has two questions for newcomers and two harder ones, and a box to ask your own (10 new questions a day). Each claim in an answer shows the exact words it rests on: the Gemara itself, Rashi, Tosafot and the other rishonim, and passages Sefaria links from the daf (other Gemara, Mishnah, Tosefta, Yerushalmi, Tanakh, and the Rambam and Shulchan Arukh). Each comes with links to the full passage, the line on the daf and Sefaria. A question that is off-topic, or that the daf does not answer, gets a plain "no" instead of a guess.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page shows the daf with its notes on it',
+    body: 'On the Data page, one real daf is shown with each note marked where it sits: underlined words, coloured bars beside the lines, and a panel that shows the note when you point at it.',
+  },
+  {
+    date: '2026-11-30',
+    title: '15 more sages, written from the text',
+    body: 'Sages the Talmud names but Sefaria does not list now have a short entry, drafted from the passages that mention them, such as Rav Kahana (I), Ulla bar Rav and Rav Chaviva. They are marked as not yet reviewed.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Connect page is now in my own words',
+    body: 'The Connect page is written in the first person. It says plainly that I pay for the servers and the AI myself, and asks people to read from here instead of keeping a copy.',
+    pr: 895,
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page starts with one real daf',
+    body: 'The Data page now opens by following one daf: the notes we wrote for it, how each is tied to the text, and the sages and links it connects to.',
+  },
+  {
+    date: '2026-11-30',
+    title: '23 more sages in our list',
+    body: 'We added sages that Sefaria lists and we were missing, such as Rav Kahana (IV), Rabbi Shimon b. Menasya, Rabbi Pappeyas and Rabbi Levitas of Yavneh. Each can now be named in the text.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The test site shows the real Analytics numbers',
+    body: 'On staging.talmud.dev, the Analytics page now reads the live site’s numbers instead of an empty page, and staging visits are counted in them.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page has tabs',
+    body: 'The Data page is split into Overview, What we read, What we make and Not matched yet, so each one gets its own page instead of one long scroll.',
   },
   {
     date: '2026-11-30',
@@ -44,14 +125,8 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-11-30',
     title: 'Early preview: a Questions chip with cited answers',
-    body: "A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. The first time you open it on a daf it takes a minute or two to write the questions; after that it is instant. The chip is on by default. Charts, Yerushalmi parallels and Bi'yun are put away for now, and the per-mark on/off switches are gone.",
+    body: "A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. The first time you open it on a daf it takes a minute or two to write the questions; after that it is instant. The chip is on by default. Charts, Yerushalmi parallels and Bi'yun are put away for now, and the per-mark on/off switches are gone. Fixed the Questions panel coming up empty when the answer had Hebrew abbreviations in it.",
     pr: 891,
-  },
-  {
-    date: '2026-11-30',
-    title: 'French: section titles use the same spellings',
-    body: 'New French dafim now spell sage names and terms the same way in the section titles and summaries too, not only in the cards.',
-    pr: 889,
   },
   {
     date: '2026-11-30',

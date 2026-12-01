@@ -73,12 +73,12 @@ async () => {
 }`;
 
 const CURL_EXAMPLE = `# Read what exists for one daf. This never starts paid work.
-curl -s -H "User-Agent: my-app/1.0 (you@example.com)" \\
+curl -s -H "X-App: my-app" -H "User-Agent: my-app/1.0 (you@example.com)" \\
   ${API_URL}/daf-view/Berakhot/2a`;
 
 const FETCH_EXAMPLE = `// Node, Bun, Deno, a server, or an agent's code tool.
 const res = await fetch("${API_URL}/daf-view/Berakhot/2a", {
-  headers: { "User-Agent": "my-app/1.0 (you@example.com)" },
+  headers: { "X-App": "my-app", "User-Agent": "my-app/1.0 (you@example.com)" },
 });
 const view = await res.json();
 
@@ -89,6 +89,18 @@ if (view.complete) {
   // wait view.retryAfterSeconds, then read view.checkUrl again.
   console.log(view.hint, view.retryAfterSeconds, view.checkUrl);
 }`;
+
+const REPORT_EXAMPLE = `# Only if you keep your own copy. Tell me how much you used it.
+curl -s -X POST ${API_URL}/usage-report \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "app": "my-app",
+    "period": "2026-11-30",
+    "calls": [
+      { "route": "/api/daf-view/:tractate/:page", "count": 1200 },
+      { "route": "/api/rabbi/:slug", "count": 85 }
+    ]
+  }'`;
 
 const TOOLS = [
   {
@@ -234,9 +246,14 @@ export function ConnectPage(): JSX.Element {
         <div class="read-col">
           <h1 class="read-title">Use the daf in your own work.</h1>
           <p>
-            Everything the reader shows is also available to machines: the text, the notes we make
+            Everything the reader shows is also available to machines: the text, the notes I make
             from it, the sages, the verses it quotes, and how one daf links to another. It is free
             and needs no key.
+          </p>
+          <p>
+            I built this and I pay for it myself, out of pocket: the servers, and the AI that writes
+            the notes. I want it to stay free, so please read the rules at the bottom before you
+            build on it.
           </p>
           <p>There are two ways in.</p>
         </div>
@@ -253,7 +270,7 @@ export function ConnectPage(): JSX.Element {
                   <ScrollLink to="mcp">From an AI assistant</ScrollLink>
                 </div>
                 <div class="read-d">
-                  Add our MCP server to Claude, or any client that speaks MCP. The assistant reads
+                  Add my MCP server to Claude, or any client that speaks MCP. The assistant reads
                   the data itself. Nothing to code.
                 </div>
               </div>
@@ -341,8 +358,10 @@ export function ConnectPage(): JSX.Element {
           <Code>{CURL_EXAMPLE}</Code>
           <Code>{FETCH_EXAMPLE}</Code>
           <p>
-            Put your app's name and a way to reach you in the <code>User-Agent</code>, as above.
-            That is how we tell your app apart from everyone else's.
+            Send your app's name in an <code>X-App</code> header, and a way to reach you in the{' '}
+            <code>User-Agent</code>, as above. That is how I tell your app apart from everyone
+            else's. The name can use letters, digits, dot, dash, underscore and space, up to 40
+            characters.
           </p>
           <h3>The endpoints most people need</h3>
           <ol class="read-list">
@@ -403,18 +422,19 @@ export function ConnectPage(): JSX.Element {
         <div class="read-col">
           <h2>Being a good neighbor</h2>
           <p>
-            This runs on one small project's budget. These rules keep it up for everyone, and they
+            I pay for all of this myself. These rules are how I keep it running for everyone. They
             are the same whether a person or an agent is calling.
           </p>
           <ol class="read-list">
             <li>
               <span class="read-n">1</span>
               <div>
-                <div class="read-t">Ask us. Please do not keep your own copy.</div>
+                <div class="read-t">Ask me. Please do not keep your own copy.</div>
                 <div class="read-d">
-                  Reading is cheap for us, because warm pages are served from Cloudflare's edge.
-                  Each call you make also tells us what people use, which decides what we build
-                  next. A copy of our data tells us nothing.
+                  Reading is cheap for me, because warm pages are served from Cloudflare's edge.
+                  Each call you make also shows me what people use, which decides what I build next.
+                  A copy of my data shows me nothing. If you do keep a copy, that is fine: tell me
+                  how much you use it, as described under rule 3.
                 </div>
               </div>
             </li>
@@ -423,14 +443,26 @@ export function ConnectPage(): JSX.Element {
               <div>
                 <div class="read-t">Name your app.</div>
                 <div class="read-d">
-                  Send a <code>User-Agent</code> like <code>my-app/1.0 (you@example.com)</code>. We
-                  record it, so your calls are counted as yours, and we can write to you if
-                  something goes wrong.
+                  Send <code>X-App: my-app</code> and a <code>User-Agent</code> like{' '}
+                  <code>my-app/1.0 (you@example.com)</code>. I record them, so your calls are
+                  counted as yours, and I can write to you if something goes wrong.
                 </div>
               </div>
             </li>
             <li>
               <span class="read-n">3</span>
+              <div>
+                <div class="read-t">If you keep a copy, tell me how much you use it.</div>
+                <div class="read-d">
+                  Send a short report now and then to <code>POST /api/usage-report</code>: your app
+                  name, a period, and how many times you used each kind of page. No key needed. I
+                  show these next to my own counts and mark them as reported by you.
+                  <Code>{REPORT_EXAMPLE}</Code>
+                </div>
+              </div>
+            </li>
+            <li>
+              <span class="read-n">4</span>
               <div>
                 <div class="read-t">Read first. Generate only on purpose.</div>
                 <div class="read-d">
@@ -441,13 +473,17 @@ export function ConnectPage(): JSX.Element {
               </div>
             </li>
             <li>
-              <span class="read-n">4</span>
+              <span class="read-n">5</span>
               <div>
                 <div class="read-t">Go one at a time, and do not hammer.</div>
                 <div class="read-d">
-                  A few requests a second is plenty. When a response carries{' '}
-                  <code>retryAfterSeconds</code>, wait that long. If you want much of the corpus,
-                  such as all of one tractate, fetch it slowly over hours, and tell us first by{' '}
+                  A few requests a second is plenty. I limit each address to about 300 requests a
+                  minute, and to 20 a minute for anything that can start AI generation. Right now
+                  going over is only logged. Later I will start refusing with a <code>429</code> and
+                  a <code>Retry-After</code> header. Wait that long when you see one, and wait for{' '}
+                  <code>retryAfterSeconds</code> when a response carries it. If you want much of the
+                  corpus, such as all of one tractate, fetch it slowly over hours, and tell me first
+                  by{' '}
                   <a href={`${REPO}/issues`} target="_blank" rel="noreferrer">
                     opening an issue
                   </a>
@@ -456,12 +492,12 @@ export function ConnectPage(): JSX.Element {
               </div>
             </li>
             <li>
-              <span class="read-n">5</span>
+              <span class="read-n">6</span>
               <div>
                 <div class="read-t">Say where it came from.</div>
                 <div class="read-d">
                   Notes are AI-made. If you show them, mark them as AI-generated and link back to
-                  the daf on talmud.dev.
+                  the daf on talmud.dev. A link back is the only thing I ask in return.
                 </div>
               </div>
             </li>

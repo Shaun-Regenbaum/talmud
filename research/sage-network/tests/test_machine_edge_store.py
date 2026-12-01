@@ -243,6 +243,31 @@ class EdgeStoreTests(unittest.TestCase):
             f'SELECT {stores.COLUMNS} FROM sage_graph_all_records WHERE revision_id=?', (first['revision'],))}
         self.assertEqual(self.changes(rows=rows)['records'], [])
 
+    def test_prepare_an_imported_release_produces_no_changes_and_verifies(self):
+        selection_path = self.root / 'edge-selection.json'
+        selection_path.write_text(self.selection)
+        artifact_path = self.root / 'edge-artifact.json'
+        artifact_path.write_text(self.artifact)
+        first_output = self.root / 'first-prepare'
+        first = stores.prepare_edges('bavli', selection_path, self.pin, artifact_path,
+                                     self.root / 'store.sqlite', self.readings['revision'], first_output)
+        changes = json.loads((first_output / 'changes.json').read_text())
+        self.assertEqual(changes, self.changes())
+        self.assertGreater(first['records'], 1)
+        manifest = self.release(self.extend(changes, 'readings', 'edges', checked_selections=[self.pin]), 'edges')
+
+        retry_output = self.root / 'retry-prepare'
+        retry = stores.prepare_edges('bavli', selection_path, self.pin, artifact_path,
+                                     self.root / 'store.sqlite', manifest['revision'], retry_output)
+        again = json.loads((retry_output / 'changes.json').read_text())
+        self.assertEqual(again['records'], [])
+        self.assertEqual(retry['records'], 0)
+        self.assertEqual(again['parentRevision'], manifest['revision'])
+        self.assertEqual((retry_output / 'artifacts' / (edges.sha(self.artifact) + '.json')).read_text(), self.artifact)
+        verified = self.release(self.extend(again, 'edges', 'retry', checked_selections=[self.pin]), 'retry')
+        self.assertEqual(verified['recordCount'], manifest['recordCount'])
+        self.assertEqual(verified['recordSetSha256'], manifest['recordSetSha256'])
+
     def test_a_wider_check_may_give_a_better_label_and_the_readers_is_kept(self):
         # The real fixture, with one kept verdict given a new label. The label here is made up for this test of
         # the rule; real wider checks give their own labels.

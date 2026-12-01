@@ -99,3 +99,11 @@ Return from `execute` when a run is pending, even for one piece. Use its
 A missing piece is not necessarily being generated: check `generating` and
 relay `hint`. Credit limits, paused producers, and unavailable services can
 prevent work from starting. Keep paused, skipped, and error responses intact.
+
+## Naming your app, reporting use, and the speed limit
+
+These are for people calling the HTTP API directly. The live explanation is on [talmud.dev/#connect](https://talmud.dev/#connect).
+
+- **`X-App` header.** The caller's app name (letters, digits, dot, dash, underscore, space; up to 40 characters). It is written into each `hit` row as the eighth blob, by `declaredApp` in `packages/core/src/telemetry/surface.ts`.
+- **`POST /api/usage-report`.** An app that keeps its own copy sends `{ app, period, calls: [{ route, count }] }`. Each route becomes a `reported` row, kept apart from measured `hit` rows. Limits and shape are in `packages/talmud/src/worker/routes/usage-report.ts`.
+- **Speed limit.** `packages/core/src/telemetry/rate-limit.ts` limits only the `api` surface (not the browser app, not the MCP bridge, not a trusted caller). Two buckets per IP address per 60 seconds: 300 ordinary requests, 20 that can start paid generation. `API_RATE_LIMIT_MODE` is `off`, `report` (default: write a `limit` row, refuse no one) or `enforce` (answer 429 with `Retry-After`). Each environment declares its own limiters in `wrangler.toml`.
