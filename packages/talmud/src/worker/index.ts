@@ -7181,6 +7181,8 @@ const YOMI_WARM_CRON = '0 3 * * *';
 // Translation fill runs every 2 minutes from 04:00 to 10:58 UTC: the quietest
 // stretch of reader traffic (US night), clear of the 03:00 Daf Yomi warm.
 const TRANSLATE_FILL_CRON = '*/2 4-10 * * *';
+const FILL_LAST_RUN_KEY = 'translate-fill:v1:last-run';
+const FILL_TOTALS_KEY = 'translate-fill:v1:totals';
 
 /** Every amud of Shas, in tractate order: the translation fill's walk. */
 const SHAS_AMUDIM: ReadonlyArray<readonly [string, string]> = Object.keys(TRACTATE_IDS).flatMap(
@@ -7304,6 +7306,29 @@ async function runTranslateFillTick(env: Bindings): Promise<void> {
     now: new Date(),
   });
   console.log('[translate-fill]', JSON.stringify(s));
+  // Leave a note for GET /api/admin/translate-fill. That route runs on the
+  // reader, which cannot see this worker's settings, so it reports what the
+  // generator actually did instead of guessing from its own env.
+  await env.CACHE.put(
+    FILL_LAST_RUN_KEY,
+    JSON.stringify({ at: new Date().toISOString(), nightCapUsd: cap, ...s }),
+    { expirationTtl: 30 * 86400 },
+  );
+  if (s.ran && (s.written || s.failed || s.usd)) {
+    const prev = JSON.parse((await env.CACHE.get(FILL_TOTALS_KEY)) ?? '{}') as {
+      written?: number;
+      failed?: number;
+      usd?: number;
+    };
+    await env.CACHE.put(
+      FILL_TOTALS_KEY,
+      JSON.stringify({
+        written: (prev.written ?? 0) + s.written,
+        failed: (prev.failed ?? 0) + s.failed,
+        usd: (prev.usd ?? 0) + s.usd,
+      }),
+    );
+  }
 }
 
 // POST /api/admin/translate-fill/:tractate/:page?lang=fr|he — fill one daf now
@@ -7331,8 +7356,14 @@ app.get('/api/admin/translate-fill', async (c) => {
     idx?: number;
   } | null;
   const at = cursor?.idx != null ? SHAS_AMUDIM[cursor.idx] : undefined;
+  // `lastRun` is written by the generator after every tick (it runs every 2
+  // minutes, 04:00-10:58 UTC). Null means it has not run yet.
+  const lastRun = JSON.parse((await kv.get(FILL_LAST_RUN_KEY)) ?? 'null');
+  const totals = JSON.parse((await kv.get(FILL_TOTALS_KEY)) ?? 'null');
   return c.json({
-    enabled: c.env.TRANSLATE_FILL === '1',
+    schedule: 'every 2 minutes, 04:00-10:58 UTC, on the generator',
+    lastRun,
+    totals,
     cursor,
     at: at ? `${at[0]} ${at[1]}` : null,
     totalAmudim: SHAS_AMUDIM.length,
