@@ -493,44 +493,30 @@ const CATALOG = {
     en: 'What we collect, what we make from it, and how it is lined up with the text. This page is a first draft and will change.',
     he: 'מה אנחנו אוספים, מה אנחנו מפיקים ממנו, ואיך הוא מותאם לטקסט. זו טיוטה ראשונה והיא תשתנה.',
   },
-  'data.explore': { en: 'Look closer', he: 'להעמיק' },
-  'data.people.name': { en: 'People', he: 'חכמים' },
-  'data.people.desc': {
-    en: 'Every sage we have found in the text, who they were and who they appear with.',
-    he: 'כל החכמים שמצאנו בטקסט, מי הם ועם מי הם מופיעים.',
-  },
-  'data.passage.name': { en: 'Passage map', he: 'מפת הסוגיה' },
-  'data.passage.desc': {
-    en: 'How the arguments on one daf connect, section by section and voice by voice.',
-    he: 'איך הטיעונים בדף אחד מתחברים, חלק אחרי חלק וקול אחרי קול.',
-  },
-  'data.align.name': { en: 'Text alignment', he: 'התאמה לטקסט' },
-  'data.align.desc': {
-    en: 'How each note is pinned to the exact words it is about, daf by daf.',
-    he: 'איך כל הערה מוצמדת למילים המדויקות שהיא עוסקת בהן, דף אחרי דף.',
-  },
-  'data.how.name': { en: 'How it works', he: 'איך זה עובד' },
-  'data.how.desc': {
-    en: 'The steps from raw text to a finished page, drawn as a map.',
-    he: 'השלבים מהטקסט הגולמי ועד הדף המוגמר, כמפה.',
-  },
-  'data.changelog.name': { en: 'Changelog', he: 'יומן שינויים' },
-  'data.changelog.desc': {
-    en: 'What changed on the site, newest first.',
-    he: 'מה השתנה באתר, מהחדש לישן.',
-  },
-  'data.tab.read': { en: 'What we read', he: 'מה אנחנו קוראים' },
-  'data.tab.made': { en: 'What we make', he: 'מה אנחנו מפיקים' },
   'data.tab.gaps': { en: 'Not matched yet', he: 'עדיין לא הותאם' },
   'data.tab.overview': { en: 'On the daf', he: 'על הדף' },
   'data.tab.flow': { en: "How it's made", he: 'איך זה נבנה' },
   'data.tab.sages': { en: 'The sages', he: 'החכמים' },
   'data.daf.lede': {
-    en: 'This is the daf as it was printed in Vilna: the Gemara in the middle, Rashi on the inside edge, Tosafot on the outside. Each coloured mark is a note we wrote, tied to the exact words it is about. Point at a note to see where it lands, or switch to the plain page.',
-    he: 'זה הדף כפי שנדפס בווילנא: הגמרא באמצע, רש״י בצד הפנימי ותוספות בצד החיצוני. כל סימון צבעוני הוא הערה שכתבנו, קשורה למילים המדויקות שהיא עוסקת בהן. העבירו עכבר על הערה כדי לראות היכן היא נוחתת, או עברו לדף הנקי.',
+    en: 'This is the daf as it was printed in Vilna: the Gemara in the middle, Rashi on the inside edge, Tosafot on the outside. Each coloured mark is a note we wrote, tied to the exact words it is about. Point at a note to see where it lands.',
+    he: 'זה הדף כפי שנדפס בווילנא: הגמרא באמצע, רש״י בצד הפנימי ותוספות בצד החיצוני. כל סימון צבעוני הוא הערה שכתבנו, קשורה למילים המדויקות שהיא עוסקת בהן. העבירו עכבר על הערה כדי לראות היכן היא נוחתת.',
   },
-  'data.daf.withNotes': { en: 'With our notes', he: 'עם ההערות שלנו' },
-  'data.daf.plain': { en: 'The printed page', he: 'הדף המודפס' },
+  'data.flow.lede': {
+    en: 'On the left are the texts we read for every daf. On the right are the notes we write from them. A line means a note is written from that text. Point at anything to follow it, or click it to find its row in the full tables below. Bars show how much of the Talmud has it so far, out of {total} pages.',
+    he: 'משמאל הטקסטים שאנו קוראים לכל דף. מימין ההערות שאנו כותבים מהם. קו פירושו שההערה נכתבת מהטקסט הזה. העבירו עכבר על כל דבר כדי לעקוב אחריו, או לחצו כדי למצוא את השורה שלו בטבלאות המלאות למטה. הפסים מראים כמה מהתלמוד כבר מכוסה, מתוך {total} עמודים.',
+  },
+  'data.full.read': {
+    en: 'What we read: every source',
+    he: 'מה אנו קוראים: כל המקורות',
+  },
+  'data.full.write': {
+    en: 'What we write: every kind of note',
+    he: 'מה אנו כותבים: כל סוגי ההערות',
+  },
+  'data.full.writeHint': {
+    en: 'how many pages have each note, in English and Hebrew. Click a row to see the notes built on it.',
+    he: 'בכמה עמודים יש כל הערה, באנגלית ובעברית. לחצו על שורה כדי לראות את ההערות שנבנו עליה.',
+  },
   'data.daf.pick': { en: 'Which daf, for example Berakhot 2a', he: 'איזה דף, למשל Berakhot 2a' },
   'data.daf.go': { en: 'Show', he: 'הצג' },
   'data.daf.loading': { en: 'Opening the daf…', he: 'פותח את הדף…' },
@@ -552,10 +538,6 @@ const CATALOG = {
   'data.flow.title': {
     en: 'From the texts we read to the notes we write',
     he: 'מהטקסטים שאנו קוראים להערות שאנו כותבים',
-  },
-  'data.flow.lede': {
-    en: 'On the left are the texts we read for every daf. On the right are the notes we write from them. A line means a note is written from that text. Point at anything to follow it. Bars show how much of the Talmud has it so far, out of {total} pages.',
-    he: 'משמאל הטקסטים שאנו קוראים לכל דף. מימין ההערות שאנו כותבים מהם. קו פירושו שההערה נכתבת מהטקסט הזה. העבירו עכבר על כל דבר כדי לעקוב אחריו. הפסים מראים כמה מהתלמוד כבר מכוסה, מתוך {total} עמודים.',
   },
   'data.flow.read': { en: 'WHAT WE READ', he: 'מה אנו קוראים' },
   'data.flow.write': { en: 'WHAT WE WRITE', he: 'מה אנו כותבים' },
@@ -757,7 +739,6 @@ const CATALOG = {
   'data.sky.kind.answers': { en: 'answers', he: 'עונה ל' },
   'data.sky.kind.asks': { en: 'asks', he: 'שואל את' },
   'data.sky.kind.resolves': { en: 'settles', he: 'מכריע' },
-  'data.sources.title': { en: 'What we read', he: 'מה אנחנו קוראים' },
   'data.notes.title': { en: 'What we make', he: 'מה אנחנו מפיקים' },
   'data.gaps.title': { en: 'What we have not matched yet', he: 'מה שעדיין לא הותאם' },
   'dev.usageReports': {

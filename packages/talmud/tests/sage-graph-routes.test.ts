@@ -159,11 +159,12 @@ for (const route of ['network', 'overview']) {
           ? (body as SageNetwork).stats.edgesByLayer.crosschecked
           : (body as SageOverview).stats.connectionsConfirmed,
       ).toBeGreaterThan(0);
-      expect(kept.size).toBe(1);
+      // /network also keeps its last build under one fixed key, answered before any lookup.
+      expect(kept.size).toBe(route === 'network' ? 2 : 1);
       expect([...kept.values()][0].headers.get('cache-control')).toBe('public, max-age=86400');
 
       const cached = await get(`/${route}`);
-      expect(cached.headers.get(`x-${route}-cache`)).toBe('hit');
+      expect(cached.headers.get(`x-${route}-cache`)).toBe(route === 'network' ? 'latest' : 'hit');
       expect(await cached.json()).toEqual(body);
     });
   }

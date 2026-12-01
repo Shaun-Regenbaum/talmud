@@ -1,14 +1,14 @@
 /**
  * #data: what we collect, what we make from it, and how it lines up with the
- * text. First draft. It holds the three tables that used to sit in Analytics
- * (sources we read, notes we make, names we have not matched) and links out to
- * the pages that show the data up close.
+ * text. Tabs: the printed daf with our notes in its margins; how it's made (the
+ * source map, with the full tables of what we read and write under it); the sage
+ * map; and the names we have not matched yet.
  */
 import { FilterChip } from '@corpus/ui/Study';
-import { createSignal, For, type JSX, Show } from 'solid-js';
+import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
 import './debug-controls.css';
 import { DataFlow } from './DataFlow';
-import { DataSky } from './DataSky';
+import { DataSky, loadSageNetwork } from './DataSky';
 import { DataStart } from './DataStart';
 import './data-page.css';
 import { t } from './i18n';
@@ -24,20 +24,10 @@ import {
   sectionResource,
 } from './UsagePage';
 
-const LINKS: Array<{ href: string; name: string; desc: string }> = [
-  { href: '#sages', name: 'data.people.name', desc: 'data.people.desc' },
-  { href: '#argument', name: 'data.passage.name', desc: 'data.passage.desc' },
-  { href: '#align', name: 'data.align.name', desc: 'data.align.desc' },
-  { href: '#howitworks', name: 'data.how.name', desc: 'data.how.desc' },
-  { href: '#changelog', name: 'data.changelog.name', desc: 'data.changelog.desc' },
-];
-
 const TABS: Array<{ id: string; labelKey: string }> = [
   { id: 'overview', labelKey: 'data.tab.overview' },
   { id: 'flow', labelKey: 'data.tab.flow' },
   { id: 'sages', labelKey: 'data.tab.sages' },
-  { id: 'read', labelKey: 'data.tab.read' },
-  { id: 'made', labelKey: 'data.tab.made' },
   { id: 'gaps', labelKey: 'data.tab.gaps' },
 ];
 
@@ -45,6 +35,10 @@ export function DataPage(): JSX.Element {
   const [tab, setTab] = createSignal('overview');
   const stats = sectionResource<CacheStats>('/api/admin/cache-stats', 'usage.snap.cacheStats');
   const gaps = sectionResource<BacklogSectionData>('/api/usage/backlog', 'usage.snap.backlog');
+  // Start the sage map's download now, so it is usually ready by the time its tab is opened.
+  onMount(() => {
+    void loadSageNetwork();
+  });
   return (
     <main
       class="page-shell usage-page"
@@ -79,49 +73,32 @@ export function DataPage(): JSX.Element {
 
       <Show when={tab() === 'overview'}>
         <DataStart />
-        <SectionHeading title={t('data.explore')} />
-        <ul style={{ margin: '0 0 1.5rem', padding: '0 0 0 1.1rem', 'font-size': '0.92rem' }}>
-          <For each={LINKS}>
-            {(l) => (
-              <li style={{ margin: '0 0 0.35rem' }}>
-                <a href={l.href} style={{ 'font-weight': 600 }}>
-                  {t(l.name)}
-                </a>
-                <span style={{ color: 'var(--muted)' }}> — {t(l.desc)}</span>
-              </li>
-            )}
-          </For>
-        </ul>
       </Show>
 
       <Show when={tab() === 'flow'}>
         <SectionShell section={stats} skeletonRows={8}>
-          {(cs) => <DataFlow stats={cs} />}
-        </SectionShell>
-      </Show>
-
-      <Show when={tab() === 'sages'}>
-        <DataSky />
-      </Show>
-
-      <Show when={tab() === 'read'}>
-        <SectionShell section={stats} skeletonRows={5}>
           {(cs) => (
             <>
-              <SectionHeading
-                title={t('data.sources.title')}
-                hint={t('usage.sources.hint', { count: fmtInt(cs.total) })}
-              />
-              <SourcesSection stats={cs} />
+              <DataFlow stats={cs} />
+              <div class="data-full">
+                <SectionHeading
+                  title={t('data.full.read')}
+                  hint={t('usage.sources.hint', { count: fmtInt(cs.total) })}
+                />
+                <SourcesSection stats={cs} />
+                <NotesSection
+                  stats={cs}
+                  title={t('data.full.write')}
+                  hint={t('data.full.writeHint')}
+                />
+              </div>
             </>
           )}
         </SectionShell>
       </Show>
 
-      <Show when={tab() === 'made'}>
-        <SectionShell section={stats} skeletonRows={8}>
-          {(cs) => <NotesSection stats={cs} />}
-        </SectionShell>
+      <Show when={tab() === 'sages'}>
+        <DataSky />
       </Show>
 
       <Show when={tab() === 'gaps'}>

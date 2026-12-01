@@ -4,22 +4,34 @@
  * text. Point at either side to follow it. Every count and every line comes
  * from /api/admin/cache-stats (each mark's dependsOnSources / dependsOn).
  */
-import { createSignal, For, type JSX, Show } from 'solid-js';
+import { createEffect, createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
 import { t } from './i18n';
 import { type CacheStats, fmtInt } from './UsagePage';
 
 /** The texts a note can be written from, keyed by the run-source id, with the
  *  cache-stats source row that counts how many pages we hold. */
-const SOURCES: Array<{ id: string; stat: string | null }> = [
-  { id: 'gemara', stat: 'gemara' },
-  { id: 'mishna', stat: 'mishna' },
-  { id: 'commentaries', stat: 'commentaries' },
-  { id: 'context', stat: 'dy' },
-  { id: 'halacha-refs', stat: 'halacha-refs' },
-  { id: 'yerushalmi-text', stat: 'yerushalmi' },
-  { id: 'parallel-sources', stat: 'talmud-parallels' },
-  { id: 'incoming', stat: null },
+const SOURCES: Array<{ id: string; stat: string | null; rows: RegExp | null }> = [
+  { id: 'gemara', stat: 'gemara', rows: /^(hb|gemara)$/ },
+  { id: 'mishna', stat: 'mishna', rows: /^mishna$/ },
+  { id: 'commentaries', stat: 'commentaries', rows: /^(commentaries|rishonim|commentary-works)$/ },
+  { id: 'context', stat: 'dy', rows: /^(dy\..*|daf-topics)$/ },
+  { id: 'halacha-refs', stat: 'halacha-refs', rows: /^halacha-refs$/ },
+  { id: 'yerushalmi-text', stat: 'yerushalmi', rows: /^yerushalmi$/ },
+  { id: 'parallel-sources', stat: 'talmud-parallels', rows: /^talmud-parallels$/ },
+  { id: 'incoming', stat: null, rows: null },
 ];
+
+/** The rows in the full tables under the diagram that belong to a source or a note. */
+function rowsFor(f: { src?: string; mark?: string } | null): HTMLElement[] {
+  if (!f) return [];
+  if (f.mark)
+    return Array.from(document.querySelectorAll<HTMLElement>(`tr[data-mark="${f.mark}"]`));
+  const re = SOURCES.find((s) => s.id === f.src)?.rows;
+  if (!re) return [];
+  return Array.from(document.querySelectorAll<HTMLElement>('tr[data-src]')).filter((r) =>
+    re.test(r.dataset.src ?? ''),
+  );
+}
 const ORDER = [
   'argument-move',
   'argument',
@@ -46,6 +58,24 @@ const MX = 560;
 
 export function DataFlow(props: { stats: CacheStats }): JSX.Element {
   const [focus, setFocus] = createSignal<{ src?: string; mark?: string } | null>(null);
+  // Light the matching rows in the full tables below while a node is pointed at.
+  createEffect(() => {
+    const rows = rowsFor(focus());
+    for (const r of rows) r.classList.add('data-row-hot');
+    onCleanup(() => {
+      for (const r of rows) r.classList.remove('data-row-hot');
+    });
+  });
+  const jump = (f: { src?: string; mark?: string }) => {
+    const first = rowsFor(f)[0];
+    if (!first) return;
+    first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const rows = rowsFor(f);
+    for (const r of rows) r.classList.add('data-row-flash');
+    setTimeout(() => {
+      for (const r of rows) r.classList.remove('data-row-flash');
+    }, 1600);
+  };
   const stat = (id: string | null) => props.stats.sources?.find((s) => s.id === id);
   const marks = () =>
     ORDER.map((id) => props.stats.marks.find((m) => m.id === id)).filter(
@@ -211,11 +241,12 @@ export function DataFlow(props: { stats: CacheStats }): JSX.Element {
               const pct = st ? Math.min(1, st.count / st.denom) : null;
               const y = sy(i());
               return (
-                // biome-ignore lint/a11y/noStaticElementInteractions: hover only lights the lines; the same facts are in the panel and the tables tabs
+                // biome-ignore lint/a11y/noStaticElementInteractions: hover lights the lines and click scrolls to the same row in the tables below, which hold every fact shown here
                 <g
                   style={{ cursor: 'pointer' }}
                   onMouseEnter={() => setFocus({ src: s.id })}
                   onMouseLeave={() => setFocus(null)}
+                  onClick={() => jump({ src: s.id })}
                 >
                   <rect x="0" y={y - 24} width={SX} height="44" fill="transparent" />
                   <text x="0" y={y - 6} font-weight="600">
@@ -244,11 +275,12 @@ export function DataFlow(props: { stats: CacheStats }): JSX.Element {
               const pct = Math.min(1, m.count / total());
               const y = my(i());
               return (
-                // biome-ignore lint/a11y/noStaticElementInteractions: hover only lights the lines; the same facts are in the panel and the tables tabs
+                // biome-ignore lint/a11y/noStaticElementInteractions: hover lights the lines and click scrolls to the same row in the tables below, which hold every fact shown here
                 <g
                   style={{ cursor: 'pointer' }}
                   onMouseEnter={() => setFocus({ mark: m.id })}
                   onMouseLeave={() => setFocus(null)}
+                  onClick={() => jump({ mark: m.id })}
                 >
                   <rect x={MX} y={y - 18} width={W - MX - 20} height="36" fill="transparent" />
                   <circle cx={MX} cy={y} r="5" fill="var(--fg)" />

@@ -652,7 +652,7 @@ function SourceRowView(props: { row: SourceRow }): JSX.Element {
     'font-variant-numeric': 'tabular-nums',
   };
   return (
-    <tr style={{ 'border-bottom': '1px solid var(--line)' }}>
+    <tr data-src={r().id} style={{ 'border-bottom': '1px solid var(--line)' }}>
       <td style={{ padding: '0.45rem 0.5rem' }}>
         <span style={{ color: 'var(--fg)' }}>{t(`usage.src.${r().id}`)}</span>
         <OriginBadge origin={r().origin} />
@@ -862,6 +862,7 @@ function MarkTreeRow(props: {
   return (
     <>
       <tr
+        data-mark={m().id}
         style={{ 'border-bottom': '1px solid var(--line)', cursor: 'pointer' }}
         onClick={() => setOpen(!open())}
       >
@@ -967,14 +968,21 @@ function MarkTreeRow(props: {
   );
 }
 
-export function NotesSection(props: { stats: CacheStats }): JSX.Element {
+export function NotesSection(props: {
+  stats: CacheStats;
+  title?: string;
+  hint?: string;
+}): JSX.Element {
   const total = () => props.stats.total;
   const marks = () => [...props.stats.marks].sort((a, b) => a.label.localeCompare(b.label));
   const enrichments = () => props.stats.enrichments;
   const labelOf = (id: string): string => props.stats.marks.find((m) => m.id === id)?.label ?? id;
   return (
     <>
-      <SectionHeading title={t('usage.anchors.title')} hint={t('usage.tree.hint')} />
+      <SectionHeading
+        title={props.title ?? t('usage.anchors.title')}
+        hint={props.hint ?? t('usage.tree.hint')}
+      />
       <Show
         when={marks().length > 0}
         fallback={<p style={{ color: 'var(--muted)' }}>{t('usage.anchors.empty')}</p>}

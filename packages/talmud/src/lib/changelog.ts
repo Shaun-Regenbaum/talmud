@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-01',
+    title: 'Tidier lines on the Data page, and one tab for how it is made',
+    body: 'On the printed daf, each note now has a straight line that runs out under its words and turns once in the margin, and no two lines cross. The lists of what we read and what we write now sit under the map that joins them; click either side of the map to jump to its row. The map of the sages opens much faster.',
+  },
+  {
     date: '2026-11-30',
     title: 'The Data page shows the printed daf with our notes in its margins',
     body: 'The Data page now opens on the real printed page of the daf you were reading, with each of our notes in the margin and a line to the words it is about. Two new tabs show which texts each kind of note is written from, and a map of every sage by era and place.',

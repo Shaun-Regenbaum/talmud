@@ -504,6 +504,25 @@ sageGraph.get('/sage-maybe/:slug', async (c) => {
 sageGraph.get('/network', async (c) => {
   const db = c.env.SAGE_GRAPH_DB;
   if (!db) return c.json({ error: 'Graph database is unavailable' }, 503);
+  const cache =
+    typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
+  // The plain request (no pinned revision or store) is answered from the last build kept
+  // under one fixed key, so a reader skips the revision lookup and the voice-graph read
+  // (about half a second) on every hit. A fresh build replaces it; it ages out after an hour.
+  const plain = new URL(c.req.url).search === '';
+  const latestKey = new Request('https://cache.invalid/sage-network-latest-v1');
+  if (plain) {
+    const latest = await cache?.match(latestKey);
+    if (latest) {
+      return new Response(latest.body, {
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': 'public, max-age=600, stale-while-revalidate=86400',
+          'x-network-cache': 'latest',
+        },
+      });
+    }
+  }
   const saved = await revision(db, c.req.query('revision'));
   if (!saved) return c.json({ error: 'No verified graph import was found' }, 404);
   const voice = c.env.CACHE
@@ -516,8 +535,6 @@ sageGraph.get('/network', async (c) => {
   // Confirmed edges live in the source reading stores.
   const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
   const sourceStores = 'error' in stores ? [] : stores.stores;
-  const cache =
-    typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
   const key = new Request(
     `https://cache.invalid/sage-network-v3/${saved.id}/${voice?.builtAt ?? 0}/${sourceStores.map((s) => s.revision).join(',')}`,
   );
@@ -527,7 +544,29 @@ sageGraph.get('/network', async (c) => {
     'cache-control': 'public, max-age=300',
     'x-network-cache': state,
   });
-  if (kept) return new Response(kept.body, { headers: headers('hit') });
+  const keepLatest = (body: string) => {
+    if (!cache || !plain) return;
+    try {
+      c.executionCtx.waitUntil(
+        cache.put(
+          latestKey,
+          new Response(body, {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, max-age=3600',
+            },
+          }),
+        ),
+      );
+    } catch {
+      // No request context to extend.
+    }
+  };
+  if (kept) {
+    const body = await kept.text();
+    keepLatest(body);
+    return new Response(body, { headers: headers('hit') });
+  }
   const [nodes, edges] = await db.batch<{ payload_json: string }>([
     db
       .prepare(
@@ -586,6 +625,7 @@ sageGraph.get('/network', async (c) => {
       // No request context to extend. The answer is still returned, only not kept.
     }
   }
+  keepLatest(body);
   return new Response(body, { headers: headers('miss') });
 });
 

@@ -160,9 +160,9 @@ async function load(ref: { tractate: string; page: string }) {
   return { view, text };
 }
 
-const CALLOUT_W = 220;
+const CALLOUT_W = 210;
 const DAF_W = 600;
-const GAP = 24;
+const GAP = 36;
 
 export function DataStart(): JSX.Element {
   const params = new URLSearchParams(window.location.search);
@@ -172,7 +172,6 @@ export function DataStart(): JSX.Element {
   });
   const [draft, setDraft] = createSignal(`${ref().tractate} ${ref().page}`);
   const [data] = createResource(ref, load);
-  const [plain, setPlain] = createSignal(false);
   const [hot, setHot] = createSignal<string | null>(null);
   const [off, setOff] = createSignal<Set<Kind>>(new Set());
   const [placed, setPlaced] = createSignal<Placed[]>([]);
@@ -272,41 +271,64 @@ export function DataStart(): JSX.Element {
     requestAnimationFrame(stack);
   };
 
+  // Each line leaves its words along their underline and runs straight out past the
+  // page in the gap between two lines of text. In the margin it drops straight down to
+  // its note and turns in. Notes are stacked in the order of their words, and each drop
+  // gets its own track: the first note on a side takes the outermost one, so no two
+  // lines cross. Two notes on the same line of text are nudged apart as well.
+  const anchorY = (p: Placed) => {
+    const first = rel(p.rects[0]);
+    return p.exact ? first.y + first.h + 1 : (first.y + rel(p.rects[p.rects.length - 1]).y) / 2;
+  };
+  const lanes = createMemo(() => {
+    const nudge: Record<string, number> = {};
+    const track: Record<string, number> = {};
+    for (const left of [true, false]) {
+      const side = shown()
+        .filter((x) => LEFT.includes(x.note.kind) === left)
+        .sort((a, b) => anchorY(a) - anchorY(b));
+      const seen: number[] = [];
+      side.forEach((p, i) => {
+        const y = Math.round(anchorY(p));
+        nudge[p.note.id] = p.exact ? seen.filter((v) => Math.abs(v - y) < 4).length : 0;
+        seen.push(y);
+        track[p.note.id] = side.length - 1 - i;
+      });
+    }
+    return { nudge, track };
+  });
   const leader = (p: Placed): string => {
     const top = tops()[p.note.id];
     if (top === undefined) return '';
     const left = LEFT.includes(p.note.kind);
     const ey = top + 18;
     const ex = left ? CALLOUT_W : pageRight + GAP;
+    const room = GAP - 14;
+    const n = shown().filter((x) => LEFT.includes(x.note.kind) === left).length;
+    const step = Math.min(4, room / Math.max(n - 1, 1));
+    const off = 6 + (lanes().track[p.note.id] ?? 0) * step;
+    const lane = left ? pageLeft - off : pageRight + off;
     const first = rel(p.rects[0]);
     const last = rel(p.rects[p.rects.length - 1]);
     if (!p.exact) {
-      // Tied to whole lines: a bracket down the edge of the page.
-      const bx = left ? pageLeft + 6 : pageRight - 6;
-      const tick = left ? 6 : -6;
+      // Tied to whole lines: a bracket just outside the page, beside those lines.
+      const bx = left ? pageLeft - 3 : pageRight + 3;
+      const tick = left ? 3 : -3;
       const y0 = first.y;
       const y1 = last.y + last.h;
-      return `M${bx + tick} ${y0} H${bx} V${y1} H${bx + tick} M${bx} ${(y0 + y1) / 2} L${ex} ${ey}`;
+      const my = (y0 + y1) / 2;
+      return `M${bx + tick} ${y0} H${bx} V${y1} H${bx + tick} M${bx} ${my} H${lane} V${ey} H${ex}`;
     }
-    // Hebrew runs right to left, so the words start at their right edge.
-    const ax = left ? first.x + first.w : first.x;
-    const ay = first.y + first.h / 2;
-    const mid = left ? pageLeft - 8 : pageRight + 8;
-    return `M${ex} ${ey} C${mid} ${ey}, ${mid} ${ay}, ${ax} ${ay}`;
+    // Hebrew runs right to left: a line going left leaves from the words' left end.
+    const ax = left ? first.x : first.x + first.w;
+    const ay = anchorY(p) + (lanes().nudge[p.note.id] ?? 0) * 2.5;
+    return `M${ax} ${ay} H${lane} V${ey} H${ex}`;
   };
 
   return (
     <div>
       <p class="data-lede">{t('data.daf.lede')}</p>
       <div class="data-controls">
-        <fieldset class="data-switch">
-          <button type="button" classList={{ on: !plain() }} onClick={() => setPlain(false)}>
-            {t('data.daf.withNotes')}
-          </button>
-          <button type="button" classList={{ on: plain() }} onClick={() => setPlain(true)}>
-            {t('data.daf.plain')}
-          </button>
-        </fieldset>
         <For each={kindsHere()}>
           {(k) => (
             <button
@@ -337,7 +359,6 @@ export function DataStart(): JSX.Element {
               <div
                 ref={stage}
                 class="data-stage"
-                classList={{ plain: plain() }}
                 style={{
                   width: `${pageRight + GAP + CALLOUT_W}px`,
                   height: `${stageH()}px`,
@@ -393,8 +414,9 @@ export function DataStart(): JSX.Element {
                         d={leader(p)}
                         fill="none"
                         stroke={KIND_COLOR[p.note.kind]}
-                        stroke-width={hot() === p.note.id ? 2.4 : 1.5}
-                        opacity={hot() && hot() !== p.note.id ? 0.12 : 0.9}
+                        stroke-width={hot() === p.note.id ? 2 : 1.1}
+                        stroke-linejoin="round"
+                        opacity={hot() ? (hot() === p.note.id ? 1 : 0.1) : 0.65}
                       />
                     )}
                   </For>
