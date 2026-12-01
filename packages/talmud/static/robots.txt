@@ -1,0 +1,9 @@
+# Link-preview crawlers may fetch every page and the share picture.
+User-agent: Twitterbot
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: *
+Allow: /
