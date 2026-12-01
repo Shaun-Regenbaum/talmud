@@ -35,7 +35,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     body: 'On the Data page, the sage link graph now has room for long names such as Rabbi Yehudah b. Ilai.',
   },
   {
-    date: '2026-12-01',
+    date: '2026-11-30',
     title: 'Pre-built dafim now include the argument summary',
     body: 'When a daf is built ahead of time (in any language), the short summary of each argument section is now built too. Before, the first reader had to wait for it.',
   },
