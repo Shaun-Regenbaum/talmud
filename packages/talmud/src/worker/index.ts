@@ -5444,43 +5444,11 @@ export function isExperimentalLlmWarm(job: { mark_id?: string; enrichment_id?: s
 /**
  * HTTP status for a deliberate "AI is paused" refusal on /api/run. It is 429,
  * not 503, to match the budget pause: Cloudflare counts every 503 as a server
- * failure, so a credits or cost-control pause (a chosen state, not an outage)
+ * failure, so a credits pause (a chosen state, not an outage)
  * made the edge 5xx alert fire when a cold page fanned out many runs. The
  * client reads `paused` / `aiUnavailable` from the body, never this status.
  */
 const AI_PAUSED_STATUS = 429;
-
-/**
- * Cost-control pause: a configurable set of expensive producers (the
- * `PAUSED_PRODUCERS` env var — comma/space-separated mark/enrichment ids) is
- * held back from generating on cold, non-explicit reader loads to cap spend
- * while the project is self-funded. Cached results still serve; a trusted
- * explicit warm (bypass_cache / studio) still runs. Fully reversible: clear the
- * env var to resume full generation. Kept in sync across wrangler.toml (reader)
- * and wrangler.generator.toml (queue consumer).
- */
-export function parsePausedProducers(env: { PAUSED_PRODUCERS?: string }): Set<string> {
-  const raw = env.PAUSED_PRODUCERS;
-  if (!raw) return new Set();
-  return new Set(
-    raw
-      .split(/[\s,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean),
-  );
-}
-
-/** The paused producer id for a job (enrichment id takes precedence over mark
- *  id), or null when nothing about the job is paused / nothing is configured. */
-export function costPausedProducerId(
-  env: { PAUSED_PRODUCERS?: string },
-  job: { mark_id?: string; enrichment_id?: string },
-): string | null {
-  const paused = parsePausedProducers(env);
-  if (paused.size === 0) return null;
-  const id = job.enrichment_id ?? job.mark_id;
-  return id && paused.has(id) ? id : null;
-}
 
 /**
  * POST /api/run — async producer.
@@ -5641,12 +5609,6 @@ app.post('/api/run', async (c) => {
   // the ai-down circuit breaker end-to-end (route gate AND consumer gate).
   if (explicitWarm) job.explicit = true;
   const skipExperimentalWarm = !explicitWarm && isExperimentalLlmWarm(job);
-  // Cost-control pause (PAUSED_PRODUCERS): like the experimental gate, but
-  // config-driven and reader-facing. On a cold, non-explicit load of a paused
-  // producer we serve any cached/stale value (the hot + SWR paths above/below)
-  // but never START a paid run — and surface the shared AI-paused banner
-  // (reason 'cost-control'). A trusted explicit warm still runs.
-  const costPaused = !explicitWarm ? costPausedProducerId(c.env, job) : null;
 
   // Stale-while-revalidate: on a version-bump miss, serve the PREVIOUS version's
   // cached value (tagged refreshing) while the new one recomputes in the
@@ -5692,7 +5654,6 @@ app.post('/api/run', async (c) => {
         if (
           c.env.ENRICHMENT_QUEUE &&
           !skipExperimentalWarm &&
-          !costPaused &&
           (explicitWarm || !(await readAiDown(c.env.CACHE))) &&
           (await checkBudget(c.env, { custom: customRun })).ok
         ) {
@@ -5714,25 +5675,6 @@ app.post('/api/run', async (c) => {
   // "not generated" rather than polling a run that will never start.
   if (skipExperimentalWarm) {
     return c.json({ status: 'skipped', reason: 'experimental', experimental: true, warmed: false });
-  }
-
-  // Cold miss on a cost-paused producer: refuse the paid run and return the
-  // shared AI-paused envelope so the reader's banner explains why (reason
-  // 'cost-control'). `paused: true` routes it through the client's existing
-  // budget-pause handling (the card shows the paused state); cached hits above
-  // already served, and a trusted explicit warm bypassed this. Reversible via
-  // the PAUSED_PRODUCERS env var.
-  if (costPaused) {
-    return c.json(
-      {
-        status: 'error',
-        error: aiUnavailableMessage('cost-control'),
-        paused: true,
-        aiUnavailable: true as const,
-        reason: 'cost-control' as const,
-      },
-      AI_PAUSED_STATUS,
-    );
   }
 
   // Provider-down circuit breaker: while AI spending is unavailable (out of
@@ -7589,17 +7531,6 @@ async function processEnrichmentJob(
       });
       console.log(
         `[queue] deep-warm ${job.tractate}/${job.page} lang=${rc.lang} marks=${stats.marks} enqueued=${stats.enqueued} skipped=${stats.skipped} bridges=${stats.bridges} cross=${stats.cross}`,
-      );
-      return;
-    }
-    // Cost-control backstop: never spend on a paused producer from a background
-    // enqueue (the adjacent-daf idle prefetch, deep-warm sub-jobs). The reader's
-    // on-demand path is already gated at /api/run (with the banner); these
-    // background jobs have no poller, so we just skip silently. A trusted
-    // bypass_cache warm still runs. Reversible via PAUSED_PRODUCERS.
-    if (!job.bypass_cache && costPausedProducerId(wrapped, job)) {
-      console.log(
-        `[queue] skip cost-paused ${job.enrichment_id ?? job.mark_id} ${job.tractate}/${job.page}`,
       );
       return;
     }

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'Tidbit essays and Rishonim summaries are back on every page',
+    body: 'These two notes were switched off on pages nobody had opened yet, so some pages had them and some did not. They now load on every page, like the other notes.',
+  },
+  {
+    date: '2026-12-01',
     title: 'Question boxes, Bi’yun, charts and Yerushalmi parallels are off talmud.dev for now',
     body: 'The "ask a question" box under each card, its suggested questions, the Questions chip, Bi’yun, comparison charts and Yerushalmi parallels now appear only on staging.talmud.dev while they are being reworked. Nothing else on talmud.dev changes.',
   },
