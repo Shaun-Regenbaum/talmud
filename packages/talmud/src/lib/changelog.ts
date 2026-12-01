@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-01',
+    title: 'Links shared on X show a picture again',
+    body: 'A talmud.dev or tanach.dev link posted on X (Twitter) now shows the site picture under it. Before, X skipped the picture and showed a bare link.',
+  },
+  {
+    date: '2026-12-01',
     title: 'French is now a language of the site',
     body: 'Switch to FR at the top right and the whole page, with its cards and questions, is in French. The site now opens in French or Hebrew by itself if your browser is set to one of them. The daily daf is prepared in English, Hebrew and French. francais.talmud.dev now takes you to talmud.dev in French.',
   },
