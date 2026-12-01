@@ -22,7 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
     title: 'More pages in French and Hebrew',
-    body: 'Overnight, pages that have English notes but no French or Hebrew ones get a translation of the English. In French these are the notes. In Hebrew they show while a note is written from the daf in Hebrew, which then replaces them. Notes already written in French or Hebrew are never changed.',
+    body: 'Overnight, pages that have English notes but no French or Hebrew ones get a translation of the English. In French these are the notes. In Hebrew they show while a note is written from the daf in Hebrew, which then replaces them. Notes already written in French or Hebrew are never changed. Verse references and names stay exactly as in the English.',
   },
   {
     date: '2026-12-01',
