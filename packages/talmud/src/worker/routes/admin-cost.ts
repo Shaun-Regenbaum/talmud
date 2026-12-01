@@ -14,6 +14,7 @@ import type { Hono } from 'hono';
 import { z } from 'zod';
 import { fetchHebrewBooksDaf } from '../../lib/sefref/hebrewbooks/client';
 import { coalesce } from '../coalesce';
+import { readDafSpend } from '../daf-spend';
 import { parseJSONAs } from '../kv-json';
 import { isTrustedRequest } from '../request-guards';
 import type { Bindings } from '../types';
@@ -24,6 +25,8 @@ import type { Bindings } from '../types';
  * 50-way concurrent queue. Used to size the rabbi.observations backfill.
  *
  *   ?since=<unix-ms>  only count calls at/after this timestamp
+ *   ?tractate=X[&page=Y]  per-daf spend by language and card instead (all
+ *                     languages, kept 180 days; see daf-spend.ts)
  *   ?clear=1          delete the ledger (reset before a measurement window)
  */
 interface LlmCostRec {
@@ -82,6 +85,13 @@ export function registerAdminCostRoutes(app: Hono<{ Bindings: Bindings }>): void
     }
 
     const since = parseInt(c.req.query('since') ?? '0', 10) || 0;
+    // ?tractate=Berakhot[&page=2a]: exact spend for one tractate or daf, split by
+    // language and by card, from the per-daf cost keys (all languages, 180 days).
+    const spendTractate = c.req.query('tractate');
+    if (spendTractate) {
+      const spendPage = c.req.query('page') || undefined;
+      return c.json(await readDafSpend(cache, spendTractate, spendPage, since));
+    }
     // This endpoint scans up to 10k ledger entries with sequential KV reads — a
     // heavy per-request workload. A polling /usage dashboard (or several open at
     // once) fired it concurrently, and N simultaneous scans on one isolate blew
