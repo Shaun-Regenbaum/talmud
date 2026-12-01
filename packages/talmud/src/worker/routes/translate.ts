@@ -296,11 +296,11 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
       (targetLang === 'he' ? heSystem : targetLang === 'fr' ? frSystem : enSystem) +
       TRANSLATE_IDIOM_GUIDANCE;
 
-    // DeepSeek V4 Flash primary (frontier-adjacent Hebrew morphology at
-    // $0.14/$0.28 per 1M; reasoning auto-disabled in llm.ts for low latency).
+    // DeepSeek V4.1 Flash primary (frontier-adjacent Hebrew morphology at
+    // about $0.02-0.10/$0.20-0.40 per 1M; reasoning auto-disabled in llm.ts for low latency).
     // Kimi K2.5 thinking fallback when DeepSeek returns empty or errors.
     const translateModels: Array<{ id: LLMModelId; label: string; kimi?: boolean }> = [
-      { id: 'openrouter/deepseek/deepseek-v4-flash', label: 'deepseek-v4-flash' },
+      { id: 'openrouter/deepseek/deepseek-v4.1-flash-1017', label: 'deepseek-v4.1-flash' },
       { id: '@cf/moonshotai/kimi-k2.5', label: 'kimi-k2.5', kimi: true },
     ];
 
