@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'Page costs are now tracked in every language',
+    body: 'The usage tools now show exactly what each daf cost to build, split by language and by card. Before, only some cards were counted and recent work did not show.',
+  },
+  {
+    date: '2026-12-01',
     title: 'Rabbi, halacha and story notes now use a cheaper model',
     body: 'New rabbi notes, halacha notes and story interpretations are written by DeepSeek V4.1 Flash instead of V4 Pro. It costs about a tenth as much. Notes already written stay as they are.',
   },
