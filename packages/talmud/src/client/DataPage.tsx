@@ -1,8 +1,8 @@
 /**
  * #data: what we collect, what we make from it, and how it lines up with the
  * text. Tabs: the printed daf with our notes in its margins; how it's made (the
- * source map, with the full tables of what we read and write under it); the sage
- * map; and the names we have not matched yet.
+ * texts we read and the notes we write, as cards joined by lines); the sage
+ * explorer; and the names we have not matched yet.
  */
 import { FilterChip } from '@corpus/ui/Study';
 import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
@@ -16,11 +16,7 @@ import {
   type BacklogSectionData,
   type CacheStats,
   EntityGapsSection,
-  fmtInt,
-  NotesSection,
-  SectionHeading,
   SectionShell,
-  SourcesSection,
   sectionResource,
 } from './UsagePage';
 
@@ -43,7 +39,7 @@ export function DataPage(): JSX.Element {
     <main
       class="page-shell usage-page"
       style={{
-        '--page-max': '1160px',
+        '--page-max': 'none',
         'font-family': 'system-ui, -apple-system, sans-serif',
         color: 'var(--fg)',
       }}
@@ -77,23 +73,7 @@ export function DataPage(): JSX.Element {
 
       <Show when={tab() === 'flow'}>
         <SectionShell section={stats} skeletonRows={8}>
-          {(cs) => (
-            <>
-              <DataFlow stats={cs} />
-              <div class="data-full">
-                <SectionHeading
-                  title={t('data.full.read')}
-                  hint={t('usage.sources.hint', { count: fmtInt(cs.total) })}
-                />
-                <SourcesSection stats={cs} />
-                <NotesSection
-                  stats={cs}
-                  title={t('data.full.write')}
-                  hint={t('data.full.writeHint')}
-                />
-              </div>
-            </>
-          )}
+          {(cs) => <DataFlow stats={cs} />}
         </SectionShell>
       </Show>
 

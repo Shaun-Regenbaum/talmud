@@ -21,6 +21,36 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'Rabbi, halacha and story notes now use a cheaper model',
+    body: 'New rabbi notes, halacha notes and story interpretations are written by DeepSeek V4.1 Flash instead of V4 Pro. It costs about a tenth as much. Notes already written stay as they are.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Bold opening words on the daf, as in print',
+    body: 'Each Mishnah and Gemara now opens in bold: the מתני׳ or גמ׳ label and the word after it. In Rashi and Tosafot, the words each comment quotes from the daf (the dibbur hamatchil) are bold too, so you can see where each comment starts.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'The Data page uses the full screen, and shows what we read for each page',
+    body: 'The Data page now fills the screen. On the printed daf, each note sits in the margin nearer its words, so both sides fill evenly, and each note says how it was placed. A new view lists every text we gathered for the page, grouped by kind. Point at one to see which lines of the Gemara it belongs to and how it was tied there. Arrows step to the next or previous side of the daf.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'A clearer How it is made, and a sage explorer you can search',
+    body: 'On the Data page, How it is made is now cards for every text we read and every note we write, joined by lines. Click a card to see its parts and how much of the Talmud has it. The sages tab now shows one sage at a time: everyone we found them talking with, by generation and by Land of Israel or Babylonia, coloured by whether they disagree, agree, discuss or quote each other. A search box finds any sage in English or Hebrew.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Tidbit essays and Rishonim summaries are back on every page',
+    body: 'These two notes were switched off on pages nobody had opened yet, so some pages had them and some did not. They now load on every page, like the other notes.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Question boxes, Bi’yun, charts and Yerushalmi parallels are off talmud.dev for now',
+    body: 'The "ask a question" box under each card, its suggested questions, the Questions chip, Bi’yun, comparison charts and Yerushalmi parallels now appear only on staging.talmud.dev while they are being reworked. Nothing else on talmud.dev changes.',
+  },
+  {
+    date: '2026-12-01',
     title: 'Tidier lines on the Data page, and one tab for how it is made',
     body: 'On the printed daf, each note now has a straight line that runs out under its words and turns once in the margin, and no two lines cross. The lists of what we read and what we write now sit under the map that joins them; click either side of the map to jump to its row. The map of the sages opens much faster.',
   },

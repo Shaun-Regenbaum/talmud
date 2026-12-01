@@ -68,6 +68,15 @@ export const MODEL_PRESETS: ModelPreset[] = [
     outputPer1M: 0.28,
   },
   {
+    id: 'openrouter/deepseek/deepseek-v4.1-flash-1017',
+    vendor: 'DeepSeek',
+    label: 'DeepSeek V4.1 Flash (Oct 17)',
+    notes:
+      'Newest Flash. OpenRouter hosts list $0.02-$0.30 in / $0.20-$1.20 out per 1M (Dec 2026); priced here at a mid host',
+    inputPer1M: 0.1,
+    outputPer1M: 0.4,
+  },
+  {
     id: 'openrouter/deepseek/deepseek-v4-pro',
     vendor: 'DeepSeek',
     label: 'DeepSeek V4 Pro',

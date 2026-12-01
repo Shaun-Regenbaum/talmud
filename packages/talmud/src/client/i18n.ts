@@ -497,25 +497,397 @@ const CATALOG = {
   'data.tab.overview': { en: 'On the daf', he: 'על הדף' },
   'data.tab.flow': { en: "How it's made", he: 'איך זה נבנה' },
   'data.tab.sages': { en: 'The sages', he: 'החכמים' },
+  'data.made.lede': {
+    en: 'Every page on this site is built in two steps. First we gather texts about the daf. Then we write notes from them. On the left is what we read, on the right what we write, and a line joins each note to the texts it is written from. Point at a card to follow its lines. Click it to open it.',
+    he: 'כל עמוד באתר נבנה בשני שלבים. קודם אנו אוספים טקסטים על הדף. אחר כך אנו כותבים מהם הערות. מימין מה שאנו קוראים, משמאל מה שאנו כותבים, וקו מחבר כל הערה לטקסטים שהיא נכתבת מהם. העבירו עכבר על כרטיס כדי לעקוב אחרי הקווים שלו. לחצו כדי לפתוח אותו.',
+  },
+  'data.made.stat.pages': {
+    en: 'pages in the Talmud, counting each side of a daf',
+    he: 'עמודים בתלמוד, כל צד של דף נספר לחוד',
+  },
+  'data.made.stat.sources': {
+    en: 'kinds of text we read',
+    he: 'סוגי טקסטים שאנו קוראים',
+  },
+  'data.made.stat.notes': {
+    en: 'notes written so far, of {kinds} kinds',
+    he: 'הערות נכתבו עד כה, מ-{kinds} סוגים',
+  },
+  'data.made.stat.deeper': {
+    en: "deeper notes inside them, like a sage's life or a law's sources",
+    he: 'הערות מעמיקות בתוכן, כמו תולדות חכם או מקורות הלכה',
+  },
+  'data.made.ofPages': {
+    en: '{n} of {of} pages',
+    he: '{n} מתוך {of} עמודים',
+  },
+  'data.made.english': {
+    en: 'In English',
+    he: 'באנגלית',
+  },
+  'data.made.hebrew': {
+    en: 'In Hebrew',
+    he: 'בעברית',
+  },
+  'data.made.deeperTitle': {
+    en: '{n} deeper notes inside:',
+    he: '{n} הערות מעמיקות בתוכה:',
+  },
+  'data.made.foot': {
+    en: "Counts are pages that have each text or note so far, out of every page of the Talmud. A dashed line means the text is used inside that note's deeper notes. More is added every day.",
+    he: 'המספרים הם העמודים שיש בהם כל טקסט או הערה עד כה, מתוך כל עמודי התלמוד. קו מקווקו פירושו שהטקסט משמש בתוך ההערות המעמיקות של אותה הערה. בכל יום נוסף עוד.',
+  },
+  'data.flow.src.reference': {
+    en: 'People, places and verses',
+    he: 'אנשים, מקומות ופסוקים',
+  },
+  'data.flow.src.reference.from': {
+    en: 'Sefaria, Wikipedia and our own lists',
+    he: 'ספריא, ויקיפדיה ורשימות משלנו',
+  },
+  'data.flow.src.reference.why': {
+    en: 'Facts kept once and used on every daf: the text of each verse, the life of each sage, where places are on the map.',
+    he: 'עובדות שנשמרות פעם אחת ומשמשות בכל דף: נוסח כל פסוק, תולדות כל חכם, והיכן נמצא כל מקום על המפה.',
+  },
+  'data.made.part.hb': {
+    en: 'The printed page, from HebrewBooks',
+    he: 'הדף המודפס, מהיברובוקס',
+  },
+  'data.made.part.gemara': {
+    en: 'Gemara text matched to the page',
+    he: 'נוסח הגמרא מותאם לדף',
+  },
+  'data.made.part.commentaries': {
+    en: 'Rashi and Tosafot',
+    he: 'רש״י ותוספות',
+  },
+  'data.made.part.rishonim': {
+    en: 'Other Rishonim',
+    he: 'ראשונים אחרים',
+  },
+  'data.made.part.commentary-works': {
+    en: 'Every commentary Sefaria links',
+    he: 'כל הפירושים שספריא מקשרת',
+  },
+  'data.made.part.mishna': {
+    en: 'The Mishnah',
+    he: 'המשנה',
+  },
+  'data.made.part.dy.insights': {
+    en: 'Insights',
+    he: 'תובנות',
+  },
+  'data.made.part.dy.background': {
+    en: 'Background',
+    he: 'רקע',
+  },
+  'data.made.part.dy.halacha': {
+    en: 'Law in brief',
+    he: 'הלכה בקצרה',
+  },
+  'data.made.part.dy.tosfos': {
+    en: 'Tosafot explained',
+    he: 'תוספות מבוארות',
+  },
+  'data.made.part.dy.review': {
+    en: 'Review questions',
+    he: 'שאלות חזרה',
+  },
+  'data.made.part.dy.points': {
+    en: 'Main points',
+    he: 'עיקרי הדברים',
+  },
+  'data.made.part.dy.hebcharts': {
+    en: 'Charts',
+    he: 'טבלאות',
+  },
+  'data.made.part.dy.yerushalmi': {
+    en: 'Yerushalmi notes',
+    he: 'הערות על הירושלמי',
+  },
+  'data.made.part.dy.revach': {
+    en: "Revach l'Daf",
+    he: 'רווח לדף',
+  },
+  'data.made.part.daf-topics': {
+    en: 'Sefaria topics',
+    he: 'נושאים בספריא',
+  },
+  'data.made.part.halacha-refs': {
+    en: 'Links to Rambam, Tur and Shulchan Aruch',
+    he: 'קישורים לרמב״ם, לטור ולשולחן ערוך',
+  },
+  'data.made.part.yerushalmi': {
+    en: 'The Jerusalem Talmud',
+    he: 'התלמוד הירושלמי',
+  },
+  'data.made.part.yerushalmi-curated': {
+    en: 'Parallels we checked by hand',
+    he: 'מקבילות שבדקנו ביד',
+  },
+  'data.made.part.talmud-parallels': {
+    en: 'Parallel passages (Mesorat HaShas)',
+    he: 'מקבילות (מסורת הש״ס)',
+  },
+  'data.made.part.pasuk': {
+    en: 'Verses of Tanach',
+    he: 'פסוקי התנ״ך',
+  },
+  'data.made.part.rabbi-enriched': {
+    en: 'Sages Sefaria has a page for',
+    he: 'חכמים שיש להם דף בספריא',
+  },
+  'data.made.part.rabbi-bio-sefaria': {
+    en: 'Lives of the sages, from Sefaria',
+    he: 'תולדות החכמים, מספריא',
+  },
+  'data.made.part.rabbi-bio-wiki': {
+    en: 'Lives of the sages, from Wikipedia',
+    he: 'תולדות החכמים, מוויקיפדיה',
+  },
+  'data.made.part.rabbi-places': {
+    en: 'Where each sage lived',
+    he: 'היכן חי כל חכם',
+  },
+  'data.made.part.geo-coords': {
+    en: 'Places placed on the map by hand',
+    he: 'מקומות שסומנו על המפה ביד',
+  },
+  'data.made.part.basemap': {
+    en: 'The map itself',
+    he: 'המפה עצמה',
+  },
+  'data.made.part.rabbi-family': {
+    en: 'Family ties between sages',
+    he: 'קשרי משפחה בין חכמים',
+  },
+  'data.made.part.rabbi-hierarchy': {
+    en: 'Teachers and students',
+    he: 'רבנים ותלמידים',
+  },
+  'data.made.part.rabbi-orientation': {
+    en: 'Generation and place of each sage',
+    he: 'הדור והמקום של כל חכם',
+  },
+  'data.made.unit.verses': {
+    en: '{n} verses',
+    he: '{n} פסוקים',
+  },
+  'data.made.unit.rabbis': {
+    en: '{n} sages',
+    he: '{n} חכמים',
+  },
+  'data.made.unit.places': {
+    en: '{n} places',
+    he: '{n} מקומות',
+  },
+  'data.made.unit.map-paths': {
+    en: '{n} map layers',
+    he: '{n} שכבות מפה',
+  },
+  'data.made.unit.edges': {
+    en: '{n} links',
+    he: '{n} קשרים',
+  },
+  'data.made.unit.parallels': {
+    en: '{n} parallels',
+    he: '{n} מקבילות',
+  },
+  'data.made.unit.items': {
+    en: '{n}',
+    he: '{n}',
+  },
+  'data.sky.lede': {
+    en: 'Pick any sage and see everyone we found them talking with in the text. Rows run from the earliest generation at the top to the latest at the bottom. The left column is the Land of Israel, the right column Babylonia. Each name is coloured by how the two are linked most often, and the number is how many times we found them together.',
+    he: 'בחרו חכם וראו את כל מי שמצאנו אותו מדבר איתו בטקסט. השורות עוברות מהדור הקדום למעלה ועד המאוחר למטה. העמודה הימנית היא ארץ ישראל, השמאלית בבל. כל שם צבוע לפי הקשר הנפוץ ביותר בין השניים, והמספר הוא כמה פעמים מצאנו אותם יחד.',
+  },
+  'data.sky.search': {
+    en: 'Find any sage: Rava, רבי עקיבא, Hillel…',
+    he: 'חיפוש כל חכם: רבא, רבי עקיבא, הלל…',
+  },
+  'data.sky.noHit': {
+    en: 'No sage by that name yet.',
+    he: 'אין עדיין חכם בשם הזה.',
+  },
+  'data.sky.onDaf': {
+    en: 'On your daf:',
+    he: 'בדף שלכם:',
+  },
+  'data.sky.try': {
+    en: 'Or try:',
+    he: 'או נסו:',
+  },
+  'data.sky.back': {
+    en: 'Back to:',
+    he: 'חזרה אל:',
+  },
+  'data.sky.linked': {
+    en: 'Linked to {n} sages, found {m} times in the text.',
+    he: 'מקושר ל-{n} חכמים, נמצא {m} פעמים בטקסט.',
+  },
+  'data.sky.others': {
+    en: '+ {n} others',
+    he: '+ {n} נוספים',
+  },
+  'data.sky.clickToGo': {
+    en: 'Click to see their links',
+    he: 'לחצו כדי לראות את הקשרים שלו',
+  },
+  'data.sky.israelName': {
+    en: 'Land of Israel',
+    he: 'ארץ ישראל',
+  },
+  'data.sky.bavelName': {
+    en: 'Babylonia',
+    he: 'בבל',
+  },
+  'data.sky.row.zugot': {
+    en: 'The Zugot',
+    he: 'הזוגות',
+  },
+  'data.sky.row.tanna': {
+    en: 'Tannaim, generation {n}',
+    he: 'תנאים, דור {n}',
+  },
+  'data.sky.row.amora': {
+    en: 'Amoraim, generation {n}',
+    he: 'אמוראים, דור {n}',
+  },
+  'data.sky.row.savora': {
+    en: 'Savoraim',
+    he: 'סבוראים',
+  },
+  'data.sky.years': {
+    en: 'about {a}–{b} CE',
+    he: 'בערך {a}–{b} לספירה',
+  },
+  'data.sky.yearsBce': {
+    en: 'about {a} BCE – {b} CE',
+    he: 'בערך {a} לפנה״ס – {b} לספירה',
+  },
+  'data.sky.g.disagree': {
+    en: 'Disagree',
+    he: 'חולקים',
+  },
+  'data.sky.g.agree': {
+    en: 'Agree',
+    he: 'מסכימים',
+  },
+  'data.sky.g.discuss': {
+    en: 'Ask, answer or respond',
+    he: 'שואלים, עונים או מגיבים',
+  },
+  'data.sky.g.quote': {
+    en: 'Quote or speak in the name of',
+    he: 'מצטטים או אומרים בשם',
+  },
+  'data.sky.g.family': {
+    en: 'Teacher, student or family',
+    he: 'רב, תלמיד או משפחה',
+  },
+  'data.sky.g.other': {
+    en: 'Appear together',
+    he: 'מופיעים יחד',
+  },
+  'data.made.ofDafim': {
+    en: '{n} of {of} dafim',
+    he: '{n} מתוך {of} דפים',
+  },
   'data.daf.lede': {
-    en: 'This is the daf as it was printed in Vilna: the Gemara in the middle, Rashi on the inside edge, Tosafot on the outside. Each coloured mark is a note we wrote, tied to the exact words it is about. Point at a note to see where it lands.',
-    he: 'זה הדף כפי שנדפס בווילנא: הגמרא באמצע, רש״י בצד הפנימי ותוספות בצד החיצוני. כל סימון צבעוני הוא הערה שכתבנו, קשורה למילים המדויקות שהיא עוסקת בהן. העבירו עכבר על הערה כדי לראות היכן היא נוחתת.',
+    en: 'This is the daf as it was printed in Vilna: the Gemara in the middle, Rashi on the inside edge, Tosafot on the outside. You can look at it two ways. Our notes puts each note we wrote in the margin, with a line to the words it is about. What we read lists every text we gathered for this page. Point at one to see which lines of the Gemara it belongs to.',
+    he: 'זה הדף כפי שנדפס בווילנא: הגמרא באמצע, רש״י בצד הפנימי ותוספות בצד החיצוני. אפשר להסתכל עליו בשתי דרכים. ההערות שלנו מציגות כל הערה שכתבנו בשוליים, עם קו למילים שהיא עוסקת בהן. מה שקראנו מציג כל טקסט שאספנו לעמוד הזה. העבירו עכבר על אחד מהם כדי לראות לאילו שורות בגמרא הוא שייך.',
   },
-  'data.flow.lede': {
-    en: 'On the left are the texts we read for every daf. On the right are the notes we write from them. A line means a note is written from that text. Point at anything to follow it, or click it to find its row in the full tables below. Bars show how much of the Talmud has it so far, out of {total} pages.',
-    he: 'משמאל הטקסטים שאנו קוראים לכל דף. מימין ההערות שאנו כותבים מהם. קו פירושו שההערה נכתבת מהטקסט הזה. העבירו עכבר על כל דבר כדי לעקוב אחריו, או לחצו כדי למצוא את השורה שלו בטבלאות המלאות למטה. הפסים מראים כמה מהתלמוד כבר מכוסה, מתוך {total} עמודים.',
+  'data.daf.lens.notes': {
+    en: 'Our notes ({n})',
+    he: 'ההערות שלנו ({n})',
   },
-  'data.full.read': {
-    en: 'What we read: every source',
-    he: 'מה אנו קוראים: כל המקורות',
+  'data.daf.lens.read': {
+    en: 'What we read ({n})',
+    he: 'מה שקראנו ({n})',
   },
-  'data.full.write': {
-    en: 'What we write: every kind of note',
-    he: 'מה אנו כותבים: כל סוגי ההערות',
+  'data.daf.stats': {
+    en: 'For this page we read {read} texts. {line} are tied to a line of the Gemara and {whole} are about the page as a whole. We wrote {notes} notes on it, and {exact} of them are tied to exact words.',
+    he: 'לעמוד הזה קראנו {read} טקסטים. {line} קשורים לשורה בגמרא ו-{whole} עוסקים בעמוד כולו. כתבנו עליו {notes} הערות, ו-{exact} מהן קשורות למילים מדויקות.',
   },
-  'data.full.writeHint': {
-    en: 'how many pages have each note, in English and Hebrew. Click a row to see the notes built on it.',
-    he: 'בכמה עמודים יש כל הערה, באנגלית ובעברית. לחצו על שורה כדי לראות את ההערות שנבנו עליה.',
+  'data.daf.prev': {
+    en: 'Previous side',
+    he: 'העמוד הקודם',
+  },
+  'data.daf.next': {
+    en: 'Next side',
+    he: 'העמוד הבא',
+  },
+  'data.daf.how.tokens': {
+    en: 'Placed by the word positions we stored',
+    he: 'מוקמה לפי מיקומי המילים ששמרנו',
+  },
+  'data.daf.how.excerpt': {
+    en: 'Placed by finding its quoted words on the page',
+    he: 'מוקמה לפי מציאת המילים שהיא מצטטת בדף',
+  },
+  'data.daf.how.lines': {
+    en: 'Tied to whole sentences, not exact words',
+    he: 'קשורה למשפטים שלמים, לא למילים מדויקות',
+  },
+  'data.daf.read.mishnah': {
+    en: 'The Mishnah',
+    he: 'המשנה',
+  },
+  'data.daf.read.rashi': {
+    en: 'Rashi',
+    he: 'רש״י',
+  },
+  'data.daf.read.tosafot': {
+    en: 'Tosafot',
+    he: 'תוספות',
+  },
+  'data.daf.read.rishonim': {
+    en: 'Other Rishonim',
+    he: 'ראשונים אחרים',
+  },
+  'data.daf.read.halacha': {
+    en: 'Where the law is written down',
+    he: 'היכן נפסקה ההלכה',
+  },
+  'data.daf.read.aids': {
+    en: 'Daf Yomi study aids',
+    he: 'עזרי לימוד לדף היומי',
+  },
+  'data.daf.read.topics': {
+    en: 'Sefaria topics',
+    he: 'נושאים בספריא',
+  },
+  'data.daf.read.onLine': {
+    en: '{n} of {of} tied to a line',
+    he: '{n} מתוך {of} קשורים לשורה',
+  },
+  'data.daf.tie.whole': {
+    en: 'About the page as a whole',
+    he: 'עוסק בעמוד כולו',
+  },
+  'data.daf.tie.opening': {
+    en: 'Matched by its opening words',
+    he: 'הותאם לפי מילותיו הראשונות',
+  },
+  'data.daf.tie.link': {
+    en: 'Sefaria links it to this line',
+    he: 'ספריא מקשרת אותו לשורה הזו',
+  },
+  'data.daf.tie.mishnah': {
+    en: 'The Mishnah printed on this page',
+    he: 'המשנה שנדפסה בעמוד הזה',
+  },
+  'data.daf.tie.term': {
+    en: 'We found the term in the text',
+    he: 'מצאנו את המונח בטקסט',
+  },
+  'data.daf.tie.phrase': {
+    en: 'We found a phrase both share',
+    he: 'מצאנו ביטוי משותף לשניהם',
+  },
+  'data.daf.tie.line': {
+    en: 'Tied to a line',
+    he: 'קשור לשורה',
   },
   'data.daf.pick': { en: 'Which daf, for example Berakhot 2a', he: 'איזה דף, למשל Berakhot 2a' },
   'data.daf.go': { en: 'Show', he: 'הצג' },
@@ -528,47 +900,20 @@ const CATALOG = {
     en: 'We have not written notes for this daf yet. Open it in the reader first.',
     he: 'עדיין לא כתבנו הערות לדף הזה. פתחו אותו קודם בקורא.',
   },
-  'data.daf.tiedWords': { en: 'Tied to the marked words', he: 'קשורה למילים המסומנות' },
-  'data.daf.tiedLines': { en: 'Tied to lines {a} to {b}', he: 'קשורה לשורות {a} עד {b}' },
   'data.daf.kind.pesukim': { en: 'Verse quoted', he: 'פסוק מצוטט' },
   'data.daf.kind.rabbi': { en: 'Sage', he: 'חכם' },
   'data.daf.kind.halacha': { en: 'Law', he: 'הלכה' },
   'data.daf.kind.aggadata': { en: 'Story', he: 'סיפור' },
   'data.daf.kind.yerushalmi': { en: 'Parallel', he: 'מקבילה' },
-  'data.flow.title': {
-    en: 'From the texts we read to the notes we write',
-    he: 'מהטקסטים שאנו קוראים להערות שאנו כותבים',
-  },
   'data.flow.read': { en: 'WHAT WE READ', he: 'מה אנו קוראים' },
   'data.flow.write': { en: 'WHAT WE WRITE', he: 'מה אנו כותבים' },
-  'data.flow.pagesHave': {
-    en: 'pages have it, out of {total}',
-    he: 'עמודים כוללים אותה, מתוך {total}',
-  },
-  'data.flow.pagesRead': { en: 'pages read so far', he: 'עמודים נקראו עד כה' },
-  'data.flow.pagesReadAligned': {
-    en: 'pages read so far, and {pct}% of a sample lined up with the right daf',
-    he: 'עמודים נקראו עד כה, ו-{pct}% ממדגם הותאמו לדף הנכון',
-  },
-  'data.flow.deeper': {
-    en: 'Plus {n} deeper notes inside these.',
-    he: 'ועוד {n} הערות מעמיקות בתוכן.',
-  },
-  'data.flow.readsFrom': { en: 'Read from:', he: 'נקרא מתוך:' },
   'data.flow.builtOn': { en: 'Also built on:', he: 'נבנה גם על:' },
-  'data.flow.onlyNotes': { en: 'other notes only', he: 'הערות אחרות בלבד' },
   'data.flow.usedFor': { en: 'Used for:', he: 'משמש עבור:' },
-  'data.flow.idle.title': { en: 'Point at anything', he: 'העבירו עכבר על כל דבר' },
-  'data.flow.idle.body': {
-    en: 'Every page you read here is built this way. We read a handful of trusted texts, then write {kinds} kinds of notes from them. Some notes are built from other notes: the overview of a daf is written from its sections, and its sections from the steps of the argument.',
-    he: 'כל דף שאתם קוראים כאן נבנה כך. אנו קוראים כמה טקסטים מהימנים, ואז כותבים מהם {kinds} סוגי הערות. חלק מההערות נבנות מהערות אחרות: הסקירה של דף נכתבת מהסעיפים שלו, והסעיפים משלבי הדיון.',
-  },
-  'data.flow.idle.count': {
-    en: 'So far we have written {notes} notes, and {deeper} deeper notes inside them.',
-    he: 'עד כה כתבנו {notes} הערות, ועוד {deeper} הערות מעמיקות בתוכן.',
-  },
   'data.flow.src.gemara': { en: 'The Gemara', he: 'הגמרא' },
-  'data.flow.src.gemara.from': { en: 'Sefaria, Hebrew and English', he: 'ספריא, עברית ואנגלית' },
+  'data.flow.src.gemara.from': {
+    en: 'The printed page, and Sefaria in Hebrew and English',
+    he: 'הדף המודפס, וספריא בעברית ובאנגלית',
+  },
   'data.flow.src.gemara.why': {
     en: 'Everything starts here. Every note is written from the words of the daf itself.',
     he: 'הכול מתחיל כאן. כל הערה נכתבת מתוך מילות הדף עצמו.',
@@ -707,40 +1052,12 @@ const CATALOG = {
     en: 'Starter questions to discuss.',
     he: 'שאלות פתיחה לדיון.',
   },
-  'data.sky.lede': {
-    en: 'Each dot is a sage. Left to right is time, from the Zugot to the Savoraim. The top half lived in the Land of Israel, the bottom half in Babylonia. A line means we found the two answering, quoting or disputing each other. Bigger dots have more links. Ringed dots are the sages on the daf you were reading.',
-    he: 'כל נקודה היא חכם. משמאל לימין הוא הזמן, מהזוגות ועד הסבוראים. החצי העליון חי בארץ ישראל, התחתון בבבל. קו פירושו שמצאנו את השניים עונים, מצטטים או חולקים זה על זה. נקודות גדולות יותר יש להן יותר קשרים. הנקודות המוקפות הן החכמים שבדף שקראתם.',
-  },
   'data.sky.loading': { en: 'Loading the sages…', he: 'טוען את החכמים…' },
-  'data.sky.search': {
-    en: 'Search a sage: Rava, רבי עקיבא, Hillel…',
-    he: 'חיפוש חכם: רבא, רבי עקיבא, הלל…',
-  },
-  'data.sky.israel': { en: 'LAND OF ISRAEL', he: 'ארץ ישראל' },
-  'data.sky.bavel': { en: 'BABYLONIA', he: 'בבל' },
-  'data.sky.linked': { en: 'Linked to {n} sages', he: 'מקושר ל-{n} חכמים' },
   'data.sky.open': { en: 'Open their page', he: 'לדף שלו' },
-  'data.sky.era.start': { en: 'Zugot, about 150 BCE', he: 'זוגות, בערך 150 לפנה״ס' },
-  'data.sky.era.tannaim': { en: 'Tannaim', he: 'תנאים' },
-  'data.sky.era.amoraim': { en: 'Amoraim', he: 'אמוראים' },
-  'data.sky.era.end': { en: 'Savoraim, about 550 CE', he: 'סבוראים, בערך 550 לספה״נ' },
   'data.sky.caveat': {
     en: 'A line does not mean two sages met. When a later sage answers an earlier one, he is usually discussing his teaching, often generations later.',
     he: 'קו אינו אומר ששני החכמים נפגשו. כשחכם מאוחר עונה לקודם, בדרך כלל הוא דן בתורתו, לעיתים קרובות דורות אחריו.',
   },
-  'data.sky.kind.opposes': { en: 'disputes', he: 'חולק על' },
-  'data.sky.kind.supports': { en: 'agrees with', he: 'מסכים עם' },
-  'data.sky.kind.responds_to_teaching': { en: 'responds to', he: 'מגיב ל' },
-  'data.sky.kind.responds-to': { en: 'responds to', he: 'מגיב ל' },
-  'data.sky.kind.cites': { en: 'quotes', he: 'מצטט את' },
-  'data.sky.kind.teacher': { en: 'teacher of', he: 'רבו של' },
-  'data.sky.kind.reports_in_name_of': { en: 'reports in the name of', he: 'אומר בשם' },
-  'data.sky.kind.colleague': { en: 'colleague of', he: 'חברו של' },
-  'data.sky.kind.answers': { en: 'answers', he: 'עונה ל' },
-  'data.sky.kind.asks': { en: 'asks', he: 'שואל את' },
-  'data.sky.kind.resolves': { en: 'settles', he: 'מכריע' },
-  'data.notes.title': { en: 'What we make', he: 'מה אנחנו מפיקים' },
-  'data.gaps.title': { en: 'What we have not matched yet', he: 'מה שעדיין לא הותאם' },
   'dev.usageReports': {
     en: 'Analytics',
     he: 'אנליטיקה',

@@ -241,6 +241,14 @@
 .daf-root .daf-text .five {
   font-weight: bold;
 }
+/* Opening words, as in the printed daf: the מתני׳ / גמ׳ label (HebrewBooks
+   wraps it in .shastitle4) and the word after it in the main column, and each
+   Rashi / Tosafot dibbur hamatchil. Added by src/client/boldOpeners.ts. */
+.daf-root .daf-main .daf-text .shastitle4,
+.daf-root .daf-main .daf-text .daf-opener,
+.daf-root .daf-text .daf-dh {
+  font-weight: bold;
+}
 
 /* Some Sefaria commentary pieces (e.g. Rashi on Eruvin 102a) embed the printed
    page's geometric diagrams as inline base64 <img> data URIs. With no rule they

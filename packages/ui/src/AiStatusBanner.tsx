@@ -39,7 +39,6 @@ const SPEND_REASONS: ReadonlySet<AiUnavailableReason> = new Set([
   'key-limit',
   'daily-cap',
   'hourly-cap',
-  'cost-control',
 ]);
 
 const HEADLINE_HE: Record<AiUnavailableReason, string> = {
@@ -47,8 +46,6 @@ const HEADLINE_HE: Record<AiUnavailableReason, string> = {
   'key-limit': 'תכונות ה-AI מושהות — הגענו לתקרת ההוצאה לתקופה הזו, כדי שהפרויקט יוכל להמשיך.',
   'daily-cap': 'תכונות ה-AI מושהות להיום — יש תקרת הוצאה יומית שמאפשרת לפרויקט להמשיך.',
   'hourly-cap': 'תכונות ה-AI מושהות לזמן קצר — יש תקרת הוצאה לשעה כדי לשמור על העלויות.',
-  'cost-control':
-    'חלק מהערות הלימוד של ה-AI מושהות בדפים שעוד לא חושבו, כדי שהפרויקט יישאר בר-קיימא.',
   'rate-limit': 'תכונות ה-AI עמוסות כרגע — נסו שוב בעוד רגע.',
   provider: 'תכונות ה-AI אינן זמינות זמנית — נסו שוב בקרוב.',
 };
@@ -64,8 +61,6 @@ function headline(reason: AiUnavailableReason, lang: 'en' | 'he'): string {
       return "AI features are paused for today — there's a daily spending cap that keeps this project sustainable.";
     case 'hourly-cap':
       return "AI features are paused briefly — there's an hourly spending limit to keep costs in check.";
-    case 'cost-control':
-      return 'Some AI study notes are paused on not-yet-computed pages to keep this project affordable.';
     case 'rate-limit':
       return 'AI features are busy right now — please try again in a moment.';
     case 'provider':

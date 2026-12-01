@@ -624,6 +624,13 @@ const YERUSHALMI_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 זהה את קטעי הבבלי שיש להם מקבילה ישירה בירושלמי והסבר את ההבדלים קטע-אחר-קטע (לפי תיוגי ה-[Bavli seg N] שבמתאר). החזר JSON לפי הסכמה (instances ריק אם אין מקבילה אמיתית).`;
 
+// The newest Flash (V4.1, 17 Oct 2026). About a tenth of Pro's price per
+// token. The rabbi and halacha notes used to fall through to the Pro default
+// without anyone choosing it; aggadata.interpretation was pinned to Pro.
+// Moved here to cut cost. Declared up top because CODE_MARKS and the rabbi
+// helpers below run at module load, before ARGUMENT_* further down.
+const FLASH_LATEST_MODEL = 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId;
+
 export const CODE_MARKS: MarkDefinition[] = [
   {
     id: 'rabbi',
@@ -641,8 +648,7 @@ export const CODE_MARKS: MarkDefinition[] = [
     },
     extractor: {
       kind: 'llm',
-      // No `model` pin — fall through to the user's settings.defaultModel +
-      // fallbackChain (set via /settings).
+      model: FLASH_LATEST_MODEL,
       system_prompt: RABBI_SYSTEM_PROMPT,
       user_prompt_template: RABBI_USER_TEMPLATE,
       output_schema: RABBI_OUTPUT_SCHEMA,
@@ -899,7 +905,7 @@ export const CODE_MARKS: MarkDefinition[] = [
     },
     extractor: {
       kind: 'llm',
-      model: 'openrouter/deepseek/deepseek-v4-flash' as LLMModelId,
+      model: FLASH_LATEST_MODEL,
       system_prompt: HALACHA_SYSTEM_PROMPT,
       user_prompt_template: HALACHA_USER_TEMPLATE,
       system_prompt_he: HALACHA_SYSTEM_PROMPT_HE,
@@ -1906,16 +1912,10 @@ const makeRabbiEnrichment = (
     userPromptTemplateHe?: string;
   },
 ): EnrichmentDefinition =>
-  makeEnrichment(
-    'rabbi',
-    id,
-    label,
-    description,
-    systemPrompt,
-    userPromptTemplate,
-    outputSchema,
-    opts,
-  );
+  makeEnrichment('rabbi', id, label, description, systemPrompt, userPromptTemplate, outputSchema, {
+    ...opts,
+    model: FLASH_LATEST_MODEL,
+  });
 
 /** Every synthesis aggregate is the same shape: label "Synthesis", mode
  *  'aggregate', scope 'local', and a single-`synthesis`-string output whose
@@ -2174,6 +2174,7 @@ export const CODE_ENRICHMENTS: EnrichmentDefinition[] = [
       ],
       defHash: 'rabbi.synthesis-v11',
       cacheVersion: '12', // v12: + daf-background.concepts glossary for consistent Hebrew terms
+      model: FLASH_LATEST_MODEL,
       systemPromptHe: RABBI_SYNTHESIS_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: RABBI_SYNTHESIS_USER_TEMPLATE_HE,
     },
@@ -5326,6 +5327,7 @@ CODE_ENRICHMENTS.push(
       // Rema comes from the printed הגה gloss rather than memory.
       defHash: 'halacha.codification-v6',
       cacheVersion: '6',
+      model: FLASH_LATEST_MODEL,
       systemPromptHe: HALACHA_CODIFICATION_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: HALACHA_CODIFICATION_USER_TEMPLATE_HE,
     },
@@ -5347,6 +5349,7 @@ CODE_ENRICHMENTS.push(
       passes: ['halacha-ground', 'hebrew-gloss'],
       defHash: 'halacha.practical-v6',
       cacheVersion: '6',
+      model: FLASH_LATEST_MODEL,
       systemPromptHe: HALACHA_PRACTICAL_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: HALACHA_PRACTICAL_USER_TEMPLATE_HE,
     },
@@ -5371,6 +5374,7 @@ CODE_ENRICHMENTS.push(
       passes: ['hebrew-gloss'],
       defHash: 'halacha.dispute-v2',
       cacheVersion: '2',
+      model: FLASH_LATEST_MODEL,
       systemPromptHe: HALACHA_DISPUTE_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: HALACHA_DISPUTE_USER_TEMPLATE_HE,
     },
@@ -5395,6 +5399,7 @@ CODE_ENRICHMENTS.push(
       // v7: reruns on the grounded codification / practical / dispute, so the
       // paragraph cites the same codes the card lists.
       cacheVersion: '7',
+      model: FLASH_LATEST_MODEL,
       systemPromptHe: HALACHA_SYNTHESIS_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: HALACHA_SYNTHESIS_USER_TEMPLATE_HE,
     },
@@ -6779,7 +6784,7 @@ CODE_ENRICHMENTS.push(
       dependencies: ['gemara', 'commentaries'],
       defHash: 'aggadata.interpretation-v2',
       cacheVersion: '2',
-      model: ARGUMENT_PRO_MODEL,
+      model: FLASH_LATEST_MODEL,
       systemPromptHe: AGGADATA_INTERPRETATION_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: AGGADATA_INTERPRETATION_USER_TEMPLATE_HE,
     },

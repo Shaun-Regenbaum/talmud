@@ -82,6 +82,7 @@ import {
   zoomOut,
 } from './textZoom';
 import './reader-controls.css';
+import { boldDibburHamatchil, boldSectionOpeners } from './boldOpeners';
 import RunTreeDock from './RunTreeDock';
 import { recordStage } from './rendererActivity';
 import { applyMarkRenderers } from './renderers/dispatch';
@@ -2281,7 +2282,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (daf.loading) return null;
     const d = daf();
     if (!d) return null;
-    let main = tokenizeHebrewHtml(d.mainText.hebrew);
+    let main = tokenizeHebrewHtml(boldSectionOpeners(d.mainText.hebrew));
     // When Sefaria provided per-piece arrays, wrap each piece with a
     // .daf-comm-piece[data-piece-key][data-comm="rashi|tosafot"] span so the
     // commentary↔daf anchor click handler can highlight specific Rashi /
@@ -2302,7 +2303,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         .map((p, i) => {
           const key = pieceKeys?.[i];
           const keyAttr = key ? ` data-piece-key="${key}"` : '';
-          return `<span class="daf-comm-piece" data-comm="${comm}"${keyAttr}>${tokenizeHebrewHtml(p)}</span>`;
+          return `<span class="daf-comm-piece" data-comm="${comm}"${keyAttr}>${tokenizeHebrewHtml(boldDibburHamatchil(p))}</span>`;
         })
         .join(' ');
     };
