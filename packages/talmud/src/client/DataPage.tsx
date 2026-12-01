@@ -39,7 +39,7 @@ export function DataPage(): JSX.Element {
     <main
       class="page-shell usage-page"
       style={{
-        '--page-max': '1160px',
+        '--page-max': 'none',
         'font-family': 'system-ui, -apple-system, sans-serif',
         color: 'var(--fg)',
       }}
