@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'Page costs are now tracked in every language',
+    body: 'The usage tools now show exactly what each daf cost to build, split by language and by card. Before, only some cards were counted and recent work did not show.',
+  },
+  {
+    date: '2026-12-01',
     title: 'Every Flash note now uses the newest Flash model',
     body: 'Argument, pesukim, background and the other notes that used DeepSeek V4 Flash now use V4.1 Flash, the October version. It is newer and costs less per word at the cheapest hosts. Notes already written stay as they are.',
   },
