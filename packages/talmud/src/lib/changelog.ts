@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    title: 'A clearer How it is made, and a sage explorer you can search',
+    body: 'On the Data page, How it is made is now cards for every text we read and every note we write, joined by lines. Click a card to see its parts and how much of the Talmud has it. The sages tab now shows one sage at a time: everyone we found them talking with, by generation and by Land of Israel or Babylonia, coloured by whether they disagree, agree, discuss or quote each other. A search box finds any sage in English or Hebrew.',
+  },
+  {
+    date: '2026-12-01',
     title: 'Tidier lines on the Data page, and one tab for how it is made',
     body: 'On the printed daf, each note now has a straight line that runs out under its words and turns once in the margin, and no two lines cross. The lists of what we read and what we write now sit under the map that joins them; click either side of the map to jump to its row. The map of the sages opens much faster.',
   },

@@ -1,18 +1,20 @@
 /**
- * The "The sages" tab of #data: every sage in /api/sage-graph/network as a dot,
- * left to right by era, Land of Israel on top and Babylonia below, with a line
- * wherever we found two sages answering, quoting or disputing each other.
- * Search by English or Hebrew name; click a dot to move to that sage. The
- * hand-curated layer is left out: only links found in the text are drawn.
+ * The "The sages" tab of #data: one sage at a time, and everyone we found them
+ * talking with, laid out by generation (top to bottom) and by where they lived
+ * (Land of Israel, Babylonia). A search box finds any sage by English or Hebrew
+ * name. Each linked sage is a chip coloured by how the two are linked most often;
+ * pointing at a chip shows every kind of link with its count, clicking moves there.
+ * Links come from /api/sage-graph/network. The hand-curated layer is left out, so
+ * only links found in the text are shown.
  */
 import {
+  createEffect,
   createMemo,
   createResource,
   createSignal,
   For,
   type JSX,
   onCleanup,
-  onMount,
   Show,
 } from 'solid-js';
 import { t } from './i18n';
@@ -30,59 +32,117 @@ interface Net {
 interface RabbiView {
   pieces?: Record<string, { parsed?: { instances?: Array<{ fields?: Record<string, unknown> }> } }>;
 }
-interface Dot {
+interface Sage {
   i: number;
   id: string;
   name: string;
   he: string;
   gen: string;
-  col: number;
+  row: string;
+  bavel: boolean;
   deg: number;
-  x: number;
-  y: number;
-  r: number;
+}
+type Group = 'disagree' | 'agree' | 'discuss' | 'quote' | 'family' | 'other';
+
+const GROUPS: Group[] = ['disagree', 'agree', 'discuss', 'quote', 'family', 'other'];
+const COLOR: Record<Group, string> = {
+  disagree: '#c0453a',
+  agree: '#2f8a57',
+  discuss: '#2f6db3',
+  quote: '#8e5cb8',
+  family: '#b07d1a',
+  other: '#8a8178',
+};
+/** Every link kind in the graph, sorted into six plain groups a reader can tell apart. */
+function groupOf(kind: string): Group {
+  if (kind === 'opposes') return 'disagree';
+  if (kind === 'supports') return 'agree';
+  if (
+    /^(asks|answers|responds_to_teaching|responds-to|resolves|speaks_to|acts_on|interacts_with|reported_exchange|question_and_answer|reported_reply)$/.test(
+      kind,
+    )
+  )
+    return 'discuss';
+  if (/^(reports_in_name_of|cites|quotation|transmission|reported_teaching)$/.test(kind))
+    return 'quote';
+  if (
+    /^(student_of|teaches|teacher|child_of|sibling_of|child_in_law_of|explicit_genealogy|sitting_before|reported_learning)$/.test(
+      kind,
+    )
+  )
+    return 'family';
+  return 'other';
+}
+
+/** The rows of the chart, earliest first. Dates are the usual rough ranges. */
+const ROWS: Array<{
+  id: string;
+  years: [number, number];
+  israel: string | null;
+  bavel: string | null;
+}> = [
+  { id: 'zugot', years: [-170, 10], israel: 'zugim', bavel: null },
+  ...[1, 2, 3, 4, 5, 6].map((n, k) => ({
+    id: `tanna-${n}`,
+    years: (
+      [
+        [10, 80],
+        [80, 110],
+        [110, 135],
+        [135, 170],
+        [170, 200],
+        [200, 220],
+      ] as Array<[number, number]>
+    )[k],
+    israel: `tanna-${n}`,
+    bavel: null,
+  })),
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n, k) => ({
+    id: `amora-${n}`,
+    years: (
+      [
+        [220, 250],
+        [250, 290],
+        [290, 320],
+        [320, 350],
+        [350, 375],
+        [375, 425],
+        [425, 460],
+        [460, 500],
+      ] as Array<[number, number]>
+    )[k],
+    israel: `amora-ey-${n}`,
+    bavel: `amora-bavel-${n}`,
+  })),
+  { id: 'savora', years: [500, 600], israel: null, bavel: 'savora' },
+];
+const ROW_OF = new Map<string, { row: string; bavel: boolean }>();
+for (const r of ROWS) {
+  if (r.israel) ROW_OF.set(r.israel, { row: r.id, bavel: false });
+  if (r.bavel) ROW_OF.set(r.bavel, { row: r.id, bavel: true });
 }
 
 const NIQQUD = /[֑-ׇ]/g;
-const KINDS = new Set([
-  'opposes',
-  'supports',
-  'responds_to_teaching',
-  'responds-to',
-  'cites',
-  'teacher',
-  'reports_in_name_of',
-  'colleague',
-  'answers',
-  'asks',
-  'resolves',
-]);
-const EDGE_COLOR: Record<string, string> = {
-  opposes: '#e0645a',
-  supports: '#7cc48a',
-  cites: '#9fb3c8',
-  reports_in_name_of: '#9fb3c8',
-  teacher: '#e7c35a',
-};
+const short = (s: string) => s.replace(/ \[.*?\]/g, '');
 
-/** Column on the time axis: 0 Zugot, 1-6 Tannaim, 7-14 Amoraim by generation, 15 Savoraim. */
-function column(g: string): number | null {
-  if (g === 'zugim') return 0;
-  let m = g.match(/^tanna-(\d)/);
-  if (m) return Number(m[1]);
-  m = g.match(/^amora-(ey|bavel)-(\d)/);
-  if (m) return 6 + Number(m[2]);
-  if (g === 'savora') return 15;
-  return null;
+function rowLabel(id: string): string {
+  if (id === 'zugot') return t('data.sky.row.zugot');
+  if (id === 'savora') return t('data.sky.row.savora');
+  const [kind, n] = id.split('-');
+  return t(`data.sky.row.${kind}`, { n });
 }
-const inBavel = (g: string) => /bavel|savora/.test(g);
-const dotColor = (g: string) =>
-  /tanna|zugim/.test(g) ? '#e8806f' : /amora/.test(g) ? '#f2b48a' : '#f7d9a8';
-const kindLabel = (k: string) => (KINDS.has(k) ? t(`data.sky.kind.${k}`) : k.replace(/[_-]/g, ' '));
+function rowYears(id: string): string {
+  const r = ROWS.find((x) => x.id === id);
+  if (!r) return '';
+  const [a, b] = r.years;
+  return a < 0
+    ? t('data.sky.yearsBce', { a: String(-a), b: String(b) })
+    : t('data.sky.years', { a: String(a), b: String(b) });
+}
 
 let netLoad: Promise<Net | null> | null = null;
 /** One fetch of the sage network per page load. #data calls this when it opens so the
- *  map is usually ready before the tab is clicked, and switching tabs never refetches. */
+ *  chart is usually ready before the tab is clicked, and switching tabs never refetches. */
 export function loadSageNetwork(): Promise<Net | null> {
   netLoad ??= fetch('/api/sage-graph/network')
     .then((r) => (r.ok ? (r.json() as Promise<Net>) : null))
@@ -107,12 +167,18 @@ export function DataSky(): JSX.Element {
             .map((i) => i.fields?.slug)
             .filter((s): s is string => typeof s === 'string'),
         ),
-      ]),
+      ])
+      .catch(() => [] as string[]),
   );
   const [sel, setSel] = createSignal<number | null>(null);
-  const [hover, setHover] = createSignal<number | null>(null);
+  const [trail, setTrail] = createSignal<number[]>([]);
+  const [hover, setHover] = createSignal<{ i: number; x: number; y: number } | null>(null);
   const [q, setQ] = createSignal('');
-  let canvas: HTMLCanvasElement | undefined;
+  const [pick, setPick] = createSignal(0);
+  const [off, setOff] = createSignal<Set<Group>>(new Set());
+  const [lines, setLines] = createSignal<Array<{ i: number; d: string; g: Group }>>([]);
+  const [h, setH] = createSignal(0);
+  let chart: HTMLDivElement | undefined;
 
   const graph = createMemo(() => {
     const n = net();
@@ -123,189 +189,137 @@ export function DataSky(): JSX.Element {
       deg.set(a, (deg.get(a) ?? 0) + 1);
       deg.set(b, (deg.get(b) ?? 0) + 1);
     }
-    const dots = new Map<number, Dot>();
+    const sages = new Map<number, Sage>();
     n.nodes.forEach((x, i) => {
       const g = x.generation ?? '';
-      const col = column(g);
-      if (col === null) return;
-      dots.set(i, {
+      const at = ROW_OF.get(g);
+      if (!at) return;
+      sages.set(i, {
         i,
         id: x.id,
         name: x.name,
         he: x.nameHe ?? '',
         gen: g,
-        col,
+        row: at.row,
+        bavel: at.bavel,
         deg: deg.get(i) ?? 0,
-        x: 0,
-        y: 0,
-        r: 0,
       });
     });
-    return { dots, edges: edges.filter(([a, b]) => dots.has(a) && dots.has(b)) };
+    return { sages, edges: edges.filter(([a, b]) => sages.has(a) && sages.has(b)) };
   });
 
-  const layout = (W: number, H: number) => {
-    const g = graph();
-    if (!g) return;
-    const cols = new Map<string, Dot[]>();
-    for (const d of g.dots.values()) {
-      const k = `${d.col}${inBavel(d.gen) ? 'B' : 'E'}`;
-      const arr = cols.get(k) ?? [];
-      arr.push(d);
-      cols.set(k, arr);
-    }
-    const padX = 60;
-    const cw = (W - padX - 360) / 15;
-    for (const [k, arr] of cols) {
-      arr.sort((a, b) => b.deg - a.deg);
-      const cy = k.endsWith('B') ? H * 0.75 : H * 0.27;
-      const step = Math.min(15, (H * 0.38) / Math.max(arr.length, 1));
-      arr.forEach((d, j) => {
-        const off = (j % 2 ? 1 : -1) * Math.ceil(j / 2);
-        const jit = ((d.i * 9301 + 49297) % 233280) / 233280 - 0.5;
-        d.x = padX + d.col * cw + jit * cw * 0.55;
-        d.y = cy + off * step;
-        d.r = 2 + Math.sqrt(d.deg) * 0.75;
-      });
-    }
+  const go = (i: number) => {
+    const cur = sel();
+    if (cur !== null && cur !== i)
+      setTrail((tr) => [cur, ...tr.filter((x) => x !== cur && x !== i)].slice(0, 6));
+    setSel(i);
+    setHover(null);
+    setQ('');
   };
 
-  const neighbours = (i: number | null) => {
-    const s = new Set<number>();
+  // Start on the first sage named on the daf the reader came from, else the most linked.
+  createEffect(() => {
     const g = graph();
-    if (i === null || !g) return s;
-    for (const [a, b] of g.edges) {
-      if (a === i) s.add(b);
-      if (b === i) s.add(a);
-    }
-    return s;
-  };
+    if (!g || sel() !== null || onDaf.loading) return;
+    const first = (onDaf() ?? [])
+      .map((id) => [...g.sages.values()].find((s) => s.id === id))
+      .find(Boolean);
+    const top = [...g.sages.values()].sort((a, b) => b.deg - a.deg)[0];
+    const start = first ?? top;
+    if (start) setSel(start.i);
+  });
 
-  let laidFor = 0;
-  const draw = () => {
+  /** Everyone linked to the chosen sage, with how often each kind of link was found. */
+  const links = createMemo(() => {
     const g = graph();
-    if (!canvas || !g) return;
-    const dpr = window.devicePixelRatio || 1;
-    const W = canvas.offsetWidth;
-    const H = canvas.offsetHeight;
-    if (!W) return;
-    if (canvas.width !== W * dpr) {
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
-    }
-    if (laidFor !== W) {
-      layout(W, H);
-      laidFor = W;
-    }
-    const x = canvas.getContext('2d');
-    if (!x) return;
-    x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    x.clearRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,255,255,.025)';
-    x.fillRect(0, 0, W, H * 0.5);
-    x.font = '600 11px system-ui';
-    x.fillStyle = '#7d6f60';
-    x.fillText(t('data.sky.israel'), 16, H * 0.5 - 12);
-    x.fillText(t('data.sky.bavel'), 16, H - 14);
-    const focus = hover() ?? sel();
-    const nb = neighbours(focus);
-    for (const [a, b, , k] of g.edges) {
-      const A = g.dots.get(a);
-      const B = g.dots.get(b);
-      if (!A || !B) continue;
-      const on = focus !== null && (a === focus || b === focus);
-      x.lineWidth = on ? 1.4 : 0.6;
-      x.strokeStyle = on
-        ? (EDGE_COLOR[k] ?? '#d8c3a0')
-        : focus !== null
-          ? 'rgba(220,200,170,.035)'
-          : 'rgba(220,200,170,.09)';
-      x.beginPath();
-      x.moveTo(A.x, A.y);
-      x.quadraticCurveTo((A.x + B.x) / 2, (A.y + B.y) / 2 - Math.abs(A.x - B.x) * 0.18, B.x, B.y);
-      x.stroke();
-    }
-    const here = new Set(onDaf() ?? []);
-    for (const d of g.dots.values()) {
-      x.globalAlpha = focus === null || d.i === focus || nb.has(d.i) ? 1 : 0.25;
-      x.fillStyle = dotColor(d.gen);
-      x.beginPath();
-      x.arc(d.x, d.y, d.r, 0, 7);
-      x.fill();
-      if (here.has(d.id)) {
-        x.strokeStyle = '#fff';
-        x.lineWidth = 1.5;
-        x.beginPath();
-        x.arc(d.x, d.y, d.r + 4, 0, 7);
-        x.stroke();
-      }
-    }
-    x.globalAlpha = 1;
-    const all = [...g.dots.values()];
-    const lab =
-      focus !== null
-        ? [g.dots.get(focus), ...all.filter((d) => nb.has(d.i)).sort((a, b) => b.deg - a.deg)]
-        : all.sort((a, b) => b.deg - a.deg).slice(0, 26);
-    const boxes: Array<{ l: number; r: number; t: number; b: number }> = [];
-    x.textAlign = 'center';
-    for (const d of lab.slice(0, 22)) {
-      if (!d) continue;
-      const s = d.name.replace(/ \[.*?\]| \(.*?\)/g, '');
-      x.font = `${d.i === focus ? '600 14px' : '12px'} system-ui`;
-      const w = x.measureText(s).width;
-      const b = { l: d.x - w / 2 - 3, r: d.x + w / 2 + 3, t: d.y - d.r - 18, b: d.y - d.r - 2 };
-      if (boxes.some((o) => !(b.r < o.l || b.l > o.r || b.b < o.t || b.t > o.b))) continue;
-      boxes.push(b);
-      x.fillStyle = 'rgba(27,23,20,.75)';
-      x.fillRect(b.l, b.t, b.r - b.l, b.b - b.t);
-      x.fillStyle = d.i === focus ? '#fff' : '#e6d8c2';
-      x.fillText(s, d.x, d.y - d.r - 5);
-    }
-    x.textAlign = 'left';
-  };
-
-  const nearest = (e: MouseEvent): number | null => {
-    const g = graph();
-    if (!canvas || !g) return null;
-    const r = canvas.getBoundingClientRect();
-    const px = e.clientX - r.left;
-    const py = e.clientY - r.top;
-    let best: number | null = null;
-    let bd = 144;
-    for (const d of g.dots.values()) {
-      const dd = (d.x - px) ** 2 + (d.y - py) ** 2;
-      if (dd < bd) {
-        bd = dd;
-        best = d.i;
-      }
-    }
-    return best;
-  };
-
-  onMount(() => {
-    const onResize = () => {
-      laidFor = 0;
-      draw();
+    const i = sel();
+    if (!g || i === null) return null;
+    const by = new Map<number, { w: number; by: Record<Group, number> }>();
+    const totals: Record<Group, number> = {
+      disagree: 0,
+      agree: 0,
+      discuss: 0,
+      quote: 0,
+      family: 0,
+      other: 0,
     };
-    window.addEventListener('resize', onResize);
-    onCleanup(() => window.removeEventListener('resize', onResize));
+    for (const [a, b, , k, w] of g.edges) {
+      if (a !== i && b !== i) continue;
+      const o = a === i ? b : a;
+      const grp = groupOf(k);
+      const e = by.get(o) ?? {
+        w: 0,
+        by: { disagree: 0, agree: 0, discuss: 0, quote: 0, family: 0, other: 0 },
+      };
+      e.w += w;
+      e.by[grp] += w;
+      totals[grp] += w;
+      by.set(o, e);
+    }
+    const main = (b: Record<Group, number>) =>
+      GROUPS.reduce((best, x) => (b[x] > b[best] ? x : best), 'other' as Group);
+    const list = [...by.entries()].map(([o, e]) => ({ i: o, w: e.w, by: e.by, main: main(e.by) }));
+    return { list, totals, sum: list.reduce((a, x) => a + x.w, 0) };
   });
+  const visible = createMemo(() => {
+    const l = links();
+    if (!l) return [];
+    const o = off();
+    return l.list.filter((x) => GROUPS.some((g) => x.by[g] > 0 && !o.has(g)));
+  });
+  const linkOf = createMemo(() => new Map(visible().map((x) => [x.i, x])));
 
-  // Redraw whenever the data, the focus or the ringed sages change.
-  createMemo(() => {
-    graph();
-    hover();
-    sel();
-    onDaf();
-    requestAnimationFrame(draw);
-  });
-  // Start on the first sage named on the current daf.
-  createMemo(() => {
+  /** Each cell of the chart: the linked sages (heaviest first) and how many others lived then. */
+  const cell = (rowId: string, bavel: boolean) => {
     const g = graph();
-    const first = onDaf()?.[0];
-    if (!g || sel() !== null) return;
-    const d = [...g.dots.values()].find((x) => x.id === first);
-    if (d) setSel(d.i);
+    if (!g) return { linked: [], rest: 0, self: null as Sage | null };
+    const here = [...g.sages.values()].filter((s) => s.row === rowId && s.bavel === bavel);
+    const lm = linkOf();
+    const linked = here
+      .filter((s) => lm.has(s.i))
+      .sort((a, b) => (lm.get(b.i)?.w ?? 0) - (lm.get(a.i)?.w ?? 0));
+    const self = here.find((s) => s.i === sel()) ?? null;
+    return { linked, rest: here.length - linked.length - (self ? 1 : 0), self };
+  };
+
+  // Lines from the chosen sage's chip to every linked chip, measured from the page.
+  let raf = 0;
+  const measure = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const i = sel();
+      if (!chart || i === null) return;
+      const c = chart.getBoundingClientRect();
+      // Look the chips up at drawing time: a sage's chip is rebuilt when they become
+      // (or stop being) the chosen one.
+      const chipAt = (n: number) => chart?.querySelector<HTMLElement>(`[data-i="${n}"]`);
+      const from = chipAt(i)?.getBoundingClientRect();
+      if (!from) return;
+      const x1 = from.left + from.width / 2 - c.left;
+      const y1 = from.top + from.height / 2 - c.top;
+      const out: Array<{ i: number; d: string; g: Group }> = [];
+      for (const v of visible()) {
+        const r = chipAt(v.i)?.getBoundingClientRect();
+        if (!r) continue;
+        const x2 = r.left + r.width / 2 - c.left;
+        const y2 = r.top + r.height / 2 - c.top;
+        const bend = Math.min(120, Math.abs(y2 - y1) * 0.35) * (x2 >= x1 ? 1 : -1);
+        out.push({
+          i: v.i,
+          g: v.main,
+          d: `M${x1} ${y1} C${x1 + bend} ${(y1 + y2) / 2}, ${x2 - bend} ${(y1 + y2) / 2}, ${x2} ${y2}`,
+        });
+      }
+      setLines(out);
+      setH(chart.offsetHeight);
+    });
+  };
+  const ro = new ResizeObserver(measure);
+  onCleanup(() => ro.disconnect());
+  createEffect(() => {
+    sel();
+    visible();
+    measure();
   });
 
   const hits = createMemo(() => {
@@ -313,122 +327,295 @@ export function DataSky(): JSX.Element {
     const s = q().trim().toLowerCase();
     if (!g || s.length < 2) return [];
     const he = q().replace(NIQQUD, '').trim();
-    return [...g.dots.values()]
+    return [...g.sages.values()]
       .filter(
-        (d) => d.name.toLowerCase().includes(s) || (d.he && d.he.replace(NIQQUD, '').includes(he)),
+        (d) =>
+          d.name.toLowerCase().includes(s) || (!!d.he && d.he.replace(NIQQUD, '').includes(he)),
       )
       .sort((a, b) => b.deg - a.deg)
       .slice(0, 8);
   });
-
-  const info = createMemo(() => {
+  const sage = (i: number | null) => (i === null ? null : (graph()?.sages.get(i) ?? null));
+  const picks = createMemo(() => {
     const g = graph();
-    const i = sel();
-    if (!g || i === null) return null;
-    const d = g.dots.get(i);
-    if (!d) return null;
-    const by = new Map<number, { w: number; k: Map<string, number> }>();
-    for (const [a, b, , k, w] of g.edges) {
-      if (a !== i && b !== i) continue;
-      const o = a === i ? b : a;
-      const e = by.get(o) ?? { w: 0, k: new Map<string, number>() };
-      e.w += w;
-      e.k.set(k, (e.k.get(k) ?? 0) + w);
-      by.set(o, e);
-    }
-    const rows = [...by.entries()]
-      .sort((a, b) => b[1].w - a[1].w)
-      .slice(0, 30)
-      .map(([o, e]) => ({
-        i: o,
-        name: g.dots.get(o)?.name ?? '',
-        kind: [...e.k.entries()].sort((a, b) => b[1] - a[1])[0][0],
-      }));
-    return { d, rows, count: by.size };
+    if (!g) return { daf: [] as Sage[], top: [] as Sage[] };
+    const all = [...g.sages.values()];
+    const daf = (onDaf() ?? [])
+      .map((id) => all.find((s) => s.id === id))
+      .filter((s): s is Sage => !!s);
+    const top = all
+      .filter((s) => !daf.includes(s))
+      .sort((a, b) => b.deg - a.deg)
+      .slice(0, 6);
+    return { daf, top };
   });
+  const where = (s: Sage) =>
+    `${rowLabel(s.row)}, ${s.bavel ? t('data.sky.bavelName') : t('data.sky.israelName')} · ${rowYears(s.row)}`;
+
+  const onKey = (e: KeyboardEvent) => {
+    const list = hits();
+    if (!list.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setPick((p) => (p + 1) % list.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setPick((p) => (p - 1 + list.length) % list.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const s = list[Math.min(pick(), list.length - 1)];
+      if (s) go(s.i);
+    } else if (e.key === 'Escape') setQ('');
+  };
+  const toggleGroup = (g: Group) =>
+    setOff((o) => {
+      const c = new Set(o);
+      if (c.has(g)) c.delete(g);
+      else c.add(g);
+      return c;
+    });
+
+  const Chip = (p: { s: Sage; self?: boolean }) => {
+    const l = () => linkOf().get(p.s.i);
+    return (
+      <button
+        type="button"
+        data-i={p.s.i}
+        class="sky-chip"
+        classList={{ self: !!p.self, hot: hover()?.i === p.s.i, big: (l()?.w ?? 0) >= 20 }}
+        style={{ '--c': p.self ? 'var(--fg)' : COLOR[l()?.main ?? 'other'] }}
+        onClick={() => !p.self && go(p.s.i)}
+        onMouseEnter={(e) => {
+          if (p.self) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          const c = chart?.getBoundingClientRect();
+          if (c) setHover({ i: p.s.i, x: r.left - c.left, y: r.bottom - c.top + 6 });
+        }}
+        onMouseLeave={() => setHover(null)}
+      >
+        {short(p.s.name)}
+        <Show when={l()}>{(x) => <span class="w">{x().w}</span>}</Show>
+      </button>
+    );
+  };
 
   return (
-    <div>
+    <div class="sky">
       <p class="data-lede">{t('data.sky.lede')}</p>
       <Show when={!net.loading} fallback={<p class="data-muted">{t('data.sky.loading')}</p>}>
-        <div class="data-sky">
-          <canvas
-            ref={canvas}
-            onMouseMove={(e) => {
-              const n = nearest(e);
-              if (n !== hover()) setHover(n);
+        <div class="sky-search">
+          <input
+            type="search"
+            value={q()}
+            placeholder={t('data.sky.search')}
+            aria-label={t('data.sky.search')}
+            onInput={(e) => {
+              setQ(e.currentTarget.value);
+              setPick(0);
             }}
-            onMouseLeave={() => setHover(null)}
-            onClick={() => {
-              const h = hover();
-              if (h !== null) setSel(h);
-            }}
+            onKeyDown={onKey}
           />
-          <div class="data-sky-bar">
-            <div class="data-sky-search">
-              <input
-                type="search"
-                value={q()}
-                placeholder={t('data.sky.search')}
-                aria-label={t('data.sky.search')}
-                onInput={(e) => setQ(e.currentTarget.value)}
-              />
-              <Show when={hits().length > 0}>
-                <ul>
-                  <For each={hits()}>
-                    {(d) => (
-                      <li>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSel(d.i);
-                            setQ('');
-                          }}
-                        >
-                          <span>{d.name}</span>
-                          <span dir="rtl" lang="he">
-                            {d.he}
-                          </span>
-                        </button>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </Show>
-            </div>
-          </div>
-          <Show when={info()}>
-            {(inf) => (
-              <div class="data-sky-info">
-                <h3>{inf().d.name}</h3>
-                <div class="he" dir="rtl" lang="he">
-                  {inf().d.he}
-                </div>
-                <div class="meta">{t('data.sky.linked', { n: String(inf().count) })}</div>
-                <ul>
-                  <For each={inf().rows}>
-                    {(r) => (
-                      <li>
-                        <button type="button" onClick={() => setSel(r.i)}>
-                          <span>{r.name}</span>
-                          <span>{kindLabel(r.kind)}</span>
-                        </button>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-                <a href={`#sages/${inf().d.id}`}>{t('data.sky.open')} →</a>
-              </div>
-            )}
+          <Show when={hits().length > 0}>
+            <ul>
+              <For each={hits()}>
+                {(d, k) => (
+                  <li>
+                    <button
+                      type="button"
+                      classList={{ on: k() === pick() }}
+                      onMouseEnter={() => setPick(k())}
+                      onClick={() => go(d.i)}
+                    >
+                      <span>
+                        <b>{short(d.name)}</b>
+                        <small>{where(d)}</small>
+                      </span>
+                      <span dir="rtl" lang="he">
+                        {d.he}
+                      </span>
+                    </button>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
+          <Show when={q().trim().length >= 2 && hits().length === 0}>
+            <ul>
+              <li class="none">{t('data.sky.noHit')}</li>
+            </ul>
           </Show>
         </div>
-        <div class="data-sky-eras">
-          <span>{t('data.sky.era.start')}</span>
-          <span>{t('data.sky.era.tannaim')}</span>
-          <span>{t('data.sky.era.amoraim')}</span>
-          <span>{t('data.sky.era.end')}</span>
+        <div class="sky-picks">
+          <Show when={picks().daf.length > 0}>
+            <span>{t('data.sky.onDaf')}</span>
+            <For each={picks().daf}>
+              {(s) => (
+                <button type="button" classList={{ on: sel() === s.i }} onClick={() => go(s.i)}>
+                  {short(s.name)}
+                </button>
+              )}
+            </For>
+          </Show>
+          <span>{t('data.sky.try')}</span>
+          <For each={picks().top}>
+            {(s) => (
+              <button type="button" classList={{ on: sel() === s.i }} onClick={() => go(s.i)}>
+                {short(s.name)}
+              </button>
+            )}
+          </For>
         </div>
-        <p class="data-muted" style={{ 'max-width': '70ch' }}>
+
+        <Show when={sage(sel())}>
+          {(s) => (
+            <>
+              <div class="sky-head">
+                <div>
+                  <h2>{short(s().name)}</h2>
+                  <div class="where">{where(s())}</div>
+                  <Show when={trail().length > 0}>
+                    <div class="trail">
+                      {t('data.sky.back')}{' '}
+                      <For each={trail()}>
+                        {(x) => (
+                          <button type="button" onClick={() => go(x)}>
+                            {short(sage(x)?.name ?? '')}
+                          </button>
+                        )}
+                      </For>
+                    </div>
+                  </Show>
+                </div>
+                <div class="he" dir="rtl" lang="he">
+                  {s().he}
+                </div>
+              </div>
+
+              <Show when={links()}>
+                {(l) => (
+                  <div class="sky-sum">
+                    <div class="sky-count">
+                      {t('data.sky.linked', {
+                        n: String(l().list.length),
+                        m: String(l().sum),
+                      })}
+                      <a href={`#sages/${s().id}`}>{t('data.sky.open')} →</a>
+                    </div>
+                    <div class="sky-stack">
+                      <For each={GROUPS.filter((g) => l().totals[g] > 0)}>
+                        {(g) => (
+                          <i
+                            style={{
+                              width: `${(l().totals[g] / Math.max(l().sum, 1)) * 100}%`,
+                              background: COLOR[g],
+                              opacity: off().has(g) ? 0.2 : 1,
+                            }}
+                          />
+                        )}
+                      </For>
+                    </div>
+                    <div class="sky-legend">
+                      <For each={GROUPS.filter((g) => l().totals[g] > 0)}>
+                        {(g) => (
+                          <button
+                            type="button"
+                            classList={{ off: off().has(g) }}
+                            style={{ '--c': COLOR[g] }}
+                            onClick={() => toggleGroup(g)}
+                          >
+                            {t(`data.sky.g.${g}`)} <b>{l().totals[g]}</b>
+                          </button>
+                        )}
+                      </For>
+                    </div>
+                  </div>
+                )}
+              </Show>
+
+              <div
+                class="sky-chart"
+                ref={(el) => {
+                  chart = el;
+                  ro.observe(el);
+                }}
+              >
+                <svg class="sky-lines" style={{ height: `${h()}px` }} aria-hidden="true">
+                  <For each={lines()}>
+                    {(ln) => (
+                      <path
+                        d={ln.d}
+                        stroke={COLOR[ln.g]}
+                        classList={{
+                          on: hover()?.i === ln.i,
+                          dim: !!hover() && hover()?.i !== ln.i,
+                        }}
+                      />
+                    )}
+                  </For>
+                </svg>
+                <div class="sky-row sky-cols">
+                  <div />
+                  <div>{t('data.sky.israelName')}</div>
+                  <div>{t('data.sky.bavelName')}</div>
+                </div>
+                <For each={ROWS}>
+                  {(r) => (
+                    <div class="sky-row" classList={{ mine: s().row === r.id }}>
+                      <div class="sky-when">
+                        <b>{rowLabel(r.id)}</b>
+                        <span>{rowYears(r.id)}</span>
+                      </div>
+                      <For each={[false, true]}>
+                        {(bavel) => {
+                          const has = bavel ? r.bavel : r.israel;
+                          const c = () => cell(r.id, bavel);
+                          return (
+                            <div class="sky-cell" classList={{ none: !has }}>
+                              <Show when={has}>
+                                <Show when={c().self}>{(me) => <Chip s={me()} self />}</Show>
+                                <For each={c().linked}>{(x) => <Chip s={x} />}</For>
+                                <Show when={c().rest > 0}>
+                                  <span class="rest">
+                                    {t('data.sky.others', { n: String(c().rest) })}
+                                  </span>
+                                </Show>
+                              </Show>
+                            </div>
+                          );
+                        }}
+                      </For>
+                    </div>
+                  )}
+                </For>
+                <Show when={hover()}>
+                  {(hv) => {
+                    const x = () => linkOf().get(hv().i);
+                    const who = () => sage(hv().i);
+                    return (
+                      <div class="sky-tip" style={{ left: `${hv().x}px`, top: `${hv().y}px` }}>
+                        <b>{short(who()?.name ?? '')}</b>
+                        <span class="he" dir="rtl" lang="he">
+                          {who()?.he}
+                        </span>
+                        <div class="where">{who() ? where(who() as Sage) : ''}</div>
+                        <For each={GROUPS.filter((g) => (x()?.by[g] ?? 0) > 0)}>
+                          {(g) => (
+                            <div class="tip-row" style={{ '--c': COLOR[g] }}>
+                              <span>{t(`data.sky.g.${g}`)}</span>
+                              <b>{x()?.by[g]}</b>
+                            </div>
+                          )}
+                        </For>
+                        <div class="hint">{t('data.sky.clickToGo')}</div>
+                      </div>
+                    );
+                  }}
+                </Show>
+              </div>
+            </>
+          )}
+        </Show>
+        <p class="data-muted" style={{ 'max-width': '70ch', 'margin-top': '1rem' }}>
           {t('data.sky.caveat')}
         </p>
       </Show>
