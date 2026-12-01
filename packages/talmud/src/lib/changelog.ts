@@ -26,6 +26,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-01',
+    title: 'Tidbit essays and Rishonim summaries are back on every page',
+    body: 'These two notes were switched off on pages nobody had opened yet, so some pages had them and some did not. They now load on every page, like the other notes.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Question boxes, Bi’yun, charts and Yerushalmi parallels are off talmud.dev for now',
+    body: 'The "ask a question" box under each card, its suggested questions, the Questions chip, Bi’yun, comparison charts and Yerushalmi parallels now appear only on staging.talmud.dev while they are being reworked. Nothing else on talmud.dev changes.',
+  },
+  {
+    date: '2026-12-01',
     title: 'Tidier lines on the Data page, and one tab for how it is made',
     body: 'On the printed daf, each note now has a straight line that runs out under its words and turns once in the margin, and no two lines cross. The lists of what we read and what we write now sit under the map that joins them; click either side of the map to jump to its row. The map of the sages opens much faster.',
   },
@@ -38,6 +48,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: 'Long names no longer get cut off in the Data page graph',
     body: 'On the Data page, the sage link graph now has room for long names such as Rabbi Yehudah b. Ilai.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Pre-built dafim now include the argument summary',
+    body: 'When a daf is built ahead of time (in any language), the short summary of each argument section is now built too. Before, the first reader had to wait for it.',
   },
   {
     date: '2026-11-30',
