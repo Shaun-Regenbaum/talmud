@@ -41,6 +41,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-11-30',
+    title: 'Pre-built dafim now include the argument summary',
+    body: 'When a daf is built ahead of time (in any language), the short summary of each argument section is now built too. Before, the first reader had to wait for it.',
+  },
+  {
+    date: '2026-11-30',
     title: 'The Data page builds up one line of the daf, layer by layer',
     body: 'Pick a line and watch what we add to it: where it sits in the argument, who speaks, the verse it quotes, the law, a story, a parallel, what the Rishonim say. Below, search for any sage and see who they are linked to.',
   },
