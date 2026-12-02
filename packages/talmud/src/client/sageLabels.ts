@@ -140,7 +140,7 @@ const PLACE_HE: Record<string, string> = {
   Yavneh: 'יבנה',
 };
 
-type Lang = 'en' | 'he';
+type Lang = 'en' | 'he' | 'fr';
 
 const pick = (map: Record<string, string>, v: string, lang: Lang): string =>
   lang === 'he' ? (map[v] ?? v) : v;

@@ -57,12 +57,14 @@ describe('runYomiWarmCron', () => {
       const { created, wf } = collectWorkflows();
       await runYomiWarmCron({ ENRICHMENT_QUEUE: queue, DAF_WARM_WORKFLOW: wf });
 
-      // 2 amudim x 2 languages = 4 Workflow instances.
-      expect(created.length).toBe(4);
+      // 2 amudim x 3 languages = 6 Workflow instances.
+      expect(created.length).toBe(6);
       expect(created.map((p) => `${p.page}:${p.lang}`).sort()).toEqual([
         '12a:en',
+        '12a:fr',
         '12a:he',
         '12b:en',
+        '12b:fr',
         '12b:he',
       ]);
       // The heavy generation no longer goes through the queue.
@@ -81,22 +83,24 @@ describe('runYomiWarmCron', () => {
     });
   });
 
-  it('deep-warms the prose surface in BOTH languages (en + he parity)', async () => {
+  it('deep-warms the prose surface in every language (en, he and fr)', async () => {
     const { sent, queue } = collectJobs();
     await runYomiWarmCron({ ENRICHMENT_QUEUE: queue });
 
     const deep = sent.filter((j) => j.warm_deep);
-    // Two amudim (a + b) x two languages = four deep-warm jobs.
-    expect(deep.length).toBe(4);
+    // Two amudim (a + b) x three languages = six deep-warm jobs.
+    expect(deep.length).toBe(6);
 
     const he = deep.filter((j) => j.lang === 'he');
-    const en = deep.filter((j) => j.lang !== 'he');
+    const fr = deep.filter((j) => j.lang === 'fr');
+    const en = deep.filter((j) => j.lang !== 'he' && j.lang !== 'fr');
+    expect(fr.map((j) => j.page).sort()).toEqual(['12a', '12b']);
     // Hebrew parity: every amud gets a Hebrew deep-warm, not just English.
     expect(he.map((j) => j.page).sort()).toEqual(['12a', '12b']);
     expect(en.map((j) => j.page).sort()).toEqual(['12a', '12b']);
 
     // Distinct runIds so the queue never dedupes the he pass against the en one.
-    expect(new Set(deep.map((j) => j.runId)).size).toBe(4);
+    expect(new Set(deep.map((j) => j.runId)).size).toBe(6);
   });
 
   it('warms the prose-bearing structural marks in Hebrew but not the language-neutral rabbi mark', async () => {

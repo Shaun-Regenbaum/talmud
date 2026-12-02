@@ -6,6 +6,7 @@
  * tests/worker-route-table.test.ts pins it.
  */
 
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import { runLLM } from '@corpus/core/llm/llm';
 import type { Hono } from 'hono';
 import { noteAiDown, readAiDown } from '../ai-down';
@@ -68,8 +69,8 @@ interface TranslateBody {
   segIdx?: number;
   /** Target language for the gloss — follows the reader's UI language. 'en'
    *  (default) translates into English; 'he' translates the Aramaic/Hebrew of
-   *  the daf into modern Hebrew. */
-  lang?: 'en' | 'he';
+   *  the daf into modern Hebrew; 'fr' into French. */
+  lang?: ContentLang;
 }
 
 // Aggressive Hebrew normalizer for substring alignment — strips nikkud,
@@ -198,7 +199,7 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     const page = (body.page ?? '').trim();
     const hebrewBefore = (body.hebrewBefore ?? '').trim();
     const hebrewAfter = (body.hebrewAfter ?? '').trim();
-    const targetLang: 'en' | 'he' = body.lang === 'he' ? 'he' : 'en';
+    const targetLang: ContentLang = parseLang(body.lang);
     if (!word || !tractate || !page) {
       return c.json({ error: 'Missing word/tractate/page' }, 400);
     }
@@ -294,7 +295,11 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     const heSystem = isPhrase
       ? 'You translate short Talmudic Aramaic/Hebrew phrases into clear modern Hebrew (עברית מודרנית) so an Israeli reader can understand them. Return ONLY the Hebrew translation — one concise sentence at most, faithful to the context. No quotation marks, no explanation, no prefix, no reasoning.\n\n'
       : 'You translate single Talmudic Aramaic or Hebrew words into clear modern Hebrew (עברית מודרנית) so an Israeli reader can understand them. Return ONLY the Hebrew translation — a single word or short phrase, no quotation marks, no explanation, no punctuation. If the word is a proper name (a Rabbi or place), return its conventional Hebrew form.\n\n';
-    const system = (targetLang === 'he' ? heSystem : enSystem) + TRANSLATE_IDIOM_GUIDANCE;
+    // French: the English instruction with the target swapped.
+    const frSystem = enSystem.replace(/English/g, 'French');
+    const system =
+      (targetLang === 'he' ? heSystem : targetLang === 'fr' ? frSystem : enSystem) +
+      TRANSLATE_IDIOM_GUIDANCE;
 
     const userParts: string[] = [];
 
@@ -356,14 +361,14 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
       },
     });
 
+    if (outcome.credentialFailure) {
+      c.executionCtx.waitUntil(noteAiDown(cache, outcome.credentialFailure));
+    }
     if (outcome.ok) {
       if (cache) {
         const ttl =
           outcome.provider === 'workers-ai' ? TRANSLATE_FALLBACK_TTL_S : TRANSLATE_CACHE_TTL_S;
         await cache.put(cacheKey, outcome.translation, { expirationTtl: ttl });
-      }
-      if (outcome.credentialFailure) {
-        c.executionCtx.waitUntil(noteAiDown(cache, outcome.credentialFailure));
       }
       recordTelemetry(c, {
         endpoint: 'translate',
@@ -380,9 +385,6 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     // Provider bodies (and the key-management URL they have carried) stay in
     // the log. The client gets the fixed one-liner.
     console.warn(`[translate] failed: ${outcome.detail}`);
-    if (outcome.failure.reason === 'key-limit' || outcome.failure.reason === 'credits') {
-      c.executionCtx.waitUntil(noteAiDown(cache, outcome.failure.reason));
-    }
     recordTelemetry(c, {
       endpoint: 'translate',
       tractate,

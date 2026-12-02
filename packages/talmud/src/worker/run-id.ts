@@ -2,6 +2,7 @@
 // can mint one without importing the worker entry file (which would make a
 // cycle). A run id is a polling handle, not a cache key.
 
+import { parseLang } from '@corpus/core/cache/lang';
 import { instanceIdOf, qualifierHash } from './cache-keys';
 import type { JobMessage } from './types';
 
@@ -18,7 +19,7 @@ export async function makeRunId(body: JobMessage): Promise<string> {
     body.page,
     await instanceIdOf(body.mark_input),
     body.user_question ? `q_${await qualifierHash(body.user_question)}` : 'noq',
-    body.lang === 'he' ? 'he' : 'en',
+    parseLang(body.lang),
     body.bypass_cache ? 'fresh' : 'cached',
     String(Math.floor(Date.now() / 1000)),
   ];

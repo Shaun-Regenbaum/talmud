@@ -18,7 +18,7 @@ For a client that takes a JSON configuration:
 }
 ```
 
-The endpoint is open and read-focused. No key is needed for reading. The live connect guide is [talmud.dev/#mcp](https://talmud.dev/#mcp).
+The endpoint is open and read-focused. No key is needed for reading. The live connect guide is [talmud.dev/#connect](https://talmud.dev/#connect).
 
 ## What the server is
 
@@ -78,7 +78,7 @@ All of these are described in `mcp-openapi.ts`; `search` finds them. A few that 
 2. Describe it in `mcp-openapi.ts`: path, parameters, response shape, and a plain sentence about what it is for and when it is partial. The description is the only guidance the model gets; write it for a model that has never seen the app.
 3. If the change affects how a model should behave on a cold page, update the `info.description` block at the top of the spec and the test in `tests/mcp-spec.test.ts`.
 4. Add a unit test next to the existing ones in `packages/talmud/tests`. The worker is importable in Node; the Cloudflare runtime is stubbed.
-5. Keep the connect page (`packages/talmud/src/client/McpPage.tsx`) in step if the worked example changes.
+5. Keep the connect page (`packages/talmud/src/client/ConnectPage.tsx`) in step if the worked example changes.
 
 ## Ideas for contributions
 
@@ -99,3 +99,11 @@ Return from `execute` when a run is pending, even for one piece. Use its
 A missing piece is not necessarily being generated: check `generating` and
 relay `hint`. Credit limits, paused producers, and unavailable services can
 prevent work from starting. Keep paused, skipped, and error responses intact.
+
+## Naming your app, reporting use, and the speed limit
+
+These are for people calling the HTTP API directly. The live explanation is on [talmud.dev/#connect](https://talmud.dev/#connect).
+
+- **`X-App` header.** The caller's app name (letters, digits, dot, dash, underscore, space; up to 40 characters). It is written into each `hit` row as the eighth blob, by `declaredApp` in `packages/core/src/telemetry/surface.ts`.
+- **`POST /api/usage-report`.** An app that keeps its own copy sends `{ app, period, calls: [{ route, count }] }`. Each route becomes a `reported` row, kept apart from measured `hit` rows. Limits and shape are in `packages/talmud/src/worker/routes/usage-report.ts`.
+- **Speed limit.** `packages/core/src/telemetry/rate-limit.ts` limits only the `api` surface (not the browser app, not the MCP bridge, not a trusted caller). Two buckets per IP address per 60 seconds: 300 ordinary requests, 20 that can start paid generation. `API_RATE_LIMIT_MODE` is `off`, `report` (default: write a `limit` row, refuse no one) or `enforce` (answer 429 with `Retry-After`). Each environment declares its own limiters in `wrangler.toml`.

@@ -34,11 +34,7 @@ import { liveProducerCounts, liveProducerSet } from './runStatus';
 // testable definitions live in dafRunsProgress (no Solid → importable in vitest).
 export {
   type AnchorGroup,
-  type AnchorPiece,
-  type AnchorRef,
-  cacheProgressOf,
   type DafRun,
-  isEagerRow,
   pieceToRun,
   WHOLE_DAF_ANCHOR,
 } from './dafRunsProgress';

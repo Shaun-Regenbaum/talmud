@@ -25,7 +25,6 @@ export type {
   RunTree,
   Staleness,
   TreeNode,
-  TreeNodeInput,
 } from '@corpus/core/telemetry/types';
 // Display formatters now live in @corpus/ui (single source of truth, shared
 // with tanach's inspect panel); re-exported so existing run-tree imports keep

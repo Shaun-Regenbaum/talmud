@@ -33,8 +33,8 @@ export interface TranslateModelSpec {
 
 export const TRANSLATE_MODELS: readonly TranslateModelSpec[] = [
   {
-    id: 'openrouter/deepseek/deepseek-v4-flash',
-    label: 'deepseek-v4-flash',
+    id: 'openrouter/deepseek/deepseek-v4.1-flash-1017',
+    label: 'deepseek-v4.1-flash',
     provider: 'openrouter',
   },
   {
@@ -52,9 +52,8 @@ export const TRANSLATE_FALLBACK_TTL_S = 60 * 60;
 const RANK: Record<AiUnavailableReason, number> = {
   'key-limit': 50,
   credits: 50,
-  'daily-cap': 40,
-  'hourly-cap': 40,
-  'cost-control': 40,
+  'daily-cap': 60,
+  'hourly-cap': 60,
   'rate-limit': 20,
   provider: 10,
 };
@@ -71,12 +70,13 @@ export type TranslateWalk =
   | {
       ok: false;
       failure: AiUnavailable;
+      credentialFailure: 'key-limit' | 'credits' | null;
       /** Server log only. Never copy this into a response. */
       detail: string;
     };
 
 function blocksAll(reason: AiUnavailableReason): boolean {
-  return reason === 'daily-cap' || reason === 'hourly-cap' || reason === 'cost-control';
+  return reason === 'daily-cap' || reason === 'hourly-cap';
 }
 
 /** Stop walking this provider. A key cap is a property of the OpenRouter key,
@@ -108,8 +108,8 @@ export async function walkTranslateModels(args: {
   const blocked = new Set(args.blocked);
   const logs: string[] = [];
   let best: AiUnavailable | null = args.seed ?? null;
-  let credentialFailure: 'key-limit' | 'credits' | null =
-    args.seed?.reason === 'key-limit' || args.seed?.reason === 'credits' ? args.seed.reason : null;
+  // Only a fresh refusal from OpenRouter can raise its circuit breaker.
+  let credentialFailure: 'key-limit' | 'credits' | null = null;
 
   for (const model of args.models) {
     if (model.provider === 'workers-ai' && !args.workersAi) {
@@ -139,7 +139,10 @@ export async function walkTranslateModels(args: {
       const unavailable = classifyAiUnavailable(err);
       if (!unavailable) continue;
       best = prefer(best, unavailable);
-      if (unavailable.reason === 'key-limit' || unavailable.reason === 'credits') {
+      if (
+        model.provider === 'openrouter' &&
+        (unavailable.reason === 'key-limit' || unavailable.reason === 'credits')
+      ) {
         credentialFailure = unavailable.reason;
       }
       if (blocksAll(unavailable.reason)) break;
@@ -149,6 +152,7 @@ export async function walkTranslateModels(args: {
 
   return {
     ok: false,
+    credentialFailure,
     failure: best ?? { reason: 'provider' },
     detail: logs.join(' | '),
   };

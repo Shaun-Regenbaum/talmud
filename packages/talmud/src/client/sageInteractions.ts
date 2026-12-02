@@ -1,4 +1,6 @@
 import { canonicalSlug } from '../lib/rabbi/identity';
+import { isValidAmud } from '../lib/sefref/amudim';
+import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 
 /**
  * Data and wording for the rabbi card's "Interactions" box.
@@ -152,7 +154,7 @@ export interface KindLine {
 }
 
 /** One line per kind this pair has, in KINDS order, worded for `subject` (the card's sage, in the reader's language). */
-export function kindLines(p: Partner, subject: string, lang: 'en' | 'he'): KindLine[] {
+export function kindLines(p: Partner, subject: string, lang: 'en' | 'he' | 'fr'): KindLine[] {
   const out: KindLine[] = [];
   for (const k of KINDS) {
     const n = p.kinds[k.kind] ?? 0;
@@ -160,8 +162,10 @@ export function kindLines(p: Partner, subject: string, lang: 'en' | 'he'): KindL
     const parts: string[] = [];
     const mine = p.out[k.kind] ?? 0;
     const theirs = p.in[k.kind] ?? 0;
-    if (k.mine && mine > 0) parts.push(`${k.mine[lang].replace('{s}', subject)} ${mine}`);
-    if (k.theirs && theirs > 0) parts.push(`${k.theirs[lang].replace('{s}', subject)} ${theirs}`);
+    if (k.mine && mine > 0)
+      parts.push(`${k.mine[lang === 'he' ? 'he' : 'en'].replace('{s}', subject)} ${mine}`);
+    if (k.theirs && theirs > 0)
+      parts.push(`${k.theirs[lang === 'he' ? 'he' : 'en'].replace('{s}', subject)} ${theirs}`);
     out.push({
       kind: k.kind,
       color: k.color,
@@ -217,7 +221,12 @@ export function sefariaUrl(ref: string): string | null {
 /** A Bavli passage reference such as "Temurah 17b:10" as a link to that daf in our own reader. Other works return null. */
 export function dafUrl(ref: string): string | null {
   const m = ref.match(/^([A-Z][A-Za-z' ]*?)\s+(\d+[ab])(?::\d+)*$/);
-  if (!m || /^(Jerusalem|Mishnah|Tosefta|Sifra|Sifrei|Midrash)/.test(m[1])) return null;
+  if (
+    !m ||
+    !TRACTATE_OPTIONS.some((tractate) => tractate.value === m[1]) ||
+    !isValidAmud(m[1], m[2])
+  )
+    return null;
   return `?tractate=${encodeURIComponent(m[1])}&page=${m[2]}#daf`;
 }
 

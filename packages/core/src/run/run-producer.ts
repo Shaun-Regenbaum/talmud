@@ -16,9 +16,10 @@
  * see {@link buildRunProvenance}.
  *
  * Divergences between the two legacy bodies, preserved per kind branch:
- *   - cache-key lang: marks namespace `:he` only when the extractor HAS a
- *     Hebrew prompt (identical EN output otherwise — no point fanning the
- *     cache); enrichments always key by request lang.
+ *   - cache-key lang: LLM marks and enrichments both key by the request lang
+ *     (`:he` / `:fr`). A language with no hand-written prompt reuses the English
+ *     prompt plus a language directive (see cache/lang.ts). Computed marks have
+ *     no language and stay on the English key.
  *   - section_range guard: enrichments only (marks key per-daf, no volatile
  *     title in the key).
  *   - recipe_hash: enrichments stamp it; marks never have (so far).
@@ -38,14 +39,15 @@
  */
 
 import { instanceIdOf, normalizeQualifier, qualifierHash } from '../cache/keys.ts';
+import { type ContentLang, langDirective } from '../cache/lang.ts';
 import type { CostStamp, InputRef, Provenance } from '../model/provenance.ts';
 import { authorityForTransport } from '../model/provenance.ts';
-import type { StoredArtifact } from '../store/envelope.ts';
+import { isStandIn, type StoredArtifact } from '../store/envelope.ts';
 import { buildDafPreamble, pointerizeDafVars } from './daf-preamble.ts';
 import { outputMatchesShallow, repairSuffix, validateOutput } from './output-validation';
 import type { ResolvedInputs, RunDependency } from './producer-run.ts';
 
-export type RunLang = 'en' | 'he';
+export type RunLang = ContentLang;
 
 /** The slice of an LLM call result the orchestration consumes — structurally
  *  satisfied by the host's LLMResult. */
@@ -170,6 +172,7 @@ export interface RunProducerPorts<
       usrTpl: string;
       vars: Record<string, unknown>;
       useHe: boolean;
+      lang: RunLang;
       tractate: string;
       page: string;
       bypassCache: boolean;
@@ -186,6 +189,7 @@ export interface RunProducerPorts<
       systemPrompt: string;
       userPrompt: string;
       useHe: boolean;
+      lang: RunLang;
       tractate: string;
       page: string;
       bypassCache: boolean;
@@ -470,18 +474,24 @@ export async function runProducer<
   let recipe_hash: string | undefined;
 
   if (isMark) {
-    // Only fan the cache out by language when this mark actually has a Hebrew
-    // prompt — otherwise the :he run would produce byte-identical English
-    // structure and just waste a cache slot + an LLM call.
-    useHe = lang === 'he' && !!mdef.extractor.system_prompt_he;
-    cacheKey = ports.markKey(mdef, tractate, page, useHe ? 'he' : 'en');
+    // Every LLM mark keys by the requested language. A language with no
+    // hand-written prompt (French always, Hebrew for some marks) reuses the
+    // English prompt plus a directive, so its output is genuinely different.
+    useHe = lang === 'he';
+    cacheKey = ports.markKey(mdef, tractate, page, lang);
     if (!bypassCache) {
       const hit = await ports.cacheRead(ctx, cacheKey);
       // A cached entry whose parsed output lost the extractor's top-level shape
       // (model drift stored before write-time validation existed) is served as
       // a MISS: the fresh write below overwrites it. Shallow on purpose — see
       // output-validation.ts.
-      if (hit && outputMatchesShallow(mdef.extractor.output_schema, hit.parsed)) {
+      // A translated stand-in is a miss too: it was shown while waiting, and
+      // the fresh write below replaces it with a note written from the source.
+      if (
+        hit &&
+        !isStandIn(hit) &&
+        outputMatchesShallow(mdef.extractor.output_schema, hit.parsed)
+      ) {
         return { ...hit, cache_hit: true };
       }
     }
@@ -508,6 +518,7 @@ export async function runProducer<
       // (covers both a drifted title AND legacy entries with no stamp).
       if (
         hit &&
+        !isStandIn(hit) &&
         (!sectionRange || hit.section_range === sectionRange) &&
         // Same healing rule as marks: a junk-shaped entry is a miss.
         outputMatchesShallow(edef.output_schema, hit.parsed)
@@ -612,9 +623,9 @@ export async function runProducer<
   ) => Promise<{ result: LLMResultLike; systemPrompt: string; userPrompt: string }>;
   if (isMark) {
     const ext = mdef.extractor;
-    const sysTpl = (
-      useHe && ext.system_prompt_he ? ext.system_prompt_he : ext.system_prompt
-    ) as string;
+    const sysTpl =
+      ((useHe && ext.system_prompt_he ? ext.system_prompt_he : ext.system_prompt) as string) +
+      langDirective(lang, !!ext.system_prompt_he);
     const usrTpl = (
       useHe && ext.user_prompt_template_he ? ext.user_prompt_template_he : ext.user_prompt_template
     ) as string;
@@ -625,13 +636,16 @@ export async function runProducer<
         usrTpl: usrTpl + suffix,
         vars,
         useHe,
+        lang,
         tractate,
         page,
         bypassCache,
       });
     ({ result, systemPrompt, userPrompt } = await callModel(''));
   } else {
-    const sysTpl = useHe && edef.system_prompt_he ? edef.system_prompt_he : edef.system_prompt;
+    const sysTpl =
+      (useHe && edef.system_prompt_he ? edef.system_prompt_he : edef.system_prompt) +
+      langDirective(lang, !!edef.system_prompt_he);
     const usrTpl =
       useHe && edef.user_prompt_template_he
         ? edef.user_prompt_template_he
@@ -652,6 +666,7 @@ export async function runProducer<
         systemPrompt: baseSystem,
         userPrompt: user,
         useHe,
+        lang,
         tractate,
         page,
         bypassCache,
@@ -774,7 +789,7 @@ export async function runProducer<
     },
     cache_hit: false,
   };
-  const cost = ports.costStamp(result.model, result.usage, useHe ? 'he' : 'en', def.cache_version);
+  const cost = ports.costStamp(result.model, result.usage, lang, def.cache_version);
   const out: StoredArtifact = isMark
     ? {
         ...head,

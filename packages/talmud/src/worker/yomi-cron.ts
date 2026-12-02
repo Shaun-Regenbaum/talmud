@@ -18,6 +18,7 @@
  * costs one KV read per mark once warm — no LLM calls.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { instanceIdOf } from './cache-keys';
 import type { JobMessage } from './types';
 import type { DafWarmParams } from './workflow-warm';
@@ -29,6 +30,9 @@ const WARM_MARKS = ['rabbi', 'argument', 'halacha', 'aggadata', 'yerushalmi', 'p
 // without a *_he prompt (rabbi) emit identical English structure either way,
 // so warming them under :he would just duplicate the cache for no gain.
 const WARM_MARKS_HE = ['argument', 'halacha', 'aggadata', 'yerushalmi', 'pesukim'] as const;
+/** Every language the daily daf is warmed in. French reuses the English prompts,
+ *  so it warms the same prose-bearing marks as Hebrew. */
+const WARM_LANGS = ['en', 'he', 'fr'] as const;
 
 interface CalendarItem {
   title?: { en?: string };
@@ -82,7 +86,7 @@ async function warmRunId(
   markId: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ): Promise<string> {
   const parts = [
     markId,
@@ -90,7 +94,7 @@ async function warmRunId(
     page,
     await instanceIdOf(undefined),
     'noq',
-    ...(lang === 'he' ? ['he'] : []),
+    ...(lang !== 'en' ? [lang] : []),
     'cached',
     String(Math.floor(Date.now() / 1000)),
   ];
@@ -133,7 +137,7 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
   // invocations (parallel, memory-safe) — the same surface the legacy per-mark +
   // deep-warm jobs warmed, but without the queue fan-out that risked an isolate
   // OOM on a dense daf.
-  const triggerWorkflow = async (page: string, lang: 'en' | 'he'): Promise<void> => {
+  const triggerWorkflow = async (page: string, lang: ContentLang): Promise<void> => {
     if (!wf) return;
     try {
       const inst = await wf.create({ params: { tractate, page, lang } });
@@ -145,14 +149,14 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
 
   // Legacy fallback (only when the Workflow binding is somehow unavailable):
   // enqueue a mark / deep-warm job onto the queue, exactly as before.
-  const enqueueMark = async (markId: string, page: string, lang: 'en' | 'he'): Promise<void> => {
+  const enqueueMark = async (markId: string, page: string, lang: ContentLang): Promise<void> => {
     const runId = await warmRunId(markId, tractate, page, lang);
     const job: JobMessage = {
       runId,
       mark_id: markId,
       tractate,
       page,
-      ...(lang === 'he' ? { lang: 'he' } : {}),
+      ...(lang !== 'en' ? { lang } : {}),
     };
     try {
       await queue.send(job);
@@ -160,7 +164,7 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
       console.error(`[yomi-cron] enqueue mark=${markId} ${tractate}/${page} failed:`, e);
     }
   };
-  const enqueueDeepWarm = async (page: string, lang: 'en' | 'he'): Promise<void> => {
+  const enqueueDeepWarm = async (page: string, lang: ContentLang): Promise<void> => {
     const deepRunId = (await warmRunId('warm-deep', tractate, page, lang))
       .replace(/[^a-zA-Z0-9._:-]+/g, '_')
       .slice(0, 200);
@@ -169,7 +173,7 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
       warm_deep: true,
       tractate,
       page,
-      ...(lang === 'he' ? { lang: 'he' } : {}),
+      ...(lang !== 'en' ? { lang } : {}),
     };
     try {
       await queue.send(deepJob);
@@ -201,14 +205,15 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
     if (wf) {
       // Memory-safe parallel path: one Workflow per language warms the full
       // mark + enrichment surface for that daf.
-      for (const lang of ['en', 'he'] as const) jobs.push(triggerWorkflow(page, lang));
+      for (const lang of WARM_LANGS) jobs.push(triggerWorkflow(page, lang));
     } else {
       // Fallback to the legacy queue fan-out (mark jobs + a per-language deep-warm)
       // if the Workflow binding is missing.
       console.warn('[yomi-cron] DAF_WARM_WORKFLOW unavailable; falling back to queue warm');
       for (const markId of WARM_MARKS) jobs.push(enqueueMark(markId, page, 'en'));
       for (const markId of WARM_MARKS_HE) jobs.push(enqueueMark(markId, page, 'he'));
-      for (const lang of ['en', 'he'] as const) jobs.push(enqueueDeepWarm(page, lang));
+      for (const markId of WARM_MARKS_HE) jobs.push(enqueueMark(markId, page, 'fr'));
+      for (const lang of WARM_LANGS) jobs.push(enqueueDeepWarm(page, lang));
     }
     jobs.push(enqueueObservations(page));
   }

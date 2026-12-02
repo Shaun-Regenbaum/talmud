@@ -1111,8 +1111,3 @@ export async function runTanachEnrichment(
     lang: 'en',
   });
 }
-
-/** Exposed for tests: proves the markInput `id` carrier survives instanceIdOf
- *  verbatim (digits + '-' pass slugId untouched), which is what makes the
- *  template keys byte-exact end-to-end. */
-export { instanceIdOf };

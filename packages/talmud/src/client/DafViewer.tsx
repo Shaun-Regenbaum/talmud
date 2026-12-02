@@ -56,7 +56,7 @@ import { GutterIcons, type GutterKind } from './GutterIcons';
 import { GutterOverlay } from './GutterOverlay';
 import type { GenerationId } from './generations';
 import { buildTokenRange } from './highlightRange';
-import { lang, setLang, t } from './i18n';
+import { lang, setLang, t, UI_LANGS, uiLang } from './i18n';
 import { injectCheckedNames } from './injectCheckedNames';
 import { injectHadran } from './injectHadran';
 import { injectInitialNames } from './injectInitialNames';
@@ -82,6 +82,7 @@ import {
   zoomOut,
 } from './textZoom';
 import './reader-controls.css';
+import { boldDibburHamatchil, boldSectionOpeners } from './boldOpeners';
 import RunTreeDock from './RunTreeDock';
 import { recordStage } from './rendererActivity';
 import { applyMarkRenderers } from './renderers/dispatch';
@@ -1109,6 +1110,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         : t('overview.chip');
     if (c.kind === 'daf-background') return t('background.chip');
     if (c.kind === 'tidbit') return t('tidbit.chip');
+    if (c.kind === 'questions') return t('questions.chip');
     if (c.kind === 'biyun') return t('biyun.chip');
     if (c.kind === 'geography') return t('geography.chip');
     return 'Back';
@@ -1128,6 +1130,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (c.kind === 'argument-overview') return 'argument-overview';
     if (c.kind === 'daf-background') return 'daf-background';
     if (c.kind === 'tidbit') return 'tidbit';
+    if (c.kind === 'questions') return 'questions';
     if (c.kind === 'biyun') return 'biyun';
     if (c.kind === 'geography') return 'geography';
     return 'unknown';
@@ -1144,6 +1147,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (id === 'argument-overview') setSidebar({ kind: 'argument-overview' });
     else if (id === 'daf-background') setSidebar({ kind: 'daf-background' });
     else if (id === 'tidbit') setSidebar({ kind: 'tidbit' });
+    else if (id === 'questions') setSidebar({ kind: 'questions' });
     else if (id === 'biyun') setSidebar({ kind: 'biyun' });
     else if (id === 'geography') setSidebar({ kind: 'geography' });
   };
@@ -2278,7 +2282,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (daf.loading) return null;
     const d = daf();
     if (!d) return null;
-    let main = tokenizeHebrewHtml(d.mainText.hebrew);
+    let main = tokenizeHebrewHtml(boldSectionOpeners(d.mainText.hebrew));
     // When Sefaria provided per-piece arrays, wrap each piece with a
     // .daf-comm-piece[data-piece-key][data-comm="rashi|tosafot"] span so the
     // commentary↔daf anchor click handler can highlight specific Rashi /
@@ -2299,7 +2303,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         .map((p, i) => {
           const key = pieceKeys?.[i];
           const keyAttr = key ? ` data-piece-key="${key}"` : '';
-          return `<span class="daf-comm-piece" data-comm="${comm}"${keyAttr}>${tokenizeHebrewHtml(p)}</span>`;
+          return `<span class="daf-comm-piece" data-comm="${comm}"${keyAttr}>${tokenizeHebrewHtml(boldDibburHamatchil(p))}</span>`;
         })
         .join(' ');
     };
@@ -2632,6 +2636,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       return s.mapFirst && s.focus != null ? `argument:${s.focus}` : 'argument-overview';
     if (s.kind === 'daf-background') return 'daf-background';
     if (s.kind === 'tidbit') return 'tidbit';
+    if (s.kind === 'questions') return 'questions';
     if (s.kind === 'biyun') return 'biyun';
     if (s.kind === 'geography') return 'geography';
     return `${s.kind}:${s.index}`;
@@ -3631,11 +3636,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               <a class="ui-button" href="#usage">
                 {t('header.usage')}
               </a>
-              <a class="ui-button" href="#mcp">
+              <a class="ui-button" href="#connect">
                 {t('header.connect')}
               </a>
-              <a class="ui-button" href="#align">
-                {t('header.align')}
+              <a class="ui-button" href="#data">
+                {t('header.data')}
               </a>
             </ToolbarMenu>
             {/* Dev tooling is desktop-only — the panels assume a wide viewport
@@ -3667,7 +3672,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                 {t('mobile.layers')}
               </Button>
             </Show>
-            <LangToggle lang={lang()} onChange={setLang} data-tour="lang" />
+            <LangToggle lang={uiLang()} languages={UI_LANGS} onChange={setLang} data-tour="lang" />
           </>
         }
         hint={
@@ -3853,11 +3858,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                           ? t('background.chip')
                           : m.id === 'tidbit'
                             ? t('tidbit.chip')
-                            : m.id === 'biyun'
-                              ? t('biyun.chip')
-                              : m.id === 'geography'
-                                ? t('geography.chip')
-                                : m.id;
+                            : m.id === 'questions'
+                              ? t('questions.chip')
+                              : m.id === 'biyun'
+                                ? t('biyun.chip')
+                                : m.id === 'geography'
+                                  ? t('geography.chip')
+                                  : m.id;
                     const active = () => sidebar()?.kind === m.id;
                     return (
                       <button
@@ -3895,7 +3902,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                 when={!daf.loading && tokenized()}
                 fallback={
                   <p style={{ color: '#888', 'font-style': 'italic' }}>
-                    {daf.error ? `Error: ${String(daf.error)}` : 'Opening the daf…'}
+                    {daf.error ? `Error: ${String(daf.error)}` : t('daf.opening')}
                   </p>
                 }
                 keyed
@@ -4108,14 +4115,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href="#howitworks"
+                href="#changelog"
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
                   'border-bottom': '1px dotted #bbb',
                 }}
               >
-                {t('dev.howItWorks')}
+                {t('dev.changelog')}
               </a>
               {' · '}
               <a
@@ -4130,56 +4137,18 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href={`?tractate=${encodeURIComponent(tractate())}&page=${encodeURIComponent(page())}#align`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const u = new URL(window.location.href);
-                  u.searchParams.set('tractate', tractate());
-                  u.searchParams.set('page', page());
-                  u.hash = 'align';
-                  window.location.href = u.toString();
-                }}
+                href="#data"
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
                   'border-bottom': '1px dotted #bbb',
                 }}
               >
-                {t('dev.alignmentDebug')}
+                {t('header.data')}
               </a>
               {' · '}
               <a
-                href={`?tractate=${encodeURIComponent(tractate())}&page=${encodeURIComponent(page())}#argument`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const u = new URL(window.location.href);
-                  u.searchParams.set('tractate', tractate());
-                  u.searchParams.set('page', page());
-                  u.hash = 'argument';
-                  window.location.href = u.toString();
-                }}
-                style={{
-                  color: 'inherit',
-                  'text-decoration': 'none',
-                  'border-bottom': '1px dotted #bbb',
-                }}
-              >
-                {t('arggraph.link')}
-              </a>
-              {' · '}
-              <a
-                href="#sages"
-                style={{
-                  color: 'inherit',
-                  'text-decoration': 'none',
-                  'border-bottom': '1px dotted #bbb',
-                }}
-              >
-                {t('dev.people')}
-              </a>
-              {' · '}
-              <a
-                href="#mcp"
+                href="#connect"
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',

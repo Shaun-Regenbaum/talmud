@@ -3,6 +3,7 @@
 // the entry point that wires everything together, so importing it back from a
 // helper module creates a cycle — these neutral types break that.
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import type { EmailBinding } from './warm-cron';
 import type { DafWarmParams } from './workflow-warm';
 
@@ -31,7 +32,7 @@ export interface JobMessage {
   /** Output language for enrichments. 'he' selects the *_he prompt variant
    *  and a `:he`-namespaced cache key; omitted/'en' is the default English
    *  path. Marks ignore this (language-neutral output). */
-  lang?: 'en' | 'he';
+  lang?: ContentLang;
   /** Deep-warm job: run this daf's structural marks, then fan out a warm job
    *  for every per-instance enrichment (synthesis + suggested-questions). Used
    *  by /api/warm-daf to comprehensively pre-warm an adjacent daf so navigation
@@ -63,6 +64,11 @@ export interface Bindings {
   BUILD_SHA?: string;
   STAGING_SOURCE?: Fetcher;
   GENERATION_DISABLED?: string;
+  /** '1' pauses typed questions on the Questions chip. */
+  QUESTIONS_ASK_DISABLED?: string;
+  /** Overrides for the daily limits on typed questions (see question-limits.ts). */
+  QUESTIONS_SESSION_DAILY?: string;
+  QUESTIONS_IP_DAILY?: string;
   BILLING_DB?: D1Database;
   SAGE_GRAPH_DB?: D1Database;
   // Source-reading stores (talmud-source-readings-bavli / -other). Each data release adds a
@@ -125,6 +131,13 @@ export interface Bindings {
   // and one per MCP request. Read back on the Usage page's MCP tab through the
   // account SQL API (surface-analytics.ts). Optional: absent = no telemetry.
   SURFACE?: AnalyticsEngineDataset;
+  // Workers Rate Limiting bindings (wrangler.toml `ratelimits`): one bucket for
+  // direct API reads, a tighter one for anything that can start paid generation.
+  // Optional: absent = no limit. API_RATE_LIMIT_MODE is off | report | enforce
+  // (default report: log who went over, refuse no one).
+  API_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
+  API_GEN_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
+  API_RATE_LIMIT_MODE?: string;
   // Shared secret gating the privileged /api/run knobs (ad_hoc,
   // model_override, bypass_cache) and the admin mutation endpoints. Presented
   // by trusted tools as the `x-studio-secret` header. UNSET => every request is
@@ -135,16 +148,15 @@ export interface Bindings {
   // Spend-budget overrides (USD) read by ./budget. Default 300 / 10 when unset.
   DAILY_BUDGET_USD?: string;
   HOURLY_CUSTOM_BUDGET_USD?: string;
-  // Cost control: comma/space-separated producer ids (mark or enrichment) that
-  // are PAUSED on cold, non-explicit reader loads to cap spend. A paused
-  // producer's /api/run returns the shared AI-paused envelope (reason
-  // 'cost-control') instead of starting a paid run, and the queue consumer skips
-  // background warms of it; cached results still serve and a trusted bypass warm
-  // still runs. Empty/unset => nothing paused (full generation). Reversible.
-  PAUSED_PRODUCERS?: string;
   // Which deployment this is: "generator" (talmud-gen — queue consumer +
   // DafWarmWorkflow host + heavy crons) or "reader"/unset (talmud — read-only,
   // runs only the health-watch cron). Read by scheduled() in index.ts to route
   // cron work to the right isolate pool. See wrangler.generator.toml.
   WORKER_ROLE?: 'reader' | 'generator';
+  /** '1' turns on the nightly translation fill (generator only): empty French
+   *  and Hebrew notes are filled by translating the English one. See
+   *  translate-fill.ts. */
+  TRANSLATE_FILL?: string;
+  /** Nightly spend cap for the translation fill, in USD. Default 10. */
+  TRANSLATE_FILL_NIGHT_USD?: string;
 }

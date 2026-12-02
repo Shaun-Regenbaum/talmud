@@ -25,7 +25,7 @@ const chain: TranslateModelSpec[] = [
 describe('walkTranslateModels', () => {
   it('uses Gemma on Workers AI, not the deprecated Kimi hop', () => {
     expect(TRANSLATE_MODELS.map((m) => m.id)).toEqual([
-      'openrouter/deepseek/deepseek-v4-flash',
+      'openrouter/deepseek/deepseek-v4.1-flash-1017',
       '@cf/google/gemma-4-26b-a4b-it',
     ]);
   });

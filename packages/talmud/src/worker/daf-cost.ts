@@ -15,6 +15,7 @@
  * (GET /api/admin/llm-cost -> byDaf); this endpoint is the durable MARK record.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { z } from 'zod';
 import { keyForMark } from './cache-keys';
 import { kvGetJSONAs } from './kv-json';
@@ -32,7 +33,7 @@ export interface CostStampLite {
   costOutUsd: number | null;
   tokensIn: number;
   tokensOut: number;
-  lang?: 'en' | 'he';
+  lang?: ContentLang;
   cacheVersion?: string;
 }
 
@@ -49,7 +50,7 @@ export interface MarkRowLite {
 export interface DafVersionCost {
   /** Version segment as it appears in the cache key, e.g. `5` or `5:he`. */
   version: string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   billedUsd: number | null;
   estimatedUsd: number | null;
   costInUsd: number | null;
@@ -81,7 +82,7 @@ export function bestStampUsd(
 }
 
 function toVersionCost(version: string, s: CostStampLite): DafVersionCost {
-  const lang: 'en' | 'he' = version.endsWith(':he') ? 'he' : 'en';
+  const lang: ContentLang = version.endsWith(':he') ? 'he' : version.endsWith(':fr') ? 'fr' : 'en';
   return {
     version,
     lang,
@@ -112,13 +113,17 @@ export async function dafMarkCost(
 
   await Promise.all(
     Object.keys(mark.versions).map(async (verKey) => {
-      const he = verKey.endsWith(':he');
-      const baseVer = he ? verKey.slice(0, -3) : verKey;
+      const verLang: ContentLang = verKey.endsWith(':he')
+        ? 'he'
+        : verKey.endsWith(':fr')
+          ? 'fr'
+          : 'en';
+      const baseVer = verLang === 'en' ? verKey : verKey.slice(0, -3);
       const key = keyForMark(
         { id: mark.id, cache_version: baseVer } as unknown as Parameters<typeof keyForMark>[0],
         tractate,
         page,
-        he ? 'he' : 'en',
+        verLang,
       );
       const entry = await kvGetJSONAs<{ cost?: CostStampLite }>(cache, key, costEnvelopeShape);
       if (!entry?.cost) return;

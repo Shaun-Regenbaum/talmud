@@ -155,7 +155,7 @@ export type CostKind =
 export interface CostAttribution {
   tractate?: string;
   page?: string;
-  lang?: 'en' | 'he';
+  lang?: 'en' | 'he' | 'fr';
   /** The producer's cache_version at generation time — lets spend on a
    *  superseded version be told apart from spend on the current one. */
   cache_version?: string;
@@ -324,6 +324,33 @@ export async function runLLM(env: LLMEnv, opts: LLMCallOptions): Promise<LLMResu
 // read as null on them.
 const LLM_COST_PREFIX = 'llmcost:v1:';
 const LLM_COST_TTL_S = 7 * 24 * 3600;
+/** Per-daf copy of each call's cost, keyed by tractate, page and language so one
+ *  prefix listing answers "what did this daf cost, per language". The cost sits in
+ *  the key's metadata, so a report reads the listing alone, not one KV get per
+ *  call. Kept far longer than the 7-day ledger. */
+export const DAF_COST_PREFIX = 'llmcost-daf:v1:';
+const DAF_COST_TTL_S = 180 * 24 * 3600;
+
+/** Metadata stored on each per-daf cost key. Short names: KV metadata is capped
+ *  at 1 KB. c = billed-or-estimated USD, p = producer id, k = kind, m = model,
+ *  t = timestamp (ms), pt/ct = prompt/completion tokens. */
+export interface DafCostMeta {
+  c: number;
+  p: string | null;
+  k: string | null;
+  m: string;
+  t: number;
+  pt: number | null;
+  ct: number | null;
+}
+
+/** Billed cost when known, else the list-price estimate, else 0. */
+export function ledgerUsd(
+  e: Pick<CostLedgerEntry, 'cost' | 'cost_in_est' | 'cost_out_est'>,
+): number {
+  if (typeof e.cost === 'number') return e.cost;
+  return (e.cost_in_est ?? 0) + (e.cost_out_est ?? 0);
+}
 
 /** One ledger row, transport-neutral. runLLM fills it from an OpenAI-shaped
  *  result; the Jev transport (./jev.ts) fills it from its own usage shape. */
@@ -380,6 +407,19 @@ export async function recordCostLedgerEntry(env: LLMEnv, e: CostLedgerEntry): Pr
       cost_class: e.cost_class,
     };
     await cache.put(key, JSON.stringify(rec), { expirationTtl: LLM_COST_TTL_S });
+    if (a?.tractate && a?.page) {
+      const meta: DafCostMeta = {
+        c: ledgerUsd(e),
+        p: a.producerId ?? null,
+        k: a.kind ?? null,
+        m: e.model,
+        t: now,
+        pt: e.prompt_tokens,
+        ct: e.completion_tokens,
+      };
+      const dafKey = `${DAF_COST_PREFIX}${a.tractate}:${a.page}:${a.lang ?? 'en'}:${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      await cache.put(dafKey, '1', { expirationTtl: DAF_COST_TTL_S, metadata: meta });
+    }
   } catch {
     // best-effort telemetry; never fail the LLM call over a ledger write
   }
@@ -551,6 +591,13 @@ export function defaultDeepseekProviderPrefs(orSlug: string):
     }
   | undefined {
   if (!orSlug.startsWith('deepseek/')) return undefined;
+  // V4.1 Flash: first-party lists $0.15/M input, cache $0.003/M; the cheapest
+  // OpenRouter hosts list $0.02/M input, cache $0.001/M (Dec 2026). First-party
+  // never wins at any cache-hit rate, so send these to the cheapest host.
+  // (First-party is also blocked by the current workspace's privacy setting.)
+  if (orSlug.startsWith('deepseek/deepseek-v4.1-flash')) {
+    return { sort: 'price' as const, allow_fallbacks: true, require_parameters: true };
+  }
   return {
     order: ['deepseek'],
     sort: 'price' as const,

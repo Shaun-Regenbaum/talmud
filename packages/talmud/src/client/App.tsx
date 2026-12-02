@@ -3,11 +3,13 @@ import { AboutPage } from './AboutPage';
 import { AiPausedBanner } from './AiPausedBanner';
 import { AlignPage } from './AlignPage';
 import { ArgumentGraphPage } from './ArgumentGraphPage';
+import { ChangelogPage } from './ChangelogPage';
 import Compare from './Compare';
+import { ConnectPage } from './ConnectPage';
 import DafViewer from './DafViewer';
+import { DataPage } from './DataPage';
 import { HowItWorksPage } from './HowItWorksPage';
 import { InitialReadingsPage } from './InitialReadingsPage';
-import { McpPage } from './McpPage';
 import { NotFoundPage } from './NotFoundPage';
 import PretextSpike from './PretextSpike';
 import { SagesPage } from './SagesPage';
@@ -31,10 +33,12 @@ const KNOWN_ROUTES = new Set([
   'initial-readings',
   'settings',
   'about',
-  'mcp',
+  'changelog',
+  'connect',
   'spine',
   'howitworks',
   'argument',
+  'data',
 ]);
 
 function currentRoute() {
@@ -51,6 +55,11 @@ function currentRoute() {
   if (raw === 'admin-rabbis') {
     window.location.hash = 'sages';
     return 'sages';
+  }
+  if (raw === 'mcp') {
+    // The MCP guide is now one half of the Connect page; old links land there.
+    window.location.hash = 'connect';
+    return 'connect';
   }
   if (raw === 'help') {
     window.location.hash = 'tutorial';
@@ -131,14 +140,20 @@ export default function App() {
         <Match when={route() === 'about'}>
           <AboutPage />
         </Match>
-        <Match when={route() === 'mcp'}>
-          <McpPage />
+        <Match when={route() === 'changelog'}>
+          <ChangelogPage />
+        </Match>
+        <Match when={route() === 'connect'}>
+          <ConnectPage />
         </Match>
         <Match when={route() === 'spine'}>
           <SpineCoveragePage />
         </Match>
         <Match when={route() === 'howitworks'}>
           <HowItWorksPage />
+        </Match>
+        <Match when={route() === 'data'}>
+          <DataPage />
         </Match>
         <Match when={route() === 'argument'}>
           <ArgumentGraphPage />

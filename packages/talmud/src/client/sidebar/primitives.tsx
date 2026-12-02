@@ -21,6 +21,7 @@
  */
 import { INK } from '@corpus/ui/palette';
 import { createEffect, createSignal, For, type JSX, Show } from 'solid-js';
+import { isStagingOrLocalHost } from '../../lib/stagingOnly';
 import { type CatalogKey, lang, t } from '../i18n';
 import MarkEnrichmentCards, { InspectDot } from '../MarkEnrichmentCards';
 import QAPanel from '../QAPanel';
@@ -34,6 +35,7 @@ export const ACCENTS = {
   'argument-overview': 'var(--accent)',
   'daf-background': INK.umber,
   tidbit: INK.teal,
+  questions: '#8a5a2b',
   biyun: INK.indigo,
   geography: INK.blue,
   halacha: INK.blue,
@@ -62,6 +64,8 @@ export function kindLabelKey(kind: SidebarKind): CatalogKey {
       return 'sidebar.kind.daf-background';
     case 'tidbit':
       return 'sidebar.kind.tidbit';
+    case 'questions':
+      return 'sidebar.kind.questions';
     case 'biyun':
       return 'sidebar.kind.biyun';
     case 'geography':
@@ -474,7 +478,7 @@ export type SpecialBlock = (props: SpecialBlockProps) => JSX.Element;
 // many `from './sidebar/primitives'` importers keep working.
 import type { SectionSpec, SidebarRecipe } from '@corpus/core/sidebar/recipe';
 
-export type { SectionSpec, SidebarRecipe } from '@corpus/core/sidebar/recipe';
+export type { SidebarRecipe } from '@corpus/core/sidebar/recipe';
 
 /** A flat, render-ready description of a recipe for the dev shelf's Recipe panel.
  *  Pure (no reactivity) so it's unit-testable and the panel needn't know the
@@ -756,7 +760,9 @@ export function QASection(props: {
   instance: unknown;
   tractate: string;
   page: string;
-}): JSX.Element {
+}): JSX.Element | null {
+  // The Q&A answers are staging-only for now (see lib/stagingOnly.ts).
+  if (!isStagingOrLocalHost(window.location.hostname)) return null;
   return (
     <QAPanel
       mark={props.mark}

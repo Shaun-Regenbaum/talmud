@@ -707,10 +707,12 @@ def prepare_edges(store, selection_path, selection_pin, artifact_path, parent_db
             people.add(f'checked_person:{passage}/{local}')
     _, more = _read_rows(parent_db, parent_revision, sorted(people))
     rows.update({k: item(r) for k, r in more.items()})
-    # The release's own earlier rows, if this exact release was already prepared.
-    own = ['machine_edge_release:' + machine_edge_store.PASSAGE_PREFIX + selection['artifactSha256']]
-    _, mine = _read_rows(parent_db, parent_revision, own)
-    rows.update({k: item(r) for k, r in mine.items()})
+    # Include the release's records as well as its envelope so an imported release adds nothing.
+    release = machine_edge_store.PASSAGE_PREFIX + selection['artifactSha256']
+    with closing(sqlite3.connect(parent_db.resolve().as_uri() + '?mode=ro', uri=True)) as db:
+        rows.update((r[0], item(r)) for r in db.execute(
+            f'SELECT {COLUMNS} FROM {record_table(db)} WHERE revision_id=? AND passage_id=?',
+            (parent_revision, release)))
     changes = machine_edge_store.changes_for(block, selection_text, selection_pin, artifact_text, parent_revision, rows)
     output.mkdir(parents=True, exist_ok=False)
     (output / 'artifacts').mkdir()
@@ -738,9 +740,11 @@ def prepare_placements(store, selection_path, selection_pin, artifact_path, pare
     require(contract_of(block) == 2 and block['name'] == store, 'Upgrade the store before adding name placements')
     require(parent['newest'], 'A store release must extend the newest verified revision')
     rows = {k: item(r) for k, r in existing.items()}
-    own = ['machine_placement_release:' + machine_placement_store.PASSAGE_PREFIX + selection['artifactSha256']]
-    _, mine = _read_rows(parent_db, parent_revision, own)
-    rows.update({k: item(r) for k, r in mine.items()})
+    release = machine_placement_store.PASSAGE_PREFIX + selection['artifactSha256']
+    with closing(sqlite3.connect(parent_db.resolve().as_uri() + '?mode=ro', uri=True)) as db:
+        rows.update((r[0], item(r)) for r in db.execute(
+            f'SELECT {COLUMNS} FROM {record_table(db)} WHERE revision_id=? AND passage_id=?',
+            (parent_revision, release)))
     changes = machine_placement_store.changes_for(block, selection_text, selection_pin, artifact_text, parent_revision, rows)
     output.mkdir(parents=True, exist_ok=False)
     (output / 'artifacts').mkdir()

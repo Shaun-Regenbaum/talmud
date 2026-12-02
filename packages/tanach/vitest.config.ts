@@ -1,11 +1,28 @@
+import solid from 'vite-plugin-solid';
 import { defineConfig } from 'vitest/config';
 
 // Dedicated vitest config: vite.config.ts pulls in the Cloudflare plugin,
 // which cannot run under vitest's node environment (it rejects the
-// resolve.external vitest sets). Tests here are plain node unit tests.
+// resolve.external vitest sets). Keep node tests separate from client rendering.
 export default defineConfig({
   test: {
-    include: ['tests/**/*.test.ts'],
-    environment: 'node',
+    projects: [
+      {
+        test: {
+          name: 'node',
+          include: ['tests/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
+      {
+        plugins: [solid()],
+        resolve: { conditions: ['development', 'browser'] },
+        test: {
+          name: 'client',
+          include: ['tests/**/*.test.tsx'],
+          environment: 'jsdom',
+        },
+      },
+    ],
   },
 });

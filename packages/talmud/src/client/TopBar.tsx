@@ -1,7 +1,7 @@
 import { Button } from '@corpus/ui/Button';
 import { LangToggle } from '@corpus/ui/LangToggle';
 import type { JSX } from 'solid-js';
-import { lang, setLang, t } from './i18n';
+import { lang, setLang, t, UI_LANGS, uiLang } from './i18n';
 
 export function TopBar(): JSX.Element {
   return (
@@ -14,7 +14,7 @@ export function TopBar(): JSX.Element {
       >
         {t('tutorial.help')}
       </Button>
-      <LangToggle lang={lang()} onChange={setLang} />
+      <LangToggle lang={uiLang()} languages={UI_LANGS} onChange={setLang} />
     </div>
   );
 }

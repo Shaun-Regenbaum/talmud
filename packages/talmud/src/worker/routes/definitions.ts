@@ -14,6 +14,7 @@
 import type { Hono } from 'hono';
 import { CODE_ENRICHMENTS, CODE_MARKS, findCodeEnrichment, findCodeMark } from '../code-marks';
 import { readJsonBody } from '../http-helpers';
+import { isStagingOnlyId, stagingOnlyHidden } from '../staging-only';
 import {
   deleteEnrichment,
   deleteMark,
@@ -46,10 +47,14 @@ export function registerMarkDefRoutes(app: Hono<{ Bindings: Bindings }>): void {
     const kv = await listMarks(c.env);
     const kvIds = new Set(kv.map((m) => m.id));
     const merged = [...CODE_MARKS.filter((m) => !kvIds.has(m.id)), ...kv];
-    return c.json({ marks: merged });
+    const hide = stagingOnlyHidden(c.env, c.req.url);
+    return c.json({ marks: hide ? merged.filter((m) => !isStagingOnlyId(m.id)) : merged });
   });
   app.get('/api/marks/:id', async (c) => {
     const id = c.req.param('id');
+    if (isStagingOnlyId(id) && stagingOnlyHidden(c.env, c.req.url)) {
+      return c.json({ error: 'not found' }, 404);
+    }
     const kv = await readMark(c.env, id);
     if (kv) return c.json({ mark: kv });
     const code = findCodeMark(id);
@@ -102,10 +107,15 @@ export function registerEnrichmentDefRoutes(app: Hono<{ Bindings: Bindings }>): 
         source: 'code',
         updated_at: e.updated_at,
       }));
-    return c.json({ enrichments: [...codeFlat, ...kv] });
+    const all = [...codeFlat, ...kv];
+    const hide = stagingOnlyHidden(c.env, c.req.url);
+    return c.json({ enrichments: hide ? all.filter((e) => !isStagingOnlyId(e.id)) : all });
   });
   app.get('/api/enrichments/:id', async (c) => {
     const id = c.req.param('id');
+    if (isStagingOnlyId(id) && stagingOnlyHidden(c.env, c.req.url)) {
+      return c.json({ error: 'not found' }, 404);
+    }
     const kv = await readEnrichment(c.env, id);
     if (kv) return c.json({ enrichment: kv });
     const code = findCodeEnrichment(id);

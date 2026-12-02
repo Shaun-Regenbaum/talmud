@@ -61,9 +61,7 @@ export function MobileShelf(props: MobileShelfProps): JSX.Element {
       {/* Daf-load progress lives here on mobile so it never sits on top of
           the daf text. Self-hides when nothing's loading, so it adds no height
           when idle. */}
-      <div style={{ padding: '0 0.8rem', 'flex-shrink': 0 }}>
-        <DafLoadProgress embedded />
-      </div>
+      <DafLoadProgress embedded />
     </BottomSheet>
   );
 }

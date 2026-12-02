@@ -170,7 +170,7 @@ export function NotesPanel(props: {
         <button
           type="button"
           onClick={() => props.onClose()}
-          aria-label="Close"
+          aria-label={t('common.close')}
           style={{
             background: 'none',
             border: 'none',

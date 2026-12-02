@@ -89,10 +89,10 @@ HOURLY_CUSTOM_BUDGET_USD = "5"
 # the inference keys above or it reports the wrong pool.
 
 # Warm-cron: keep this week's parsha's chapter enrichments hot (warm-cron.ts).
-# Every 30 min — a fresh parsha warms over a few ticks, then the cursor latches
-# and ticks are no-ops until the parsha changes.
+# Every 10 min — a fresh parsha warms over a few hours (24 entries a tick), then
+# the cursor latches and ticks are no-ops until the parsha changes.
 [triggers]
-crons = ["*/30 * * * *"]
+crons = ["*/10 * * * *"]
 
 [[d1_databases]]
 binding = "BILLING_DB"

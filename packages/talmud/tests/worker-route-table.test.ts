@@ -21,7 +21,10 @@ const EXPECTED_ROUTES = [
   'GET /api/billing',
   'ALL /*',
   'ALL /api/*',
+  'ALL /api/*',
+  'ALL /api/*',
   'GET /api/health',
+  'POST /api/usage-report',
   'GET /',
   'ALL /mcp',
   'GET /api/admin/ai-gateway-test',
@@ -88,6 +91,7 @@ const EXPECTED_ROUTES = [
   'GET /api/qa/registry',
   'POST /api/qa/ask',
   'POST /api/qa/click',
+  'GET /api/questions/quota',
   'POST /api/report',
   'GET /api/usage',
   'GET /api/usage/cost',
@@ -143,6 +147,8 @@ const EXPECTED_ROUTES = [
   'POST /api/bilingual',
   'GET /api/bilingual/glossary/:tractate/:page',
   'GET /api/admin/rabbi-enriched/:slug',
+  'POST /api/admin/translate-fill/:tractate/:page',
+  'GET /api/admin/translate-fill',
 ] as const;
 
 describe('worker route table', () => {

@@ -13,7 +13,7 @@ vi.mock('@corpus/core/llm/llm', () => ({
 
 const KEY_URL = 'https://openrouter.ai/settings/keys';
 const WORD = 'פילפול';
-const FLASH = 'openrouter/deepseek/deepseek-v4-flash';
+const FLASH = 'openrouter/deepseek/deepseek-v4.1-flash-1017';
 const GEMMA = '@cf/google/gemma-4-26b-a4b-it';
 
 function keyLimit(): LLMError {
