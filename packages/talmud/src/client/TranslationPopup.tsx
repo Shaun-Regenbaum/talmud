@@ -45,6 +45,7 @@ export interface TranslationPopupProps {
   /** Max words a tap-to-extend region can span (mobile hint copy). */
   maxWords?: number;
   scope?: TranslationScope;
+  choosingEnd?: 'pick' | 'retry';
   onScopeChange?: (scope: TranslationScope) => void;
   /** A rabbi's name or a place was tapped: show the name and a link to its
    *  card instead of fetching a translation. */
@@ -87,13 +88,13 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       lang: lang(),
     }),
   );
-  const isEntity = createMemo(() => Boolean(props.entity));
+  const showTranslation = createMemo(() => !props.entity && !props.choosingEnd);
 
   createEffect(
-    on([requestBody, isEntity], ([body, entity]) => {
+    on([requestBody, showTranslation], ([body, translate]) => {
       setError(null);
       setTranslation(null);
-      if (entity) {
+      if (!translate) {
         setLoading(false);
         return;
       }
@@ -234,6 +235,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   // text arrives, so it stays glued just above the words.
   createEffect(() => {
     if (!props.mobile) return;
+    void props.choosingEnd;
     void translation();
     void loading();
     void error();
@@ -289,6 +291,16 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         fallback={
           <>
             <div style={{ 'font-size': '0.95rem', color: '#222', 'min-height': '1.4em' }}>
+              <Show when={props.choosingEnd}>
+                <span role="status">
+                  {t(
+                    props.choosingEnd === 'retry'
+                      ? 'translation.retryEnd'
+                      : 'translation.chooseEnd',
+                    { max: props.maxWords ?? 20 },
+                  )}
+                </span>
+              </Show>
               <Show when={loading()}>
                 <span style={{ color: '#888', 'font-style': 'italic' }}>
                   {t('translation.loading')}
@@ -314,7 +326,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
                 </For>
               </fieldset>
             </Show>
-            <Show when={props.mobile}>
+            <Show when={props.mobile && !props.choosingEnd}>
               <div
                 style={{
                   'margin-top': '0.4rem',
