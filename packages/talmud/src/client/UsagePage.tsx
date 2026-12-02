@@ -6,6 +6,7 @@ import { FilterChip, StatCard as SharedStatCard, StatusMessage } from '@corpus/u
 import './debug-controls.css';
 import type { StudyCount } from '@corpus/core/telemetry/study';
 import { ChartCard, type LinePoint, LineChart as SharedLineChart } from '@corpus/ui/Charts';
+import { StudyUsage } from '@corpus/ui/StudyUsage';
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
 import { createMemo, createResource, createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
@@ -14,7 +15,6 @@ import type { AppSurfaceUsage, SurfaceUsage } from '../worker/surface-analytics'
 import { BillingLedger } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
 import { lang, t } from './i18n';
-import { StudyUsage } from './StudyUsage';
 
 interface PerEndpoint {
   count: number;
@@ -3084,8 +3084,8 @@ function BacklogReports(props: {
 
 // ---- Tabbed dashboard ----------------------------------------------------
 const TABS: Array<{ id: string; labelKey: string }> = [
-  { id: 'traffic', labelKey: 'usage.tab.traffic' },
   { id: 'study', labelKey: 'study.title' },
+  { id: 'traffic', labelKey: 'usage.tab.traffic' },
   { id: 'mcp', labelKey: 'usage.tab.mcp' },
   { id: 'api', labelKey: 'usage.tab.api' },
   { id: 'cost', labelKey: 'usage.tab.cost' },
@@ -3517,7 +3517,9 @@ export function UsagePage(): JSX.Element {
   };
 
   const [tab, setTab] = createSignal<string>(
-    window.location.hash === '#usage/study' ? 'study' : 'traffic',
+    ({ '#usage/mcp': 'mcp', '#usage/traffic': 'traffic' } as Record<string, string>)[
+      window.location.hash
+    ] ?? 'study',
   );
   const selectTab = (id: string) => setTab(id);
 
@@ -3595,7 +3597,9 @@ export function UsagePage(): JSX.Element {
 
       <Show when={tab() === 'study'}>
         <SectionShell section={study}>
-          {(rows) => <StudyUsage rows={rows} openMcp={() => selectTab('mcp')} />}
+          {() => (
+            <StudyUsage lang={lang()} rows={study.value() ?? []} openMcp={() => selectTab('mcp')} />
+          )}
         </SectionShell>
       </Show>
       <Show when={tab() === 'mcp'}>

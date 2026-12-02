@@ -826,6 +826,18 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
       },
     },
 
+    '/api/usage/study': {
+      get: {
+        summary:
+          'Study activity on Talmud and Tanach for the current UTC day and six preceding days.',
+        responses: {
+          '200': {
+            description:
+              'Aggregate counts by reader, layout, previous action, feature and outcome. Each row includes count and slow (three seconds or more).',
+          },
+        },
+      },
+    },
     '/api/usage': {
       get: {
         summary:

@@ -1138,7 +1138,7 @@ export function App(): JSX.Element {
               >
                 נִקּוּד
               </Button>
-              <a class="ui-button" href="/usage">
+              <a class="ui-button" href={`/usage?lang=${loc().lang}`}>
                 {t('usage', loc().lang)}
               </a>
               <a class="ui-button" href="/connect">

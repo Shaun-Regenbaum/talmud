@@ -1,7 +1,11 @@
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
 import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
-import { recordStudyRequest, recordStudyTool } from '@corpus/core/telemetry/study-store';
+import {
+  recordStudyRequest,
+  recordStudyTool,
+  studyReportResponse,
+} from '@corpus/core/telemetry/study-store';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
 import { bodyLimit } from 'hono/body-limit';
 /**
@@ -124,6 +128,8 @@ app.post('/api/study-event', async (c) => {
     return c.body(null, 429);
   return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'tanach');
 });
+
+app.get('/api/usage/study', (c) => studyReportResponse(c.env.BILLING_DB));
 
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client). No-op without SURFACE.

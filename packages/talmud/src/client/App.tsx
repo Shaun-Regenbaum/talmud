@@ -77,7 +77,7 @@ function currentRoute() {
     window.location.hash = 'argument';
     return 'argument';
   }
-  if (raw === 'usage/study') return 'usage';
+  if (['usage/study', 'usage/mcp', 'usage/traffic'].includes(raw)) return 'usage';
   if (raw === 'stories' || raw.startsWith('stories/')) return 'stories';
   if (raw.startsWith('source-person/')) return 'source-person';
   if (raw === 'sages' || raw.startsWith('sages/')) return 'sages';

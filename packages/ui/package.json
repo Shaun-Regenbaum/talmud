@@ -37,6 +37,7 @@
     "./RunTreeCanvas": "./src/RunTreeCanvas.tsx",
     "./RunTreeDag": "./src/RunTreeDag.tsx",
     "./RunWaterfall": "./src/RunWaterfall.tsx",
+    "./StudyUsage": "./src/StudyUsage.tsx",
     "./UsagePage": "./src/UsagePage.tsx",
     "./ReaderHeader": "./src/ReaderHeader.tsx",
     "./Select": "./src/Select.tsx",
@@ -67,6 +68,9 @@
     "./reveal": "./src/reveal.ts",
     "./hoverIntent": "./src/hoverIntent.ts",
     "./BidiText": "./src/BidiText.tsx"
+  },
+  "dependencies": {
+    "@corpus/core": "workspace:*"
   },
   "peerDependencies": {
     "solid-js": "^1.9.15"

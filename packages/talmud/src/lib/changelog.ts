@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    title: 'See study activity from both readers in one report',
+    body: 'Open Analytics on either site to compare feature use on Talmud and Tanach. The report shows which tools people opened and what happened. Expand a reading path to see how far readers got.',
+  },
+  {
+    date: '2026-12-02',
     title: 'Choose a word or its phrase',
     body: 'When you tap a word in a familiar phrase, two small buttons let you switch between the word you tapped and the whole phrase.',
   },

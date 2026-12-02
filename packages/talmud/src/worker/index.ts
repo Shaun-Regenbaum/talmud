@@ -56,7 +56,7 @@ import { rateLimitMiddleware } from '@corpus/core/telemetry/rate-limit';
 import {
   recordStudyRequest,
   recordStudyTool,
-  studyCounts,
+  studyReportResponse,
 } from '@corpus/core/telemetry/study-store';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
 import { Hono } from 'hono';
@@ -430,11 +430,7 @@ app.post('/api/study-event', async (c) => {
   return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'talmud');
 });
 // Staging reads its own counters so the report can be checked before release.
-app.get('/api/usage/study', async (c) => {
-  if (!c.env.BILLING_DB) return c.json({ error: 'Study counts unavailable' }, 503);
-  c.header('Cache-Control', 'no-store');
-  return c.json(await studyCounts(c.env.BILLING_DB));
-});
+app.get('/api/usage/study', (c) => studyReportResponse(c.env.BILLING_DB));
 
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client), written to Analytics Engine
