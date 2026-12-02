@@ -418,6 +418,21 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
     he: 'כל פתיחה או קריאה לכלי נספרת פעם אחת. קורא אחד יכול לבצע כמה ניסיונות.',
     fr: 'Chaque ouverture ou appel compte une fois. Une personne peut faire plusieurs essais.',
   },
+  selectFeature: {
+    en: 'Each bar counts openings or tool calls. Choose a feature to see its results.',
+    he: 'כל עמודה מונה פתיחות או קריאות לכלי. בחרו כלי כדי לראות מה קרה.',
+    fr: 'Chaque barre compte les ouvertures ou appels. Choisissez une fonction pour voir ses résultats.',
+  },
+  leftHint: {
+    en: 'Closing the panel or choosing another item before the result appears counts as leaving early.',
+    he: 'סגירת החלונית או בחירה בפריט אחר לפני הופעת התוצאה נספרת כעזיבה מוקדמת.',
+    fr: 'Fermer le volet ou choisir un autre élément avant le résultat compte comme un départ anticipé.',
+  },
+  pairsHint: {
+    en: 'Each bar counts how often the second action followed the first.',
+    he: 'כל עמודה מראה כמה פעמים הפעולה השנייה באה אחרי הראשונה.',
+    fr: 'Chaque barre compte les fois où la deuxième action a suivi la première.',
+  },
   whatHappened: {
     en: 'What happened',
     he: 'מה קרה',

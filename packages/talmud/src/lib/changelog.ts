@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    title: 'See study paths in charts and compare reader costs',
+    body: 'Choose a feature to see how often it returned a result. Follow the bars to see how far readers got. The Cost tab includes Tanach generation costs on both sites, with your current reader first.',
+  },
+  {
+    date: '2026-12-02',
     title: 'Translate a phrase from any word',
     body: 'Tap either word of מאי דכתיב to see what the expression means. For other words, choose Phrase and tap the other end of the passage you want to translate.',
   },
