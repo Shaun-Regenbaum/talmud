@@ -20,6 +20,9 @@ import { app } from '../src/worker/index';
 const EXPECTED_ROUTES = [
   'GET /api/billing',
   'ALL /*',
+  'ALL /api/study-event',
+  'POST /api/study-event',
+  'GET /api/usage/study',
   'ALL /api/*',
   'ALL /api/*',
   'ALL /api/*',

@@ -4,6 +4,7 @@ import { DailyComparison } from '@corpus/ui/DailyComparison';
 import { DetailSection } from '@corpus/ui/MetricSummary';
 import { FilterChip, StatCard as SharedStatCard, StatusMessage } from '@corpus/ui/Study';
 import './debug-controls.css';
+import type { StudyCount } from '@corpus/core/telemetry/study';
 import { ChartCard, type LinePoint, LineChart as SharedLineChart } from '@corpus/ui/Charts';
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
 import { createMemo, createResource, createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
@@ -13,6 +14,7 @@ import type { AppSurfaceUsage, SurfaceUsage } from '../worker/surface-analytics'
 import { BillingLedger } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
 import { lang, t } from './i18n';
+import { StudyUsage } from './StudyUsage';
 
 interface PerEndpoint {
   count: number;
@@ -400,7 +402,12 @@ export function sectionResource<T>(url: string, storeKey: string | null): Sectio
   return {
     // res() throws while pending/errored — guard on state and fall back to the
     // stored snapshot so a slow/failed refresh still shows the last good value.
-    value: () => (res.state === 'ready' ? res() : storeKey ? readStored<T>(storeKey) : undefined),
+    value: () =>
+      res.state === 'ready' || res.state === 'refreshing'
+        ? res.latest
+        : storeKey
+          ? readStored<T>(storeKey)
+          : undefined,
     loading: () => res.loading,
     error: () => (res.state === 'errored' ? res.error : undefined),
     refetch: () => {
@@ -3078,6 +3085,7 @@ function BacklogReports(props: {
 // ---- Tabbed dashboard ----------------------------------------------------
 const TABS: Array<{ id: string; labelKey: string }> = [
   { id: 'traffic', labelKey: 'usage.tab.traffic' },
+  { id: 'study', labelKey: 'study.title' },
   { id: 'mcp', labelKey: 'usage.tab.mcp' },
   { id: 'api', labelKey: 'usage.tab.api' },
   { id: 'cost', labelKey: 'usage.tab.cost' },
@@ -3472,6 +3480,7 @@ export function UsagePage(): JSX.Element {
   // to localStorage for an instant first paint on the next visit.
   const cost = sectionResource<CostSectionData>('/api/usage/cost', null);
   const activity = sectionResource<ZoneActivity>('/api/usage/activity', 'usage.snap.activity');
+  const study = sectionResource<StudyCount[]>('/api/usage/study', null);
   const surfaces = sectionResource<SurfaceUsage>('/api/usage/surfaces', 'usage.snap.surfaces');
   const telemetry = sectionResource<TelemetrySection>(
     '/api/usage/telemetry',
@@ -3488,6 +3497,7 @@ export function UsagePage(): JSX.Element {
     traffic: () => {
       activity.refetch();
     },
+    study: study.refetch,
     mcp: () => {
       surfaces.refetch();
     },
@@ -3506,8 +3516,9 @@ export function UsagePage(): JSX.Element {
     },
   };
 
-  // Always opens on Traffic; the tab is not remembered between visits.
-  const [tab, setTab] = createSignal<string>('traffic');
+  const [tab, setTab] = createSignal<string>(
+    window.location.hash === '#usage/study' ? 'study' : 'traffic',
+  );
   const selectTab = (id: string) => setTab(id);
 
   const interval = setInterval(() => tabRefetch[tab()]?.(), 30000);
@@ -3582,6 +3593,11 @@ export function UsagePage(): JSX.Element {
         </SectionShell>
       </Show>
 
+      <Show when={tab() === 'study'}>
+        <SectionShell section={study}>
+          {(rows) => <StudyUsage rows={rows} openMcp={() => selectTab('mcp')} />}
+        </SectionShell>
+      </Show>
       <Show when={tab() === 'mcp'}>
         <SectionShell section={surfaces} skeletonRows={5}>
           {(u) => <SurfacesSection usage={u} />}

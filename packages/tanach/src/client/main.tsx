@@ -1,3 +1,4 @@
+import { setStudyApp } from '@corpus/ui/studyMetrics';
 import { render } from 'solid-js/web';
 // Shared reader theme and corpus-specific Hebrew font.
 import '@corpus/ui/tokens.css';
@@ -13,6 +14,7 @@ import { ConnectPage } from './ConnectPage.tsx';
 import { UsagePage } from './UsagePage.tsx';
 import './styles.css';
 
+setStudyApp('tanach');
 const root = document.getElementById('root');
 const path = window.location.pathname.replace(/\/+$/, '');
 const page = () => {

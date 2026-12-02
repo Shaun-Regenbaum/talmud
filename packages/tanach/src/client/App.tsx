@@ -12,6 +12,13 @@ import { Pill, PillRow } from '@corpus/ui/Pill';
 import { ReaderHeader } from '@corpus/ui/ReaderHeader';
 import { Select } from '@corpus/ui/Select';
 import { SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
+import {
+  countsEnabled,
+  resourceOutcome,
+  setCountsEnabled,
+  startStudy,
+  watchStudy,
+} from '@corpus/ui/studyMetrics';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
 import {
   batch,
@@ -334,6 +341,20 @@ export function App(): JSX.Element {
   const [data, { refetch: retryText }] = createResource(chapterKey, (key) =>
     fetchChapter(key).catch(() => null),
   );
+  let nextTarget: number | undefined;
+  watchStudy(
+    chapterKey,
+    (target) => {
+      const isNext = nextTarget === target.chapter;
+      nextTarget = undefined;
+      return isNext ? 'next' : 'reader';
+    },
+    () => resourceOutcome(data, (ch) => ch.verses.length > 0),
+  );
+  const goNext = (book: string, chapter: number) => {
+    nextTarget = chapter;
+    goto(book, chapter);
+  };
   const [events] = createResource(chapterKey, fetchEvents);
   const [parsha] = createResource(fetchParsha);
   createEffect(() => {
@@ -767,6 +788,7 @@ export function App(): JSX.Element {
     if (rw?.dataset.w) {
       const r = rw.getBoundingClientRect();
       const vn = Number((rw.closest('.vtext') as HTMLElement | null)?.dataset.vn);
+      startStudy('word-lens')('opened');
       setLens({
         lemma: rw.dataset.lemma ?? '',
         letters: rw.dataset.w,
@@ -817,6 +839,30 @@ export function App(): JSX.Element {
     const res = await fetch(`/api/midrash/${encodeURIComponent(k.book)}/${k.chapter}/${k.verse}`);
     return res.ok ? ((await res.json()) as GemaraResp) : null;
   });
+  watchStudy(
+    source,
+    (s) => s.kind,
+    () => {
+      switch (source()?.kind) {
+        case 'rishonim':
+          return resourceOutcome(commentary, (v) => v.commentaries.length > 0);
+        case 'gemara':
+          return resourceOutcome(gemara, (v) => v.passages.length > 0);
+        case 'midrash':
+          return resourceOutcome(midrash, (v) => v.passages.length > 0);
+      }
+    },
+  );
+  watchStudy(
+    selected,
+    () => 'note',
+    () => resourceOutcome(note),
+  );
+  watchStudy(
+    wordSel,
+    () => 'translation',
+    () => resourceOutcome(translation, Boolean),
+  );
   const [sourceQuestion, { refetch: retrySourceQuestion }] = createResource(
     () => {
       const s = source();
@@ -930,6 +976,11 @@ export function App(): JSX.Element {
   const [geography, { refetch: retryGeography }] = createResource(
     () => (perekPill() === 'geography' ? chapterKey() : undefined),
     (k) => fetchPill<PerekGeography>(`/api/geography/${encodeURIComponent(k.book)}/${k.chapter}`),
+  );
+  watchStudy(
+    perekPill,
+    (p) => p,
+    () => (perekPill() === 'parsha' ? resourceOutcome(parshaStudy) : resourceOutcome(geography)),
   );
   // Drawer copy for a failed pill fetch. "Try reopening" is only honest advice
   // for a transient blip — while AI is paused (banner up), reopening cannot
@@ -1099,6 +1150,17 @@ export function App(): JSX.Element {
               >
                 {t('align', loc().lang)}
               </a>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={countsEnabled()}
+                  onChange={(e) => {
+                    setCountsEnabled(e.currentTarget.checked);
+                    e.currentTarget.checked = countsEnabled();
+                  }}
+                />{' '}
+                {t('study.allow', loc().lang)}
+              </label>
             </ToolbarMenu>
             <Button active={inspectOpen()} onClick={toggleInspect}>
               {t('inspect', loc().lang)}
@@ -1132,7 +1194,7 @@ export function App(): JSX.Element {
           nextLabel={t('next', loc().lang)}
           previousDisabled={loc().chapter <= 1}
           onPrevious={() => goto(loc().book, loc().chapter - 1)}
-          onNext={() => goto(loc().book, loc().chapter + 1)}
+          onNext={() => goNext(loc().book, loc().chapter + 1)}
         >
           <span class="ui-page-number" title={t('chapter', loc().lang)}>
             {loc().lang === 'he' ? hebrewNumeral(loc().chapter) : loc().chapter}
@@ -1281,7 +1343,7 @@ export function App(): JSX.Element {
             </Show>
             <div class="scroll-caption">
               <span class="he">{ch().heRef}</span>
-              <ChapterFoot ch={ch()} goto={goto} lang={loc().lang} />
+              <ChapterFoot ch={ch()} goNext={goNext} goto={goto} lang={loc().lang} />
             </div>
           </main>
         )}
@@ -1490,7 +1552,10 @@ export function App(): JSX.Element {
                 : `${loc().book} ${loc().chapter}:${s.verse}`
             }
             label={t(s.kind, loc().lang)}
-            onClose={() => setSource(null)}
+            onClose={() => {
+              setSource(null);
+              startStudy('return')('ready');
+            }}
           >
             <Show when={s.kind === 'rishonim'}>
               <Show when={richSet().has(s.verse)}>
@@ -1658,6 +1723,7 @@ function PassageList(props: {
 }
 
 function ChapterFoot(props: {
+  goNext: (book: string, chapter: number) => void;
   ch: Chapter;
   goto: (b: string, c: number) => void;
   lang: 'en' | 'he';
@@ -1671,7 +1737,7 @@ function ChapterFoot(props: {
         if (!p) return <span />;
         const txt = fmt(p.book, p.chapter);
         return (
-          <Button onClick={() => props.goto(p.book, p.chapter)}>
+          <Button onClick={() => (dir === 'next' ? props.goNext : props.goto)(p.book, p.chapter)}>
             {dir === 'prev' ? `‹ ${txt}` : `${txt} ›`}
           </Button>
         );

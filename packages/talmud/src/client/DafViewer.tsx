@@ -5,6 +5,13 @@ import { PageNavigation } from '@corpus/ui/PageNavigation';
 import { ReaderHeader } from '@corpus/ui/ReaderHeader';
 import { Select } from '@corpus/ui/Select';
 import { StatusMessage } from '@corpus/ui/Study';
+import {
+  countsEnabled,
+  resourceOutcome,
+  setCountsEnabled,
+  startStudy,
+  watchStudy,
+} from '@corpus/ui/studyMetrics';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
 import {
   createEffect,
@@ -480,6 +487,16 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const [yomiPending, setYomiPending] = createSignal(wantsYomi && !savedYomi);
   const loadRef = () => (yomiPending() ? false : ref());
   const [daf] = createResource(loadRef, fetchDaf);
+  let nextTarget: string | undefined;
+  watchStudy(
+    () => !props.embedded && loadRef(),
+    (target) => {
+      const isNext = nextTarget === target.page;
+      nextTarget = undefined;
+      return isNext ? 'next' : 'reader';
+    },
+    () => resourceOutcome(daf, (d) => Boolean(d.mainText.hebrew || d.mainText.english)),
+  );
   const [checkedGraph, { refetch: retryCheckedGraph }] = createResource(loadRef, (value) =>
     fetchCheckedGraph(value).catch(() => null),
   );
@@ -1068,6 +1085,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   };
   let sidebarNavigation = 0;
   const setSidebar = (content: SidebarContent | null) => {
+    if (content && !props.embedded) startStudy(content.kind)('opened');
     sidebarNavigation++;
     setSidebarStack(content ? [content] : []);
     // Switching the active card (or closing) clears the prior card's transient
@@ -1083,6 +1101,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       // double-click on a chip doesn't pile duplicates.
       const top = s[s.length - 1];
       if (top && sidebarKey(top) === sidebarKey(content)) return s;
+      if (!props.embedded) startStudy(content.kind)('opened');
       return [...s, content];
     });
   };
@@ -2735,6 +2754,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     syncUrl();
   };
 
+  const goNext = () => {
+    const target = clampAmud(tractate(), nextPage(page()));
+    if (target === page()) return;
+    nextTarget = target;
+    go(target);
+  };
+
   const setTractateAndSync = (t: string) => {
     clearActive();
     setTractate(t);
@@ -3661,7 +3687,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         go(prevPage(page()));
       } else if (e.key === forward) {
         e.preventDefault();
-        go(nextPage(page()));
+        goNext();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -3716,6 +3742,17 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               <a class="ui-button" href="#data">
                 {t('header.data')}
               </a>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={countsEnabled()}
+                  onChange={(e) => {
+                    setCountsEnabled(e.currentTarget.checked);
+                    e.currentTarget.checked = countsEnabled();
+                  }}
+                />{' '}
+                {t('study.allow')}
+              </label>
             </ToolbarMenu>
             {/* Dev tooling is desktop-only — the panels assume a wide viewport
               and aren't useful on a phone, so the button is hidden on mobile. */}
@@ -3780,7 +3817,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           previousLabel={t('header.previous')}
           nextLabel={t('header.next')}
           onPrevious={() => go(prevPage(page()))}
-          onNext={() => go(nextPage(page()))}
+          onNext={goNext}
           data-tour="daf-nav"
           onFocusOut={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPerekOpen(false);

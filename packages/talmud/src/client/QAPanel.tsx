@@ -29,8 +29,18 @@
 
 import { Button } from '@corpus/ui/Button';
 import { StatusMessage } from '@corpus/ui/Study';
+import { startStudy } from '@corpus/ui/studyMetrics';
 import './reader-controls.css';
-import { createEffect, createResource, createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import {
+  createEffect,
+  createResource,
+  createSignal,
+  For,
+  type JSX,
+  onCleanup,
+  onMount,
+  Show,
+} from 'solid-js';
 import { trackAI } from './aiActivity';
 import { finishDisplayText } from './displayText';
 import { isPausedError, isServiceUnavailableError, type RunResult } from './enrichmentQueue';
@@ -362,10 +372,21 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
     return Math.max(0, belowFold.length - shown);
   };
 
+  const activeAttempts = new Map<string, ReturnType<typeof startStudy>>();
+  createEffect(() => {
+    void props.instanceId;
+    void expanded();
+    onCleanup(() => {
+      for (const finish of activeAttempts.values()) finish('left');
+      activeAttempts.clear();
+    });
+  });
   const handleQuestionClick = async (q: string) => {
     const key = normalizeQ(q);
     const cur = openAnswers()[key];
     if (cur) {
+      activeAttempts.get(key)?.('left');
+      activeAttempts.delete(key);
       // Toggle closed if already shown.
       setOpenAnswers((m) => {
         const next = { ...m };
@@ -374,6 +395,8 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
       });
       return;
     }
+    const finish = startStudy('answer');
+    activeAttempts.set(key, finish);
     setOpenAnswers((m) => ({
       ...m,
       [key]: { state: 'loading', loadingCopy: pickQALoadingCopy() },
@@ -389,6 +412,7 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
       );
       if (!ans) throw new Error('empty answer');
       setOpenAnswers((m) => ({ ...m, [key]: { state: 'ok', data: ans } }));
+      finish(ans.answer.trim() ? 'ready' : 'empty');
       // Best-effort click bump for community questions.
       const ce = combined().find((x) => normalizeQ(x.q) === key);
       if (ce?.origin === 'community' && ce.qHash) {
@@ -407,6 +431,7 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
         });
       }
     } catch (err) {
+      finish('failed');
       const msg = isPausedError(err)
         ? t('qa.error.paused')
         : isServiceUnavailableError(err)

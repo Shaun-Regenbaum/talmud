@@ -29,6 +29,11 @@ routes = [
 
 # The Solid client is built into ./dist/client and served by the Worker via the
 # ASSETS binding; unmatched routes fall through to index.html (SPA).
+[[ratelimits]]
+name = "STUDY_LIMITER"
+namespace_id = "1022"
+simple = { limit = 120, period = 60 }
+
 [assets]
 directory = "./dist/client"
 binding = "ASSETS"
@@ -115,6 +120,11 @@ worker_loaders = [{ binding = "LOADER" }]
 workflows = []
 analytics_engine_datasets = []
 send_email = []
+
+[[env.staging.ratelimits]]
+name = "STUDY_LIMITER"
+namespace_id = "1032"
+simple = { limit = 120, period = 60 }
 
 [env.staging.vars]
 APP_ENV = "staging"

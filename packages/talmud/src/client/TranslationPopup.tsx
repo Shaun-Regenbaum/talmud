@@ -1,5 +1,6 @@
 import { noteAiResponse } from '@corpus/ui/aiStatus';
 import { Button } from '@corpus/ui/Button';
+import { startStudy } from '@corpus/ui/studyMetrics';
 import { createEffect, createMemo, createSignal, type JSX, on, onCleanup, Show } from 'solid-js';
 import { LruMap } from '../lib/lruMap';
 import { phraseGloss } from '../lib/translation-phrases';
@@ -86,8 +87,11 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         return;
       }
       const key = cacheKey();
+      const finish = startStudy('translation');
+      onCleanup(() => finish('left'));
       const cached = phraseGloss(props.word)?.gloss[lang()] ?? localCache.get(key);
       if (cached !== undefined) {
+        finish(cached ? 'ready' : 'empty');
         setTranslation(cached);
         setLoading(false);
         return;
@@ -108,14 +112,19 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
             const data = (await response.json()) as { translation?: string; error?: string };
             if (controller.signal.aborted) return;
             if (!response.ok || data.error || !data.translation) {
+              finish('failed');
               noteAiResponse(data);
               setError(t('translation.unavailable'));
             } else {
+              finish('ready');
               localCache.set(key, data.translation);
               setTranslation(data.translation);
             }
           } catch {
-            if (!controller.signal.aborted) setError(t('translation.unavailable'));
+            if (!controller.signal.aborted) {
+              finish('failed');
+              setError(t('translation.unavailable'));
+            }
           } finally {
             if (!controller.signal.aborted) setLoading(false);
           }
