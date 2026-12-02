@@ -1,6 +1,6 @@
 import { noteAiResponse } from '@corpus/ui/aiStatus';
 import { Button } from '@corpus/ui/Button';
-import { createEffect, createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, type JSX, on, onCleanup, Show } from 'solid-js';
 import { LruMap } from '../lib/lruMap';
 import { phraseGloss } from '../lib/translation-phrases';
 import { lang, t } from './i18n';
@@ -64,23 +64,8 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   const cacheKey = () =>
     `${lang()}:${props.tractate}:${props.page}:${props.word}:${ctxHash(`${props.hebrewBefore ?? ''}|${props.hebrewAfter ?? ''}`)}`;
 
-  createEffect(() => {
-    setError(null);
-    setTranslation(null);
-    if (props.entity) {
-      setLoading(false);
-      return;
-    }
-    const key = cacheKey();
-    const cached = phraseGloss(props.word)?.gloss[lang()] ?? localCache.get(key);
-    if (cached !== undefined) {
-      setTranslation(cached);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    const body = JSON.stringify({
+  const requestBody = createMemo(() =>
+    JSON.stringify({
       word: props.word,
       tractate: props.tractate,
       page: props.page,
@@ -88,40 +73,61 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       hebrewAfter: props.hebrewAfter,
       segIdx: props.segIdx,
       lang: lang(),
-    });
-    const controller = new AbortController();
-    // Let a quick second tap settle before starting a paid request.
-    const timer = window.setTimeout(
-      async () => {
-        try {
-          const response = await fetch('/api/translate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body,
-            signal: controller.signal,
-          });
-          const data = (await response.json()) as { translation?: string; error?: string };
-          if (controller.signal.aborted) return;
-          if (!response.ok || data.error || !data.translation) {
-            noteAiResponse(data);
-            setError(t('translation.unavailable'));
-          } else {
-            localCache.set(key, data.translation);
-            setTranslation(data.translation);
+    }),
+  );
+  const isEntity = createMemo(() => Boolean(props.entity));
+
+  createEffect(
+    on([requestBody, isEntity], ([body, entity]) => {
+      setError(null);
+      setTranslation(null);
+      if (entity) {
+        setLoading(false);
+        return;
+      }
+      const key = cacheKey();
+      const cached = phraseGloss(props.word)?.gloss[lang()] ?? localCache.get(key);
+      if (cached !== undefined) {
+        setTranslation(cached);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      const controller = new AbortController();
+      // Let a quick second tap settle before starting a paid request.
+      const timer = window.setTimeout(
+        async () => {
+          try {
+            const response = await fetch('/api/translate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body,
+              signal: controller.signal,
+            });
+            const data = (await response.json()) as { translation?: string; error?: string };
+            if (controller.signal.aborted) return;
+            if (!response.ok || data.error || !data.translation) {
+              noteAiResponse(data);
+              setError(t('translation.unavailable'));
+            } else {
+              localCache.set(key, data.translation);
+              setTranslation(data.translation);
+            }
+          } catch {
+            if (!controller.signal.aborted) setError(t('translation.unavailable'));
+          } finally {
+            if (!controller.signal.aborted) setLoading(false);
           }
-        } catch {
-          if (!controller.signal.aborted) setError(t('translation.unavailable'));
-        } finally {
-          if (!controller.signal.aborted) setLoading(false);
-        }
-      },
-      props.mobile ? 220 : 80,
-    );
-    onCleanup(() => {
-      window.clearTimeout(timer);
-      controller.abort();
-    });
-  });
+        },
+        props.mobile ? 220 : 80,
+      );
+      onCleanup(() => {
+        window.clearTimeout(timer);
+        controller.abort();
+      });
+    }),
+  );
 
   // Dismiss on Escape or outside click
   const onKey = (e: KeyboardEvent) => {

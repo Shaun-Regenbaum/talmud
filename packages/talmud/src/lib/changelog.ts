@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    title: 'Keep the selected words highlighted as notes load',
+    body: 'When more notes arrive on the daf, the highlight and the translation popup stay on the words you selected.',
+  },
+  {
+    date: '2026-12-02',
     title: 'Tap a word to read a familiar phrase',
     body: 'Tap either word of מאי טעמא to see what the phrase means in English, Hebrew or French. Choose Word only to go back. On a phone, tap the last word to translate a longer selection. Word translations can also use a backup when the main service reaches its spending limit.',
   },
