@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    title: 'Translate a phrase from any word',
+    body: 'Tap either word of מאי דכתיב to see what the expression means. For other words, choose Phrase and tap the other end of the passage you want to translate.',
+  },
+  {
+    date: '2026-12-02',
     title: 'Open the same analytics dashboard on either reader',
     body: 'Analytics opens on Traffic on both sites. Study journeys is the last tab. On Tanach, the Cost tab also links to the chapter cost report.',
   },

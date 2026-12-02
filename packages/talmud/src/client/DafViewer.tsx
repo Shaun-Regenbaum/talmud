@@ -188,6 +188,7 @@ async function fetchDaf(ref: Ref): Promise<TalmudPageData> {
 interface ActiveWord {
   printPosition?: { columnClass: string; firstIndex: number };
   phrase?: TappedPhrase;
+  choosingEnd?: 'pick' | 'retry';
   selectionOrigin?: HTMLElement;
   word: string;
   anchor: { top: number; left: number; bottom: number; right: number };
@@ -2929,6 +2930,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     entity?: ActiveWord['entity'],
     phrase?: TappedPhrase,
     selectionOrigin = els[0],
+    choosingEnd?: ActiveWord['choosingEnd'],
   ) => {
     const prev = active();
     if (prev)
@@ -2967,7 +2969,12 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         word,
         anchor: { top: r.top, left: r.left, bottom: r.bottom, right: r.right },
         els,
-        phrase,
+        choosingEnd,
+        phrase:
+          phrase ??
+          (!entity && els.length > 1
+            ? { tapped: selectionOrigin, words: els, autoExpand: false }
+            : undefined),
         selectionOrigin,
         hebrewBefore: before,
         hebrewAfter: after,
@@ -3027,8 +3034,24 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         return;
       }
       const origin = next[originOffset] ?? next[0];
-      const phrase = current.phrase ? findTappedPhrase(origin) : undefined;
-      setActiveFromWordEls(next, undefined, current.entity, phrase, origin);
+      // Restore a reader-picked phrase as well as a dictionary match, even
+      // when only its original word is currently displayed.
+      const saved = current.phrase;
+      let phrase: TappedPhrase | undefined;
+      if (saved) {
+        const start = firstIndex + originOffset - saved.words.indexOf(saved.tapped);
+        const span = Array.from(words).slice(start, start + saved.words.length);
+        if (
+          span.length === saved.words.length &&
+          span.every(
+            (el, i) =>
+              el.textContent === saved.words[i].textContent &&
+              el.dataset.wordIndex === saved.words[i].dataset.wordIndex,
+          )
+        )
+          phrase = { ...saved, tapped: origin, words: span };
+      }
+      setActiveFromWordEls(next, undefined, current.entity, phrase, origin, current.choosingEnd);
     };
     const observer = new MutationObserver(restore);
     queueMicrotask(restore);
@@ -3043,11 +3066,34 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
 
   const selectTranslationScope = (scope: TranslationScope) => {
     const current = active();
-    const phrase = current?.phrase;
-    if (!current || !phrase) return;
+    if (!current || current.entity) return;
+    if (current.els.length === 1 && (scope === 'word' || !current.phrase)) {
+      const choosingEnd = scope === 'phrase' ? (current.choosingEnd ?? 'pick') : undefined;
+      if (current.choosingEnd !== choosingEnd) setActive({ ...current, choosingEnd });
+      return;
+    }
+    const phrase = current.phrase;
+    if (!phrase) return;
     const els = scope === 'phrase' ? phrase.words : [phrase.tapped];
-    if (els.length === current.els.length) return;
-    setActiveFromWordEls(els, undefined, undefined, phrase, phrase.tapped);
+    if (els.length !== current.els.length)
+      setActiveFromWordEls(els, undefined, undefined, phrase, phrase.tapped);
+  };
+
+  const extendSelection = (current: ActiveWord, word: HTMLElement, e: MouseEvent) => {
+    const origin = current.selectionOrigin ?? current.els[0];
+    const column = origin.closest('.daf-text');
+    if (!column || column !== word.closest('.daf-text')) return false;
+    const words = Array.from(column.querySelectorAll<HTMLElement>('.daf-word'));
+    const end = words.indexOf(word);
+    const first = words.indexOf(current.els[0]);
+    const last = words.indexOf(current.els[current.els.length - 1]);
+    if (first < 0 || last < 0 || end < 0) return false;
+    const start = end < first ? last : first;
+    const length = Math.abs(end - start) + 1;
+    if (length < 2 || length > MAX_PHRASE_WORDS) return false;
+    const selected = words.slice(Math.min(start, end), Math.max(start, end) + 1);
+    setActiveFromWordEls(selected, e, undefined, undefined, origin);
+    return true;
   };
 
   // Click handler shared by text / map / timeline / sidebar — opens the rabbi
@@ -3531,6 +3577,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     // (translate popup, commentary-on-tap, etc). Runs first so it lights
     // up the cross-references even when the click also triggers something
     // else.
+    const target = e.target as HTMLElement | null;
+    const picking = active();
+    if (picking?.choosingEnd) {
+      const end = target?.closest<HTMLElement>('.daf-word');
+      if (end && !extendSelection(picking, end, e)) setActive({ ...picking, choosingEnd: 'retry' });
+      return;
+    }
     handleCommentaryAnchorClick(e);
 
     const sel = window.getSelection();
@@ -3538,7 +3591,23 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (!isMobile() && sel && !sel.isCollapsed && sel.rangeCount > 0) {
       const snapped = collectSnappedWords(sel.getRangeAt(0));
       if (snapped.length >= 2 && snapped.length <= MAX_PHRASE_WORDS) {
-        setActiveFromWordEls(snapped, e);
+        const anchor = sel.anchorNode;
+        const start = (
+          anchor instanceof Element ? anchor : anchor?.parentElement
+        )?.closest<HTMLElement>('.daf-word');
+        // A browser can anchor a drag between two nodes instead of in a word.
+        const fallback =
+          sel.anchorNode === sel.getRangeAt(0).endContainer &&
+          sel.anchorOffset === sel.getRangeAt(0).endOffset
+            ? snapped[snapped.length - 1]
+            : snapped[0];
+        setActiveFromWordEls(
+          snapped,
+          e,
+          undefined,
+          undefined,
+          start && snapped.includes(start) ? start : fallback,
+        );
         return;
       }
       if (snapped.length > MAX_PHRASE_WORDS) {
@@ -3548,7 +3617,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       // snapped.length is 0 or 1 → fall through to single-click handling
     }
 
-    const target = e.target as HTMLElement | null;
     if (!target) return;
 
     if (isMobile()) {
@@ -3599,35 +3667,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           return;
         }
       }
-      if (cur && !cur.entity) {
-        // Extend from the first selected word to the tapped word. The range
-        // spans either direction depending on which was tapped first.
-        let anchorEl = cur.selectionOrigin ?? cur.els[0];
-        if (cur.phrase && cur.els.length > 1) {
-          // Keep the whole displayed expression when extending it in either direction.
-          anchorEl =
-            cur.els[0].compareDocumentPosition(wordEl) & Node.DOCUMENT_POSITION_FOLLOWING
-              ? cur.els[0]
-              : cur.els[cur.els.length - 1];
-        }
-        if (
-          anchorEl?.isConnected &&
-          anchorEl.closest('.daf-text') === wordEl.closest('.daf-text')
-        ) {
-          const range = document.createRange();
-          const following =
-            anchorEl.compareDocumentPosition(wordEl) & Node.DOCUMENT_POSITION_FOLLOWING;
-          range.setStartBefore(following ? anchorEl : wordEl);
-          range.setEndAfter(following ? wordEl : anchorEl);
-          const phrase = collectSnappedWords(range);
-          if (phrase.length >= 2 && phrase.length <= MAX_PHRASE_WORDS) {
-            setActiveFromWordEls(phrase, e, undefined, undefined, anchorEl);
-            return;
-          }
-          // Out of range (too far apart, or different text columns) → fall
-          // through and re-anchor on the freshly tapped word.
-        }
-      }
+      if (cur && !cur.entity && extendSelection(cur, wordEl, e)) return;
       selectTappedWord(wordEl, e);
       return;
     }
@@ -4161,7 +4201,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                   mobile={isMobile()}
                   getAnchorRect={() => unionRectOf(a().els)}
                   maxWords={MAX_PHRASE_WORDS}
-                  scope={a().phrase ? (a().els.length === 1 ? 'word' : 'phrase') : undefined}
+                  scope={a().els.length > 1 || a().choosingEnd ? 'phrase' : 'word'}
+                  choosingEnd={a().choosingEnd}
                   onScopeChange={selectTranslationScope}
                   entity={a().entity}
                   onOpenEntity={(ent) => {

@@ -7,6 +7,18 @@ interface PhraseGloss {
 
 // Short glosses of the expressions as used in the cited passages.
 const phrases = new Map<string, PhraseGloss>([
+  // Berakhot 10a:21, introducing Psalms 103:1.
+  [
+    'מאי דכתיב',
+    {
+      gloss: {
+        en: 'What does the verse mean?',
+        he: 'מה פירוש הפסוק?',
+        fr: 'Que signifie ce verset ?',
+      },
+      autoExpand: true,
+    },
+  ],
   // Berakhot 13a:26
   [
     'מאי טעמא',
