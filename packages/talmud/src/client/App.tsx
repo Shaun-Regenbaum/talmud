@@ -21,6 +21,7 @@ import { StoryReadingsPage } from './StoryReadingsPage';
 import { TopBar } from './TopBar';
 import { TutorialPage } from './TutorialPage';
 import { UsagePage } from './UsagePage';
+import { tabFromHash } from './usageTabs';
 
 const KNOWN_ROUTES = new Set([
   'daf',
@@ -77,7 +78,7 @@ function currentRoute() {
     window.location.hash = 'argument';
     return 'argument';
   }
-  if (['usage/study', 'usage/mcp', 'usage/traffic'].includes(raw)) return 'usage';
+  if (tabFromHash(window.location.hash)) return 'usage';
   if (raw === 'stories' || raw.startsWith('stories/')) return 'stories';
   if (raw.startsWith('source-person/')) return 'source-person';
   if (raw === 'sages' || raw.startsWith('sages/')) return 'sages';

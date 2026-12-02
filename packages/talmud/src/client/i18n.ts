@@ -48,8 +48,12 @@ function initialLang(): UiLang {
     }
     return urlLang;
   }
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (isUiLang(stored)) return stored;
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (isUiLang(stored)) return stored;
+  } catch {
+    // Some browsers allow the reader to run with storage disabled.
+  }
   // First visit, no choice made yet: follow the browser's language list.
   return detectBrowserLang(window.navigator.languages ?? [window.navigator.language]) ?? 'en';
 }
@@ -96,7 +100,11 @@ export function setLang(next: UiLang): void {
   if (next === uiLang()) return;
   setLangSignal(next);
   if (typeof window !== 'undefined') {
-    window.localStorage.setItem(STORAGE_KEY, next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // The URL still carries the selected language.
+    }
   }
   applyToDocument(next);
   applyLangToUrl(next);
@@ -2252,6 +2260,8 @@ const CATALOG = {
     en: 'Analytics',
     he: 'אנליטיקה',
   },
+  'usage.tanach.back': { en: 'Back to Tanach', he: 'חזרה לתנ״ך' },
+  'usage.tanach.cost': { en: 'Tanach generation costs', he: 'עלויות יצירת תוכן לתנ״ך' },
   'usage.backToDaf': { en: '← back to daf', he: '← חזרה לדף' },
   'usage.refresh': { en: 'Refresh', he: 'רענון' },
   'usage.refreshing': { en: 'Refreshing…', he: 'מרענן…' },

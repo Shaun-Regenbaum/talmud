@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    title: 'Open the same analytics dashboard on either reader',
+    body: 'Analytics opens on Traffic on both sites. Study journeys is the last tab. On Tanach, the Cost tab also links to the chapter cost report.',
+  },
+  {
+    date: '2026-12-02',
     title: 'Keep reading while notes load',
     body: 'The daf stays in place as notes arrive, so you can tap a word or open a section more quickly.',
   },
