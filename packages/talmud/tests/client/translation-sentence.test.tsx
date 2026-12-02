@@ -21,3 +21,15 @@ it('selects the clause and sentence containing אמרו on Berakhot 2a', () => {
     printed.slice(printed.indexOf('ולא זו')),
   );
 });
+
+it('offers Word and Sentence when the clause is just one word on Berakhot 2b', () => {
+  const printed = "סיפא ודאי פליגא אמתניתין. רישא מי לימא פליגי אמתני'.";
+  const source = 'סֵיפָא, וַדַּאי פְּלִיגָא אַמַּתְנִיתִין. רֵישָׁא, מִי לֵימָא פְּלִיגִי אַמַּתְנִיתִין?';
+  const column = document.createElement('div');
+  column.className = 'daf-text';
+  column.innerHTML = injectSegmentMarkers(tokenizeHebrewHtml(printed), [source]).html;
+  const tapped = column.querySelector<HTMLElement>('.daf-word')!;
+  const { phrase, sentence } = readingRanges(tapped);
+  expect(phrase).toBeUndefined();
+  expect(sentence?.map((w) => w.textContent).join(' ')).toBe('סיפא ודאי פליגא אמתניתין.');
+});
