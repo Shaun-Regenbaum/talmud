@@ -1,3 +1,4 @@
+import type { ContentLang } from '../cache/lang.ts';
 /**
  * KeyScheme — how an ArtifactStore turns (producer, address) into a KV key.
  *
@@ -70,7 +71,7 @@ export interface ArtifactAddress {
   unit?: { work: string; unit?: string };
   /** ALREADY qualifierHash-derived (e.g. the hashed user question). */
   qualifier?: string;
-  lang?: 'en' | 'he' | 'fr';
+  lang?: ContentLang;
 }
 
 export interface KeyScheme {

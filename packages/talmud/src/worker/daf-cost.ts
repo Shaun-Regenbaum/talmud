@@ -15,7 +15,7 @@
  * (GET /api/admin/llm-cost -> byDaf); this endpoint is the durable MARK record.
  */
 
-import type { ContentLang } from '@corpus/core/cache/lang';
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import { z } from 'zod';
 import { keyForMark } from './cache-keys';
 import { kvGetJSONAs } from './kv-json';
@@ -82,7 +82,7 @@ export function bestStampUsd(
 }
 
 function toVersionCost(version: string, s: CostStampLite): DafVersionCost {
-  const lang: ContentLang = version.endsWith(':he') ? 'he' : version.endsWith(':fr') ? 'fr' : 'en';
+  const lang: ContentLang = parseLang(version.split(':')[1]);
   return {
     version,
     lang,
@@ -113,11 +113,7 @@ export async function dafMarkCost(
 
   await Promise.all(
     Object.keys(mark.versions).map(async (verKey) => {
-      const verLang: ContentLang = verKey.endsWith(':he')
-        ? 'he'
-        : verKey.endsWith(':fr')
-          ? 'fr'
-          : 'en';
+      const verLang: ContentLang = parseLang(verKey.split(':')[1]);
       const baseVer = verLang === 'en' ? verKey : verKey.slice(0, -3);
       const key = keyForMark(
         { id: mark.id, cache_version: baseVer } as unknown as Parameters<typeof keyForMark>[0],

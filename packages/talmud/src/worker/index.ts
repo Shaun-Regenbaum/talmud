@@ -1,9 +1,10 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers';
 import { slugTractate } from '@corpus/core/cache/keys';
 import {
+  CONTENT_LANGS,
   type ContentLang,
-  FRENCH_OUTPUT_DIRECTIVE,
-  HEBREW_OUTPUT_DIRECTIVE,
+  isContentLang,
+  langDirective,
   parseLang,
 } from '@corpus/core/cache/lang';
 import { releaseResponse, stagingGalleryRequest, withStaging } from '@corpus/core/cache/staging';
@@ -71,7 +72,7 @@ import { talmudParallelsToLinks, yerushalmiToLinks } from '../lib/context/parall
 import { type SectionExit, sectionExits } from '../lib/context/sectionExits';
 import { dafSpine } from '../lib/context/spine';
 import heAliasData from '../lib/data/rabbi-he-aliases.json';
-import { normalizeFrench, normalizeFrenchPieces } from '../lib/frenchStyle';
+import { localizeDafPieces, normalizeFrench } from '../lib/frenchStyle';
 import { buildGeoModel, type GeoEnrichment, type RabbiGeoSource } from '../lib/geographyModel';
 import type { TopicCodifier } from '../lib/halacha/codifiers';
 import {
@@ -328,12 +329,14 @@ import type {
 import { recordTelemetry, runTelemetryRec } from './telemetry';
 import {
   FILL_CURSOR_KEY,
+  type FillLang,
   type NoteRef as FillNoteRef,
   type FillPorts,
   type StoredNote as FillStoredNote,
   fillDaf,
   fillSpendKey,
   isStandIn,
+  matchFillInstances,
   translateFillTick,
   translatePrompt,
 } from './translate-fill';
@@ -2077,7 +2080,7 @@ app.get('/api/run-tree/:tractate/:page/:id', async (c) => {
   const instancesForMark = (mid: string): Promise<RawInstance[]> => {
     let p = instCache.get(mid);
     if (!p) {
-      p = readMarkInstances(c.env, mid, tractate, page);
+      p = readMarkInstances(c.env, mid, tractate, page, lang);
       instCache.set(mid, p);
     }
     return p;
@@ -2338,7 +2341,7 @@ async function backfillDafIndex(
     localEnrichments.map(async (def) => {
       const targetMark = (def as { target_mark?: string }).target_mark;
       if (targetMark && markAnchorById.get(targetMark) !== 'whole-daf') {
-        const insts = await readMarkInstances(env, targetMark, tractate, page);
+        const insts = await readMarkInstances(env, targetMark, tractate, page, lang);
         await Promise.all(
           insts.map(async (inst) => {
             const res = await readCachedResult(
@@ -2397,6 +2400,7 @@ async function buildProducerSpecs(
   env: Bindings,
   tractate: string,
   page: string,
+  lang: ContentLang,
 ): Promise<ProducerSpec[]> {
   const markAnchorById = new Map(CODE_MARKS.map((m) => [m.id, (m as { anchor?: string }).anchor]));
   const localEnrichments = CODE_ENRICHMENTS.filter(
@@ -2410,7 +2414,7 @@ async function buildProducerSpecs(
   const totalByMark = new Map<string, number>();
   await Promise.all(
     [...perInstanceTargets].map(async (mid) => {
-      totalByMark.set(mid, (await readMarkInstances(env, mid, tractate, page)).length);
+      totalByMark.set(mid, (await readMarkInstances(env, mid, tractate, page, lang)).length);
     }),
   );
   const specOf = (
@@ -2458,7 +2462,7 @@ async function dafRunsFromIndexRows(
 ): Promise<DafRunRow[]> {
   const [raw, specs] = await Promise.all([
     listDafIndexRaw(env, tractate, page),
-    buildProducerSpecs(env, tractate, page),
+    buildProducerSpecs(env, tractate, page, lang),
   ]);
   const metas = raw
     .map((e) => e.meta as DafIndexEntryMeta & { l?: string })
@@ -2527,7 +2531,7 @@ async function dafGroupsFromIndex(
   const anchorsByMark = new Map<string, AnchorRef[]>();
   await Promise.all(
     [...byTarget.keys()].map(async (mid) => {
-      const insts = await readMarkInstances(env, mid, tractate, page);
+      const insts = await readMarkInstances(env, mid, tractate, page, lang);
       anchorsByMark.set(mid, await Promise.all(insts.map((inst) => anchorRefOf(mid, inst))));
     }),
   );
@@ -2634,7 +2638,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   const instancesByMark = new Map<string, RawInstance[]>();
   await Promise.all(
     [...perInstanceTargets].map(async (mid) => {
-      instancesByMark.set(mid, await readMarkInstances(c.env, mid, tractate, page));
+      instancesByMark.set(mid, await readMarkInstances(c.env, mid, tractate, page, lang));
     }),
   );
 
@@ -2803,7 +2807,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // suspiciously large one is logged at WARN (`[mem] daf-view-large`) for a
   // trivial filter. Pure observability — no behaviour change.
   const pieceCount = Object.keys(pieces).length;
-  const outPieces = lang === 'fr' ? normalizeFrenchPieces(pieces) : pieces;
+  const outPieces = lang === 'fr' || lang === 'es' ? localizeDafPieces(pieces, lang) : pieces;
   const payload = JSON.stringify({
     tractate,
     page,
@@ -2898,7 +2902,7 @@ app.get('/api/daf-runs/:tractate/:page', async (c) => {
   const instancesByMark = new Map<string, RawInstance[]>();
   await Promise.all(
     [...perInstanceTargets].map(async (mid) => {
-      instancesByMark.set(mid, await readMarkInstances(c.env, mid, tractate, page));
+      instancesByMark.set(mid, await readMarkInstances(c.env, mid, tractate, page, lang));
     }),
   );
   const producers = [
@@ -3816,7 +3820,7 @@ async function repairSectionRangesOnRead(
     // argument-move: derive the range changes from the stored argument sections.
     const argDef = CODE_MARKS.find((d) => d.id === 'argument');
     if (!argDef) return stored;
-    const lang = m[0].includes(':he:') ? 'he' : m[0].includes(':fr:') ? 'fr' : 'en';
+    const lang = parseLang(m[0].split(':')[3]);
     const arg = await artifactStore(env).get(
       keyForMark(argDef, tractate, page, markKeyLang(argDef, lang)),
     );
@@ -3943,7 +3947,8 @@ export async function readCachedResult(env: Bindings, key: string): Promise<RunR
   // Repair old stored output on read without rewriting the cache or its recipe.
   // Human corrections remain authoritative, including on this read path.
   if (!stored || authorityOf(stored) === 'human') return stored as RunResult | null;
-  const sectionKey = /^mark:(argument|argument-move):[^:]+:(?:he:)?([^:]+):(\d+[ab])$/.exec(key);
+  const sectionKey =
+    /^mark:(argument|argument-move):[^:]+:(?:(?:he|fr|es):)?([^:]+):(\d+[ab])$/.exec(key);
   if (sectionKey) {
     try {
       return await repairSectionRangesOnRead(env, stored as RunResult, sectionKey);
@@ -3951,7 +3956,7 @@ export async function readCachedResult(env: Bindings, key: string): Promise<RunR
       return stored as RunResult; // a repair failure must not make a warm mark unreadable
     }
   }
-  const rabbiKey = /^mark:rabbi:[^:]+:(?:he:)?([^:]+):(\d+[ab])$/.exec(key);
+  const rabbiKey = /^mark:rabbi:[^:]+:(?:(?:he|fr|es):)?([^:]+):(\d+[ab])$/.exec(key);
   if (!rabbiKey) return stored as RunResult | null;
   try {
     // Stay cache-only: a source miss must not add remote fetches to a warm read.
@@ -5567,7 +5572,7 @@ app.post('/api/run', async (c) => {
       typeof body.user_question === 'string' && body.user_question.trim().length > 0
         ? body.user_question
         : undefined,
-    lang: body.lang === 'he' || body.lang === 'fr' ? body.lang : undefined,
+    lang: isContentLang(body.lang) && body.lang !== 'en' ? body.lang : undefined,
   };
 
   // A typed question: tidy it, and refuse one that is empty or too long before
@@ -7225,23 +7230,24 @@ async function listFillNotes(
   env: Bindings,
   tractate: string,
   page: string,
+  lang: FillLang,
 ): Promise<FillNoteRef[]> {
   const out: FillNoteRef[] = [];
   const skip = (id: string) => isStagingOnlyId(id) || isExperimentalProducer(id);
   for (const def of CODE_MARKS) {
-    if (skip(def.id) || markKeyLang(def, 'fr') === 'en') continue;
+    if (skip(def.id) || markKeyLang(def, lang) === 'en') continue;
     out.push({ key: keyForMark(def, tractate, page, 'en'), producerId: def.id, kind: 'mark' });
   }
   const markAnchorById = new Map(CODE_MARKS.map((m) => [m.id, (m as { anchor?: string }).anchor]));
   const iid = await instanceIdOf({ fields: {} });
   const instCache = new Map<string, RawInstance[]>();
+  const targetIds = new Map<string, Promise<Map<string, string>>>();
   for (const def of CODE_ENRICHMENTS) {
     if (def.scope !== 'local') continue;
     if (def.target_mark === 'argument' && def.id !== 'argument.synthesis') continue;
     if (skip(def.id) || (def as { demand_driven?: boolean }).demand_driven === true) continue;
     const target = def.target_mark;
-    const perInstance = !!target && markAnchorById.get(target) !== 'whole-daf';
-    if (!perInstance) {
+    if (!target || markAnchorById.get(target) === 'whole-daf') {
       out.push({
         key: keyForEnrichment(def, iid, { tractate, page }, undefined, 'en'),
         producerId: def.id,
@@ -7249,14 +7255,29 @@ async function listFillNotes(
       });
       continue;
     }
-    let insts = instCache.get(target as string);
+    let insts = instCache.get(target);
     if (!insts) {
-      insts = await readMarkInstances(env, target as string, tractate, page);
-      instCache.set(target as string, insts);
+      insts = await readMarkInstances(env, target, tractate, page);
+      instCache.set(target, insts);
     }
+    const sourceInstances = insts;
     for (const inst of insts) {
+      const sourceId = await instanceIdOf(inst);
       out.push({
-        key: keyForEnrichment(def, await instanceIdOf(inst), { tractate, page }, undefined, 'en'),
+        key: keyForEnrichment(def, sourceId, { tractate, page }, undefined, 'en'),
+        targetKey: async () => {
+          let ids = targetIds.get(target);
+          if (!ids) {
+            ids = readMarkInstances(env, target, tractate, page, lang).then((localized) =>
+              matchFillInstances(sourceInstances, localized),
+            );
+            targetIds.set(target, ids);
+          }
+          const localId = (await ids).get(sourceId);
+          return localId
+            ? keyForEnrichment(def, localId, { tractate, page }, undefined, lang)
+            : null;
+        },
         producerId: def.id,
         kind: 'enrichment',
       });
@@ -7267,7 +7288,7 @@ async function listFillNotes(
 
 function translateFillPorts(env: Bindings): FillPorts {
   return {
-    listNotes: (tractate, page) => listFillNotes(env, tractate, page),
+    listNotes: (tractate, page, lang) => listFillNotes(env, tractate, page, lang),
     readSource: async (ref) => {
       const raw = await readCachedResult(env, ref.key);
       if (!raw || authorityOf(raw) === 'human') return null;
@@ -7287,10 +7308,7 @@ function translateFillPorts(env: Bindings): FillPorts {
         messages: [
           {
             role: 'system',
-            content: translatePrompt(
-              lang,
-              lang === 'fr' ? FRENCH_OUTPUT_DIRECTIVE : HEBREW_OUTPUT_DIRECTIVE,
-            ),
+            content: translatePrompt(lang, langDirective(lang, false)),
           },
           { role: 'user', content: JSON.stringify({ items }) },
         ],
@@ -7359,7 +7377,7 @@ async function runTranslateFillTick(env: Bindings): Promise<void> {
   }
 }
 
-// POST /api/admin/translate-fill/:tractate/:page?lang=fr|he — fill one daf now
+// POST /api/admin/translate-fill/:tractate/:page?lang=fr|he|es — fill one daf now
 // (studio auth). For checking the fill on staging before the cron runs it.
 app.post('/api/admin/translate-fill/:tractate/:page', async (c) => {
   if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
@@ -7367,7 +7385,8 @@ app.post('/api/admin/translate-fill/:tractate/:page', async (c) => {
   const page = c.req.param('page');
   if (!isValidAmud(tractate, page))
     return c.json({ error: `unknown daf: ${tractate} ${page}` }, 404);
-  const lang = c.req.query('lang') === 'he' ? 'he' : 'fr';
+  const requested = parseLang(c.req.query('lang'));
+  const lang = requested === 'en' ? 'fr' : requested;
   const r = await fillDaf(translateFillPorts(c.env), tractate, page, lang, {
     opBudget: 900,
     spendLeftUsd: 1,
@@ -7460,7 +7479,7 @@ async function evictCascadeEntries(
     const def = await loadEnrichmentDef(env, id);
     if (!def) continue;
     // Whole-daf instance ({fields:{}}) — id is lang-safe, so evict every lang.
-    for (const lang of ['en', 'he', 'fr'] as const) {
+    for (const lang of CONTENT_LANGS) {
       const key = store.keyFor(enrichKeyInfo(def), { instanceId: wholeIid, unit, lang });
       if (key) {
         await store.evict(key);
@@ -7576,7 +7595,7 @@ async function deepWarmDaf(
       : null;
     if (narrativeDef) {
       const profiles = await buildDafTypeProfiles(rc.env, tractate, page);
-      const sections = await readMarkInstances(rc.env, 'argument', tractate, page);
+      const sections = await readMarkInstances(rc.env, 'argument', tractate, page, lang);
       for (const prof of profiles) {
         if (prof.primary !== 'aggadata') continue;
         const sec = sections.find(
@@ -8037,7 +8056,7 @@ export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams>
     const addUnitsForMark = async (mid: string): Promise<void> => {
       const eids = perInstByMark.get(mid);
       if (!eids || eids.length === 0) return;
-      const insts = await readMarkInstances(wrapped, mid, tractate, page);
+      const insts = await readMarkInstances(wrapped, mid, tractate, page, lang);
       // Dedupe by instance id: the same iid can surface from two sections (a
       // pasuk cited twice), and fanning out a second `<eid>::<iid>` node would
       // throw `dag: duplicate node` and abort the whole daf's warm.

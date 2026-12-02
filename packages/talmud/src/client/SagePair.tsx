@@ -111,7 +111,8 @@ export function SagePair(props: {
                     setSelected('');
                   }}
                 >
-                  <strong>{partner()!.kinds[k.kind]}</strong> {lang() === 'he' ? k.he : k.en}
+                  <strong>{partner()!.kinds[k.kind]}</strong>{' '}
+                  {lang() === 'he' ? k.he : lang() === 'es' ? k.es : k.en}
                 </button>
               )}
             </For>

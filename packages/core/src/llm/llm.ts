@@ -1,3 +1,4 @@
+import type { ContentLang } from '../cache/lang.ts';
 /**
  * Unified LLM transport. One entry point, two transports:
  *
@@ -155,7 +156,7 @@ export type CostKind =
 export interface CostAttribution {
   tractate?: string;
   page?: string;
-  lang?: 'en' | 'he' | 'fr';
+  lang?: ContentLang;
   /** The producer's cache_version at generation time — lets spend on a
    *  superseded version be told apart from spend on the current one. */
   cache_version?: string;

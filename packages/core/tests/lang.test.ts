@@ -6,11 +6,13 @@ import {
   langKeySeg,
   langOfKeySeg,
   parseLang,
+  SPANISH_OUTPUT_DIRECTIVE,
 } from '../src/cache/lang';
 
 describe('content language', () => {
   it('reads a language, treating anything unknown as English', () => {
     expect(parseLang('he')).toBe('he');
+    expect(parseLang('es')).toBe('es');
     expect(parseLang('fr')).toBe('fr');
     expect(parseLang('en')).toBe('en');
     expect(parseLang('de')).toBe('en');
@@ -21,10 +23,12 @@ describe('content language', () => {
   it('gives English no key suffix, so English keys never change', () => {
     expect(langKeySeg('en')).toBe('');
     expect(langKeySeg('he')).toBe(':he');
+    expect(langKeySeg('es')).toBe(':es');
     expect(langKeySeg('fr')).toBe(':fr');
   });
 
   it('reads the language back out of a key segment', () => {
+    expect(langOfKeySeg('es')).toBe('es');
     expect(langOfKeySeg('fr')).toBe('fr');
     expect(langOfKeySeg('he')).toBe('he');
     expect(langOfKeySeg('abaye')).toBe('en');
@@ -32,6 +36,8 @@ describe('content language', () => {
   });
 
   it('adds a directive only where the prompt cannot already speak the language', () => {
+    expect(langDirective('es', true)).toBe(SPANISH_OUTPUT_DIRECTIVE);
+    expect(langDirective('es', false)).toBe(SPANISH_OUTPUT_DIRECTIVE);
     expect(langDirective('en', false)).toBe('');
     expect(langDirective('fr', false)).toBe(FRENCH_OUTPUT_DIRECTIVE);
     expect(langDirective('fr', true)).toBe(FRENCH_OUTPUT_DIRECTIVE);
@@ -40,7 +46,7 @@ describe('content language', () => {
   });
 
   it('tells the model to leave keys, enum values and source quotes alone', () => {
-    for (const d of [FRENCH_OUTPUT_DIRECTIVE, HEBREW_OUTPUT_DIRECTIVE]) {
+    for (const d of [FRENCH_OUTPUT_DIRECTIVE, HEBREW_OUTPUT_DIRECTIVE, SPANISH_OUTPUT_DIRECTIVE]) {
       expect(d).toContain('JSON keys');
       expect(d).toContain('enum');
     }

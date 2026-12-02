@@ -9,7 +9,7 @@ describe('markKeyLang', () => {
     );
     expect(computed.length).toBeGreaterThan(0);
     for (const def of computed) {
-      for (const lang of ['en', 'he', 'fr'] as const) {
+      for (const lang of ['en', 'he', 'fr', 'es'] as const) {
         expect(markKeyLang(def, lang), `${def.id} ${lang}`).toBe('en');
       }
     }

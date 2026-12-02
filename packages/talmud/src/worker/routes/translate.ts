@@ -218,7 +218,7 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
       cacheKey = `translate-long:v1:${Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')}`;
     }
     const t0 = Date.now();
-    // Reviewed phrases cover all three languages. The single-word list is English.
+    // Reviewed phrases cover all reader languages. The single-word list is English.
     const dictGloss = lookupGloss(word, targetLang);
     if (dictGloss) {
       recordTelemetry(c, {
@@ -293,11 +293,12 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     const heSystem = isPhrase
       ? 'You translate short Talmudic Aramaic/Hebrew phrases into clear modern Hebrew (עברית מודרנית) so an Israeli reader can understand them. Return ONLY the Hebrew translation — one concise sentence at most, faithful to the context. No quotation marks, no explanation, no prefix, no reasoning.\n\n'
       : 'You translate single Talmudic Aramaic or Hebrew words into clear modern Hebrew (עברית מודרנית) so an Israeli reader can understand them. Return ONLY the Hebrew translation — a single word or short phrase, no quotation marks, no explanation, no punctuation. If the word is a proper name (a Rabbi or place), return its conventional Hebrew form.\n\n';
-    // French: the English instruction with the target swapped.
-    const frSystem = enSystem.replace(/English/g, 'French');
+    const targetName = { en: 'English', fr: 'French', es: 'Spanish' } as const;
     const system =
-      (targetLang === 'he' ? heSystem : targetLang === 'fr' ? frSystem : enSystem) +
-      TRANSLATE_IDIOM_GUIDANCE +
+      (targetLang === 'he' ? heSystem : enSystem.replace(/English/g, targetName[targetLang])) +
+      (targetLang === 'es'
+        ? TRANSLATE_IDIOM_GUIDANCE.replace('as English plurals', 'as Spanish plurals')
+        : TRANSLATE_IDIOM_GUIDANCE) +
       '\n\n' +
       (targetLang === 'en'
         ? 'PRIORITY: if the aligned Sefaria English segment contains a clear English gloss for this exact word, return that exact gloss verbatim. The aligned segment is the authoritative anchor for the local sense.\n'

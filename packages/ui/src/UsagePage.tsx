@@ -5,35 +5,46 @@ import { LangToggle } from './LangToggle';
 import { FilterChip, StatCard } from './Study';
 
 const messages = {
-  title: ['Usage', 'שימוש', 'Utilisation'],
-  back: ['Back', 'חזרה', 'Retour'],
-  cost: ['Recorded cost', 'עלות מתועדת', 'Coût enregistré'],
-  calls: ['Calls', 'קריאות', 'Appels'],
-  tokensIn: ['Tokens in', 'טוקנים נכנסים', 'Jetons en entrée'],
-  tokensOut: ['Tokens out', 'טוקנים יוצאים', 'Jetons en sortie'],
-  tokenPair: ['Tokens in/out', 'טוקנים נכנסים/יוצאים', 'Jetons reçus/envoyés'],
+  title: ['Usage', 'שימוש', 'Utilisation', 'Uso'],
+  back: ['Back', 'חזרה', 'Retour', 'Volver'],
+  cost: ['Recorded cost', 'עלות מתועדת', 'Coût enregistré', 'Coste registrado'],
+  calls: ['Calls', 'קריאות', 'Appels', 'Llamadas'],
+  tokensIn: ['Tokens in', 'טוקנים נכנסים', 'Jetons en entrée', 'Tókenes de entrada'],
+  tokensOut: ['Tokens out', 'טוקנים יוצאים', 'Jetons en sortie', 'Tókenes de salida'],
+  tokenPair: [
+    'Tokens in/out',
+    'טוקנים נכנסים/יוצאים',
+    'Jetons reçus/envoyés',
+    'Tókenes de entrada/salida',
+  ],
   costPair: [
     'Estimated input / output cost',
     'אומדן עלות קלט / פלט',
     'Coût estimé en entrée / sortie',
+    'Coste estimado de entrada / salida',
   ],
-  perCall: ['Cost per call', 'עלות לקריאה', 'Coût par appel'],
-  producer: ['By producer', 'לפי תהליך', 'Par traitement'],
-  model: ['By model', 'לפי מודל', 'Par modèle'],
-  page: ['By chapter', 'לפי פרק', 'Par chapitre'],
-  recent: ['Recent', 'אחרונים', 'Appels récents'],
-  name: ['Name', 'שם', 'Nom'],
-  when: ['When', 'מתי', 'Date'],
-  reference: ['Reference', 'מראה מקום', 'Référence'],
-  process: ['Producer', 'תהליך', 'Traitement'],
-  modelName: ['Model', 'מודל', 'Modèle'],
-  empty: ['Nothing recorded yet.', 'עדיין לא נרשמו נתונים.', 'Aucune donnée enregistrée.'],
-  showLess: ['Show less', 'הצגת פחות', 'Afficher moins'],
-  showMore: ['Show more', 'הצגת עוד', 'Afficher plus'],
+  perCall: ['Cost per call', 'עלות לקריאה', 'Coût par appel', 'Coste por llamada'],
+  producer: ['By producer', 'לפי תהליך', 'Par traitement', 'Por proceso'],
+  model: ['By model', 'לפי מודל', 'Par modèle', 'Por modelo'],
+  page: ['By chapter', 'לפי פרק', 'Par chapitre', 'Por capítulo'],
+  recent: ['Recent', 'אחרונים', 'Appels récents', 'Recientes'],
+  name: ['Name', 'שם', 'Nom', 'Nombre'],
+  when: ['When', 'מתי', 'Date', 'Cuándo'],
+  reference: ['Reference', 'מראה מקום', 'Référence', 'Referencia'],
+  process: ['Producer', 'תהליך', 'Traitement', 'Proceso'],
+  modelName: ['Model', 'מודל', 'Modèle', 'Modelo'],
+  empty: [
+    'Nothing recorded yet.',
+    'עדיין לא נרשמו נתונים.',
+    'Aucune donnée enregistrée.',
+    'Todavía no hay registros.',
+  ],
+  showLess: ['Show less', 'הצגת פחות', 'Afficher moins', 'Mostrar menos'],
+  showMore: ['Show more', 'הצגת עוד', 'Afficher plus', 'Mostrar más'],
 } as const;
 type Lang = 'en' | 'he';
-function t(key: keyof typeof messages, lang: Lang | 'fr'): string {
-  return messages[key][lang === 'he' ? 1 : lang === 'fr' ? 2 : 0];
+function t(key: keyof typeof messages, lang: Lang | 'fr' | 'es'): string {
+  return messages[key][lang === 'he' ? 1 : lang === 'fr' ? 2 : lang === 'es' ? 3 : 0];
 }
 const usd = (n: number) => `$${(n ?? 0).toFixed(4)}`;
 const model = (name: string) => name.replace(/^openrouter\//, '');
@@ -72,7 +83,7 @@ export function UsagePage(props: UsagePageProps): JSX.Element {
 export function UsageBreakdown(props: {
   summary: UsageSummary;
   recent: UsageEntry[];
-  lang: Lang | 'fr';
+  lang: Lang | 'fr' | 'es';
 }): JSX.Element {
   const [tab, setTab] = createSignal<Tab>('producer');
   const lang = () => props.lang;

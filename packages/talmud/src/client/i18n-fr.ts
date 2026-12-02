@@ -1762,9 +1762,9 @@ export const FR: Record<string, string> = {
   'tutorial.welcome.title': 'Bienvenue sur talmud.dev',
   'tutorial.welcome.body':
     'Une courte visite pour apprendre à lire un daf ici et à utiliser les notes ajoutées autour. Elle dure environ deux minutes. Vous pouvez la passer à tout moment.',
-  'tutorial.lang.title': 'Hébreu ou français',
+  'tutorial.lang.title': 'Choisir la langue',
   'tutorial.lang.body':
-    'Changez ici toute l’interface — et les explications de l’IA — entre l’anglais et l’hébreu. La page elle-même reste en araméen et en hébreu d’origine.',
+    'Choisissez ici la langue des menus et des explications. La page elle-même reste en araméen et en hébreu d’origine.',
   'tutorial.nav.title': 'Passer d’une page à l’autre',
   'tutorial.nav.body':
     'Choisissez un traité et une page ici, ou avancez et reculez avec les flèches. « Daf du jour » mène au Daf Yomi quotidien.',

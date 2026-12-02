@@ -15,6 +15,7 @@ const phrases = new Map<string, PhraseGloss>([
         en: 'What does the verse mean?',
         he: 'מה פירוש הפסוק?',
         fr: 'Que signifie ce verset ?',
+        es: '¿Qué significa este versículo?',
       },
       autoExpand: true,
     },
@@ -23,7 +24,12 @@ const phrases = new Map<string, PhraseGloss>([
   [
     'מאי טעמא',
     {
-      gloss: { en: 'what is the reason', he: 'מה הטעם?', fr: 'Quelle en est la raison ?' },
+      gloss: {
+        en: 'what is the reason',
+        he: 'מה הטעם?',
+        fr: 'Quelle en est la raison ?',
+        es: '¿Cuál es la razón?',
+      },
       autoExpand: true,
     },
   ],
@@ -31,22 +37,36 @@ const phrases = new Map<string, PhraseGloss>([
   [
     'תנו רבנן',
     {
-      gloss: { en: 'our Rabbis taught', he: 'שנו חכמים', fr: 'Les Sages ont enseigné' },
+      gloss: {
+        en: 'our Rabbis taught',
+        he: 'שנו חכמים',
+        fr: 'Les Sages ont enseigné',
+        es: 'Nuestros sabios enseñaron',
+      },
       autoExpand: true,
     },
   ],
   // Berakhot 2b:12
   [
     'שמע מינה',
-    { gloss: { en: 'learn from this', he: 'למד מכאן', fr: 'On en déduit' }, autoExpand: true },
+    {
+      gloss: { en: 'learn from this', he: 'למד מכאן', fr: 'On en déduit', es: 'De aquí se deduce' },
+      autoExpand: true,
+    },
   ],
   // Berakhot 2b:10. The words can also be an ordinary invitation.
   [
     'תא שמע',
-    { gloss: { en: 'come and hear', he: 'בוא ושמע', fr: 'Viens écouter' }, autoExpand: false },
+    {
+      gloss: { en: 'come and hear', he: 'בוא ושמע', fr: 'Viens écouter', es: 'Ven y escucha' },
+      autoExpand: false,
+    },
   ],
   // Berakhot 2b:8
-  ['בני אדם', { gloss: { en: 'people', he: 'אנשים', fr: 'les gens' }, autoExpand: false }],
+  [
+    'בני אדם',
+    { gloss: { en: 'people', he: 'אנשים', fr: 'les gens', es: 'personas' }, autoExpand: false },
+  ],
 ]);
 
 export function phraseGloss(text: string): PhraseGloss | undefined {

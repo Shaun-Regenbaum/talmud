@@ -145,7 +145,7 @@ const HAS_HEBREW = /[֐-׿]/;
  * source, so in French they are dropped instead of shown in English. Hebrew
  * details are kept.
  */
-export function frenchGeographyModel<T>(model: T): T {
+export function localizedGeographyModel<T>(model: T, lang: 'fr' | 'es'): T {
   const walk = (v: unknown, key: string | null): unknown => {
     if (Array.isArray(v)) return v.map((x) => walk(x, key));
     if (v && typeof v === 'object') {
@@ -153,7 +153,7 @@ export function frenchGeographyModel<T>(model: T): T {
       for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
         if (k === 'detail' && typeof x === 'string') {
           out[k] = HAS_HEBREW.test(x) ? x : '';
-        } else if (k === 'name' && typeof x === 'string') {
+        } else if (lang === 'fr' && k === 'name' && typeof x === 'string') {
           out[k] = normalizeFrenchString(x);
         } else out[k] = walk(x, k);
       }
@@ -172,9 +172,9 @@ export function frenchGeographyModel<T>(model: T): T {
  * under it look uncached. Enrichments are safe (nothing is keyed off their
  * text), and the geography piece gets its own pass.
  */
-export function normalizeFrenchPieces<
+export function localizeDafPieces<
   P extends { producerId?: string; kind?: string; parsed?: unknown },
->(pieces: Record<string, P>): Record<string, P> {
+>(pieces: Record<string, P>, lang: 'fr' | 'es'): Record<string, P> {
   const out: Record<string, P> = {};
   for (const [k, p] of Object.entries(pieces)) {
     if (!p || typeof p !== 'object') {
@@ -182,8 +182,11 @@ export function normalizeFrenchPieces<
       continue;
     }
     if (p.producerId === 'geography') {
-      out[k] = { ...p, parsed: frenchGeographyModel(normalizeFrench(p.parsed)) };
-    } else if (p.kind === 'enrichment') {
+      out[k] = {
+        ...p,
+        parsed: localizedGeographyModel(lang === 'fr' ? normalizeFrench(p.parsed) : p.parsed, lang),
+      };
+    } else if (lang === 'fr' && p.kind === 'enrichment') {
       out[k] = { ...p, parsed: normalizeFrench(p.parsed) };
     } else out[k] = p;
   }

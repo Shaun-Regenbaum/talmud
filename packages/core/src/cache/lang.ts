@@ -1,21 +1,23 @@
 /**
  * Content language: the language a producer WRITES in and a cache entry is
  * stored under. English is the default and has no key suffix, so every
- * English key stays byte-identical. Hebrew and French each get their own
- * `:he` / `:fr` namespace.
+ * English key stays byte-identical. Every other language has its own namespace.
  */
 
-export type ContentLang = 'en' | 'he' | 'fr';
+export const CONTENT_LANGS = ['en', 'he', 'fr', 'es'] as const;
+export type ContentLang = (typeof CONTENT_LANGS)[number];
 
-export const CONTENT_LANGS: readonly ContentLang[] = ['en', 'he', 'fr'];
+export function isContentLang(value: unknown): value is ContentLang {
+  return CONTENT_LANGS.some((lang) => lang === value);
+}
 
 /** Read a language from a query string, request body or stored value. Anything
  *  unknown is English. */
 export function parseLang(v: unknown): ContentLang {
-  return v === 'he' || v === 'fr' ? v : 'en';
+  return isContentLang(v) ? v : 'en';
 }
 
-/** The cache-key segment for a language: '' for English, ':he', ':fr'. */
+/** The cache-key segment for a language: '' for English, otherwise a colon and the language code. */
 export function langKeySeg(lang: ContentLang): string {
   return lang === 'en' ? '' : `:${lang}`;
 }
@@ -23,7 +25,7 @@ export function langKeySeg(lang: ContentLang): string {
 /** Read the language back out of a cache key (`mark:x:1:fr:...`). `afterVersion`
  *  is the text that follows the version segment. */
 export function langOfKeySeg(seg: string | undefined): ContentLang {
-  return seg === 'he' || seg === 'fr' ? seg : 'en';
+  return parseLang(seg);
 }
 
 /** Appended to a producer's English system prompt when the output language is
@@ -40,6 +42,7 @@ Wherever the instructions above say to write in English, write in clear, natural
  *  French directive for French, and the Hebrew directive for Hebrew only when
  *  the producer has no Hebrew prompt of its own. */
 export function langDirective(lang: ContentLang, hasHebrewPrompt: boolean): string {
+  if (lang === 'es') return SPANISH_OUTPUT_DIRECTIVE;
   if (lang === 'fr') return FRENCH_OUTPUT_DIRECTIVE;
   if (lang === 'he' && !hasHebrewPrompt) return HEBREW_OUTPUT_DIRECTIVE;
   return '';
@@ -62,3 +65,11 @@ Wherever the instructions above say to write in English, write in clear, natural
 - Use the usual French spellings: Guemara, Michna, Torah, Halakha, Aggada, sougya, Rachi, Tossafot, Rambam, Choulhan Aroukh, Chabbat, tanna, amora, baraïta, verset, traité, daf. Call the text of the page the Guemara, never "le Talmud". Say "Talmud Bavli" or "Talmud de Jérusalem" only when you mean the whole work.
 - Stay faithful. Keep every claim, every negation and every open question exactly as the source has it. If the source leaves a question unresolved, say it is unresolved. Never state a conclusion the source does not state.
 - Address a reader with "vous". Keep the same length and level of detail as the English would have.`;
+
+export const SPANISH_OUTPUT_DIRECTIVE = `
+
+OUTPUT LANGUAGE: SPANISH.
+Write all reader-facing prose in clear, natural Spanish, including titles, summaries, explanations and questions. Address the reader as tú.
+- Preserve JSON keys, enum and tag values, IDs, lookup labels, numbers, segment indexes and source references verbatim. Keep quotations exactly as written, including their Hebrew or Aramaic script.
+- Introduce a sage or technical term with the original Hebrew when supplied, followed by its Spanish form in parentheses. Never reconstruct a missing original or repeat the same name twice. Use consistent spellings such as Guemará, Mishná, Torá, halajá, suguiá, Rashi, Tosafot and Shulján Aruj.
+- Preserve the meaning, the speaker, every negation and any uncertainty. If the source leaves a question open, leave it open in Spanish. Keep the original level of detail.`;

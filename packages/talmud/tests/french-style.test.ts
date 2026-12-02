@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  frenchGeographyModel,
+  localizeDafPieces,
+  localizedGeographyModel,
   normalizeFrenchString as n,
   normalizeFrench,
-  normalizeFrenchPieces,
 } from '../src/lib/frenchStyle';
 
 describe('French style: one spelling per name', () => {
@@ -73,11 +73,11 @@ describe('normalizeFrench keeps data fields', () => {
   });
 });
 
-describe('normalizeFrenchPieces', () => {
+describe('localizeDafPieces', () => {
   it('leaves marks alone (the reader keys cards off their fields)', () => {
     const mark = { producerId: 'argument', kind: 'mark', parsed: { title: 'Rashi' } };
     const enr = { producerId: 'argument.synthesis', kind: 'enrichment', parsed: { s: 'Rashi' } };
-    const out = normalizeFrenchPieces({ a: mark, b: enr });
+    const out = localizeDafPieces({ a: mark, b: enr }, 'fr');
     expect(out.a.parsed).toEqual({ title: 'Rashi' });
     expect(out.b.parsed).toEqual({ s: 'Rachi' });
   });
@@ -94,7 +94,10 @@ describe('normalizeFrenchPieces', () => {
         },
       ],
     };
-    const out = frenchGeographyModel(model);
+    const es = localizedGeographyModel(model, 'es');
+    expect(es.trajectories[0].name).toBe(model.trajectories[0].name);
+    expect(es.trajectories[0].stops[0].detail).toBe('');
+    const out = localizedGeographyModel(model, 'fr');
     expect(out.trajectories[0].name).toBe('Rabbi Yohanan');
     expect(out.trajectories[0].slug).toBe('rabbi-yochanan-b-napacha');
     expect(out.trajectories[0].stops[0].detail).toBe('');

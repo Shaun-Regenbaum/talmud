@@ -10,7 +10,10 @@
  */
 
 const LEGACY_HOSTS = new Set(['talmud.shaunregenbaum.com']);
-const FRENCH_HOST = 'francais.talmud.dev';
+const LANGUAGE_HOSTS = new Map([
+  ['francais.talmud.dev', 'fr'],
+  ['espanol.talmud.dev', 'es'],
+]);
 
 /** The URL to redirect to, or null to serve the request here. */
 export function aliasRedirect(
@@ -20,12 +23,12 @@ export function aliasRedirect(
 ): string | null {
   const url = new URL(requestUrl);
   const legacy = LEGACY_HOSTS.has(url.hostname);
-  const french = url.hostname === FRENCH_HOST;
-  if (!legacy && !french) return null;
+  const language = LANGUAGE_HOSTS.get(url.hostname);
+  if (!legacy && !language) return null;
   if (url.pathname === '/mcp' || url.pathname.startsWith('/api/')) return null;
-  // The French host only redirects page loads. Legacy hosts always have.
-  if (french && method !== 'GET' && method !== 'HEAD') return null;
+  // Language hosts only redirect page loads. Legacy hosts always have.
+  if (language && method !== 'GET' && method !== 'HEAD') return null;
   url.hostname = canonicalHost;
-  if (french && !url.searchParams.has('lang')) url.searchParams.set('lang', 'fr');
+  if (language && !url.searchParams.has('lang')) url.searchParams.set('lang', language);
   return url.toString();
 }

@@ -7,7 +7,7 @@
 
 import { For, type JSX } from 'solid-js';
 
-type ToggleLang = 'en' | 'he' | 'fr';
+type ToggleLang = 'en' | 'he' | 'fr' | 'es';
 
 export interface LangToggleProps<L extends ToggleLang = 'en' | 'he'> {
   lang: L;
@@ -17,7 +17,7 @@ export interface LangToggleProps<L extends ToggleLang = 'en' | 'he'> {
   onChange: (lang: L) => void;
 }
 
-const LABELS: Record<ToggleLang, string> = { en: 'EN', he: 'עב', fr: 'FR' };
+const LABELS: Record<ToggleLang, string> = { en: 'EN', he: 'עב', fr: 'FR', es: 'ES' };
 
 export function LangToggle<L extends ToggleLang = 'en' | 'he'>(
   props: LangToggleProps<L>,
@@ -28,7 +28,7 @@ export function LangToggle<L extends ToggleLang = 'en' | 'he'>(
     <div
       class="ui-lang-toggle"
       role="group"
-      aria-label={props.lang === 'he' ? 'שפה' : props.lang === 'fr' ? 'Langue' : 'Language'}
+      aria-label={{ en: 'Language', he: 'שפה', fr: 'Langue', es: 'Idioma' }[props.lang]}
       dir="ltr"
       data-tour={props['data-tour']}
     >

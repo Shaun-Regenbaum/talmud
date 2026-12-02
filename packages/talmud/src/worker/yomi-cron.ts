@@ -18,7 +18,7 @@
  * costs one KV read per mark once warm — no LLM calls.
  */
 
-import type { ContentLang } from '@corpus/core/cache/lang';
+import { CONTENT_LANGS, type ContentLang } from '@corpus/core/cache/lang';
 import { instanceIdOf } from './cache-keys';
 import type { JobMessage } from './types';
 import type { DafWarmParams } from './workflow-warm';
@@ -30,9 +30,6 @@ const WARM_MARKS = ['rabbi', 'argument', 'halacha', 'aggadata', 'yerushalmi', 'p
 // without a *_he prompt (rabbi) emit identical English structure either way,
 // so warming them under :he would just duplicate the cache for no gain.
 const WARM_MARKS_HE = ['argument', 'halacha', 'aggadata', 'yerushalmi', 'pesukim'] as const;
-/** Every language the daily daf is warmed in. French reuses the English prompts,
- *  so it warms the same prose-bearing marks as Hebrew. */
-const WARM_LANGS = ['en', 'he', 'fr'] as const;
 
 interface CalendarItem {
   title?: { en?: string };
@@ -205,15 +202,17 @@ export async function runYomiWarmCron(env: YomiCronEnv): Promise<void> {
     if (wf) {
       // Memory-safe parallel path: one Workflow per language warms the full
       // mark + enrichment surface for that daf.
-      for (const lang of WARM_LANGS) jobs.push(triggerWorkflow(page, lang));
+      for (const lang of CONTENT_LANGS) jobs.push(triggerWorkflow(page, lang));
     } else {
       // Fallback to the legacy queue fan-out (mark jobs + a per-language deep-warm)
       // if the Workflow binding is missing.
       console.warn('[yomi-cron] DAF_WARM_WORKFLOW unavailable; falling back to queue warm');
-      for (const markId of WARM_MARKS) jobs.push(enqueueMark(markId, page, 'en'));
-      for (const markId of WARM_MARKS_HE) jobs.push(enqueueMark(markId, page, 'he'));
-      for (const markId of WARM_MARKS_HE) jobs.push(enqueueMark(markId, page, 'fr'));
-      for (const lang of WARM_LANGS) jobs.push(enqueueDeepWarm(page, lang));
+      for (const lang of CONTENT_LANGS) {
+        for (const markId of lang === 'en' ? WARM_MARKS : WARM_MARKS_HE) {
+          jobs.push(enqueueMark(markId, page, lang));
+        }
+        jobs.push(enqueueDeepWarm(page, lang));
+      }
     }
     jobs.push(enqueueObservations(page));
   }

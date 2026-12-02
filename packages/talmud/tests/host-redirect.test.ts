@@ -9,6 +9,11 @@ describe('aliasRedirect', () => {
       'https://talmud.dev/?tractate=Berakhot&page=3a&lang=fr',
     );
   });
+  it('opens the Spanish reader and preserves the selected daf', () => {
+    expect(aliasRedirect('https://espanol.talmud.dev/?tractate=Berakhot&page=2a', 'GET', C)).toBe(
+      'https://talmud.dev/?tractate=Berakhot&page=2a&lang=es',
+    );
+  });
   it('keeps a language the link already names', () => {
     expect(aliasRedirect('https://francais.talmud.dev/?lang=he', 'GET', C)).toBe(
       'https://talmud.dev/?lang=he',
