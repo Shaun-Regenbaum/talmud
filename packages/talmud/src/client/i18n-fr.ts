@@ -1662,6 +1662,8 @@ export const FR: Record<string, string> = {
   'aiSponsor.estimate':
     ' Il faudrait encore environ {amount} $ pour couvrir tout le Talmud avec le même niveau de détail.',
   'aiSponsor.contact': 'Soutenir le projet ou me contacter',
+  'translation.wordOnly': 'Le mot seul',
+  'translation.expandPhrase': 'Traduire l’expression',
   'translation.loading': 'Traduction…',
   'translation.unavailable': 'La traduction est indisponible pour le moment. Réessayez plus tard.',
   'translation.mobileHint':

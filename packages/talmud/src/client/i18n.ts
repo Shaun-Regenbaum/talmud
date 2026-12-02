@@ -3101,6 +3101,8 @@ const CATALOG = {
   'aiSponsor.contact': { en: 'Sponsor / get in touch', he: 'לתמיכה / ליצירת קשר' },
 
   // — Translation popup —
+  'translation.wordOnly': { en: 'Word only', he: 'רק המילה' },
+  'translation.expandPhrase': { en: 'Translate the phrase', he: 'תרגום הביטוי' },
   'translation.loading': { en: 'Translating…', he: 'מתרגם…' },
   'translation.unavailable': {
     en: 'Translation is unavailable right now. Please try again later.',

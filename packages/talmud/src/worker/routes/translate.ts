@@ -177,8 +177,6 @@ const TRANSLATE_IDIOM_GUIDANCE =
   '  - דתנן / דתניא / דתני → "as the Mishnah/Baraita teaches"\n' +
   'When the literal Hebrew and the Talmudic usage differ, pick the Talmudic usage unless the surrounding passage clearly demands the literal meaning. Use the aligned Hebrew+English segment from Sefaria as your primary anchor for the local argument.\n' +
   '\n' +
-  'PRIORITY: if the aligned Sefaria English segment contains a clear English gloss for this exact word, return that exact gloss verbatim. The aligned segment is the authoritative anchor for the local sense.\n' +
-  '\n' +
   'MORPHOLOGY: preserve number and tense.\n' +
   '  - Hebrew plural suffixes -ות / -ים translate as English plurals (שעות = "hours" not "watch"; ימים = "days"; בתים = "houses").\n' +
   '  - Aramaic plural suffixes -ין / -י / -ן translate as plurals.\n' +
@@ -214,6 +212,21 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     // translations (Gemma 4 26B was returning e.g. שעות → "watches").
     const cacheKey = keyForTranslate(tractate, page, word, ctxHash, targetLang);
     const t0 = Date.now();
+    // Reviewed phrases cover all three languages. The single-word list is English.
+    const dictGloss = lookupGloss(word, targetLang);
+    if (dictGloss) {
+      recordTelemetry(c, {
+        endpoint: 'translate',
+        tractate,
+        page,
+        cache_hit: false,
+        model: 'dict',
+        ms: Date.now() - t0,
+        ok: true,
+      });
+      return c.json({ translation: dictGloss, cached: false, _model: 'dict' });
+    }
+
     if (cache) {
       const cached = await cache.get(cacheKey);
       if (cached !== null) {
@@ -229,35 +242,19 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
       }
     }
 
-    // Hardcoded dict for high-frequency Talmudic words whose gloss is
-    // context-free (Aramaic discourse markers, Mishnaic structural terms,
-    // common Hebrew nouns small models botch the plural of). Skips the LLM
-    // entirely and caches the result alongside LLM-produced ones.
-    // The hardcoded dict glosses are English; only short-circuit for English
-    // targets. Hebrew targets always go through the model (no Hebrew dict).
-    const dictGloss = targetLang === 'en' ? lookupGloss(word) : undefined;
-    if (dictGloss) {
-      if (cache) {
-        await cache.put(cacheKey, dictGloss, { expirationTtl: TRANSLATE_CACHE_TTL_S });
-      }
-      recordTelemetry(c, {
-        endpoint: 'translate',
-        tractate,
-        page,
-        cache_hit: false,
-        model: 'dict',
-        ms: Date.now() - t0,
-        ok: true,
-      });
-      return c.json({ translation: dictGloss, cached: false, _model: 'dict' });
-    }
-
     // Resolve the Sefaria-aligned segment. Prefer the `segIdx` the client
     // resolved from `data-seg` on the clicked .daf-word — that uses the same
     // alignment pass the /align page shows, with abbreviation expansion etc.
     // Fall back to server-side substring matching on (hebrewBefore+word+hebrewAfter)
     // if the client didn't provide an index.
-    const segments = await getSefariaSegmentsCached(cache, tractate, page);
+    const [segments, lexiconContext, down] = await Promise.all([
+      getSefariaSegmentsCached(cache, tractate, page),
+      getSefariaLexicon(word, cache).catch((err) => {
+        console.warn('[translate] lexicon fetch failed:', err);
+        return '';
+      }),
+      readAiDown(cache),
+    ]);
     let alignedSegIdx = -1;
     if (segments) {
       if (typeof body.segIdx === 'number' && body.segIdx >= 0 && body.segIdx < segments.he.length) {
@@ -280,13 +277,6 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
       }
     }
 
-    // Sefaria Lexicon — authoritative BDB/Jastrow definitions for the word.
-    // Cached per-word for a year (lexicons change rarely).
-    const lexiconContext = await getSefariaLexicon(word, cache).catch((err) => {
-      console.warn('[translate] lexicon fetch failed:', err);
-      return '';
-    });
-
     const wordCount = word.split(/\s+/).filter(Boolean).length;
     const isPhrase = wordCount > 1;
     const enSystem = isPhrase
@@ -299,7 +289,11 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     const frSystem = enSystem.replace(/English/g, 'French');
     const system =
       (targetLang === 'he' ? heSystem : targetLang === 'fr' ? frSystem : enSystem) +
-      TRANSLATE_IDIOM_GUIDANCE;
+      TRANSLATE_IDIOM_GUIDANCE +
+      '\n\n' +
+      (targetLang === 'en'
+        ? 'PRIORITY: if the aligned Sefaria English segment contains a clear English gloss for this exact word, return that exact gloss verbatim. The aligned segment is the authoritative anchor for the local sense.\n'
+        : 'Use the English sources to identify the meaning. Express it directly in the requested language.');
 
     const userParts: string[] = [];
 
@@ -334,7 +328,6 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     // A key-cap sentinel means every OpenRouter model will 403. Skip them and
     // go straight to Workers AI; the sentinel is not cleared by that success
     // (Gemma working does not mean the key recovered).
-    const down = await readAiDown(cache);
     const blocked = new Set<TranslateProvider>();
     const openRouterDown = down?.reason === 'key-limit' || down?.reason === 'credits';
     if (openRouterDown && down) blocked.add('openrouter');
@@ -355,7 +348,7 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
           temperature: 0.1,
           thinking: false,
           tag: 'translate',
-          attribution: { kind: 'translate', tractate, page },
+          attribution: { kind: 'translate', tractate, page, lang: targetLang },
         });
         return r.content;
       },
