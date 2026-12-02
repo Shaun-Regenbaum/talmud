@@ -1,3 +1,5 @@
+import type { ContentLang } from '@corpus/core/cache/lang';
+
 /**
  * Hebrew labels for the short coded values on a sage's record: the academy,
  * orientation, role tags and place names. The record stores English slugs;
@@ -140,12 +142,11 @@ const PLACE_HE: Record<string, string> = {
   Yavneh: 'יבנה',
 };
 
-type Lang = 'en' | 'he' | 'fr';
-
-const pick = (map: Record<string, string>, v: string, lang: Lang): string =>
+const pick = (map: Record<string, string>, v: string, lang: ContentLang): string =>
   lang === 'he' ? (map[v] ?? v) : v;
 
-export const academyLabel = (v: string, lang: Lang): string => pick(ACADEMY_HE, v, lang);
-export const orientationLabel = (v: string, lang: Lang): string => pick(ORIENTATION_HE, v, lang);
-export const roleLabel = (v: string, lang: Lang): string => pick(ROLE_HE, v, lang);
-export const placeLabel = (v: string, lang: Lang): string => pick(PLACE_HE, v, lang);
+export const academyLabel = (v: string, lang: ContentLang): string => pick(ACADEMY_HE, v, lang);
+export const orientationLabel = (v: string, lang: ContentLang): string =>
+  pick(ORIENTATION_HE, v, lang);
+export const roleLabel = (v: string, lang: ContentLang): string => pick(ROLE_HE, v, lang);
+export const placeLabel = (v: string, lang: ContentLang): string => pick(PLACE_HE, v, lang);

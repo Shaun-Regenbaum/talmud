@@ -7,7 +7,7 @@
  * tests/worker-route-table.test.ts pins it.
  */
 
-import type { ContentLang } from '@corpus/core/cache/lang';
+import { type ContentLang, isContentLang } from '@corpus/core/cache/lang';
 import { checkBudget } from '@corpus/core/llm/budget';
 import type { Hono } from 'hono';
 import { z } from 'zod';
@@ -313,7 +313,7 @@ export function registerQaRoutes(app: Hono<{ Bindings: Bindings }>): void {
         mark_input: b.mark_input,
         user_question: trimmed,
         bypass_cache: false,
-        lang: b.lang === 'he' || b.lang === 'fr' ? b.lang : undefined,
+        lang: isContentLang(b.lang) && b.lang !== 'en' ? b.lang : undefined,
       };
       job.runId = await makeRunId(job);
       try {

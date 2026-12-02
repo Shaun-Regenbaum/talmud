@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    title: 'Read the Talmud in Spanish',
+    body: 'Choose ES to read the menus, study notes and answers in Spanish. Tap a word or phrase for its Spanish translation. On a first visit, the reader follows your browser’s language.',
+  },
+  {
+    date: '2026-12-02',
     title: 'Translate the sentence around a word',
     body: 'Tap Sentence to translate the full sentence in English, Hebrew or French. When the reader finds a shorter expression, tap Phrase to translate it. Word returns to the word you tapped.',
   },

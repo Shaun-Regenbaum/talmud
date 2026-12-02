@@ -15,11 +15,10 @@
  * existing `marks-runs-invalidate` event) so cards re-fetch under the new
  * lang's cache key instead of showing the previous language's text.
  */
-import type { ContentLang } from '@corpus/core/cache/lang';
+import { CONTENT_LANGS, type ContentLang, isContentLang } from '@corpus/core/cache/lang';
 import { createSignal } from 'solid-js';
-// French lives in its own file so the English/Hebrew catalog stays untouched.
-// A key with no French yet shows the English text.
 import { detectBrowserLang } from '../lib/browserLang';
+import { ES } from './i18n-es';
 import { FR } from './i18n-fr';
 
 /** One language runs the whole page: the interface text, the cards the
@@ -31,15 +30,12 @@ const STORAGE_KEY = 'talmud:lang';
 
 // Language resolution order: an explicit `?lang=` in the URL wins (so a shared
 // link presets the language regardless of the recipient's history), then the
-// per-browser localStorage preference, then English.
-function isUiLang(v: unknown): v is UiLang {
-  return v === 'en' || v === 'he' || v === 'fr';
-}
+// per-browser localStorage preference, then the browser’s language list.
 
 function initialLang(): UiLang {
   if (typeof window === 'undefined') return 'en';
   const urlLang = new URLSearchParams(window.location.search).get('lang');
-  if (isUiLang(urlLang)) {
+  if (isContentLang(urlLang)) {
     // Make the shared link's choice sticky for this browser too.
     try {
       window.localStorage.setItem(STORAGE_KEY, urlLang);
@@ -50,7 +46,7 @@ function initialLang(): UiLang {
   }
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (isUiLang(stored)) return stored;
+    if (isContentLang(stored)) return stored;
   } catch {
     // Some browsers allow the reader to run with storage disabled.
   }
@@ -61,9 +57,9 @@ function initialLang(): UiLang {
 const [uiLang, setLangSignal] = createSignal<UiLang>(initialLang());
 
 /** The buttons the language switch shows. */
-export const UI_LANGS: readonly UiLang[] = ['en', 'he', 'fr'];
+export const UI_LANGS: readonly UiLang[] = CONTENT_LANGS;
 
-/** The language the interface is shown in (en, he or fr). */
+/** The language the interface is shown in. */
 export { uiLang };
 
 /** The language the page is shown in, and the cards are generated in. */
@@ -3273,10 +3269,10 @@ const CATALOG = {
     he: 'סיור קצר על קריאת הדף כאן ועל ההערות שנוספו סביבו. הוא אורך כשתי דקות. אפשר לדלג בכל רגע.',
   },
 
-  'tutorial.lang.title': { en: 'Hebrew or English', he: 'עברית או אנגלית' },
+  'tutorial.lang.title': { en: 'Choose your language', he: 'בחירת שפה' },
   'tutorial.lang.body': {
-    en: 'Switch the whole interface — and the AI explanations — between English and Hebrew here. The page itself stays in the original Aramaic and Hebrew.',
-    he: 'כאן מחליפים את כל הממשק — ואת הסברי הבינה המלאכותית — בין אנגלית לעברית. הדף עצמו נשאר בארמית ובעברית המקוריות.',
+    en: 'Choose the language for menus and explanations here. The page itself stays in the original Aramaic and Hebrew.',
+    he: 'כאן בוחרים את שפת התפריטים וההסברים. הדף עצמו נשאר בארמית ובעברית המקוריות.',
   },
 
   'tutorial.nav.title': { en: 'Move between pages', he: 'מעבר בין דפים' },
@@ -3416,7 +3412,8 @@ export type CatalogKey = keyof typeof CATALOG;
 export function t(key: string, params?: Record<string, string | number>): string {
   const entry = (CATALOG as Record<string, Entry>)[key];
   const ui = uiLang();
-  let s = entry ? (ui === 'he' ? entry.he : ui === 'fr' ? (FR[key] ?? entry.en) : entry.en) : key;
+  const translations = ui === 'es' ? ES : ui === 'fr' ? FR : undefined;
+  let s = entry ? (translations?.[key] ?? (ui === 'he' ? entry.he : entry.en)) : key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));

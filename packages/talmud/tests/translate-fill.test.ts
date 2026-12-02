@@ -7,12 +7,57 @@ import {
   fillDaf,
   isStandIn,
   langKey,
+  matchFillInstances,
   type NoteRef,
   nextCursor,
   type StoredNote,
   translateFillTick,
   translatePrompt,
 } from '../src/worker/translate-fill';
+
+it('matches the opening section of Berakhot 2a across its published English and French titles', async () => {
+  const english = [
+    {
+      startSegIdx: 0,
+      endSegIdx: 4,
+      fields: {
+        excerpt: 'מֵאֵימָתַי קוֹרִין אֶת שְׁמַע בָּעֲרָבִין?',
+        title: 'Opening Mishnah: Time for Evening Shema',
+      },
+    },
+    {
+      startSegIdx: 5,
+      endSegIdx: 7,
+      fields: {
+        excerpt: 'גְּמָ׳ תַּנָּא הֵיכָא קָאֵי דְּקָתָנֵי ״מֵאֵימָתַי״?',
+        title: "Gemara's First Question: Why Begin with Evening?",
+      },
+    },
+  ];
+  const french = [
+    {
+      startSegIdx: 0,
+      endSegIdx: 4,
+      fields: {
+        excerpt: 'מֵאֵימָתַי קוֹרִין אֶת שְׁמַע בָּעֲרָבִין?',
+        title: "Michna d'ouverture : les temps pour le Shema du soir",
+      },
+    },
+    {
+      startSegIdx: 5,
+      endSegIdx: 8,
+      fields: {
+        excerpt: 'גְּמָ׳ תַּנָּא הֵיכָא קָאֵי דְּקָתָנֵי ״מֵאֵימָתַי״?',
+        title: 'Question de la Guemara : pourquoi commencer par le Shema du soir ?',
+      },
+    },
+  ];
+  const matches = await matchFillInstances(english, french);
+  expect(matches.get('opening_mishnah_time_for_evening_shema')).toBe(
+    'michna_d_ouverture_les_temps_pour_le_shema_du_soir',
+  );
+  expect((await matchFillInstances(english.slice(0, 1), french.slice(1))).size).toBe(0);
+});
 
 describe('langKey', () => {
   it('puts the language right after the version, like keyForMark/keyForEnrichment', () => {
@@ -208,13 +253,18 @@ describe('translateFillTick', () => {
     };
   };
 
-  it('walks French then Hebrew for each amud and saves its place', async () => {
+  it('walks French, Hebrew and Spanish for each amud and saves its place', async () => {
     expect(nextCursor({ idx: 4, lang: 'fr', startAt: 9 })).toEqual({
       idx: 4,
       lang: 'he',
       startAt: 0,
     });
     expect(nextCursor({ idx: 4, lang: 'he', startAt: 0 })).toEqual({
+      idx: 4,
+      lang: 'es',
+      startAt: 0,
+    });
+    expect(nextCursor({ idx: 4, lang: 'es', startAt: 0 })).toEqual({
       idx: 5,
       lang: 'fr',
       startAt: 0,
@@ -231,8 +281,9 @@ describe('translateFillTick', () => {
       { nightCapUsd: 10, now: new Date('2026-12-02T05:00:00Z') },
     );
     expect(s.ran).toBe(true);
-    expect(JSON.parse(kv.m.get('translate-fill:v1:cursor') ?? '{}')).toMatchObject({ idx: 2 });
+    expect(JSON.parse(kv.m.get('translate-fill:v2:cursor') ?? '{}')).toMatchObject({ idx: 2 });
     expect(store.has('enrich:a.synthesis:1:fr:x:berakhot:2a')).toBe(true);
+    expect(store.has('enrich:a.synthesis:1:es:x:berakhot:2a')).toBe(true);
     expect(store.has('enrich:a.synthesis:1:he:x:berakhot:2a')).toBe(true);
   });
 

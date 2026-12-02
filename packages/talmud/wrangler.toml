@@ -12,14 +12,14 @@ worker_loaders = [{ binding = "LOADER" }]
 # Custom production domains. Both zones must be active on the same Cloudflare
 # account (PropheX) that `wrangler whoami` reports. talmud.dev and
 # talmud.shaunregenbaum.com point at this same worker — identical backend,
-# KV cache, queues, and crons (one deployment, four hostnames).
+# KV cache, queues, and crons (one deployment, five hostnames).
 routes = [
   { pattern = "talmud.shaunregenbaum.com", custom_domain = true },
   { pattern = "talmud.dev", custom_domain = true },
   { pattern = "www.talmud.dev", custom_domain = true },
-  # The French site: the same worker, so it spends from the production budget
-  # (not staging's). It opens in French on a first visit.
-  { pattern = "francais.talmud.dev", custom_domain = true }
+  # Language shortcuts open the main reader in the requested language.
+  { pattern = "francais.talmud.dev", custom_domain = true },
+  { pattern = "espanol.talmud.dev", custom_domain = true }
 ]
 # NOTE: keep this above the first [table]: a key after [[analytics_engine_datasets]]
 # belongs to that table, and wrangler would never see these domains.

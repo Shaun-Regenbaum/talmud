@@ -4,11 +4,10 @@
  * column with marginalia in the left margin. The technical story lives on
  * #howitworks and in docs/, not here.
  *
- * The letter is written in English. A French translation sits beside it (shown
- * when the app is in French); Hebrew readers get the English. The page is LTR
+ * The letter is written in English. French and Spanish translations are available; Hebrew readers get the English. The page is LTR
  * even when the app is in Hebrew.
  */
-import { type JSX, Show } from 'solid-js';
+import { type JSX, Match, Switch } from 'solid-js';
 import { lang } from './i18n';
 
 const REPO = 'https://github.com/Shaun-Regenbaum/talmud';
@@ -30,20 +29,21 @@ function He(props: { children: string }): JSX.Element {
 }
 
 export function AboutPage(): JSX.Element {
-  const fr = () => lang() === 'fr';
+  const text = (en: string, fr: string, es: string) =>
+    lang() === 'es' ? es : lang() === 'fr' ? fr : en;
   return (
     <main class="read-page" dir="ltr">
       <header class="read-head">
-        <div class="read-margin read-margin-plain">{fr() ? 'À propos' : 'About'}</div>
+        <div class="read-margin read-margin-plain">{text('About', 'À propos', 'Acerca de')}</div>
         <div class="read-head-row">
           <a href="#daf" class="read-wordmark">
             Talmud.dev
           </a>
           <nav class="read-nav" aria-label="Site">
-            <a href="#daf">{fr() ? 'Lecteur' : 'Reader'}</a>
-            <a href="#tutorial">{fr() ? 'Visite' : 'Tour'}</a>
-            <a href="#howitworks">{fr() ? 'Comment ça marche' : 'How it works'}</a>
-            <a href="#changelog">{fr() ? 'Nouveautés' : 'Changelog'}</a>
+            <a href="#daf">{text('Reader', 'Lecteur', 'Lector')}</a>
+            <a href="#tutorial">{text('Tour', 'Visite', 'Recorrido')}</a>
+            <a href="#howitworks">{text('How it works', 'Comment ça marche', 'Cómo funciona')}</a>
+            <a href="#changelog">{text('Changelog', 'Nouveautés', 'Novedades')}</a>
             <a href={REPO} target="_blank" rel="noreferrer">
               GitHub
             </a>
@@ -56,13 +56,12 @@ export function AboutPage(): JSX.Element {
           <span class="read-letter read-letter-big" lang="he">
             תלמוד
           </span>
-          {fr() ? "Une application d'étude " : 'A learning app '}
+          {text('A learning app ', "Une application d'étude ", 'Una aplicación para estudiar ')}
           <br />
-          {fr() ? 'pour la Guemara' : 'for Gemara'}
+          {text('for Gemara', 'pour la Guemara', 'la Guemará')}
         </div>
         <div class="read-col read-letter-body">
-          <Show
-            when={fr()}
+          <Switch
             fallback={
               <>
                 <h1 class="read-sr">About Talmud.dev</h1>
@@ -89,7 +88,7 @@ export function AboutPage(): JSX.Element {
               </>
             }
           >
-            <>
+            <Match when={lang() === 'fr'}>
               <h1 class="read-sr">À propos de Talmud.dev</h1>
               <p class="read-drop">
                 Talmud.dev est une application que j'ai construite pour moi-même. Elle est née à
@@ -113,15 +112,41 @@ export function AboutPage(): JSX.Element {
                 la <Ext href={`${REPO}/issues/new/choose`}>signaler</Ext> et je la corrigerai (c'est
                 assez rare).
               </p>
-            </>
-          </Show>
+            </Match>
+            <Match when={lang() === 'es'}>
+              <h1 class="read-sr">Acerca de Talmud.dev</h1>
+              <p class="read-drop">
+                Creé Talmud.dev para mi propio estudio. Todo empezó en Georgia Tech en 2019, cuando
+                Dan Jutan y yo nos preguntamos cómo sería una buena edición digital del Talmud.
+                Creamos para Sefaria una biblioteca de tzurat hadaf que reproduce la disposición de
+                la página impresa. Desde entonces he seguido mejorándola. El código es abierto y
+                cualquiera puede usarlo gratis como quiera.
+              </p>
+              <p>
+                Quiero facilitar el estudio dando respuesta a las preguntas que surgen al leer un
+                daf. ¿Qué significa aquí <He>תְּרוּמָה</He> (terumá, la porción de los sacerdotes)?
+                ¿Quién era <He>רַבִּי אֱלִיעֶזֶר</He> y por qué discute con <He>רַבָּן גַּמְלִיאֵל</He>? ¿De qué{' '}
+                <He>פָּסוּק</He> cita la Guemará solo la mitad y cómo lo interpreta?
+              </p>
+              <p>
+                La mayoría de las notas se redacta con inteligencia artificial a partir del daf y
+                sus comentarios. Cada nota indica su fuente para que puedas cotejarla con el texto.
+                En ocasiones hay errores. Si encuentras alguno,{' '}
+                <Ext href={`${REPO}/issues/new/choose`}>avísame</Ext> y lo corregiré.
+              </p>
+            </Match>
+          </Switch>
           <p class="read-sig">Shaun</p>
           <div class="read-ctas">
             <a href="#daf" class="read-btn is-fill">
-              {fr() ? 'Ouvrir le lecteur' : 'Open the reader'}
+              {text('Open the reader', 'Ouvrir le lecteur', 'Abrir el lector')}
             </a>
             <a href="#tutorial" class="read-btn">
-              {fr() ? 'Faire la visite de cinq minutes' : 'Take the five-minute tour'}
+              {text(
+                'Take the five-minute tour',
+                'Faire la visite de cinq minutes',
+                'Hacer el recorrido de cinco minutos',
+              )}
             </a>
           </div>
         </div>

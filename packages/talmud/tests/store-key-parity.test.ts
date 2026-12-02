@@ -47,7 +47,7 @@ describe('ArtifactStore.keyFor parity with the legacy derivation (Berakhot 5a)',
       const computed = (def.extractor as { kind?: string }).kind === 'computed';
       if (computed) computedCount++;
       else llmCount++;
-      for (const lang of ['en', 'he', 'fr'] as const) {
+      for (const lang of ['en', 'he', 'fr', 'es'] as const) {
         const resolved = computed ? 'en' : lang;
         expect(store.keyFor(producer, { unit: UNIT, lang }), `${def.id} lang=${lang}`).toBe(
           keyForMark(def, DAF.tractate, DAF.page, resolved),

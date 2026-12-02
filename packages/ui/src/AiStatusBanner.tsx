@@ -25,7 +25,7 @@ export interface SponsorInfo {
   ctaHref?: string;
 }
 
-type BannerLang = 'en' | 'he' | 'fr';
+type BannerLang = 'en' | 'he' | 'fr' | 'es';
 
 export interface AiStatusBannerProps {
   /** The app language. English when omitted. */
@@ -61,7 +61,17 @@ const HEADLINE_FR: Record<AiUnavailableReason, string> = {
   provider: 'Les fonctions d’IA sont temporairement indisponibles. Réessayez dans un instant.',
 };
 
+const HEADLINE_ES: Record<AiUnavailableReason, string> = {
+  credits: 'Las funciones de IA están en pausa. El proyecto ha agotado sus créditos.',
+  'key-limit': 'Las funciones de IA están en pausa. Se ha agotado el presupuesto de este periodo.',
+  'daily-cap': 'Las funciones de IA están en pausa. Se ha agotado el presupuesto de hoy.',
+  'hourly-cap': 'Las funciones de IA están en pausa. Se ha agotado el presupuesto de esta hora.',
+  'rate-limit': 'El servicio de IA está ocupado. Vuelve a intentarlo en un momento.',
+  provider: 'Las funciones de IA no están disponibles. Vuelve a intentarlo en un momento.',
+};
+
 function headline(reason: AiUnavailableReason, lang: BannerLang): string {
+  if (lang === 'es') return HEADLINE_ES[reason];
   if (lang === 'he') return HEADLINE_HE[reason];
   if (lang === 'fr') return HEADLINE_FR[reason];
   switch (reason) {
@@ -83,6 +93,13 @@ function headline(reason: AiUnavailableReason, lang: BannerLang): string {
 /** A short "when will it be back" hint, derived from the reason alone (the
  *  budget caps roll over predictably — daily by UTC day, hourly by the hour). */
 function resumeHint(reason: AiUnavailableReason, lang: BannerLang): string | null {
+  if (lang === 'es') {
+    if (reason === 'daily-cap') return 'Volverán a estar disponibles mañana.';
+    if (reason === 'hourly-cap') return 'Volverán a estar disponibles en menos de una hora.';
+    if (reason === 'key-limit')
+      return 'Volverán a estar disponibles cuando se renueve el presupuesto.';
+    return null;
+  }
   if (lang === 'fr') {
     if (reason === 'daily-cap') return 'Elles seront de nouveau disponibles demain.';
     if (reason === 'hourly-cap') return 'Elles seront de nouveau disponibles dans l’heure.';
@@ -103,7 +120,8 @@ function resumeHint(reason: AiUnavailableReason, lang: BannerLang): string | nul
 
 export function AiStatusBanner(props: AiStatusBannerProps): JSX.Element {
   const st = aiStatus;
-  const dismiss = () => ({ en: 'Dismiss', he: 'סגירה', fr: 'Fermer' })[props.lang?.() ?? 'en'];
+  const dismiss = () =>
+    ({ en: 'Dismiss', he: 'סגירה', fr: 'Fermer', es: 'Cerrar' })[props.lang?.() ?? 'en'];
   const sponsor = createMemo(() => {
     const s = st();
     if (!s || !props.sponsor) return undefined;

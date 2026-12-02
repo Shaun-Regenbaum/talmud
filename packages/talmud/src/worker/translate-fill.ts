@@ -1,16 +1,16 @@
 /**
- * Translation fill: give French and Hebrew readers a note on every page that
+ * Translation fill: give Spanish, French and Hebrew readers a note on every page that
  * already has the English one, by translating the finished English note.
  *
- * Written from scratch, a French or Hebrew note re-reads the whole daf and its
+ * Written from scratch, a localized note re-reads the whole daf and its
  * sources (10-45k tokens in). A translation reads only the English note, so it
  * costs about a tenth as much. Measured on 56 real notes (1 Dec 2026): under a
  * cent for all of them on V4.1 Flash.
  *
  * Rules:
- *   - Only EMPTY spots are filled. A French or Hebrew note that exists is never
+ *   - Only EMPTY spots are filled. A localized note that exists is never
  *     touched, whether it was written from scratch or translated before.
- *   - French translations are final: they serve like any other note.
+ *   - French and Spanish translations are final: they serve like any other note.
  *   - Hebrew translations are STAND-INS (`stand_in: true`). They show at once,
  *     but every "is this note done?" check treats them as missing, so the first
  *     reader who opens the page in Hebrew still gets a note written from the
@@ -24,18 +24,80 @@
  * with a nightly spend cap. Pure orchestration over ports so it is testable.
  */
 
+import { instanceIdOf } from '@corpus/core/cache/keys';
 import { isStandIn } from '@corpus/core/store/envelope';
 import { PROTECTED_KEYS } from '../lib/frenchStyle';
 
 export { isStandIn };
 
-export type FillLang = 'fr' | 'he';
+export type FillLang = 'fr' | 'he' | 'es';
 
 /** One English note on a daf: its cache key and what produced it. */
 export interface NoteRef {
+  /** Resolve after the parent mark is ready; its translated title can change the ID. */
+  targetKey?: () => Promise<string | null>;
   key: string;
   producerId: string;
   kind: 'mark' | 'enrichment';
+}
+
+type FillInstance = {
+  startSegIdx?: unknown;
+  endSegIdx?: unknown;
+  excerpt?: unknown;
+  fields?: Record<string, unknown>;
+};
+
+/** Translated titles can give the same marked words a different cache ID.
+ * Match by ID, or by a unique segment range and identical quoted source words.
+ * Ambiguous matches are left for the reader to generate from its own mark. */
+export async function matchFillInstances(
+  source: FillInstance[],
+  localized: FillInstance[],
+): Promise<Map<string, string>> {
+  const describe = async (instance: FillInstance) => {
+    const excerpt = instance.fields?.excerpt ?? instance.excerpt;
+    const range =
+      typeof instance.startSegIdx === 'number' && typeof instance.endSegIdx === 'number'
+        ? [instance.startSegIdx, instance.endSegIdx].join(':')
+        : undefined;
+    return { id: await instanceIdOf(instance), range, excerpt };
+  };
+  const from = await Promise.all(source.map(describe));
+  const to = await Promise.all(localized.map(describe));
+  const matches = new Map<string, string>();
+  const candidates = from.map((entry) =>
+    to.filter((other) => {
+      if (entry.range && other.range && entry.range !== other.range) return false;
+      if (entry.excerpt && other.excerpt && entry.excerpt !== other.excerpt) return false;
+      if (entry.id === other.id) return true;
+      return (
+        !!entry.range &&
+        entry.range === other.range &&
+        typeof entry.excerpt === 'string' &&
+        entry.excerpt.trim() !== '' &&
+        entry.excerpt === other.excerpt
+      );
+    }),
+  );
+  // A target claimed by more than one source, or duplicated under the same key,
+  // cannot safely receive a translation.
+  const claims = new Map<string, number>();
+  for (const group of candidates) {
+    for (const { id } of group) claims.set(id, (claims.get(id) ?? 0) + 1);
+  }
+  for (const [i, group] of candidates.entries()) {
+    const sourceId = from[i].id;
+    if (
+      group.length === 1 &&
+      claims.get(group[0].id) === 1 &&
+      to.filter((entry) => entry.id === group[0].id).length === 1 &&
+      from.filter((entry) => entry.id === sourceId).length === 1
+    ) {
+      matches.set(sourceId, group[0].id);
+    }
+  }
+  return matches;
 }
 
 /** The stored shape we read and write. Only `parsed`/`content` change. */
@@ -48,7 +110,7 @@ export interface StoredNote {
 
 export interface FillPorts {
   /** Every English note on this daf that a reader page shows. */
-  listNotes(tractate: string, page: string): Promise<NoteRef[]>;
+  listNotes(tractate: string, page: string, lang: FillLang): Promise<NoteRef[]>;
   /** The English entry, or null when missing or junk-shaped. */
   readSource(ref: NoteRef): Promise<StoredNote | null>;
   /** Whether anything is stored at this key (any language, any author). */
@@ -72,7 +134,7 @@ export function langKey(enKey: string, lang: FillLang): string | null {
   const m = /^(mark|enrich):([^:]+):([^:]+):(.+)$/.exec(enKey);
   if (!m) return null;
   const rest = m[4];
-  if (/^(he|fr):/.test(rest)) return null;
+  if (/^(he|fr|es):/.test(rest)) return null;
   return `${m[1]}:${m[2]}:${m[3]}:${lang}:${rest}`;
 }
 
@@ -197,7 +259,7 @@ export async function fillDaf(
   lang: FillLang,
   opts: { startAt?: number; opBudget: number; concurrency?: number; spendLeftUsd: number },
 ): Promise<FillResult> {
-  const notes = await ports.listNotes(tractate, page);
+  const notes = await ports.listNotes(tractate, page, lang);
   const res: FillResult = {
     written: 0,
     skippedExisting: 0,
@@ -211,7 +273,7 @@ export async function fillDaf(
   let i = opts.startAt ?? 0;
 
   const one = async (ref: NoteRef) => {
-    const target = langKey(ref.key, lang);
+    const target = ref.targetKey ? await ref.targetKey() : langKey(ref.key, lang);
     if (!target) return;
     ops += 1;
     if (await ports.exists(target)) {
@@ -221,7 +283,13 @@ export async function fillDaf(
     ops += 1;
     const src = await ports.readSource(ref);
     if (!src) return;
-    const slots = collectProse(src.parsed, ref.kind);
+    // The reader renders the aggregate and its embedded child notes together.
+    const bodies = {
+      parsed: src.parsed,
+      deps_resolved: src.deps_resolved,
+      anchors_resolved: src.anchors_resolved,
+    };
+    const slots = collectProse(bodies, ref.kind);
     let texts: string[] = [];
     if (slots.length) {
       const all = slots.map((s) => s.text);
@@ -239,8 +307,9 @@ export async function fillDaf(
         texts = texts.concat(r.items);
       }
     }
-    let parsed = applyProse(src.parsed, slots, texts);
-    if (lang === 'fr') parsed = ports.normalizeFrench(parsed, ref.kind);
+    const translated = applyProse(bodies, slots, texts) as typeof bodies;
+    const parsed =
+      lang === 'fr' ? ports.normalizeFrench(translated.parsed, ref.kind) : translated.parsed;
     // Re-check right before writing: a reader may have generated the real
     // note while we were translating. Never overwrite it.
     ops += 2;
@@ -250,6 +319,7 @@ export async function fillDaf(
     }
     const out: StoredNote = {
       ...src,
+      ...translated,
       parsed,
       content: JSON.stringify(parsed),
       cache_hit: false,
@@ -258,6 +328,8 @@ export async function fillDaf(
     };
     // The source's `provenance` describes the English generation; mark this
     // copy as derived from it.
+    // The original generation was billed once, under its English key.
+    delete out.cost;
     const prov = (src.provenance ?? {}) as Record<string, unknown>;
     out.provenance = { ...prov, authority: 'ai', translatedFrom: ref.key, lang };
     await ports.write(target, out);
@@ -270,7 +342,10 @@ export async function fillDaf(
       res.ops = ops;
       return res;
     }
-    const batch = notes.slice(i, i + conc);
+    // Finish translating marks before resolving a child note's localized title.
+    let end = i + 1;
+    while (end < notes.length && end < i + conc && notes[end].kind === notes[i].kind) end++;
+    const batch = notes.slice(i, end);
     await Promise.all(
       batch.map((n) =>
         one(n).catch(() => {
@@ -299,7 +374,7 @@ ${directive}`;
 }
 
 // ---------------------------------------------------------------------------
-// The cron tick: walk Shas in order, French then Hebrew for each amud.
+// The cron tick: walk Shas in order, French, Hebrew and Spanish for each amud.
 // ---------------------------------------------------------------------------
 
 export interface FillCursor {
@@ -313,15 +388,16 @@ export interface TickKV {
   put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
 }
 
-export const FILL_CURSOR_KEY = 'translate-fill:v1:cursor';
+// Start the expanded walk at the first daf so earlier pages get Spanish too.
+export const FILL_CURSOR_KEY = 'translate-fill:v2:cursor';
 const LOCK_KEY = 'translate-fill:v1:lock';
 export const fillSpendKey = (day: string) => `translate-fill:v1:spend:${day}`;
 
-/** Pure: the next position after finishing `cur`. French first, then Hebrew. */
+/** Pure: the next position after finishing `cur`. French, Hebrew, then Spanish. */
 export function nextCursor(cur: FillCursor): FillCursor {
-  return cur.lang === 'fr'
-    ? { idx: cur.idx, lang: 'he', startAt: 0 }
-    : { idx: cur.idx + 1, lang: 'fr', startAt: 0 };
+  if (cur.lang === 'fr') return { idx: cur.idx, lang: 'he', startAt: 0 };
+  if (cur.lang === 'he') return { idx: cur.idx, lang: 'es', startAt: 0 };
+  return { idx: cur.idx + 1, lang: 'fr', startAt: 0 };
 }
 
 export interface TickSummary {

@@ -3,6 +3,8 @@ import { detectBrowserLang } from '../src/lib/browserLang';
 
 describe('detectBrowserLang', () => {
   it('follows the first language the site has', () => {
+    expect(detectBrowserLang(['es-MX', 'en-US'])).toBe('es');
+    expect(detectBrowserLang(['de', 'es-ES'])).toBe('es');
     expect(detectBrowserLang(['fr-CA', 'en'])).toBe('fr');
     expect(detectBrowserLang(['he-IL', 'en-US'])).toBe('he');
     expect(detectBrowserLang(['iw'])).toBe('he');
