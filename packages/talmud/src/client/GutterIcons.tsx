@@ -18,6 +18,7 @@ export { colorForKind, GutterGlyph, type GutterKind } from '@corpus/ui/ReaderIco
  */
 
 import { createEffect, type JSX, onCleanup, onMount } from 'solid-js';
+import type { DafTexts } from '../lib/daf-render/core/types';
 import { clearGutterEntry, type GutterSide, publishGutterEntry } from './gutterStack';
 import { t } from './i18n';
 
@@ -42,8 +43,8 @@ export function gutterSideFor(kind: GutterKind): GutterSide {
 export interface GutterIconsProps {
   /** Accessor returning the daf-root container. Anchor y's are measured relative to it. */
   containerRef: () => HTMLElement | null;
-  /** Reactive string that changes whenever the tokenized HTML changes (so we re-measure). */
-  triggerKey: string;
+  /** Re-measure after any printed column changes. */
+  texts: DafTexts;
   onClick: (kind: GutterKind, index: number) => void;
   /** Which icon type to measure. One instance per kind. */
   kind: GutterKind;
@@ -86,8 +87,23 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
     const iconViewportX =
       side === 'left' ? rootRect.left + sideWidth + 8 : rootRect.right - sideWidth - 8;
 
+    const klass =
+      props.kind === 'argument'
+        ? '.daf-argument-anchor'
+        : props.kind === 'halacha'
+          ? '.daf-halacha-anchor'
+          : props.kind === 'chart'
+            ? '.daf-chart-anchor'
+            : props.kind === 'aggadata'
+              ? '.daf-aggadata-anchor'
+              : props.kind === 'yerushalmi'
+                ? '.daf-yerushalmi-anchor'
+                : props.kind === 'rishonim'
+                  ? '.daf-rishonim-anchor'
+                  : '.daf-pesuk-anchor';
+    const anchors = root.querySelectorAll<HTMLElement>(klass);
     const wordRects: DOMRect[] = [];
-    if (dafMain) {
+    if (anchors.length && dafMain) {
       for (const w of dafMain.querySelectorAll<HTMLElement>('.daf-word')) {
         const r = w.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) wordRects.push(r);
@@ -108,23 +124,9 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
       return { left, right };
     };
 
-    const klass =
-      props.kind === 'argument'
-        ? '.daf-argument-anchor'
-        : props.kind === 'halacha'
-          ? '.daf-halacha-anchor'
-          : props.kind === 'chart'
-            ? '.daf-chart-anchor'
-            : props.kind === 'aggadata'
-              ? '.daf-aggadata-anchor'
-              : props.kind === 'yerushalmi'
-                ? '.daf-yerushalmi-anchor'
-                : props.kind === 'rishonim'
-                  ? '.daf-rishonim-anchor'
-                  : '.daf-pesuk-anchor';
     const SLACK = 2;
     const out: GutterItem[] = [];
-    for (const el of Array.from(root.querySelectorAll<HTMLElement>(klass))) {
+    for (const el of anchors) {
       const rect = el.getBoundingClientRect();
       const centerViewportY = rect.top + rect.height / 2;
       const extent = lineExtentAtY(centerViewportY);
@@ -151,23 +153,24 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
     });
   };
 
-  // Re-measure whenever the tokenized text changes. Defer twice so layout /
-  // daf-renderer height adjustment settles before we read positions.
+  // Notes, fonts and resize notifications can arrive together. Measure the
+  // settled DOM once per frame, after the columns have updated.
+  let frame = 0;
+  let disposed = false;
+  const schedule = () => {
+    if (disposed || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      measure();
+    });
+  };
   createEffect(() => {
-    void props.triggerKey;
+    void props.texts;
     void props.activeKey;
-    queueMicrotask(() => queueMicrotask(measure));
+    schedule();
   });
 
   onMount(() => {
-    let rafId = 0;
-    const schedule = () => {
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        measure();
-      });
-    };
     window.addEventListener('resize', schedule);
     const root = props.containerRef();
     let ro: ResizeObserver | null = null;
@@ -181,7 +184,8 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
     onCleanup(() => {
       window.removeEventListener('resize', schedule);
       ro?.disconnect();
-      if (rafId) cancelAnimationFrame(rafId);
+      disposed = true;
+      cancelAnimationFrame(frame);
       clearGutterEntry(props.kind);
     });
   });

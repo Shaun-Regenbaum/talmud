@@ -23,9 +23,11 @@ import {
   onCleanup,
   onMount,
   Show,
+  untrack,
 } from 'solid-js';
 import { dedupeBy, partitionSections } from '../lib/argumentMoves';
 import { DafRenderer } from '../lib/daf-render';
+import type { DafTexts } from '../lib/daf-render/core/types';
 import type { DafGeoModel } from '../lib/geographyModel';
 import { perakimOf, perekAt } from '../lib/perakim';
 import type { InitialPlacement } from '../lib/sage-graph/initial-placement';
@@ -2298,7 +2300,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     });
   });
 
-  const tokenized = createMemo(() => {
+  const printedDaf = createMemo(() => {
     // createResource keeps the previous resolved value during a refetch (default
     // behavior). Without gating on loading, switching pages shows stale tokens
     // until the new HTTP request returns — visible as "old daf sticks around".
@@ -2377,8 +2379,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (inner) inner = injectHadran(inner);
     if (outer) outer = injectHadran(outer);
 
-    // Geography no longer renders inline section-origin dots — the info is
-    // shown in the GeographyMap component in the right-side legend instead.
+    return { main, inner, outer, mainSegs };
+  });
+
+  const tokenized = createMemo<DafTexts | null>((previous) => {
+    const printed = printedDaf();
+    if (!printed) return null;
+    const { mainSegs } = printed;
+    let { main, inner, outer } = printed;
 
     // Rabbi underlining: legacy path (createResource → generations()) only
     // when the new registry-driven 'rabbi' mark isn't enabled. When the
@@ -2507,15 +2515,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       if (anchors.length > 0) main = injectYerushalmiAnchors(main, anchors, ctx);
     }
 
+    // A note can finish without changing any printed column.
+    if (previous?.main === main && previous.inner === inner && previous.outer === outer)
+      return previous;
     return { main, inner, outer };
-  });
-
-  // Changes to this key force GutterIcons to re-measure anchor positions.
-  const gutterKey = createMemo(() => {
-    const t = tokenized();
-    if (!t) return '';
-    return `${tractate()}:${page()}:${t.main.length}:${analysis()?.sections.length ?? 0}:${halacha()?.topics.length ?? 0}:${chart()?.charts.length ?? 0}:${aggadata()?.stories.length ?? 0}:${yerushalmi()?.parallels.length ?? 0}:${pesukim()?.pesukim.length ?? 0}`;
-  });
+  }, null);
 
   // Mutual exclusion: opening anything in the argument/rabbi/aggadata sidebar
   // should close the commentary card, and picking a commentary should close
@@ -2973,6 +2977,29 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     }
     if (e) e.stopPropagation();
   };
+
+  // A note in another column can move the selected line without replacing
+  // its words. Read its new position once the renderer has placed the columns.
+  let anchorFrame = 0;
+  const followSelectedLine = () => {
+    if (anchorFrame || !untrack(active)) return;
+    anchorFrame = requestAnimationFrame(() => {
+      anchorFrame = 0;
+      const current = active();
+      if (!current) return;
+      const rect = unionRectOf(current.els);
+      const old = current.anchor;
+      if (
+        rect &&
+        (rect.top !== old.top ||
+          rect.bottom !== old.bottom ||
+          rect.left !== old.left ||
+          rect.right !== old.right)
+      )
+        setActive({ ...current, anchor: rect });
+    });
+  };
+  onCleanup(() => cancelAnimationFrame(anchorFrame));
 
   // Notes can replace the column's HTML while the popup is open. Keep the
   // selection attached to the same printed words through that replacement.
@@ -4017,7 +4044,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                     {daf.error ? `Error: ${String(daf.error)}` : t('daf.opening')}
                   </p>
                 }
-                keyed
               >
                 {(t) => (
                   <div class="daf-scale-wrap" style={scaleFrame().wrap}>
@@ -4026,12 +4052,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       style={scaleFrame().inner}
                     >
                       <DafRenderer
-                        main={t.main}
-                        inner={t.inner}
-                        outer={t.outer}
+                        main={t().main}
+                        inner={t().inner}
+                        outer={t().outer}
                         amud={pageAmud()}
                         options={{ contentWidth: dafWidth(), mainWidth: 0.48 }}
                         onLayout={(r) => {
+                          followSelectedLine();
                           // Surface layout/spacer computation timing in the dev
                           // renderer panel. The layout case + exception come from
                           // the spacer engine; useful for debugging the rare
@@ -4053,7 +4080,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showArguments()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="argument"
                           activeKey={sidebarActiveKey()}
@@ -4062,7 +4089,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showHalachot()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="halacha"
                           activeKey={sidebarActiveKey()}
@@ -4071,7 +4098,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showChart()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="chart"
                           activeKey={sidebarActiveKey()}
@@ -4080,7 +4107,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showAggadatot()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="aggadata"
                           activeKey={sidebarActiveKey()}
@@ -4089,7 +4116,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showYerushalmi()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="yerushalmi"
                           activeKey={sidebarActiveKey()}
@@ -4098,7 +4125,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showPesukim()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="pesuk"
                           activeKey={sidebarActiveKey()}
@@ -4107,7 +4134,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={enabledMarkDefs().some((m) => m.id === 'rishonim')}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="rishonim"
                           activeKey={sidebarActiveKey()}

@@ -57,9 +57,9 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
   });
   const layout = createMemo(() => prepared()?.layout ?? null);
   // Before fonts load there is no layout yet; show the text as it came.
-  const main = () => prepared()?.texts.main ?? props.main;
-  const inner = () => prepared()?.texts.inner ?? props.inner;
-  const outer = () => prepared()?.texts.outer ?? props.outer;
+  const main = createMemo(() => prepared()?.texts.main ?? props.main);
+  const inner = createMemo(() => prepared()?.texts.inner ?? props.inner);
+  const outer = createMemo(() => prepared()?.texts.outer ?? props.outer);
 
   createEffect(() => {
     const result = layout();

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    title: 'Keep reading while notes load',
+    body: 'The daf stays in place as notes arrive, so you can tap a word or open a section more quickly.',
+  },
+  {
+    date: '2026-12-02',
     title: 'See study activity from both readers in one report',
     body: 'Open Analytics on either site to compare feature use on Talmud and Tanach. The report shows which tools people opened and what happened. Expand a reading path to see how far readers got.',
   },
