@@ -1657,7 +1657,15 @@ export const FR: Record<string, string> = {
   'geography.trajectory.hint': 'cliquez sur un rabbin pour tracer son parcours',
   'geography.trajectory.clear': 'effacer',
   'geography.trajectory.tracing': 'Parcours de {name}',
+  'aiSponsor.message':
+    'Ce projet est autofinancé. L’IA coûte environ 300 $ par semaine.{figure} Contactez-moi si vous souhaitez aider à couvrir tout le Talmud.',
+  'aiSponsor.estimate':
+    ' Il faudrait encore environ {amount} $ pour couvrir tout le Talmud avec le même niveau de détail.',
+  'aiSponsor.contact': 'Soutenir le projet ou me contacter',
+  'translation.wordOnly': 'Le mot seul',
+  'translation.expandPhrase': 'Traduire l’expression',
   'translation.loading': 'Traduction…',
+  'translation.unavailable': 'La traduction est indisponible pour le moment. Réessayez plus tard.',
   'translation.mobileHint':
     'Touchez un autre mot à moins de {max} mots pour traduire une zone · touchez à nouveau pour fermer',
   'translation.seeProfile': 'Voir le profil →',

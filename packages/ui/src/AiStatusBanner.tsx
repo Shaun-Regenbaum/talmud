@@ -25,9 +25,11 @@ export interface SponsorInfo {
   ctaHref?: string;
 }
 
+type BannerLang = 'en' | 'he' | 'fr';
+
 export interface AiStatusBannerProps {
   /** The app language. English when omitted. */
-  lang?: () => 'en' | 'he';
+  lang?: () => BannerLang;
   /** Per-reason sponsor block. Return undefined to omit it for a given reason
    *  (e.g. transient provider blips, where a funding ask makes no sense). */
   sponsor?: (reason: AiUnavailableReason) => SponsorInfo | undefined;
@@ -50,8 +52,18 @@ const HEADLINE_HE: Record<AiUnavailableReason, string> = {
   provider: 'תכונות ה-AI אינן זמינות זמנית — נסו שוב בקרוב.',
 };
 
-function headline(reason: AiUnavailableReason, lang: 'en' | 'he'): string {
+const HEADLINE_FR: Record<AiUnavailableReason, string> = {
+  credits: 'Les fonctions d’IA sont en pause. Le projet a épuisé ses crédits.',
+  'key-limit': 'Les fonctions d’IA sont en pause. Le budget prévu pour cette période est épuisé.',
+  'daily-cap': 'Les fonctions d’IA sont en pause. Le budget du jour est épuisé.',
+  'hourly-cap': 'Les fonctions d’IA sont en pause. Le budget prévu pour cette heure est épuisé.',
+  'rate-limit': 'Le service d’IA est très sollicité. Réessayez dans un instant.',
+  provider: 'Les fonctions d’IA sont temporairement indisponibles. Réessayez dans un instant.',
+};
+
+function headline(reason: AiUnavailableReason, lang: BannerLang): string {
   if (lang === 'he') return HEADLINE_HE[reason];
+  if (lang === 'fr') return HEADLINE_FR[reason];
   switch (reason) {
     case 'credits':
       return 'AI features are paused — the project is out of AI credits right now.';
@@ -70,7 +82,13 @@ function headline(reason: AiUnavailableReason, lang: 'en' | 'he'): string {
 
 /** A short "when will it be back" hint, derived from the reason alone (the
  *  budget caps roll over predictably — daily by UTC day, hourly by the hour). */
-function resumeHint(reason: AiUnavailableReason, lang: 'en' | 'he'): string | null {
+function resumeHint(reason: AiUnavailableReason, lang: BannerLang): string | null {
+  if (lang === 'fr') {
+    if (reason === 'daily-cap') return 'Elles seront de nouveau disponibles demain.';
+    if (reason === 'hourly-cap') return 'Elles seront de nouveau disponibles dans l’heure.';
+    if (reason === 'key-limit') return 'Elles reprendront au renouvellement du budget.';
+    return null;
+  }
   if (lang === 'he') {
     if (reason === 'daily-cap') return 'הן יחזרו מחר.';
     if (reason === 'hourly-cap') return 'חוזרות תוך שעה.';
@@ -85,6 +103,7 @@ function resumeHint(reason: AiUnavailableReason, lang: 'en' | 'he'): string | nu
 
 export function AiStatusBanner(props: AiStatusBannerProps): JSX.Element {
   const st = aiStatus;
+  const dismiss = () => ({ en: 'Dismiss', he: 'סגירה', fr: 'Fermer' })[props.lang?.() ?? 'en'];
   const sponsor = createMemo(() => {
     const s = st();
     if (!s || !props.sponsor) return undefined;
@@ -127,8 +146,8 @@ export function AiStatusBanner(props: AiStatusBannerProps): JSX.Element {
             <button
               type="button"
               class="ui-banner-close"
-              aria-label={props.lang?.() === 'he' ? 'סגירה' : 'Dismiss'}
-              title={props.lang?.() === 'he' ? 'סגירה' : 'Dismiss'}
+              aria-label={dismiss()}
+              title={dismiss()}
               onClick={() => dismissAiStatus()}
             >
               &times;

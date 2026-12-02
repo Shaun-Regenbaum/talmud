@@ -3090,8 +3090,24 @@ const CATALOG = {
   'geography.trajectory.clear': { en: 'clear', he: 'נקה' },
   'geography.trajectory.tracing': { en: 'Tracing {name}', he: 'מסלול {name}' },
 
+  'aiSponsor.message': {
+    en: "This is a self-funded project (about $300/week of AI).{figure} If you'd like to help finish Shas, get in touch.",
+    he: 'זה פרויקט במימון עצמי (כ-300 דולר לשבוע ל-AI).{figure} אם תרצו לעזור לסיים את הש"ס, צרו קשר.',
+  },
+  'aiSponsor.estimate': {
+    en: ' Bringing the whole Talmud online at full depth takes an estimated ~${amount} more in AI.',
+    he: ' העלאת כל התלמוד לרמת העומק המלאה תעלה בערך {amount} דולר נוספים ב-AI.',
+  },
+  'aiSponsor.contact': { en: 'Sponsor / get in touch', he: 'לתמיכה / ליצירת קשר' },
+
   // — Translation popup —
+  'translation.wordOnly': { en: 'Word only', he: 'רק המילה' },
+  'translation.expandPhrase': { en: 'Translate the phrase', he: 'תרגום הביטוי' },
   'translation.loading': { en: 'Translating…', he: 'מתרגם…' },
+  'translation.unavailable': {
+    en: 'Translation is unavailable right now. Please try again later.',
+    he: 'התרגום אינו זמין כרגע. נסו שוב מאוחר יותר.',
+  },
   'translation.mobileHint': {
     en: 'Tap another word within {max} words to translate a region · tap again to close',
     he: 'הקישו על מילה נוספת בטווח {max} מילים לתרגום קטע · הקישו שוב לסגירה',

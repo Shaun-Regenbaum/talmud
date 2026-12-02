@@ -77,6 +77,28 @@ export function isAiUnavailable(err: unknown): boolean {
   return classifyAiUnavailable(err) !== null;
 }
 
+/** Seconds for a Retry-After header. Budget pauses know their lift time
+ *  (`retryAfter` is epoch ms). A key cap or an empty balance does not tell us
+ *  when it resets, so the delay is long enough that a client does not
+ *  immediately retry a refusal that will not clear in seconds. */
+export function retryAfterSeconds(u: AiUnavailable): number {
+  if (typeof u.retryAfter === 'number') {
+    return Math.max(1, Math.ceil((u.retryAfter - Date.now()) / 1000));
+  }
+  switch (u.reason) {
+    case 'key-limit':
+    case 'credits':
+    case 'daily-cap':
+      return 3600;
+    case 'hourly-cap':
+      return 600;
+    case 'rate-limit':
+      return 60;
+    case 'provider':
+      return 30;
+  }
+}
+
 /**
  * Neutral, corpus-agnostic one-liner for the JSON error envelope's `error`
  * field. The banner in @corpus/ui renders richer, sponsor-aware copy from the

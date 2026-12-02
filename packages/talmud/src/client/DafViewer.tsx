@@ -72,6 +72,7 @@ import MarksRegistryPanel, {
 import { MobileShelf } from './MobileShelf';
 import { PagePins } from './pagePins';
 import { TextZoomControl } from './TextZoomControl';
+import { findTappedPhrase, type TappedPhrase } from './tappedPhrase';
 import {
   pageScaleFrame,
   readingScale,
@@ -176,6 +177,8 @@ async function fetchDaf(ref: Ref): Promise<TalmudPageData> {
 }
 
 interface ActiveWord {
+  phrase?: TappedPhrase;
+  selectionOrigin?: HTMLElement;
   word: string;
   anchor: { top: number; left: number; bottom: number; right: number };
   els: HTMLElement[];
@@ -2893,6 +2896,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     els: HTMLElement[],
     e?: MouseEvent,
     entity?: ActiveWord['entity'],
+    phrase?: TappedPhrase,
+    selectionOrigin = els[0],
   ) => {
     const prev = active();
     if (prev)
@@ -2923,6 +2928,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         word,
         anchor: { top: r.top, left: r.left, bottom: r.bottom, right: r.right },
         els,
+        phrase,
+        selectionOrigin,
         hebrewBefore: before,
         hebrewAfter: after,
         segIdx: Number.isFinite(segIdx) ? segIdx : undefined,
@@ -2930,6 +2937,19 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       });
     }
     if (e) e.stopPropagation();
+  };
+
+  const selectTappedWord = (word: HTMLElement, e: MouseEvent) => {
+    const phrase = findTappedPhrase(word);
+    setActiveFromWordEls(phrase?.autoExpand ? phrase.words : [word], e, undefined, phrase, word);
+  };
+
+  const togglePhrase = () => {
+    const current = active();
+    const phrase = current?.phrase;
+    if (!current || !phrase) return;
+    const els = current.els.length === 1 ? phrase.words : [phrase.tapped];
+    setActiveFromWordEls(els, undefined, undefined, phrase, phrase.tapped);
   };
 
   // Click handler shared by text / map / timeline / sidebar — opens the rabbi
@@ -3484,8 +3504,18 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       if (cur && !cur.entity) {
         // Extend from the first selected word to the tapped word. The range
         // spans either direction depending on which was tapped first.
-        const anchorEl = cur.els[0];
-        if (anchorEl?.isConnected) {
+        let anchorEl = cur.selectionOrigin ?? cur.els[0];
+        if (cur.phrase && cur.els.length > 1) {
+          // Keep the whole displayed expression when extending it in either direction.
+          anchorEl =
+            cur.els[0].compareDocumentPosition(wordEl) & Node.DOCUMENT_POSITION_FOLLOWING
+              ? cur.els[0]
+              : cur.els[cur.els.length - 1];
+        }
+        if (
+          anchorEl?.isConnected &&
+          anchorEl.closest('.daf-text') === wordEl.closest('.daf-text')
+        ) {
           const range = document.createRange();
           const following =
             anchorEl.compareDocumentPosition(wordEl) & Node.DOCUMENT_POSITION_FOLLOWING;
@@ -3493,14 +3523,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           range.setEndAfter(following ? wordEl : anchorEl);
           const phrase = collectSnappedWords(range);
           if (phrase.length >= 2 && phrase.length <= MAX_PHRASE_WORDS) {
-            setActiveFromWordEls(phrase, e);
+            setActiveFromWordEls(phrase, e, undefined, undefined, anchorEl);
             return;
           }
           // Out of range (too far apart, or different text columns) → fall
           // through and re-anchor on the freshly tapped word.
         }
       }
-      setActiveFromWordEls([wordEl], e);
+      selectTappedWord(wordEl, e);
       return;
     }
 
@@ -3544,7 +3574,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     }
     // A click on an existing personal highlight opens its note popover.
     if (tryOpenUserHighlight(wordEl, e)) return;
-    setActiveFromWordEls([wordEl], e);
+    selectTappedWord(wordEl, e);
   };
 
   // Keyboard nav — arrow keys go to prev/next page when not typing into an input.
@@ -4022,6 +4052,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                   mobile={isMobile()}
                   getAnchorRect={() => unionRectOf(a().els)}
                   maxWords={MAX_PHRASE_WORDS}
+                  phraseAction={a().phrase ? (a().els.length === 1 ? 'expand' : 'word') : undefined}
+                  onTogglePhrase={togglePhrase}
                   entity={a().entity}
                   onOpenEntity={(ent) => {
                     const slug = a().entity?.slug;

@@ -2,13 +2,15 @@
  * The word-level translation endpoint: POST /api/translate, plus the Sefaria
  * English context, lexicon and alignment helpers only it uses.
  *
- * Moved here from index.ts unchanged. Registration order is preserved, and
+ * Moved here from index.ts. Registration order is preserved, and
  * tests/worker-route-table.test.ts pins it.
  */
 
 import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
-import { type LLMModelId, runLLM } from '@corpus/core/llm/llm';
+import { runLLM } from '@corpus/core/llm/llm';
 import type { Hono } from 'hono';
+import { noteAiDown, readAiDown } from '../ai-down';
+import { aiUnavailableJson } from '../ai-failure';
 import { keyForTranslate } from '../cache-keys';
 import { stripHtmlServer } from '../html-text';
 import {
@@ -16,7 +18,14 @@ import {
   getSefariaSegmentsCached,
   type SefariaSegments,
 } from '../source-cache';
-import { classifyError, recordTelemetry } from '../telemetry';
+import { recordTelemetry } from '../telemetry';
+import {
+  TRANSLATE_CACHE_TTL_S,
+  TRANSLATE_FALLBACK_TTL_S,
+  TRANSLATE_MODELS,
+  type TranslateProvider,
+  walkTranslateModels,
+} from '../translate-fallback';
 import type { Bindings } from '../types';
 import { lookupGloss } from '../word-glosses';
 
@@ -168,8 +177,6 @@ const TRANSLATE_IDIOM_GUIDANCE =
   '  - דתנן / דתניא / דתני → "as the Mishnah/Baraita teaches"\n' +
   'When the literal Hebrew and the Talmudic usage differ, pick the Talmudic usage unless the surrounding passage clearly demands the literal meaning. Use the aligned Hebrew+English segment from Sefaria as your primary anchor for the local argument.\n' +
   '\n' +
-  'PRIORITY: if the aligned Sefaria English segment contains a clear English gloss for this exact word, return that exact gloss verbatim. The aligned segment is the authoritative anchor for the local sense.\n' +
-  '\n' +
   'MORPHOLOGY: preserve number and tense.\n' +
   '  - Hebrew plural suffixes -ות / -ים translate as English plurals (שעות = "hours" not "watch"; ימים = "days"; בתים = "houses").\n' +
   '  - Aramaic plural suffixes -ין / -י / -ן translate as plurals.\n' +
@@ -205,6 +212,21 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     // translations (Gemma 4 26B was returning e.g. שעות → "watches").
     const cacheKey = keyForTranslate(tractate, page, word, ctxHash, targetLang);
     const t0 = Date.now();
+    // Reviewed phrases cover all three languages. The single-word list is English.
+    const dictGloss = lookupGloss(word, targetLang);
+    if (dictGloss) {
+      recordTelemetry(c, {
+        endpoint: 'translate',
+        tractate,
+        page,
+        cache_hit: false,
+        model: 'dict',
+        ms: Date.now() - t0,
+        ok: true,
+      });
+      return c.json({ translation: dictGloss, cached: false, _model: 'dict' });
+    }
+
     if (cache) {
       const cached = await cache.get(cacheKey);
       if (cached !== null) {
@@ -220,39 +242,19 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
       }
     }
 
-    // Hardcoded dict for high-frequency Talmudic words whose gloss is
-    // context-free (Aramaic discourse markers, Mishnaic structural terms,
-    // common Hebrew nouns small models botch the plural of). Skips the LLM
-    // entirely and caches the result alongside LLM-produced ones.
-    // The hardcoded dict glosses are English; only short-circuit for English
-    // targets. Hebrew targets always go through the model (no Hebrew dict).
-    const dictGloss = targetLang === 'en' ? lookupGloss(word) : undefined;
-    if (dictGloss) {
-      if (cache) {
-        await cache.put(cacheKey, dictGloss, { expirationTtl: 60 * 60 * 24 * 30 });
-      }
-      recordTelemetry(c, {
-        endpoint: 'translate',
-        tractate,
-        page,
-        cache_hit: false,
-        model: 'dict',
-        ms: Date.now() - t0,
-        ok: true,
-      });
-      return c.json({ translation: dictGloss, cached: false, _model: 'dict' });
-    }
-
-    if (!c.env.AI) {
-      return c.json({ error: 'AI binding not available' }, 503);
-    }
-
     // Resolve the Sefaria-aligned segment. Prefer the `segIdx` the client
     // resolved from `data-seg` on the clicked .daf-word — that uses the same
     // alignment pass the /align page shows, with abbreviation expansion etc.
     // Fall back to server-side substring matching on (hebrewBefore+word+hebrewAfter)
     // if the client didn't provide an index.
-    const segments = await getSefariaSegmentsCached(cache, tractate, page);
+    const [segments, lexiconContext, down] = await Promise.all([
+      getSefariaSegmentsCached(cache, tractate, page),
+      getSefariaLexicon(word, cache).catch((err) => {
+        console.warn('[translate] lexicon fetch failed:', err);
+        return '';
+      }),
+      readAiDown(cache),
+    ]);
     let alignedSegIdx = -1;
     if (segments) {
       if (typeof body.segIdx === 'number' && body.segIdx >= 0 && body.segIdx < segments.he.length) {
@@ -275,13 +277,6 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
       }
     }
 
-    // Sefaria Lexicon — authoritative BDB/Jastrow definitions for the word.
-    // Cached per-word for a year (lexicons change rarely).
-    const lexiconContext = await getSefariaLexicon(word, cache).catch((err) => {
-      console.warn('[translate] lexicon fetch failed:', err);
-      return '';
-    });
-
     const wordCount = word.split(/\s+/).filter(Boolean).length;
     const isPhrase = wordCount > 1;
     const enSystem = isPhrase
@@ -294,87 +289,95 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     const frSystem = enSystem.replace(/English/g, 'French');
     const system =
       (targetLang === 'he' ? heSystem : targetLang === 'fr' ? frSystem : enSystem) +
-      TRANSLATE_IDIOM_GUIDANCE;
+      TRANSLATE_IDIOM_GUIDANCE +
+      '\n\n' +
+      (targetLang === 'en'
+        ? 'PRIORITY: if the aligned Sefaria English segment contains a clear English gloss for this exact word, return that exact gloss verbatim. The aligned segment is the authoritative anchor for the local sense.\n'
+        : 'Use the English sources to identify the meaning. Express it directly in the requested language.');
 
-    // DeepSeek V4.1 Flash primary (frontier-adjacent Hebrew morphology at
-    // about $0.02-0.10/$0.20-0.40 per 1M; reasoning auto-disabled in llm.ts for low latency).
-    // Kimi K2.5 thinking fallback when DeepSeek returns empty or errors.
-    const translateModels: Array<{ id: LLMModelId; label: string; kimi?: boolean }> = [
-      { id: 'openrouter/deepseek/deepseek-v4.1-flash-1017', label: 'deepseek-v4.1-flash' },
-      { id: '@cf/moonshotai/kimi-k2.5', label: 'kimi-k2.5', kimi: true },
-    ];
+    const userParts: string[] = [];
 
-    const attempts: string[] = [];
-    for (const m of translateModels) {
-      try {
-        const userParts: string[] = [];
+    // 1. Sefaria-aligned segment (primary context — Hebrew + English side by side).
+    if (alignedHe && alignedEn) {
+      userParts.push(
+        `Aligned Sefaria segment (the block of the daf this ${isPhrase ? 'phrase' : 'word'} sits in):\nHebrew/Aramaic: ${alignedHe}\nEnglish:        ${alignedEn}`,
+      );
+    } else if (fallbackEnglish) {
+      userParts.push(
+        `Passage context (English translation of the surrounding daf):\n${fallbackEnglish}`,
+      );
+    }
 
-        // 1. Sefaria-aligned segment (primary context — Hebrew + English side by side).
-        if (alignedHe && alignedEn) {
-          userParts.push(
-            `Aligned Sefaria segment (the block of the daf this ${isPhrase ? 'phrase' : 'word'} sits in):\nHebrew/Aramaic: ${alignedHe}\nEnglish:        ${alignedEn}`,
-          );
-        } else if (fallbackEnglish) {
-          userParts.push(
-            `Passage context (English translation of the surrounding daf):\n${fallbackEnglish}`,
-          );
-        }
+    // 2. Surrounding rendered-daf text — ±N words around the user's selection.
+    //    Anchors the request to a specific position on the page.
+    if (hebrewBefore || hebrewAfter) {
+      userParts.push(
+        `On-page surrounding text (from the rendered daf, immediately around the selection):\n…${hebrewBefore} «${word}» ${hebrewAfter}…`,
+      );
+    }
 
-        // 2. Surrounding rendered-daf text — ±N words around the user's selection.
-        //    Anchors the request to a specific position on the page.
-        if (hebrewBefore || hebrewAfter) {
-          userParts.push(
-            `On-page surrounding text (from the rendered daf, immediately around the selection):\n…${hebrewBefore} «${word}» ${hebrewAfter}…`,
-          );
-        }
+    // 3. Lexicon (authoritative dictionary entries).
+    if (lexiconContext) {
+      userParts.push(`Lexicon definitions (from Sefaria's BDB/Jastrow/Klein):\n${lexiconContext}`);
+    }
 
-        // 3. Lexicon (authoritative dictionary entries).
-        if (lexiconContext) {
-          userParts.push(
-            `Lexicon definitions (from Sefaria's BDB/Jastrow/Klein):\n${lexiconContext}`,
-          );
-        }
+    // 4. The target.
+    userParts.push(`${isPhrase ? 'Phrase' : 'Word'} to translate: ${word}`);
+    const prompt = userParts.join('\n\n');
 
-        // 4. The target.
-        userParts.push(`${isPhrase ? 'Phrase' : 'Word'} to translate: ${word}`);
+    // A key-cap sentinel means every OpenRouter model will 403. Skip them and
+    // go straight to Workers AI; the sentinel is not cleared by that success
+    // (Gemma working does not mean the key recovered).
+    const blocked = new Set<TranslateProvider>();
+    const openRouterDown = down?.reason === 'key-limit' || down?.reason === 'credits';
+    if (openRouterDown && down) blocked.add('openrouter');
 
+    const outcome = await walkTranslateModels({
+      models: TRANSLATE_MODELS,
+      blocked,
+      workersAi: Boolean(c.env.AI),
+      seed: openRouterDown && down ? { reason: down.reason } : null,
+      run: async (m) => {
         const r = await runLLM(c.env, {
           model: m.id,
           messages: [
             { role: 'system', content: system },
-            { role: 'user', content: userParts.join('\n\n') },
+            { role: 'user', content: prompt },
           ],
-          max_tokens: m.kimi ? 400 : isPhrase ? 120 : 30,
+          max_tokens: isPhrase ? 120 : 30,
           temperature: 0.1,
           thinking: false,
           tag: 'translate',
-          attribution: { kind: 'translate', tractate, page },
+          attribution: { kind: 'translate', tractate, page, lang: targetLang },
         });
-        const translation = r.content.trim().replace(/^["']|["']$/g, '');
-        if (!translation) {
-          attempts.push(`${m.label}: empty response`);
-          continue;
-        }
+        return r.content;
+      },
+    });
 
-        if (cache) {
-          await cache.put(cacheKey, translation, { expirationTtl: 60 * 60 * 24 * 30 });
-        }
-        recordTelemetry(c, {
-          endpoint: 'translate',
-          tractate,
-          page,
-          cache_hit: false,
-          model: m.label,
-          ms: Date.now() - t0,
-          ok: true,
-        });
-        return c.json({ translation, cached: false, _model: m.label });
-      } catch (err) {
-        attempts.push(`${m.label}: ${String(err).slice(0, 200)}`);
-        console.warn(`[translate] ${m.label} failed:`, err);
+    if (outcome.credentialFailure) {
+      c.executionCtx.waitUntil(noteAiDown(cache, outcome.credentialFailure));
+    }
+    if (outcome.ok) {
+      if (cache) {
+        const ttl =
+          outcome.provider === 'workers-ai' ? TRANSLATE_FALLBACK_TTL_S : TRANSLATE_CACHE_TTL_S;
+        await cache.put(cacheKey, outcome.translation, { expirationTtl: ttl });
       }
+      recordTelemetry(c, {
+        endpoint: 'translate',
+        tractate,
+        page,
+        cache_hit: false,
+        model: outcome.label,
+        ms: Date.now() - t0,
+        ok: true,
+      });
+      return c.json({ translation: outcome.translation, cached: false, _model: outcome.label });
     }
 
+    // Provider bodies (and the key-management URL they have carried) stay in
+    // the log. The client gets the fixed one-liner.
+    console.warn(`[translate] failed: ${outcome.detail}`);
     recordTelemetry(c, {
       endpoint: 'translate',
       tractate,
@@ -382,8 +385,8 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
       cache_hit: false,
       ms: Date.now() - t0,
       ok: false,
-      error_kind: classifyError(attempts.join(' ')),
+      error_kind: outcome.failure.reason,
     });
-    return c.json({ error: 'All translation models failed', attempts }, 502);
+    return aiUnavailableJson(c, outcome.failure);
   });
 }
