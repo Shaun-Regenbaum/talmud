@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    title: 'Translate the sentence around a word',
+    body: 'Tap Sentence to translate the surrounding sentence. When a shorter expression is available, Phrase selects it in one tap. Word takes you back to the word you tapped.',
+  },
+  {
+    date: '2026-12-02',
     title: 'Translate a phrase from any word',
     body: 'Tap either word of מאי דכתיב to see what the expression means. For other words, choose Phrase and tap the other end of the passage you want to translate.',
   },

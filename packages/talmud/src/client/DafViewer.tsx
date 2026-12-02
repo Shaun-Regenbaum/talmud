@@ -81,7 +81,7 @@ import MarksRegistryPanel, {
 import { MobileShelf } from './MobileShelf';
 import { PagePins } from './pagePins';
 import { TextZoomControl } from './TextZoomControl';
-import { findTappedPhrase, type TappedPhrase } from './tappedPhrase';
+import { findTappedPhrase, readingRanges, type TappedPhrase } from './tappedPhrase';
 import {
   pageScaleFrame,
   readingScale,
@@ -188,7 +188,8 @@ async function fetchDaf(ref: Ref): Promise<TalmudPageData> {
 interface ActiveWord {
   printPosition?: { columnClass: string; firstIndex: number };
   phrase?: TappedPhrase;
-  choosingEnd?: 'pick' | 'retry';
+  sentence?: HTMLElement[];
+  scope: TranslationScope;
   selectionOrigin?: HTMLElement;
   word: string;
   anchor: { top: number; left: number; bottom: number; right: number };
@@ -2930,7 +2931,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     entity?: ActiveWord['entity'],
     phrase?: TappedPhrase,
     selectionOrigin = els[0],
-    choosingEnd?: ActiveWord['choosingEnd'],
+    scope: TranslationScope = els.length > 1 ? 'phrase' : 'word',
   ) => {
     const prev = active();
     if (prev)
@@ -2964,17 +2965,19 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       const firstIndex = column
         ? Array.from(column.querySelectorAll('.daf-word')).indexOf(els[0])
         : -1;
+      const ranges = entity ? {} : readingRanges(selectionOrigin);
       setActive({
         printPosition: columnClass && firstIndex >= 0 ? { columnClass, firstIndex } : undefined,
         word,
         anchor: { top: r.top, left: r.left, bottom: r.bottom, right: r.right },
         els,
-        choosingEnd,
+        scope,
+        sentence: ranges.sentence,
         phrase:
           phrase ??
-          (!entity && els.length > 1
+          (!entity && scope === 'phrase' && els.length > 1
             ? { tapped: selectionOrigin, words: els, autoExpand: false }
-            : undefined),
+            : ranges.phrase),
         selectionOrigin,
         hebrewBefore: before,
         hebrewAfter: after,
@@ -3051,7 +3054,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         )
           phrase = { ...saved, tapped: origin, words: span };
       }
-      setActiveFromWordEls(next, undefined, current.entity, phrase, origin, current.choosingEnd);
+      setActiveFromWordEls(next, undefined, current.entity, phrase, origin, current.scope);
     };
     const observer = new MutationObserver(restore);
     queueMicrotask(restore);
@@ -3067,16 +3070,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const selectTranslationScope = (scope: TranslationScope) => {
     const current = active();
     if (!current || current.entity) return;
-    if (current.els.length === 1 && (scope === 'word' || !current.phrase)) {
-      const choosingEnd = scope === 'phrase' ? (current.choosingEnd ?? 'pick') : undefined;
-      if (current.choosingEnd !== choosingEnd) setActive({ ...current, choosingEnd });
-      return;
-    }
-    const phrase = current.phrase;
-    if (!phrase) return;
-    const els = scope === 'phrase' ? phrase.words : [phrase.tapped];
-    if (els.length !== current.els.length)
-      setActiveFromWordEls(els, undefined, undefined, phrase, phrase.tapped);
+    if (scope === current.scope) return;
+    const origin = current.selectionOrigin ?? current.els[0];
+    const els =
+      scope === 'word' ? [origin] : scope === 'phrase' ? current.phrase?.words : current.sentence;
+    if (els) setActiveFromWordEls(els, undefined, undefined, current.phrase, origin, scope);
   };
 
   const extendSelection = (current: ActiveWord, word: HTMLElement, e: MouseEvent) => {
@@ -3578,12 +3576,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     // up the cross-references even when the click also triggers something
     // else.
     const target = e.target as HTMLElement | null;
-    const picking = active();
-    if (picking?.choosingEnd) {
-      const end = target?.closest<HTMLElement>('.daf-word');
-      if (end && !extendSelection(picking, end, e)) setActive({ ...picking, choosingEnd: 'retry' });
-      return;
-    }
     handleCommentaryAnchorClick(e);
 
     const sel = window.getSelection();
@@ -4201,8 +4193,9 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                   mobile={isMobile()}
                   getAnchorRect={() => unionRectOf(a().els)}
                   maxWords={MAX_PHRASE_WORDS}
-                  scope={a().els.length > 1 || a().choosingEnd ? 'phrase' : 'word'}
-                  choosingEnd={a().choosingEnd}
+                  scope={a().scope}
+                  hasPhrase={!!a().phrase}
+                  hasSentence={!!a().sentence}
                   onScopeChange={selectTranslationScope}
                   entity={a().entity}
                   onOpenEntity={(ent) => {

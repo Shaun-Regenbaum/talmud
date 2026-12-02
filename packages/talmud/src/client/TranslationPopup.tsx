@@ -8,6 +8,7 @@ import {
   type JSX,
   on,
   onCleanup,
+  onMount,
   Show,
 } from 'solid-js';
 import { LruMap } from '../lib/lruMap';
@@ -16,7 +17,7 @@ import { lang, t } from './i18n';
 
 type Rect = { top: number; left: number; bottom: number; right: number };
 
-const scopes = ['word', 'phrase'] as const;
+const scopes = ['word', 'phrase', 'sentence'] as const;
 export type TranslationScope = (typeof scopes)[number];
 
 export interface TranslationPopupProps {
@@ -45,7 +46,8 @@ export interface TranslationPopupProps {
   /** Max words a tap-to-extend region can span (mobile hint copy). */
   maxWords?: number;
   scope?: TranslationScope;
-  choosingEnd?: 'pick' | 'retry';
+  hasPhrase?: boolean;
+  hasSentence?: boolean;
   onScopeChange?: (scope: TranslationScope) => void;
   /** A rabbi's name or a place was tapped: show the name and a link to its
    *  card instead of fetching a translation. */
@@ -88,7 +90,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       lang: lang(),
     }),
   );
-  const showTranslation = createMemo(() => !props.entity && !props.choosingEnd);
+  const showTranslation = createMemo(() => !props.entity);
 
   createEffect(
     on([requestBody, showTranslation], ([body, translate]) => {
@@ -183,25 +185,41 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   // both edges stay inside the viewport; if the popup is wider than the
   // viewport, just centre it.
   const clampCenterX = (center: number): number => {
-    const w = popupRef?.offsetWidth ?? 240;
+    const w = popupSize().width;
     const vw = window.innerWidth;
     const half = w / 2;
     if (w + 2 * SIDE_MARGIN >= vw) return vw / 2;
     return Math.min(Math.max(center, half + SIDE_MARGIN), vw - half - SIDE_MARGIN);
   };
 
+  const [popupSize, setPopupSize] = createSignal({ width: 240, height: 128 });
+  onMount(() => {
+    if (!popupRef || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      if (popupRef) setPopupSize({ width: popupRef.offsetWidth, height: popupRef.offsetHeight });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(popupRef);
+    measure();
+    onCleanup(() => observer.disconnect());
+  });
+
   // — Desktop: above if there's room, else below (static, from the click anchor).
   const popupStyle = (): JSX.CSSProperties => {
     const a = props.anchor;
-    const popupHeight = popupRef?.offsetHeight ?? 128;
+    const popupHeight = popupSize().height;
     const above = a.top > popupHeight + 16;
-    const top = above ? a.top - GAP : a.bottom + GAP;
+    const preferred = above ? a.top - GAP - popupHeight : a.bottom + GAP;
+    const top = Math.max(
+      TOP_MARGIN,
+      Math.min(preferred, window.innerHeight - popupHeight - TOP_MARGIN),
+    );
     const centerX = (a.left + a.right) / 2;
     return {
       position: 'fixed',
       top: `${top}px`,
       left: `${clampCenterX(centerX)}px`,
-      transform: above ? 'translate(-50%, -100%)' : 'translateX(-50%)',
+      transform: 'translateX(-50%)',
       'z-index': '1000',
     };
   };
@@ -235,7 +253,6 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   // text arrives, so it stays glued just above the words.
   createEffect(() => {
     if (!props.mobile) return;
-    void props.choosingEnd;
     void translation();
     void loading();
     void error();
@@ -269,7 +286,10 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         'box-shadow': '0 4px 16px rgba(0, 0, 0, 0.12)',
         padding: '0.6rem 0.9rem',
         'min-width': '10rem',
-        'max-width': '22rem',
+        'max-width': 'min(22rem, calc(100vw - 16px))',
+        'max-height': 'calc(100dvh - 16px)',
+        'box-sizing': 'border-box',
+        'overflow-y': 'auto',
         'font-family': 'system-ui, -apple-system, sans-serif',
       }}
     >
@@ -291,16 +311,6 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         fallback={
           <>
             <div style={{ 'font-size': '0.95rem', color: '#222', 'min-height': '1.4em' }}>
-              <Show when={props.choosingEnd}>
-                <span role="status">
-                  {t(
-                    props.choosingEnd === 'retry'
-                      ? 'translation.retryEnd'
-                      : 'translation.chooseEnd',
-                    { max: props.maxWords ?? 20 },
-                  )}
-                </span>
-              </Show>
               <Show when={loading()}>
                 <span style={{ color: '#888', 'font-style': 'italic' }}>
                   {t('translation.loading')}
@@ -311,22 +321,27 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
               </Show>
               <Show when={!loading() && !error() && translation()}>{translation()}</Show>
             </div>
-            <Show when={props.scope}>
+            <Show when={props.scope && (props.hasPhrase || props.hasSentence)}>
               <fieldset class="translation-scope" aria-label={t('translation.scope')}>
-                <For each={scopes}>
+                <For
+                  each={scopes.filter(
+                    (item) =>
+                      item === 'word' || (item === 'phrase' ? props.hasPhrase : props.hasSentence),
+                  )}
+                >
                   {(scope) => (
                     <button
                       type="button"
                       aria-pressed={props.scope === scope}
                       onClick={() => props.onScopeChange?.(scope)}
                     >
-                      {t(scope === 'word' ? 'translation.word' : 'translation.phrase')}
+                      {t(`translation.${scope}`)}
                     </button>
                   )}
                 </For>
               </fieldset>
             </Show>
-            <Show when={props.mobile && !props.choosingEnd}>
+            <Show when={props.mobile}>
               <div
                 style={{
                   'margin-top': '0.4rem',

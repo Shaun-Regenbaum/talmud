@@ -1668,13 +1668,10 @@ export const FR: Record<string, string> = {
   'aiSponsor.contact': 'Soutenir le projet ou me contacter',
   'translation.scope': 'Traduire',
   'translation.word': 'Mot',
+  'translation.sentence': 'Phrase',
   'translation.phrase': 'Expression',
   'translation.loading': 'Traduction…',
   'translation.unavailable': 'La traduction est indisponible pour le moment. Réessayez plus tard.',
-  'translation.retryEnd':
-    'Choisissez un autre mot dans la même colonne. L’expression peut compter jusqu’à {max} mots.',
-  'translation.chooseEnd':
-    'Touchez l’autre extrémité de l’expression dans cette colonne (jusqu’à {max} mots).',
   'translation.mobileHint':
     'Touchez un autre mot à moins de {max} mots pour traduire une zone · touchez à nouveau pour fermer',
   'translation.seeProfile': 'Voir le profil →',

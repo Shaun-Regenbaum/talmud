@@ -3118,19 +3118,12 @@ const CATALOG = {
   // — Translation popup —
   'translation.scope': { en: 'Translate', he: 'תרגום' },
   'translation.word': { en: 'Word', he: 'מילה' },
+  'translation.sentence': { en: 'Sentence', he: 'משפט' },
   'translation.phrase': { en: 'Phrase', he: 'ביטוי' },
   'translation.loading': { en: 'Translating…', he: 'מתרגם…' },
   'translation.unavailable': {
     en: 'Translation is unavailable right now. Please try again later.',
     he: 'התרגום אינו זמין כרגע. נסו שוב מאוחר יותר.',
-  },
-  'translation.retryEnd': {
-    en: 'Choose a different word in the same column. A phrase can have up to {max} words.',
-    he: 'בחרו מילה אחרת באותו טור. אפשר לבחור עד {max} מילים.',
-  },
-  'translation.chooseEnd': {
-    en: 'Tap the other end of the phrase in this column (up to {max} words).',
-    he: 'הקישו על המילה שבקצה השני של הביטוי באותו טור (עד {max} מילים).',
   },
   'translation.mobileHint': {
     en: 'Tap another word within {max} words to translate a region · tap again to close',
