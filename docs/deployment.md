@@ -1,6 +1,6 @@
 # Review on staging before releasing
 
-Open pull requests against `staging`, the default branch. A pull request can merge once its `check` job passes. Each merge runs the Release workflow. It tests the commit and deploys both readers and the component library to staging:
+Open pull requests against `staging`, the default branch. A pull request can merge once its `check` job passes. Each merge runs the Release workflow. It tests the commit and records the result on that commit so production branch protection can read it. When the checks pass, it deploys both readers and the component library to staging:
 
 - https://staging.talmud.dev
 - https://staging.tanach.dev
