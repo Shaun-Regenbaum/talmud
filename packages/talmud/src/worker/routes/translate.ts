@@ -210,7 +210,13 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     // v3: DeepSeek V4 Flash primary + hardcoded dict short-circuit +
     // morphology-aware prompt. Bumped from v2 to invalidate stale Gemma-era
     // translations (Gemma 4 26B was returning e.g. שעות → "watches").
-    const cacheKey = keyForTranslate(tractate, page, word, ctxHash, targetLang);
+    let cacheKey = keyForTranslate(tractate, page, word, ctxHash, targetLang);
+    const keyBytes = new TextEncoder().encode(cacheKey);
+    if (keyBytes.length > 512) {
+      // Existing word keys stay readable. Longer sentences exceed KV's key limit.
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', keyBytes));
+      cacheKey = `translate-long:v1:${Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+    }
     const t0 = Date.now();
     // Reviewed phrases cover all three languages. The single-word list is English.
     const dictGloss = lookupGloss(word, targetLang);
@@ -247,12 +253,16 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     // alignment pass the /align page shows, with abbreviation expansion etc.
     // Fall back to server-side substring matching on (hebrewBefore+word+hebrewAfter)
     // if the client didn't provide an index.
+    const wordCount = word.split(/\s+/).filter(Boolean).length;
+    const isPhrase = wordCount > 1;
     const [segments, lexiconContext, down] = await Promise.all([
       getSefariaSegmentsCached(cache, tractate, page),
-      getSefariaLexicon(word, cache).catch((err) => {
-        console.warn('[translate] lexicon fetch failed:', err);
-        return '';
-      }),
+      wordCount > 3
+        ? ''
+        : getSefariaLexicon(word, cache).catch((err) => {
+            console.warn('[translate] lexicon fetch failed:', err);
+            return '';
+          }),
       readAiDown(cache),
     ]);
     let alignedSegIdx = -1;
@@ -277,8 +287,6 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
       }
     }
 
-    const wordCount = word.split(/\s+/).filter(Boolean).length;
-    const isPhrase = wordCount > 1;
     const enSystem = isPhrase
       ? 'You translate short Hebrew/Aramaic phrases from the Talmud into English. Return ONLY the English translation — one concise sentence at most, faithful to the context. No quotation marks, no explanation, no prefix, no reasoning.\n\n'
       : 'You translate single Hebrew or Aramaic words from the Talmud into English. Return ONLY the English translation — a single word or short phrase, no quotation marks, no explanation, no punctuation. If the word is a proper name (a Rabbi or place), return the conventional English rendering.\n\n';
@@ -344,7 +352,7 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
             { role: 'system', content: system },
             { role: 'user', content: prompt },
           ],
-          max_tokens: isPhrase ? 120 : 30,
+          max_tokens: isPhrase ? Math.min(360, Math.max(120, wordCount * 6)) : 30,
           temperature: 0.1,
           thinking: false,
           tag: 'translate',
