@@ -177,6 +177,7 @@ async function fetchDaf(ref: Ref): Promise<TalmudPageData> {
 }
 
 interface ActiveWord {
+  printPosition?: { columnClass: string; firstIndex: number };
   phrase?: TappedPhrase;
   selectionOrigin?: HTMLElement;
   word: string;
@@ -2924,7 +2925,15 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       const { before, after } = collectSurroundingHebrew(els);
       const segAttr = els[0].getAttribute('data-seg');
       const segIdx = segAttr !== null ? Number(segAttr) : undefined;
+      const column = els[0].closest('.daf-main, .daf-inner, .daf-outer');
+      const columnClass = ['daf-main', 'daf-inner', 'daf-outer'].find((name) =>
+        column?.classList.contains(name),
+      );
+      const firstIndex = column
+        ? Array.from(column.querySelectorAll('.daf-word')).indexOf(els[0])
+        : -1;
       setActive({
+        printPosition: columnClass && firstIndex >= 0 ? { columnClass, firstIndex } : undefined,
         word,
         anchor: { top: r.top, left: r.left, bottom: r.bottom, right: r.right },
         els,
@@ -2938,6 +2947,41 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     }
     if (e) e.stopPropagation();
   };
+
+  // Notes can replace the column's HTML while the popup is open. Keep the
+  // selection attached to the same printed words through that replacement.
+  createEffect(() => {
+    const current = active();
+    const root = dafRootEl();
+    if (!current?.printPosition || !root) return;
+    const first = current.els[0];
+    const { columnClass, firstIndex } = current.printPosition;
+    const originOffset = current.els.indexOf(current.selectionOrigin ?? first);
+    const restore = () => {
+      if (active() !== current || root !== dafRootEl() || !root.isConnected || first.isConnected)
+        return;
+      const words = root.querySelectorAll<HTMLElement>(`.${columnClass} .daf-text .daf-word`);
+      const next = Array.from(words).slice(firstIndex, firstIndex + current.els.length);
+      if (
+        next.length !== current.els.length ||
+        next.some(
+          (el, i) =>
+            el.textContent !== current.els[i].textContent ||
+            el.dataset.wordIndex !== current.els[i].dataset.wordIndex,
+        )
+      ) {
+        clearActive();
+        return;
+      }
+      const origin = next[originOffset] ?? next[0];
+      const phrase = current.phrase ? findTappedPhrase(origin) : undefined;
+      setActiveFromWordEls(next, undefined, current.entity, phrase, origin);
+    };
+    const observer = new MutationObserver(restore);
+    queueMicrotask(restore);
+    observer.observe(root, { childList: true, subtree: true });
+    onCleanup(() => observer.disconnect());
+  });
 
   const selectTappedWord = (word: HTMLElement, e: MouseEvent) => {
     const phrase = findTappedPhrase(word);
