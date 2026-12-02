@@ -1,7 +1,9 @@
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
 import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
+import { recordStudyRequest, recordStudyTool } from '@corpus/core/telemetry/study-store';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
+import { bodyLimit } from 'hono/body-limit';
 /**
  * Tanach worker — Hono on Cloudflare Workers.
  *
@@ -56,6 +58,7 @@ import { foldByChapter, readUsage, recordUsage } from './usage.ts';
 import { runTanachWarm, warmStatus } from './warm-cron.ts';
 
 interface Env extends TanachEnv, Omit<StagingEnv, 'CACHE'> {
+  STUDY_LIMITER?: RateLimit;
   ASSETS: Fetcher;
   // Dynamic Worker Loader binding (wrangler.toml `worker_loaders`). Spins up the
   // isolated sandbox the code-mode MCP `execute` tool runs in. Optional: when
@@ -111,6 +114,15 @@ app.use('*', async (c, next) => {
   if (url.pathname === '/mcp' || url.pathname.startsWith('/api/')) return next();
   url.hostname = CANONICAL_HOST;
   return c.redirect(url.toString(), 301);
+});
+
+// Handle counts before general request logging so this route never creates a caller hash.
+app.use('/api/study-event', bodyLimit({ maxSize: 512 }));
+app.post('/api/study-event', async (c) => {
+  const limit = c.env.STUDY_LIMITER;
+  if (limit && !(await limit.limit({ key: c.req.header('cf-connecting-ip') ?? 'unknown' })).success)
+    return c.body(null, 429);
+  return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'tanach');
 });
 
 // Surface telemetry: which way each /api request came in (a browser on the
@@ -970,7 +982,10 @@ app.all('/mcp', async (c) => {
     loader: c.env.LOADER,
     spec: TANACH_OPENAPI,
     name: 'tanach',
-    onEvent: (ev) => c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev)),
+    onEvent: (ev) => {
+      c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev));
+      c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'tanach', ev));
+    },
     request: apiRequestBridge({
       app,
       env: c.env,

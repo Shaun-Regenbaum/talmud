@@ -60,6 +60,7 @@ export interface JobMessage {
 export type WaitUntilCtx = Pick<ExecutionContext, 'waitUntil'>;
 
 export interface Bindings {
+  STUDY_LIMITER?: RateLimit;
   APP_ENV?: string;
   BUILD_SHA?: string;
   STAGING_SOURCE?: Fetcher;

@@ -1,4 +1,5 @@
-import { createSignal, Match, Show, Switch } from 'solid-js';
+import { startStudy } from '@corpus/ui/studyMetrics';
+import { createEffect, createSignal, Match, Show, Switch } from 'solid-js';
 import { AboutPage } from './AboutPage';
 import { AiPausedBanner } from './AiPausedBanner';
 import { AlignPage } from './AlignPage';
@@ -76,6 +77,7 @@ function currentRoute() {
     window.location.hash = 'argument';
     return 'argument';
   }
+  if (raw === 'usage/study') return 'usage';
   if (raw === 'stories' || raw.startsWith('stories/')) return 'stories';
   if (raw.startsWith('source-person/')) return 'source-person';
   if (raw === 'sages' || raw.startsWith('sages/')) return 'sages';
@@ -90,6 +92,21 @@ function currentRoute() {
 
 export default function App() {
   const [route, setRoute] = createSignal(currentRoute());
+  createEffect(() => {
+    const page = route();
+    switch (page) {
+      case 'sages':
+      case 'stories':
+      case 'compare':
+      case 'tutorial':
+      case 'spine':
+        startStudy(page)('opened');
+        break;
+      case 'argument':
+        startStudy('argument-map')('opened');
+        break;
+    }
+  });
   window.addEventListener('hashchange', () => setRoute(currentRoute()));
 
   return (

@@ -13,6 +13,7 @@
  * comes back as a short refusal, never an invented answer.
  */
 
+import { startStudy, watchStudy } from '@corpus/ui/studyMetrics';
 import {
   createMemo,
   createResource,
@@ -262,6 +263,23 @@ export function QuestionsPanel(props: SpecialBlockProps): JSX.Element {
   const [draft, setDraft] = createSignal('');
   const [asked, setAsked] = createSignal<Asked[]>([]);
   let nextId = 1;
+  watchStudy(
+    () => openKey()?.startsWith('a:') && openKey(),
+    () => 'typed-answer',
+    () => {
+      const row = asked().find((a) => `a:${a.id}` === openKey());
+      if (!row || row.state === 'loading') return;
+      if (row.state === 'error') return 'failed';
+      return row.result?.questions.length ? 'ready' : 'empty';
+    },
+  );
+  const toggleStarter = (key: string) => {
+    if (openKey() === key) setOpenKey(null);
+    else {
+      setOpenKey(key);
+      startStudy('starter-answer')('ready');
+    }
+  };
 
   const showOnDaf = (c: QuestionCite) =>
     props.onHighlightRange?.({
@@ -328,7 +346,7 @@ export function QuestionsPanel(props: SpecialBlockProps): JSX.Element {
               <QuestionRow
                 item={item}
                 open={openKey() === `s:${i()}`}
-                onToggle={() => setOpenKey(openKey() === `s:${i()}` ? null : `s:${i()}`)}
+                onToggle={() => toggleStarter(`s:${i()}`)}
                 onShowOnDaf={showOnDaf}
               />
             )}
@@ -343,7 +361,7 @@ export function QuestionsPanel(props: SpecialBlockProps): JSX.Element {
               <QuestionRow
                 item={item}
                 open={openKey() === `s:b${i()}`}
-                onToggle={() => setOpenKey(openKey() === `s:b${i()}` ? null : `s:b${i()}`)}
+                onToggle={() => toggleStarter(`s:b${i()}`)}
                 onShowOnDaf={showOnDaf}
               />
             )}

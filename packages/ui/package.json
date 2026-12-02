@@ -21,6 +21,7 @@
     "./inspector.css": "./src/inspector.css",
     "./usage.css": "./src/usage.css",
     "./format": "./src/format.ts",
+    "./studyMetrics": "./src/studyMetrics.ts",
     "./aiStatus": "./src/aiStatus.ts",
     "./AiStatusBanner": "./src/AiStatusBanner.tsx",
     "./Pill": "./src/Pill.tsx",

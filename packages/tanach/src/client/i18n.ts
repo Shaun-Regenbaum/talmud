@@ -1,4 +1,8 @@
 const messages = {
+  'study.allow': {
+    en: 'Allow anonymous study counts on this browser',
+    he: 'לאפשר ספירת פעולות לימוד ללא זיהוי בדפדפן הזה',
+  },
   parsha: { en: 'Parsha', he: 'פרשה' },
   geography: { en: 'Geography', he: 'מקומות' },
   rishonim: { en: 'Commentary', he: 'פירושים' },

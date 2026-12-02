@@ -53,8 +53,14 @@ import { authorityOf, type StoredArtifact } from '@corpus/core/store/envelope';
 import { producerKeyInfo, talmudLegacyKeyScheme } from '@corpus/core/store/key-schemes';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
 import { rateLimitMiddleware } from '@corpus/core/telemetry/rate-limit';
+import {
+  recordStudyRequest,
+  recordStudyTool,
+  studyCounts,
+} from '@corpus/core/telemetry/study-store';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { GENERATION_ID_SET, type GenerationId } from '../client/generations';
 import type { ParallelCandidate } from '../lib/aggadata/parallels';
@@ -415,6 +421,21 @@ app.use('*', async (c, next) => {
   return c.redirect(to, 301);
 });
 
+// Handle counts before general request logging so this route never creates a caller hash.
+app.use('/api/study-event', bodyLimit({ maxSize: 512 }));
+app.post('/api/study-event', async (c) => {
+  const limit = c.env.STUDY_LIMITER;
+  if (limit && !(await limit.limit({ key: c.req.header('cf-connecting-ip') ?? 'unknown' })).success)
+    return c.body(null, 429);
+  return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'talmud');
+});
+// Staging reads its own counters so the report can be checked before release.
+app.get('/api/usage/study', async (c) => {
+  if (!c.env.BILLING_DB) return c.json({ error: 'Study counts unavailable' }, 503);
+  c.header('Cache-Control', 'no-store');
+  return c.json(await studyCounts(c.env.BILLING_DB));
+});
+
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client), written to Analytics Engine
 // after the handler runs. No-op without the SURFACE binding.
@@ -501,7 +522,10 @@ app.all('/mcp', async (c) => {
     spec: TALMUD_OPENAPI,
     name: 'talmud',
     timeoutMs: MCP_EXECUTE_TIMEOUT_MS,
-    onEvent: (ev) => c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev)),
+    onEvent: (ev) => {
+      c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev));
+      c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'talmud', ev));
+    },
     request: apiRequestBridge({
       app,
       env: c.env,

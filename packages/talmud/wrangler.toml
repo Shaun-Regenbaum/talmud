@@ -47,6 +47,11 @@ name = "API_GEN_LIMITER"
 namespace_id = "1002"
 simple = { limit = 20, period = 60 }
 
+[[ratelimits]]
+name = "STUDY_LIMITER"
+namespace_id = "1021"
+simple = { limit = 120, period = 60 }
+
 [assets]
 directory = "./dist/client"
 binding = "ASSETS"
@@ -267,6 +272,11 @@ name = "daf-warm-gen-staging"
 binding = "DAF_WARM_WORKFLOW"
 class_name = "DafWarmWorkflow"
 script_name = "talmud-gen-staging"
+
+[[env.staging.ratelimits]]
+name = "STUDY_LIMITER"
+namespace_id = "1031"
+simple = { limit = 120, period = 60 }
 
 [env.staging.vars]
 APP_ENV = "staging"

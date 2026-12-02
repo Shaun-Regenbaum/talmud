@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    title: 'See where study tools work and where readers get stuck',
+    body: 'The Usage page shows which study tools people open on small and large screens, how often they get a result, and how MCP calls finish. Readers can turn off study counts in the More menu.',
+  },
+  {
+    date: '2026-12-02',
     title: 'Tap a word to read a familiar phrase',
     body: 'Tap either word of מאי טעמא to see what the phrase means in English, Hebrew or French. Choose Word only to go back. On a phone, tap the last word to translate a longer selection. Word translations can also use a backup when the main service reaches its spending limit.',
   },
