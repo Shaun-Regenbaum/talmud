@@ -14,7 +14,9 @@ import type { CallerGroup } from '../worker/caller-labels';
 import type { AppSurfaceUsage, SurfaceUsage } from '../worker/surface-analytics';
 import { BillingLedger } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
+import { useDashboardRequest } from './dashboardRequest';
 import { lang, t } from './i18n';
+import { TABS, tabFromHash } from './usageTabs';
 
 interface PerEndpoint {
   count: number;
@@ -392,8 +394,9 @@ interface Section<T> {
 // A section's data: fetched from `url`, snapshotted to localStorage under
 // `storeKey` for instant first paint on the next visit.
 export function sectionResource<T>(url: string, storeKey: string | null): Section<T> {
+  const request = useDashboardRequest();
   const [res, { refetch }] = createResource<T>(async () => {
-    const r = await fetch(url);
+    const r = await request(url);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = (await r.json()) as T;
     if (storeKey) writeStored(storeKey, data);
@@ -444,7 +447,7 @@ function SkeletonBlock(props: { rows?: number }): JSX.Element {
 export function SectionShell<T>(props: {
   section: Section<T>;
   skeletonRows?: number;
-  children: (v: T) => JSX.Element;
+  children: (value: () => T) => JSX.Element;
 }): JSX.Element {
   return (
     <Show
@@ -457,7 +460,7 @@ export function SectionShell<T>(props: {
         </Show>
       }
     >
-      {(v) => props.children(v())}
+      {(value) => props.children(value)}
     </Show>
   );
 }
@@ -2345,10 +2348,11 @@ function ByDafRow(props: { daf: string; bucket: DafLedgerBucket; maxCost: number
     const i = props.daf.indexOf(':');
     return { t: props.daf.slice(0, i), p: props.daf.slice(i + 1) };
   };
+  const request = useDashboardRequest();
   const [drill] = createResource(
     () => (open() ? parts() : null),
     async (pp): Promise<DafCostData> => {
-      const r = await fetch(
+      const r = await request(
         `/api/usage/daf/${encodeURIComponent(pp.t)}/${encodeURIComponent(pp.p)}`,
       );
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -3033,10 +3037,11 @@ function BacklogReports(props: {
 }): JSX.Element {
   // Optimistic local overrides (ts → done?) layered on the server split, so a
   // click is instant; the POST persists it and invalidates the backlog cache.
+  const request = useDashboardRequest();
   const [overrides, setOverrides] = createSignal<Record<number, boolean>>({});
   const toggle = (ts: number, done: boolean) => {
     setOverrides((o) => ({ ...o, [ts]: done }));
-    void fetch('/api/admin/report-dismiss', {
+    void request('/api/admin/report-dismiss', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ts, done }),
@@ -3083,15 +3088,6 @@ function BacklogReports(props: {
 }
 
 // ---- Tabbed dashboard ----------------------------------------------------
-const TABS: Array<{ id: string; labelKey: string }> = [
-  { id: 'study', labelKey: 'study.title' },
-  { id: 'traffic', labelKey: 'usage.tab.traffic' },
-  { id: 'mcp', labelKey: 'usage.tab.mcp' },
-  { id: 'api', labelKey: 'usage.tab.api' },
-  { id: 'cost', labelKey: 'usage.tab.cost' },
-  { id: 'health', labelKey: 'usage.tab.health' },
-  { id: 'reports', labelKey: 'usage.tab.reports' },
-];
 
 // ---------------------------------------------------------------------------
 // MCP tab: requests by surface (app / mcp / api) and the MCP's own health, for
@@ -3475,7 +3471,11 @@ function SurfacesSection(props: { usage: SurfaceUsage }): JSX.Element {
   );
 }
 
-export function UsagePage(): JSX.Element {
+export function UsagePage(props: {
+  backHref?: string;
+  backLabel?: string;
+  costLink?: JSX.Element;
+}): JSX.Element {
   // One resource per section, each loading from its own endpoint and snapshotted
   // to localStorage for an instant first paint on the next visit.
   const cost = sectionResource<CostSectionData>('/api/usage/cost', null);
@@ -3501,6 +3501,7 @@ export function UsagePage(): JSX.Element {
     mcp: () => {
       surfaces.refetch();
     },
+    api: surfaces.refetch,
     cost: () => {
       cost.refetch();
       cacheStats.refetch();
@@ -3516,12 +3517,15 @@ export function UsagePage(): JSX.Element {
     },
   };
 
-  const [tab, setTab] = createSignal<string>(
-    ({ '#usage/mcp': 'mcp', '#usage/traffic': 'traffic' } as Record<string, string>)[
-      window.location.hash
-    ] ?? 'study',
-  );
-  const selectTab = (id: string) => setTab(id);
+  const currentTab = () => tabFromHash(window.location.hash) ?? 'traffic';
+  const [tab, setTab] = createSignal(currentTab());
+  const onHashChange = () => setTab(currentTab());
+  window.addEventListener('hashchange', onHashChange);
+  onCleanup(() => window.removeEventListener('hashchange', onHashChange));
+  const selectTab = (id: string) => {
+    setTab(id);
+    window.location.hash = `usage/${id}`;
+  };
 
   const interval = setInterval(() => tabRefetch[tab()]?.(), 30000);
   onCleanup(() => clearInterval(interval));
@@ -3560,10 +3564,10 @@ export function UsagePage(): JSX.Element {
           </Show>
         </h1>
         <a
-          href="#daf"
+          href={props.backHref ?? '#daf'}
           style={{ color: 'var(--muted)', 'font-size': '0.85rem', 'text-decoration': 'none' }}
         >
-          {t('usage.backToDaf')}
+          {props.backLabel ?? t('usage.backToDaf')}
         </a>
         <Button
           type="button"
@@ -3591,32 +3595,31 @@ export function UsagePage(): JSX.Element {
 
       <Show when={tab() === 'traffic'}>
         <SectionShell section={activity} skeletonRows={4}>
-          {(a) => <ActivitySection activity={a} />}
+          {(a) => <ActivitySection activity={a()} />}
         </SectionShell>
       </Show>
 
       <Show when={tab() === 'study'}>
         <SectionShell section={study}>
-          {() => (
-            <StudyUsage lang={lang()} rows={study.value() ?? []} openMcp={() => selectTab('mcp')} />
-          )}
+          {(rows) => <StudyUsage lang={lang()} rows={rows()} openMcp={() => selectTab('mcp')} />}
         </SectionShell>
       </Show>
       <Show when={tab() === 'mcp'}>
         <SectionShell section={surfaces} skeletonRows={5}>
-          {(u) => <SurfacesSection usage={u} />}
+          {(u) => <SurfacesSection usage={u()} />}
         </SectionShell>
       </Show>
 
       <Show when={tab() === 'api'}>
         <SectionShell section={surfaces} skeletonRows={5}>
-          {(u) => <ApiSection usage={u} />}
+          {(u) => <ApiSection usage={u()} />}
         </SectionShell>
       </Show>
 
       <Show when={tab() === 'cost'}>
+        {props.costLink}
         <SectionShell section={cost} skeletonRows={6}>
-          {(c) => <CostSection cost={c} stats={cacheStats.value()} />}
+          {(c) => <CostSection cost={c()} stats={cacheStats.value()} />}
         </SectionShell>
         <ByDafCostTable llmCost={llmCost.value()} />
       </Show>
@@ -3625,13 +3628,15 @@ export function UsagePage(): JSX.Element {
         <SectionShell section={telemetry} skeletonRows={5}>
           {(tel) => (
             <>
-              <SpeedSection telemetry={tel} />
-              <CacheSection telemetry={tel} stats={cacheStats.value()} />
+              <SpeedSection telemetry={tel()} />
+              <CacheSection telemetry={tel()} stats={cacheStats.value()} />
             </>
           )}
         </SectionShell>
         <SectionShell section={health} skeletonRows={4}>
-          {(h) => <ErrorsSection recentErrors={telemetry.value()?.recentErrors ?? []} health={h} />}
+          {(h) => (
+            <ErrorsSection recentErrors={telemetry.value()?.recentErrors ?? []} health={h()} />
+          )}
         </SectionShell>
       </Show>
 
@@ -3639,7 +3644,7 @@ export function UsagePage(): JSX.Element {
         <SectionShell section={backlog} skeletonRows={6}>
           {(b) => (
             <Show
-              when={b.reports}
+              when={b().reports}
               fallback={<p style={{ color: 'var(--muted)' }}>{t('usage.reports.empty')}</p>}
             >
               {(rep) => <BacklogReports reports={rep()} />}

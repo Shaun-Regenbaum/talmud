@@ -131,6 +131,50 @@ app.post('/api/study-event', async (c) => {
 
 app.get('/api/usage/study', (c) => studyReportResponse(c.env.BILLING_DB));
 
+// Use the Talmud Worker bound to this environment for the shared dashboard.
+const dashboardReads = [
+  '/api/usage/activity',
+  '/api/usage/surfaces',
+  '/api/usage/cost',
+  '/api/usage/health',
+  '/api/usage/backlog',
+  '/api/usage/telemetry',
+  '/api/admin/llm-cost',
+  '/api/admin/cache-stats',
+  '/api/billing',
+  '/api/usage/daf/:tractate/:page',
+];
+const dashboardPrefix = '/usage/data';
+function dashboardResponse(c: Context<{ Bindings: Env }>) {
+  if (!c.env.TALMUD) return c.json({ error: 'Analytics unavailable' }, 503);
+  const url = new URL(c.req.url);
+  const target = new URL(url.origin);
+  target.pathname = url.pathname.slice(dashboardPrefix.length);
+  const headers = new Headers();
+  const site = c.req.header('sec-fetch-site');
+  if (site) headers.set('sec-fetch-site', site);
+  if (c.req.method === 'POST') {
+    if (
+      c.req.header('origin') !== url.origin ||
+      c.req.header('content-type') !== 'application/json'
+    )
+      return c.body(null, 403);
+    headers.set('content-type', 'application/json');
+    return c.env.TALMUD.fetch(target.toString(), {
+      method: 'POST',
+      headers,
+      body: c.req.raw.body,
+    });
+  }
+  return c.env.TALMUD.fetch(target.toString(), { headers });
+}
+app.on(
+  'GET',
+  dashboardReads.map((path) => dashboardPrefix + path),
+  dashboardResponse,
+);
+app.post('/usage/data/api/admin/report-dismiss', bodyLimit({ maxSize: 512 }), dashboardResponse);
+
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client). No-op without SURFACE.
 app.use(

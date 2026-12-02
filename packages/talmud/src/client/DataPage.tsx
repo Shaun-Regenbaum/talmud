@@ -73,7 +73,7 @@ export function DataPage(): JSX.Element {
 
       <Show when={tab() === 'flow'}>
         <SectionShell section={stats} skeletonRows={8}>
-          {(cs) => <DataFlow stats={cs} />}
+          {(cs) => <DataFlow stats={cs()} />}
         </SectionShell>
       </Show>
 
@@ -83,7 +83,9 @@ export function DataPage(): JSX.Element {
 
       <Show when={tab() === 'gaps'}>
         <SectionShell section={gaps} skeletonRows={4}>
-          {(b) => <EntityGapsSection rabbis={b.rabbis} places={b.places} concepts={b.concepts} />}
+          {(b) => (
+            <EntityGapsSection rabbis={b().rabbis} places={b().places} concepts={b().concepts} />
+          )}
         </SectionShell>
       </Show>
     </main>

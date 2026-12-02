@@ -19,6 +19,7 @@
     "./worldbubblemap.css": "./src/worldbubblemap.css",
     "./loadprogress.css": "./src/loadprogress.css",
     "./inspector.css": "./src/inspector.css",
+    "./page-layout.css": "./src/page-layout.css",
     "./usage.css": "./src/usage.css",
     "./format": "./src/format.ts",
     "./studyMetrics": "./src/studyMetrics.ts",

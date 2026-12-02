@@ -47,7 +47,7 @@ not_found_handling = "single-page-application"
 # the legacy-host redirect fires on the bare domain (the catch-all `app.get('*')`
 # hands it back to assets on the canonical host); hashed /assets/* stay on the
 # CDN fast path by not matching.
-run_worker_first = ["/", "/api/*", "/mcp"]
+run_worker_first = ["/", "/api/*", "/mcp", "/usage/data/*"]
 
 [observability]
 enabled = true

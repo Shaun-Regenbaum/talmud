@@ -1140,6 +1140,8 @@ export const FR: Record<string, string> = {
   'settings.lastSavedAtServer': 'Dernier enregistrement sur le serveur : {time}',
   'settings.loadFailed': 'Échec du chargement des réglages : {error}',
   'usage.title': 'Analytique',
+  'usage.tanach.back': 'Retour au Tanakh',
+  'usage.tanach.cost': 'Coûts de génération du Tanakh',
   'usage.backToDaf': '← retour au daf',
   'usage.refresh': 'Actualiser',
   'usage.refreshing': 'Actualisation…',

@@ -1,15 +1,15 @@
 import { Button } from '@corpus/ui/Button';
 import { LangToggle } from '@corpus/ui/LangToggle';
 import type { JSX } from 'solid-js';
-import { lang, setLang, t, UI_LANGS, uiLang } from './i18n';
+import { setLang, t, UI_LANGS, uiLang } from './i18n';
 
-export function TopBar(): JSX.Element {
+export function TopBar(props: { helpHref?: string }): JSX.Element {
   return (
     <div class="ui-page-tools">
       <Button
         title={t('tutorial.help.title')}
         onClick={() => {
-          window.location.hash = 'tutorial';
+          window.location.assign(props.helpHref ?? '#tutorial');
         }}
       >
         {t('tutorial.help')}
