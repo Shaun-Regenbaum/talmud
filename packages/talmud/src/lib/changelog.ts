@@ -22,7 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
     title: 'Translate the sentence around a word',
-    body: 'Tap Sentence to translate the surrounding sentence. When a shorter expression is available, Phrase selects it in one tap. Word takes you back to the word you tapped.',
+    body: 'Tap Sentence to translate the full sentence in English, Hebrew or French. When the reader finds a shorter expression, tap Phrase to translate it. Word returns to the word you tapped.',
   },
   {
     date: '2026-12-02',
