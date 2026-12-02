@@ -4,9 +4,11 @@ import { DailyComparison } from '@corpus/ui/DailyComparison';
 import { DetailSection } from '@corpus/ui/MetricSummary';
 import { FilterChip, StatCard as SharedStatCard, StatusMessage } from '@corpus/ui/Study';
 import './debug-controls.css';
-import type { StudyCount } from '@corpus/core/telemetry/study';
+import type { StudyApp, StudyCount } from '@corpus/core/telemetry/study';
+import type { UsageSummary as GenerationSummary, UsageEntry } from '@corpus/core/telemetry/types';
 import { ChartCard, type LinePoint, LineChart as SharedLineChart } from '@corpus/ui/Charts';
-import { StudyUsage } from '@corpus/ui/StudyUsage';
+import { orderedReaders, StudyUsage } from '@corpus/ui/StudyUsage';
+import { UsageBreakdown } from '@corpus/ui/UsagePage';
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
 import { createMemo, createResource, createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
@@ -3423,7 +3425,7 @@ function ApiBlock(props: { name: string; a: AppSurfaceUsage }): JSX.Element {
   );
 }
 
-function ApiSection(props: { usage: SurfaceUsage }): JSX.Element {
+function ApiSection(props: { usage: SurfaceUsage; readers: readonly StudyApp[] }): JSX.Element {
   return (
     <Show
       when={props.usage.configured}
@@ -3436,13 +3438,17 @@ function ApiSection(props: { usage: SurfaceUsage }): JSX.Element {
       <p style={{ color: 'var(--muted)', 'font-size': '0.82rem', 'margin-bottom': '1rem' }}>
         {t('usage.api.intro')}
       </p>
-      <ApiBlock name="talmud.dev" a={props.usage.apps.talmud} />
-      <ApiBlock name="tanach.dev" a={props.usage.apps.tanach} />
+      <For each={props.readers}>
+        {(reader) => <ApiBlock name={`${reader}.dev`} a={props.usage.apps[reader]} />}
+      </For>
     </Show>
   );
 }
 
-function SurfacesSection(props: { usage: SurfaceUsage }): JSX.Element {
+function SurfacesSection(props: {
+  usage: SurfaceUsage;
+  readers: readonly StudyApp[];
+}): JSX.Element {
   const u = () => props.usage;
   return (
     <Show
@@ -3465,17 +3471,53 @@ function SurfacesSection(props: { usage: SurfaceUsage }): JSX.Element {
       <p style={{ color: 'var(--muted)', 'font-size': '0.82rem', 'margin-bottom': '1rem' }}>
         {t('usage.surfaces.intro')}
       </p>
-      <AppSurfaceBlock name="talmud.dev" a={u().apps.talmud} />
-      <AppSurfaceBlock name="tanach.dev" a={u().apps.tanach} />
+      <For each={props.readers}>
+        {(reader) => <AppSurfaceBlock name={`${reader}.dev`} a={props.usage.apps[reader]} />}
+      </For>
     </Show>
+  );
+}
+
+function TanachGenerationCosts(props: { revision: number }) {
+  const request = useDashboardRequest();
+  const [ledger] = createResource(
+    () => props.revision,
+    async () => {
+      const response = await request('/api/usage/tanach-cost');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return (await response.json()) as { summary: GenerationSummary; recent: UsageEntry[] };
+    },
+  );
+  return (
+    <section class="tanach-generation">
+      <h3>{t('usage.tanach.cost')}</h3>
+      <p>{t('usage.tanach.costPeriod')}</p>
+      <Show
+        when={!ledger.error}
+        fallback={
+          <StatusMessage tone="error">
+            {t('usage.loadFailed', { error: String(ledger.error) })}
+          </StatusMessage>
+        }
+      >
+        <Show when={ledger.latest} fallback={<Spinner />}>
+          {(data) => (
+            <UsageBreakdown summary={data().summary} recent={data().recent} lang={lang()} />
+          )}
+        </Show>
+      </Show>
+    </section>
   );
 }
 
 export function UsagePage(props: {
   backHref?: string;
   backLabel?: string;
-  costLink?: JSX.Element;
+  reader?: StudyApp;
 }): JSX.Element {
+  const readers = () => orderedReaders(props.reader);
+  const [costReader, setCostReader] = createSignal<StudyApp>(readers()[0]);
+  const [costRevision, refreshTanach] = createSignal(0);
   // One resource per section, each loading from its own endpoint and snapshotted
   // to localStorage for an instant first paint on the next visit.
   const cost = sectionResource<CostSectionData>('/api/usage/cost', null);
@@ -3503,6 +3545,10 @@ export function UsagePage(props: {
     },
     api: surfaces.refetch,
     cost: () => {
+      if (costReader() === 'tanach') {
+        refreshTanach((revision) => revision + 1);
+        return;
+      }
       cost.refetch();
       cacheStats.refetch();
       llmCost.refetch();
@@ -3601,27 +3647,47 @@ export function UsagePage(props: {
 
       <Show when={tab() === 'study'}>
         <SectionShell section={study}>
-          {(rows) => <StudyUsage lang={lang()} rows={rows()} openMcp={() => selectTab('mcp')} />}
+          {(rows) => (
+            <StudyUsage
+              lang={lang()}
+              rows={rows()}
+              reader={props.reader}
+              openMcp={() => selectTab('mcp')}
+            />
+          )}
         </SectionShell>
       </Show>
       <Show when={tab() === 'mcp'}>
         <SectionShell section={surfaces} skeletonRows={5}>
-          {(u) => <SurfacesSection usage={u()} />}
+          {(u) => <SurfacesSection readers={readers()} usage={u()} />}
         </SectionShell>
       </Show>
 
       <Show when={tab() === 'api'}>
         <SectionShell section={surfaces} skeletonRows={5}>
-          {(u) => <ApiSection usage={u()} />}
+          {(u) => <ApiSection readers={readers()} usage={u()} />}
         </SectionShell>
       </Show>
 
       <Show when={tab() === 'cost'}>
-        {props.costLink}
-        <SectionShell section={cost} skeletonRows={6}>
-          {(c) => <CostSection cost={c()} stats={cacheStats.value()} />}
-        </SectionShell>
-        <ByDafCostTable llmCost={llmCost.value()} />
+        <fieldset class="usage-reader-picker" aria-label={t('usage.cost.reader')}>
+          <For each={readers()}>
+            {(reader) => (
+              <FilterChip active={costReader() === reader} onClick={() => setCostReader(reader)}>
+                {reader}.dev
+              </FilterChip>
+            )}
+          </For>
+        </fieldset>
+        <Show
+          when={costReader() === 'talmud'}
+          fallback={<TanachGenerationCosts revision={costRevision()} />}
+        >
+          <SectionShell section={cost} skeletonRows={6}>
+            {(c) => <CostSection cost={c()} stats={cacheStats.value()} />}
+          </SectionShell>
+          <ByDafCostTable llmCost={llmCost.value()} />
+        </Show>
       </Show>
 
       <Show when={tab() === 'health'}>

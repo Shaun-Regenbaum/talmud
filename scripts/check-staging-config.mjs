@@ -48,7 +48,11 @@ if (app === 'talmud') {
   assert.equal(config.workflows.length, 0);
   assert.deepEqual(config.queues, { producers: [], consumers: [] });
 }
-assert.ok(
-  config.services.every((s) => ['corpus-staging-source', 'talmud-staging'].includes(s.service)),
+assert.deepEqual(
+  config.services.map((s) => [s.binding, s.service]).sort(),
+  [
+    ['STAGING_SOURCE', 'corpus-staging-source'],
+    app === 'talmud' ? ['TANACH', 'tanach-staging'] : ['TALMUD', 'talmud-staging'],
+  ].sort(),
 );
 console.log(`${app}: staging bindings verified`);

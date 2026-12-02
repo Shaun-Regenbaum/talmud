@@ -1141,6 +1141,9 @@ export const FR: Record<string, string> = {
   'settings.loadFailed': 'Échec du chargement des réglages : {error}',
   'usage.title': 'Analytique',
   'usage.tanach.back': 'Retour au Tanakh',
+  'usage.cost.reader': 'Coûts par lecteur',
+  'usage.tanach.costPeriod':
+    'Tous les appels enregistrés pour le Tanakh. Choisissez une vue pour voir le détail des dépenses.',
   'usage.tanach.cost': 'Coûts de génération du Tanakh',
   'usage.backToDaf': '← retour au daf',
   'usage.refresh': 'Actualiser',

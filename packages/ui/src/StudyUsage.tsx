@@ -1,30 +1,44 @@
-import type { StudyCount } from '@corpus/core/telemetry/study';
+import type { StudyApp, StudyCount } from '@corpus/core/telemetry/study';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { Select } from './Select';
-import { outcomes, type Site, sites, studyReport, type View } from './studyReport';
+import {
+  type FeatureKey,
+  orderedReaders,
+  outcomes,
+  type Site,
+  studyReport,
+  type View,
+} from './studyReport';
 import { type ReportLanguage, studyText } from './studyReportMessages';
 import './studyReport.css';
 
+export { orderedReaders } from './studyReport';
+
 export function StudyUsage(props: {
   rows: StudyCount[];
+  reader?: StudyApp;
   lang: ReportLanguage;
   openMcp: () => void;
 }) {
   const [site, setSite] = createSignal<Site>('both');
   const [view, setView] = createSignal<View>('ui');
-  const report = createMemo(() => studyReport(props.rows, site(), view()));
+  const report = createMemo(() => studyReport(props.rows, site(), view(), props.reader));
   const t = (key: string, values?: Record<string, string | number>) =>
     studyText(props.lang, key, values);
   const number = (n: number) => n.toLocaleString(props.lang);
-  const early = createMemo(() =>
+  let resultCard: HTMLDivElement | undefined;
+  const [chosen, setChosen] = createSignal<FeatureKey>();
+  const selected = createMemo(
+    () => report().active.find((row) => row.feature === chosen()) ?? report().active[0],
+  );
+  const mostLeft = createMemo(() =>
     report().active.reduce<ReturnType<typeof report>['active'][number] | undefined>(
-      (best, row) =>
-        row.total.left > (best?.total.left ?? 0) && row.total.left <= row.total.attempts
-          ? row
-          : best,
+      (best, row) => (row.total.left > (best?.total.left ?? 0) ? row : best),
       undefined,
     ),
   );
+  const maxAttempts = () => Math.max(1, report().active[0]?.total.attempts ?? 0);
+  const share = (n: number, max: number) => `${(n / Math.max(max, 1)) * 100}%`;
   const [leastFirst, setLeastFirst] = createSignal(false);
   const ordered = createMemo(() =>
     leastFirst() ? [...report().active].reverse() : report().active,
@@ -44,7 +58,9 @@ export function StudyUsage(props: {
           onChange={(e) => setSite(e.currentTarget.value as Site)}
         >
           <option value="both">{t('both')}</option>
-          <For each={sites}>{(app) => <option value={app}>{app}.dev</option>}</For>
+          <For each={orderedReaders(props.reader)}>
+            {(app) => <option value={app}>{app}.dev</option>}
+          </For>
         </Select>
         <label for="study-layout">{t('layout')}</label>
         <Select
@@ -58,90 +74,139 @@ export function StudyUsage(props: {
         </Select>
       </div>
       <Show when={report().hasData} fallback={<p>{t('noData')}</p>}>
-        <Show when={early()}>
-          {(row) => (
-            <aside class="study-finding">
-              <strong>
-                {t('early')} · {t(row().feature)}
-              </strong>
-              <p>
-                {t('leftSummary', {
-                  n: number(row().total.left),
-                  attempts: number(row().total.attempts),
-                  pct: Math.round((100 * row().total.left) / row().total.attempts),
-                })}
-              </p>
-            </aside>
-          )}
-        </Show>
-        <h3>{t('features')}</h3>
-        <p>{t('usesHint')}</p>
-        <Show when={report().active.length}>
-          <Show when={report().active.length > 1}>
-            <label class="study-order" for="study-order">
-              {t('order')}
-              <Select
-                id="study-order"
-                value={leastFirst() ? 'least' : 'most'}
-                onChange={(e) => setLeastFirst(e.currentTarget.value === 'least')}
+        <div class="study-chart-grid">
+          <div class="study-card">
+            <h3>{t('features')}</h3>
+            <p>{t('selectFeature')}</p>
+            <Show when={report().active.length > 1}>
+              <label class="study-order" for="study-order">
+                {t('order')}
+                <Select
+                  id="study-order"
+                  value={leastFirst() ? 'least' : 'most'}
+                  onChange={(e) => setLeastFirst(e.currentTarget.value === 'least')}
+                >
+                  <option value="most">{t('most')}</option>
+                  <option value="least">{t('least')}</option>
+                </Select>
+              </label>
+            </Show>
+            <div class="study-feature-list">
+              <For each={ordered().map((row) => row.feature)}>
+                {(feature) => {
+                  const row = () => report().active.find((r) => r.feature === feature)!;
+                  return (
+                    <button
+                      type="button"
+                      class="study-feature"
+                      aria-pressed={selected()?.feature === feature}
+                      onClick={() => {
+                        setChosen(feature);
+                        if (window.matchMedia('(max-width: 650px)').matches)
+                          resultCard?.scrollIntoView({ block: 'nearest' });
+                      }}
+                    >
+                      <span class="study-line">
+                        <span>
+                          {t(feature)}{' '}
+                          <Show when={mostLeft()?.feature === feature}>
+                            <small class="study-early">{t('early')}</small>
+                          </Show>
+                        </span>
+                        <strong>{number(row().total.attempts)}</strong>
+                      </span>
+                      <span class="study-track" aria-hidden="true">
+                        <For each={row().apps}>
+                          {(app) => (
+                            <i
+                              data-reader={app}
+                              style={{ width: share(row().bySite[app].attempts, maxAttempts()) }}
+                            />
+                          )}
+                        </For>
+                      </span>
+                    </button>
+                  );
+                }}
+              </For>
+            </div>
+            <div class="study-legend">
+              <For
+                each={orderedReaders(props.reader).filter(
+                  (app) => site() === 'both' || site() === app,
+                )}
               >
-                <option value="most">{t('most')}</option>
-                <option value="least">{t('least')}</option>
-              </Select>
-            </label>
-          </Show>
-          <table class="study-features">
-            <thead>
-              <tr>
-                <th scope="col">{t('feature')}</th>
-                <th scope="col">{t('count')}</th>
-                <th scope="col">{t('whatHappened')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={ordered()}>
-                {(row) => (
-                  <tr>
-                    <th scope="row">
-                      {t(row.feature)}
-                      <Show when={site() === 'both' && row.apps.length === 1}>
-                        <small>{row.apps.map((app) => app + '.dev').join(' · ')}</small>
-                      </Show>
-                    </th>
-                    <td>
-                      <b>{number(row.total.attempts)}</b>
-                      <span class="study-mobile-count"> {t('count')}</span>
-                      <Show when={site() === 'both' && row.apps.length > 1}>
-                        <small>
-                          {row.apps
-                            .map((app) => app + '.dev ' + number(row.bySite[app].attempts))
-                            .join(' · ')}
-                        </small>
-                      </Show>
-                    </td>
-                    <td>
-                      <For each={outcomes.filter((k) => row.total[k] > 0)}>
-                        {(k) => (
-                          <span class="study-outcome">
-                            {number(row.total[k])} {t(k)}
-                          </span>
-                        )}
-                      </For>
-                      <Show when={row.total.slow}>
-                        <small>
-                          {number(row.total.slow)} {t('slow')}
-                        </small>
-                      </Show>
-                    </td>
-                  </tr>
+                {(app) => (
+                  <span>
+                    <i data-reader={app} />
+                    {app}.dev
+                  </span>
                 )}
               </For>
-            </tbody>
-          </table>
-          <Show when={report().active.some((row) => row.total.opened)}>
-            <p>{t('openedHint')}</p>
+            </div>
+          </div>
+          <Show when={selected()}>
+            {(item) => {
+              const parts = () => outcomes.filter((k) => item().total[k] > 0);
+              const recorded = () => parts().reduce((sum, k) => sum + item().total[k], 0);
+              return (
+                <div ref={resultCard} class="study-card study-result" aria-live="polite">
+                  <h3>{t(item().feature)}</h3>
+                  <div class="study-metric">
+                    <strong>{number(item().total.attempts)}</strong> {t('count')}
+                  </div>
+                  <div class="study-legend">
+                    <For each={item().apps}>
+                      {(app) => (
+                        <span>
+                          <i data-reader={app} />
+                          {app}.dev · {number(item().bySite[app].attempts)}
+                        </span>
+                      )}
+                    </For>
+                  </div>
+                  <h4>{t('whatHappened')}</h4>
+                  <div class="study-stack" aria-hidden="true">
+                    <For each={parts()}>
+                      {(k) => (
+                        <i data-outcome={k} style={{ width: share(item().total[k], recorded()) }} />
+                      )}
+                    </For>
+                  </div>
+                  <ul class="study-outcomes">
+                    <For each={parts()}>
+                      {(k) => (
+                        <li>
+                          <span>
+                            <i data-outcome={k} />
+                            {t(k)}
+                          </span>
+                          <b>
+                            {number(item().total[k])}{' '}
+                            <Show when={recorded() === item().total.attempts}>
+                              <small>{Math.round((item().total[k] / recorded()) * 100)}%</small>
+                            </Show>
+                          </b>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                  <Show when={item().total.left}>
+                    <p>{t('leftHint')}</p>
+                  </Show>
+                  <Show when={item().total.opened}>
+                    <p>{t('openedHint')}</p>
+                  </Show>
+                  <Show when={item().total.slow}>
+                    <p>
+                      {number(item().total.slow)} {t('slow')}
+                    </p>
+                  </Show>
+                </div>
+              );
+            }}
           </Show>
-        </Show>
+        </div>
         <Show when={report().unused.length}>
           <details>
             <summary>{t('unused', { n: report().unused.length })}</summary>
@@ -170,46 +235,58 @@ export function StudyUsage(props: {
         >
           <h3>{t('journeys')}</h3>
           <p>{t('pagesHint')}</p>
-          <For each={report().journeys.map((journey) => journey.name)}>
-            {(name) => {
-              const steps = () =>
-                report().journeys.find((journey) => journey.name === name)?.steps ?? [];
-              return (
-                <details class="study-journey">
-                  <summary>
-                    <strong>{t(name)}</strong>
-                    <small>
-                      {t('through', {
-                        pages: number(steps()[0]?.count ?? 0),
-                        n: number(steps().at(-1)?.count ?? 0),
-                      })}
-                    </small>
-                  </summary>
-                  <ol>
-                    <For each={steps()}>
+          <div class="study-journeys">
+            <For each={report().journeys}>
+              {(journey) => (
+                <div class="study-card">
+                  <h4>{t(journey.name)}</h4>
+                  <ol class="study-bars">
+                    <For each={journey.steps}>
                       {(step) => (
                         <li>
-                          <span>{t(step.key)}</span> <b>{number(step.count)}</b>
+                          <span class="study-line">
+                            <span>{t(step.key)}</span>
+                            <b>{number(step.count)}</b>
+                          </span>
+                          <span class="study-track" aria-hidden="true">
+                            <i
+                              style={{
+                                width: share(
+                                  step.count,
+                                  Math.max(...journey.steps.map((s) => s.count)),
+                                ),
+                              }}
+                            />
+                          </span>
                         </li>
                       )}
                     </For>
                   </ol>
-                </details>
-              );
-            }}
-          </For>
+                </div>
+              )}
+            </For>
+          </div>
           <Show when={report().paths.length}>
             <h3>{t('paths')}</h3>
-            <ol class="study-paths">
-              <For each={allPaths() ? report().paths : report().paths.slice(0, 8)}>
+            <p>{t('pairsHint')}</p>
+            <ul class="study-bars study-pairs">
+              <For each={allPaths() ? report().paths : report().paths.slice(0, 5)}>
                 {(path) => (
                   <li>
-                    {t(path.from)} → {t(path.to)} <b>{number(path.count)}</b>
+                    <span class="study-line">
+                      <span>
+                        {t(path.from)} → {t(path.to)}
+                      </span>
+                      <b>{number(path.count)}</b>
+                    </span>
+                    <span class="study-track" aria-hidden="true">
+                      <i style={{ width: share(path.count, report().paths[0].count) }} />
+                    </span>
                   </li>
                 )}
               </For>
-            </ol>
-            <Show when={report().paths.length > 8}>
+            </ul>
+            <Show when={report().paths.length > 5}>
               <button type="button" class="ui-button" onClick={() => setAllPaths(!allPaths())}>
                 {t(allPaths() ? 'lessPaths' : 'morePaths')}
               </button>

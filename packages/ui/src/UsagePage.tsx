@@ -5,31 +5,35 @@ import { LangToggle } from './LangToggle';
 import { FilterChip, StatCard } from './Study';
 
 const messages = {
-  title: ['Usage', 'שימוש'],
-  back: ['Back', 'חזרה'],
-  cost: ['Cost', 'עלות'],
-  calls: ['Calls', 'קריאות'],
-  tokensIn: ['Tokens in', 'טוקנים נכנסים'],
-  tokensOut: ['Tokens out', 'טוקנים יוצאים'],
-  tokenPair: ['Tokens in/out', 'טוקנים נכנסים/יוצאים'],
-  costPair: ['In/out cost', 'עלות קלט/פלט'],
-  perCall: ['Cost per call', 'עלות לקריאה'],
-  producer: ['By producer', 'לפי תהליך'],
-  model: ['By model', 'לפי מודל'],
-  page: ['By page', 'לפי עמוד'],
-  recent: ['Recent', 'אחרונים'],
-  name: ['Name', 'שם'],
-  when: ['When', 'מתי'],
-  reference: ['Reference', 'מראה מקום'],
-  process: ['Producer', 'תהליך'],
-  modelName: ['Model', 'מודל'],
-  empty: ['Nothing recorded yet.', 'עדיין לא נרשמו נתונים.'],
-  showLess: ['Show less', 'הצגת פחות'],
-  showMore: ['Show more', 'הצגת עוד'],
+  title: ['Usage', 'שימוש', 'Utilisation'],
+  back: ['Back', 'חזרה', 'Retour'],
+  cost: ['Recorded cost', 'עלות מתועדת', 'Coût enregistré'],
+  calls: ['Calls', 'קריאות', 'Appels'],
+  tokensIn: ['Tokens in', 'טוקנים נכנסים', 'Jetons en entrée'],
+  tokensOut: ['Tokens out', 'טוקנים יוצאים', 'Jetons en sortie'],
+  tokenPair: ['Tokens in/out', 'טוקנים נכנסים/יוצאים', 'Jetons reçus/envoyés'],
+  costPair: [
+    'Estimated input / output cost',
+    'אומדן עלות קלט / פלט',
+    'Coût estimé en entrée / sortie',
+  ],
+  perCall: ['Cost per call', 'עלות לקריאה', 'Coût par appel'],
+  producer: ['By producer', 'לפי תהליך', 'Par traitement'],
+  model: ['By model', 'לפי מודל', 'Par modèle'],
+  page: ['By chapter', 'לפי פרק', 'Par chapitre'],
+  recent: ['Recent', 'אחרונים', 'Appels récents'],
+  name: ['Name', 'שם', 'Nom'],
+  when: ['When', 'מתי', 'Date'],
+  reference: ['Reference', 'מראה מקום', 'Référence'],
+  process: ['Producer', 'תהליך', 'Traitement'],
+  modelName: ['Model', 'מודל', 'Modèle'],
+  empty: ['Nothing recorded yet.', 'עדיין לא נרשמו נתונים.', 'Aucune donnée enregistrée.'],
+  showLess: ['Show less', 'הצגת פחות', 'Afficher moins'],
+  showMore: ['Show more', 'הצגת עוד', 'Afficher plus'],
 } as const;
 type Lang = 'en' | 'he';
-function t(key: keyof typeof messages, lang: Lang): string {
-  return messages[key][lang === 'he' ? 1 : 0];
+function t(key: keyof typeof messages, lang: Lang | 'fr'): string {
+  return messages[key][lang === 'he' ? 1 : lang === 'fr' ? 2 : 0];
 }
 const usd = (n: number) => `$${(n ?? 0).toFixed(4)}`;
 const model = (name: string) => name.replace(/^openrouter\//, '');
@@ -45,8 +49,33 @@ export interface UsagePageProps {
   onLangChange?: (lang: Lang) => void;
 }
 export function UsagePage(props: UsagePageProps): JSX.Element {
-  const [tab, setTab] = createSignal<Tab>('producer');
   const lang = () => props.lang ?? 'en';
+  const label = (key: keyof typeof messages) => t(key, lang());
+  return (
+    <main class="usage-page" dir={lang() === 'he' ? 'rtl' : 'ltr'}>
+      <header class="usage-head">
+        <Show when={props.backHref}>
+          <a class="ui-button" href={props.backHref}>
+            ‹ {props.backLabel ?? label('back')}
+          </a>
+        </Show>
+        <h1 class="usage-title">{props.title ?? label('title')}</h1>
+        <Show when={props.onLangChange}>
+          <LangToggle lang={lang()} onChange={(value) => props.onLangChange?.(value)} />
+        </Show>
+      </header>
+      <UsageBreakdown summary={props.summary} recent={props.recent} lang={lang()} />
+    </main>
+  );
+}
+
+export function UsageBreakdown(props: {
+  summary: UsageSummary;
+  recent: UsageEntry[];
+  lang: Lang | 'fr';
+}): JSX.Element {
+  const [tab, setTab] = createSignal<Tab>('producer');
+  const lang = () => props.lang;
   const label = (key: keyof typeof messages) => t(key, lang());
   const num = (value: number) => (value ?? 0).toLocaleString(lang());
   const totals = () => props.summary.totals;
@@ -65,18 +94,7 @@ export function UsagePage(props: UsagePageProps): JSX.Element {
     );
   const maxCost = () => Math.max(...buckets().map(([, bucket]) => bucket.costUsd), 0.000001);
   return (
-    <main class="usage-page" dir={lang() === 'he' ? 'rtl' : 'ltr'}>
-      <header class="usage-head">
-        <Show when={props.backHref}>
-          <a class="ui-button" href={props.backHref}>
-            ‹ {props.backLabel ?? label('back')}
-          </a>
-        </Show>
-        <h1 class="usage-title">{props.title ?? label('title')}</h1>
-        <Show when={props.onLangChange}>
-          <LangToggle lang={lang()} onChange={(value) => props.onLangChange?.(value)} />
-        </Show>
-      </header>
+    <div class="generation-breakdown">
       <div class="usage-cards">
         <StatCard label={label('cost')} value={usd(totals().costUsd)} />
         <StatCard label={label('calls')} value={num(totals().calls)} />
@@ -195,6 +213,6 @@ export function UsagePage(props: UsagePageProps): JSX.Element {
           ]}
         />
       </Show>
-    </main>
+    </div>
   );
 }
