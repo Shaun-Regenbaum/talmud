@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    title: 'Choose a word or its phrase',
+    body: 'When you tap a word in a familiar phrase, two small buttons let you switch between the word you tapped and the whole phrase.',
+  },
+  {
+    date: '2026-12-02',
     title: 'Keep the selected words highlighted as notes load',
     body: 'When more notes arrive on the daf, the highlight and the translation popup stay on the words you selected.',
   },

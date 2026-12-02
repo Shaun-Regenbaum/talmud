@@ -1,12 +1,23 @@
 import { noteAiResponse } from '@corpus/ui/aiStatus';
-import { Button } from '@corpus/ui/Button';
 import { startStudy } from '@corpus/ui/studyMetrics';
-import { createEffect, createMemo, createSignal, type JSX, on, onCleanup, Show } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  type JSX,
+  on,
+  onCleanup,
+  Show,
+} from 'solid-js';
 import { LruMap } from '../lib/lruMap';
 import { phraseGloss } from '../lib/translation-phrases';
 import { lang, t } from './i18n';
 
 type Rect = { top: number; left: number; bottom: number; right: number };
+
+const scopes = ['word', 'phrase'] as const;
+export type TranslationScope = (typeof scopes)[number];
 
 export interface TranslationPopupProps {
   word: string;
@@ -33,8 +44,8 @@ export interface TranslationPopupProps {
   getAnchorRect?: () => Rect | null;
   /** Max words a tap-to-extend region can span (mobile hint copy). */
   maxWords?: number;
-  phraseAction?: 'expand' | 'word';
-  onTogglePhrase?: () => void;
+  scope?: TranslationScope;
+  onScopeChange?: (scope: TranslationScope) => void;
   /** A rabbi's name or a place was tapped: show the name and a link to its
    *  card instead of fetching a translation. */
   entity?: PopupEntity;
@@ -288,12 +299,20 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
               </Show>
               <Show when={!loading() && !error() && translation()}>{translation()}</Show>
             </div>
-            <Show when={props.phraseAction}>
-              {(action) => (
-                <Button onClick={props.onTogglePhrase}>
-                  {t(action() === 'word' ? 'translation.wordOnly' : 'translation.expandPhrase')}
-                </Button>
-              )}
+            <Show when={props.scope}>
+              <fieldset class="translation-scope" aria-label={t('translation.scope')}>
+                <For each={scopes}>
+                  {(scope) => (
+                    <button
+                      type="button"
+                      aria-pressed={props.scope === scope}
+                      onClick={() => props.onScopeChange?.(scope)}
+                    >
+                      {t(scope === 'word' ? 'translation.word' : 'translation.phrase')}
+                    </button>
+                  )}
+                </For>
+              </fieldset>
             </Show>
             <Show when={props.mobile}>
               <div

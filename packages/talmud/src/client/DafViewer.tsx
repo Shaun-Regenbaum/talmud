@@ -105,7 +105,7 @@ import type {
   YerushalmiResult,
 } from './shapes';
 import { ACCENTS } from './sidebar/primitives';
-import { TranslationPopup } from './TranslationPopup';
+import { TranslationPopup, type TranslationScope } from './TranslationPopup';
 import { TutorialBanner } from './TutorialBanner';
 import TypeProfilePanel from './TypeProfilePanel';
 import { tokenizeHebrewHtml } from './tokenize';
@@ -3014,11 +3014,12 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     setActiveFromWordEls(phrase?.autoExpand ? phrase.words : [word], e, undefined, phrase, word);
   };
 
-  const togglePhrase = () => {
+  const selectTranslationScope = (scope: TranslationScope) => {
     const current = active();
     const phrase = current?.phrase;
     if (!current || !phrase) return;
-    const els = current.els.length === 1 ? phrase.words : [phrase.tapped];
+    const els = scope === 'phrase' ? phrase.words : [phrase.tapped];
+    if (els.length === current.els.length) return;
     setActiveFromWordEls(els, undefined, undefined, phrase, phrase.tapped);
   };
 
@@ -4133,8 +4134,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                   mobile={isMobile()}
                   getAnchorRect={() => unionRectOf(a().els)}
                   maxWords={MAX_PHRASE_WORDS}
-                  phraseAction={a().phrase ? (a().els.length === 1 ? 'expand' : 'word') : undefined}
-                  onTogglePhrase={togglePhrase}
+                  scope={a().phrase ? (a().els.length === 1 ? 'word' : 'phrase') : undefined}
+                  onScopeChange={selectTranslationScope}
                   entity={a().entity}
                   onOpenEntity={(ent) => {
                     const slug = a().entity?.slug;
