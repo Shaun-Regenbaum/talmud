@@ -2261,6 +2261,11 @@ const CATALOG = {
     he: 'אנליטיקה',
   },
   'usage.tanach.back': { en: 'Back to Tanach', he: 'חזרה לתנ״ך' },
+  'usage.cost.reader': { en: 'Costs by reader', he: 'עלויות לפי אתר' },
+  'usage.tanach.costPeriod': {
+    en: 'All recorded Tanach calls. Choose a breakdown to see where the money went.',
+    he: 'כל הקריאות שנרשמו בתנ״ך. בחרו פירוט כדי לראות על מה הוצא הכסף.',
+  },
   'usage.tanach.cost': { en: 'Tanach generation costs', he: 'עלויות יצירת תוכן לתנ״ך' },
   'usage.backToDaf': { en: '← back to daf', he: '← חזרה לדף' },
   'usage.refresh': { en: 'Refresh', he: 'רענון' },

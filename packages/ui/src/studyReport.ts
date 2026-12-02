@@ -5,7 +5,11 @@ import {
   type StudyCount,
 } from '@corpus/core/telemetry/study';
 
-export const sites = ['talmud', 'tanach'] as const;
+const talmudFirst = ['talmud', 'tanach'] as const;
+const tanachFirst = ['tanach', 'talmud'] as const;
+export function orderedReaders(first: StudyApp = 'talmud'): readonly StudyApp[] {
+  return first === 'tanach' ? tanachFirst : talmudFirst;
+}
 export type Site = StudyApp | 'both';
 export type View = StudyCount['layout'] | 'ui';
 export const outcomes = [
@@ -32,8 +36,8 @@ function tally() {
     slow: 0,
   };
 }
-export function studyReport(rows: StudyCount[], site: Site, view: View) {
-  const apps = sites.filter((app) => site === 'both' || app === site);
+export function studyReport(rows: StudyCount[], site: Site, view: View, first?: StudyApp) {
+  const apps = orderedReaders(first).filter((app) => site === 'both' || app === site);
   const selected = rows.filter(
     (r) => apps.includes(r.app) && (view === 'ui' ? r.layout !== 'mcp' : r.layout === view),
   );
@@ -93,28 +97,20 @@ export function studyReport(rows: StudyCount[], site: Site, view: View) {
     hasData: selected.length > 0,
     paths: [...paths.values()].sort((a, b) => b.count - a.count),
     journeys: [
-      ...(apps.includes('talmud')
-        ? [
-            {
+      ...apps.map((app) =>
+        app === 'talmud'
+          ? {
               name: 'talmudPath',
               steps: steps(
                 ['page-shown', 'mark-open', 'mark-ready', 'question-open', 'answer-ready'],
-                'talmud',
+                app,
               ),
-            },
-          ]
-        : []),
-      ...(apps.includes('tanach')
-        ? [
-            {
+            }
+          : {
               name: 'tanachPath',
-              steps: steps(
-                ['page-shown', 'source-open', 'source-ready', 'source-return'],
-                'tanach',
-              ),
+              steps: steps(['page-shown', 'source-open', 'source-ready', 'source-return'], app),
             },
-          ]
-        : []),
+      ),
       { name: 'nextPath', steps: steps(['page-shown', 'next-open', 'next-ready']) },
     ] as const,
   };

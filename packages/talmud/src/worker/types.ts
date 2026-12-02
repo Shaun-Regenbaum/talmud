@@ -64,6 +64,7 @@ export interface Bindings {
   APP_ENV?: string;
   BUILD_SHA?: string;
   STAGING_SOURCE?: Fetcher;
+  TANACH?: Fetcher;
   GENERATION_DISABLED?: string;
   /** '1' pauses typed questions on the Questions chip. */
   QUESTIONS_ASK_DISABLED?: string;

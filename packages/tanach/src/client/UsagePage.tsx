@@ -10,13 +10,16 @@ export default function UsagePage() {
   const talmudHost = location.hostname.startsWith('staging.') ? 'staging.talmud.dev' : 'talmud.dev';
   return (
     <DashboardRequest.Provider
-      value={(path, init) => fetch(path === '/api/usage/study' ? path : `/usage/data${path}`, init)}
+      value={(path, init) => {
+        if (path === '/api/usage/tanach-cost') return fetch('/api/usage', init);
+        return fetch(path === '/api/usage/study' ? path : `/usage/data${path}`, init);
+      }}
     >
       <TopBar helpHref={`https://${talmudHost}/?lang=${lang()}#tutorial`} />
       <Analytics
         backHref={`/?lang=${readerLang()}`}
         backLabel={t('usage.tanach.back')}
-        costLink={<a href={`/usage?view=cost&lang=${readerLang()}`}>{t('usage.tanach.cost')}</a>}
+        reader="tanach"
       />
     </DashboardRequest.Provider>
   );

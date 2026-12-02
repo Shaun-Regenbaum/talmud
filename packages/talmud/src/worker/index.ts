@@ -460,6 +460,14 @@ app.use(
   }),
 );
 
+// Read the chapter ledger from the Tanach reader in this environment.
+app.get('/api/usage/tanach-cost', (c) => {
+  if (!c.env.TANACH) return c.json({ error: 'Tanach costs unavailable' }, 503);
+  const target = new URL('/api/usage', c.req.url);
+  const site = c.req.header('sec-fetch-site');
+  return c.env.TANACH.fetch(target.toString(), { headers: site ? { 'sec-fetch-site': site } : {} });
+});
+
 // Staging shows production's numbers. Analytics pages read prod, so staging
 // forwards those reads to talmud.dev. Staging's own usage is thin and would
 // make every chart look empty.

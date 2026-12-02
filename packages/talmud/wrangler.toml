@@ -248,6 +248,10 @@ database_name = "talmud-source-readings-other"
 database_id = "7f3f6285-61e3-443b-8bc7-5371066ef435"
 migrations_dir = "migrations-sage-graph"
 
+[[services]]
+binding = "TANACH"
+service = "tanach"
+
 # Review new releases here before approving production.
 [env.staging]
 name = "talmud-staging"
@@ -319,6 +323,10 @@ binding = "BILLING_DB"
 database_name = "corpus-billing-staging"
 database_id = "49930fc7-f92a-446b-886d-0ec8ae882dc6"
 migrations_dir = "migrations"
+
+[[env.staging.services]]
+binding = "TANACH"
+service = "tanach-staging"
 
 [[env.staging.services]]
 binding = "STAGING_SOURCE"
