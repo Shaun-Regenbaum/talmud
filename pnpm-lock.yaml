@@ -160,6 +160,10 @@ importers:
         version: 4.131.2(@cloudflare/workers-types@5.20260917.1)(@types/node@22.20.1)
 
   packages/ui:
+    dependencies:
+      '@corpus/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       solid-js:
         specifier: ^1.9.15

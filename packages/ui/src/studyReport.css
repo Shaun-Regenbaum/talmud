@@ -1,0 +1,148 @@
+.study-report {
+  color: var(--fg);
+  line-height: 1.5;
+}
+.study-report .study-report-head h2 {
+  font: 650 1.35rem / 1.25 var(--font-ui);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--fg);
+  margin: 0;
+}
+.study-report h3 {
+  margin: 1.8rem 0 0.25rem;
+  font-size: 1.05rem;
+}
+.study-report p {
+  margin: 0.2rem 0 0.8rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.study-filters {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.study-filters label {
+  font-size: 0.85rem;
+}
+.study-filters label:not(:first-child) {
+  margin-inline-start: 0.6rem;
+}
+.study-finding {
+  margin: 1.2rem 0;
+  padding: 0.55rem 0.9rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface);
+}
+.study-finding p {
+  margin: 0.12rem 0;
+  color: var(--fg);
+}
+.study-order {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  margin-block: 0.6rem;
+}
+.study-features {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+}
+.study-features :is(th, td) {
+  padding: 0.55rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.study-features thead th {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.study-features tbody th {
+  font-weight: 550;
+}
+.study-features small,
+.study-journey small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.study-outcome:not(:last-of-type)::after {
+  content: " · ";
+  color: var(--muted);
+}
+.study-report details {
+  margin: 0.55rem 0;
+}
+.study-report summary {
+  cursor: pointer;
+  padding: 0.35rem 0;
+}
+.study-journey {
+  border-bottom: 1px solid var(--line);
+}
+.study-journey summary small {
+  margin-inline-start: 1.1rem;
+}
+.study-report li {
+  margin: 0.2rem 0;
+}
+.study-unused {
+  columns: 2;
+}
+@media (max-width: 600px) {
+  .study-filters {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .study-filters label:not(:first-child) {
+    margin-inline-start: 0;
+  }
+  .study-report .study-features thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .study-features tbody,
+  .study-features tr {
+    display: block;
+  }
+  .study-features tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.2rem 0.65rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .study-features :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .study-features td:nth-child(2) {
+    text-align: end;
+  }
+  .study-features td:nth-child(3) {
+    grid-column: 1 / -1;
+    font-size: 0.88rem;
+  }
+  .study-unused {
+    columns: 1;
+  }
+}
+.study-mobile-count {
+  display: none;
+}
+@media (max-width: 600px) {
+  .study-mobile-count {
+    display: inline;
+    font-size: 0.8rem;
+  }
+}

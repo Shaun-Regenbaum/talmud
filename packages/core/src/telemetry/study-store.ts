@@ -44,11 +44,13 @@ export async function recordStudyTool(db: D1Database | undefined, app: StudyApp,
   await increment(db, app, 'mcp', 'entry', ev.tool, outcome, ev.ms >= 3000);
 }
 
-export async function studyCounts(db: D1Database) {
+// Both readers share the same database in each environment.
+export async function studyReportResponse(db?: D1Database) {
+  if (!db) return Response.json({ error: 'Study counts unavailable' }, { status: 503 });
   const result = await db
     .prepare(`SELECT app,layout,previous,feature,outcome,SUM(count) AS count,SUM(slow) AS slow
     FROM study_counts WHERE day >= date('now','-6 days')
     GROUP BY app,layout,previous,feature,outcome`)
     .all<StudyCount>();
-  return result.results;
+  return Response.json(result.results, { headers: { 'Cache-Control': 'no-store' } });
 }
