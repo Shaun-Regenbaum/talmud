@@ -22,6 +22,10 @@ import { findCodeEnrichment, RISHONIM_SYNTHESIS_GROUNDED } from '../../src/worke
 
 const MODEL = process.env.EVAL_MODEL ?? 'deepseek/deepseek-v4-flash';
 const [poolPath, idsPath, outPath] = process.argv.slice(2);
+// Reasoning setting per model. Default turns it off; some models need e.g. {"effort":"minimal"}.
+const REASONING = JSON.parse(process.env.EVAL_REASONING ?? '{"enabled":false}');
+// EVAL_QUOTES_ONLY=1 skips the baseline, prompt-only and verify calls (model comparison runs).
+const QUOTES_ONLY = process.env.EVAL_QUOTES_ONLY === '1';
 
 function key(): string {
   if (process.env.OPENROUTER_API_KEY) return process.env.OPENROUTER_API_KEY;
@@ -35,7 +39,11 @@ function key(): string {
 const KEY = key();
 let spend = 0;
 
-async function chat(system: string, user: string, maxTokens = 1800): Promise<string> {
+async function chat(
+  system: string,
+  user: string,
+  maxTokens = Number(process.env.EVAL_MAX_TOKENS ?? 1800),
+): Promise<string> {
   for (let attempt = 0; ; attempt++) {
     const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
@@ -45,7 +53,7 @@ async function chat(system: string, user: string, maxTokens = 1800): Promise<str
         temperature: 0.3,
         max_tokens: maxTokens,
         response_format: { type: 'json_object' },
-        reasoning: { enabled: false },
+        reasoning: REASONING,
         usage: { include: true },
         messages: [
           { role: 'system', content: system },
@@ -173,11 +181,11 @@ const want = ids.map((id) => rows.find((r) => r.id === id)).filter(Boolean);
 
 const results = await pool(want, 5, async (row) => {
   const [baseline, promptOnly, g] = await Promise.all([
-    genPlain(row, false),
-    genPlain(row, true),
+    QUOTES_ONLY ? { synthesis: '' } : genPlain(row, false),
+    QUOTES_ONLY ? { synthesis: '' } : genPlain(row, true),
     genGrounded(row),
   ]);
-  const verified = await verify(row, g.grounded);
+  const verified = QUOTES_ONLY ? g.grounded : await verify(row, g.grounded);
   console.error('done', row.id);
   return {
     id: row.id,
