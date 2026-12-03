@@ -69,7 +69,7 @@ AI_GATEWAY_ID = "talmud"
 # Needed to build the AI Gateway URL. Not secret (it's the account id).
 CLOUDFLARE_ACCOUNT_ID = "ddf8edfc3dfd489567fe3c5b28b51aca"
 # Cheap + fast default for the producers (short structured output).
-DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4-flash"
+DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4.1-flash-1017"
 OPENROUTER_GATEWAY_PROVIDER = "openrouter"
 # Spend caps enforced at the runLLM chokepoint (@corpus/core/llm/budget).
 DAILY_BUDGET_USD = "20"
@@ -135,7 +135,7 @@ WORKER_ROLE = "reader"
 # staging OpenRouter key (secret) is capped at 10 USD a week.
 AI_GATEWAY_ID = "talmud"
 CLOUDFLARE_ACCOUNT_ID = "ddf8edfc3dfd489567fe3c5b28b51aca"
-DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4-flash"
+DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4.1-flash-1017"
 OPENROUTER_GATEWAY_PROVIDER = "openrouter"
 DAILY_BUDGET_USD = "20"
 HOURLY_CUSTOM_BUDGET_USD = "5"
