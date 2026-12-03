@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    title: 'Rishonim summaries get a source check, not switched on yet',
+    body: 'Each point in a Rishonim summary can now be checked against the words of the commentator it names, and dropped if those words are not there. It is built and tested, and stays off until we turn it on.',
+    pr: 873,
+  },
+  {
+    date: '2026-12-03',
     title: 'Share Tanach with clearer study features',
     body: 'The Tanach.dev preview now highlights classic commentaries by verse and the weekly parsha with summaries and maps.',
   },
