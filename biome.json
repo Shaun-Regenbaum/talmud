@@ -14,6 +14,7 @@
       "!**/src/geo/worldmap.ts",
       "!**/src/worker/gazetteer.ts",
       "!**/*.geojson",
+      "!**/evals/bench/**/*.json",
       "!research/sage-network/pilot",
       "!research/sage-network/followup-v1",
       "!research/sage-network/heldout-v2"
