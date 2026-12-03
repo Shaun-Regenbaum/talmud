@@ -410,6 +410,8 @@ export interface DafViewerProps {
   followPage?: string;
   followRevision?: number;
   onNavigate?: () => void;
+  studyPoint?: { key: string; page: string; segment: number; explicit?: boolean };
+  onStudyPoint?: (key: string, opened: boolean) => void;
 }
 
 export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
@@ -2592,6 +2594,36 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     setLastInteractedCard('argument');
   };
 
+  const shownStudyPoints = new Set<string>();
+  createEffect(() => {
+    const point = props.studyPoint;
+    if (!point || point.page !== page() || daf.loading || shownStudyPoints.has(point.key)) return;
+    const stories = aggadata()?.stories;
+    if (!stories?.length) return;
+    if (sidebar() || (isMobile() && !point.explicit)) {
+      shownStudyPoints.add(point.key);
+      props.onStudyPoint?.(point.key, false);
+      return;
+    }
+    const index = stories.findIndex(
+      (story) =>
+        typeof story.startSegIdx === 'number' &&
+        typeof story.endSegIdx === 'number' &&
+        point.segment >= story.startSegIdx &&
+        point.segment <= story.endSegIdx,
+    );
+    if (index < 0) return;
+    shownStudyPoints.add(point.key);
+    openStory(index);
+    requestAnimationFrame(() => {
+      const panel = document.querySelector<HTMLElement>('.daf-aside');
+      if (panel) {
+        panel.scrollTop = 0;
+      }
+    });
+    props.onStudyPoint?.(point.key, true);
+  });
+
   const openPasuk = (index: number) => {
     const list = pesukim()?.pesukim;
     if (!list?.[index]) return;
@@ -4389,9 +4421,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
             data-tour="note-panel"
             style={{
               position: 'sticky',
-              top: '1rem',
+              top: props.studyPoint ? '100px' : '1rem',
               'align-self': 'flex-start',
-              'max-height': 'calc(100vh - 2rem)',
+              'max-height': props.studyPoint
+                ? 'calc(100vh - 100px - var(--shiur-player-height, 120px) - 30px)'
+                : 'calc(100vh - 2rem)',
               width: '420px',
               'flex-shrink': 0,
               display: 'flex',

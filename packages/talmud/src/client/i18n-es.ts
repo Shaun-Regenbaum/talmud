@@ -1,5 +1,11 @@
 /** Spanish interface strings for the Talmud reader. */
 export const ES: Record<string, string> = {
+  'shiur.studyNotes': 'Notas de estudio ocasionales',
+  'shiur.openStudyNote': 'Abrir nota de estudio',
+  'shiur.details': 'Detalles del reproductor',
+  'shiur.sources': 'Fuentes',
+  'shiur.close': 'Cerrar',
+  'shiur.held': 'Pasaje actual',
   'shiur.savedMissing':
     'Esta nota aún no está guardada. Esta demo solo muestra contenido guardado.',
   'shiur.savedOnly': 'Solo contenido guardado · generación desactivada',

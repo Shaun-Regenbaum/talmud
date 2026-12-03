@@ -1,5 +1,4 @@
 import { Button } from '@corpus/ui/Button';
-import { Pill } from '@corpus/ui/Pill';
 import {
   createEffect,
   createMemo,
@@ -12,7 +11,7 @@ import {
 } from 'solid-js';
 import DafViewer from '../DafViewer';
 import { t, uiLang } from '../i18n';
-import { currentClause, type Shiur, sourcePage, stamp } from './model';
+import { currentClause, readingPosition, type Shiur, sourcePage, stamp } from './model';
 
 async function loadShiur(): Promise<Shiur> {
   const response = await fetch('/data/shiur.json');
@@ -31,6 +30,57 @@ export function ShiurDemo() {
   const [follow, setFollow] = createSignal(true),
     [audioError, setAudioError] = createSignal(false);
   const [highlighted, setHighlighted] = createSignal(false);
+  const [paintedRef, setPaintedRef] = createSignal<string | null>(null);
+  const [speed, setSpeed] = createSignal(1);
+  const [panel, setPanel] = createSignal<'chapters' | 'sources' | 'info' | null>(null);
+  const [autoNotes, setAutoNotes] = createSignal(true);
+  const [studyPoint, setStudyPoint] = createSignal<{
+    key: string;
+    page: string;
+    segment: number;
+    explicit?: boolean;
+  }>();
+  const [noteInvite, setNoteInvite] = createSignal<{
+    key: string;
+    page: string;
+    segment: number;
+  } | null>(null);
+  createEffect(() => {
+    const invite = noteInvite();
+    if (
+      invite &&
+      (!follow() ||
+        !autoNotes() ||
+        (invite.key === 'pious-man'
+          ? time() < 185.5 || time() >= 250
+          : time() < 793 || time() >= 850))
+    )
+      setNoteInvite(null);
+    const point = studyPoint();
+    if (
+      point &&
+      (!follow() ||
+        !autoNotes() ||
+        (point.key.startsWith('pious-man')
+          ? time() < 185.5 || time() >= 250
+          : time() < 793 || time() >= 850))
+    )
+      setStudyPoint(undefined);
+  });
+  const offered = new Set<string>();
+  createEffect(() => {
+    if (!playing() || !follow() || !autoNotes()) return;
+    const points = [
+      { key: 'pious-man', start: 185.5, end: 250, page: '33a', segment: 0 },
+      { key: 'hanina', start: 793, end: 850, page: '33a', segment: 7 },
+    ];
+    const point = points.find((p) => time() >= p.start && time() < p.end);
+    if (!point || offered.has(point.key)) return;
+    offered.add(point.key);
+    if (innerWidth <= 767) setNoteInvite(point);
+    else setStudyPoint(point);
+  });
+  let panelButton: HTMLButtonElement | undefined;
   let audio: HTMLAudioElement | undefined, host: HTMLDivElement | undefined;
   let repaint = 0,
     revealFrame = 0;
@@ -84,7 +134,8 @@ export function ShiurDemo() {
     });
   }
   const clause = createMemo(() => currentClause(shiur()?.clauses || [], time()));
-  const candidate = createMemo(() => clause()?.candidate);
+  const position = createMemo(() => readingPosition(shiur()?.clauses || [], time()));
+  const candidate = createMemo(() => position().clause?.candidate);
   const followedPage = createMemo(() => {
     if (!follow()) return undefined;
     const previous = (shiur()?.clauses || [])
@@ -122,16 +173,28 @@ export function ShiurDemo() {
       const words = [...host.querySelectorAll<HTMLElement>('.daf-main .daf-word')];
       const range = printedWordRange(
         words.map((w) => w.textContent || ''),
-        clause()?.printed_quote || c.source_quote,
+        position().clause?.printed_quote || c.source_quote,
       );
       if (range) chosen.push(...words.slice(range[0], range[1]));
     }
+    if (!follow()) {
+      if (!host.querySelector('.shiur-speech-active')) {
+        setPaintedRef(null);
+        setHighlighted(false);
+      }
+      return;
+    }
     for (const word of old)
-      if (!chosen.includes(word)) word.classList.remove('shiur-speech-active');
+      if (!chosen.includes(word)) {
+        word.classList.remove('shiur-speech-active');
+        word.classList.remove('shiur-context-held');
+      }
     for (const word of chosen)
       if (!word.classList.contains('shiur-speech-active'))
         word.classList.add('shiur-speech-active');
+    for (const word of chosen) word.classList.toggle('shiur-context-held', position().held);
     setHighlighted(chosen.length > 0);
+    setPaintedRef(chosen.length ? c?.ref || null : null);
     reveal(chosen, sourcePage(c));
   }
   function scheduleHighlight() {
@@ -160,11 +223,23 @@ export function ShiurDemo() {
   }
   createEffect(() => {
     candidate();
+    position().held;
     follow();
     followedPage();
     scheduleHighlight();
   });
+  createEffect(() => {
+    if (panel())
+      requestAnimationFrame(() =>
+        player?.querySelector<HTMLElement>('.dock-panel button')?.focus(),
+      );
+  });
   onMount(() => {
+    const closePanel = (e: PointerEvent) => {
+      if (panel() && e.target instanceof Node && !player?.contains(e.target)) setPanel(null);
+    };
+    document.addEventListener('pointerdown', closePanel);
+    onCleanup(() => document.removeEventListener('pointerdown', closePanel));
     const observer = new MutationObserver(scheduleHighlight);
     if (host)
       observer.observe(host, {
@@ -215,94 +290,256 @@ export function ShiurDemo() {
             >
               <track kind="captions" src="/data/shiur.vtt" srclang="en" label="English / Hebrew" />
             </audio>
-            <div class="shiur-controls">
-              <span class="shiur-title">{t('shiur.subtitle')}</span>
-              <Button onClick={() => void toggle()}>
-                {playing() ? t('shiur.pause') : t('shiur.play')}
-              </Button>
-              <output>
-                {stamp(time())} / {stamp(data().duration)}
-              </output>
-              <Button active={follow()} onClick={() => setFollow(!follow())}>
-                {follow() ? t('shiur.following') : t('shiur.follow')}
-              </Button>
-              <select
-                aria-label={t('shiur.speed')}
-                onChange={(e) => {
-                  if (audio) audio.playbackRate = Number(e.currentTarget.value);
-                }}
+            <div class="dock-main">
+              <Button
+                class="dock-play"
+                aria-label={playing() ? t('shiur.pause') : t('shiur.play')}
+                onClick={() => void toggle()}
               >
-                <option value="1">1×</option>
-                <option value="1.25">1.25×</option>
-                <option value="1.5">1.5×</option>
-                <option value="2">2×</option>
-              </select>
-              <a href={data().source} target="_blank" rel="noreferrer">
-                {t('shiur.source')}
-              </a>
-            </div>
-            <div class="shiur-seek">
-              <input
-                aria-label={t('shiur.seek')}
-                aria-valuetext={stamp(time())}
-                type="range"
-                min="0"
-                max={data().duration}
-                step="0.1"
-                value={time()}
-                onInput={(e) => seek(Number(e.currentTarget.value))}
-                onKeyDown={(e) => {
-                  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
-                    e.preventDefault();
-                    seek(
-                      e.key === 'Home'
-                        ? 0
-                        : e.key === 'End'
-                          ? data().duration
-                          : time() + (e.key === 'ArrowRight' ? 5 : -5),
-                    );
-                  }
-                }}
-              />
-              <div class="shiur-source-markers">
-                <For each={marks()}>
-                  {(mark) => (
-                    <button
-                      type="button"
-                      style={{ left: `${(mark.start / data().duration) * 100}%` }}
-                      title={`${stamp(mark.start)} · ${mark.label}`}
-                      aria-label={`${stamp(mark.start)} · ${mark.label}`}
-                      onClick={() => seek(mark.start)}
-                    >
-                      <span />
-                    </button>
-                  )}
-                </For>
+                <span
+                  classList={{ 'play-glyph': !playing(), 'pause-glyph': playing() }}
+                  aria-hidden="true"
+                />
+              </Button>
+              <div class="dock-heading">
+                <span class="dock-series">{t('shiur.subtitle')}</span>
+                <strong>{uiLang() === 'he' ? chapter()?.he : chapter()?.title}</strong>
+              </div>
+              <div class="dock-actions">
+                <Button
+                  class="dock-chapters-button"
+                  aria-expanded={panel() === 'chapters'}
+                  onClick={(e) => {
+                    panelButton = e.currentTarget;
+                    setPanel(panel() === 'chapters' ? null : 'chapters');
+                  }}
+                >
+                  {t('shiur.chapters')}
+                  <span aria-hidden="true">⌃</span>
+                </Button>
+                <select
+                  value={speed()}
+                  aria-label={t('shiur.speed')}
+                  onChange={(e) => {
+                    setSpeed(Number(e.currentTarget.value));
+                    if (audio) audio.playbackRate = speed();
+                  }}
+                >
+                  <option value="1">1×</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="2">2×</option>
+                </select>
+                <Button
+                  class="dock-follow"
+                  aria-pressed={follow()}
+                  onClick={() => setFollow(!follow())}
+                >
+                  {follow() ? t('shiur.following') : t('shiur.follow')}
+                </Button>
+                <Button
+                  class="dock-info"
+                  aria-label={t('shiur.details')}
+                  aria-expanded={panel() === 'info'}
+                  onClick={(e) => {
+                    panelButton = e.currentTarget;
+                    setPanel(panel() === 'info' ? null : 'info');
+                  }}
+                >
+                  ···
+                </Button>
               </div>
             </div>
-            <nav class="shiur-chapters" aria-label={t('shiur.chapters')}>
-              <For each={data().chapters}>
-                {(c) => (
-                  <Pill
-                    active={chapter()?.start === c.start}
-                    title={`${stamp(c.start)} · ${uiLang() === 'he' ? c.he : c.title}`}
-                    onClick={() => seek(c.start)}
-                  >
-                    <small>{stamp(c.start)}</small> {uiLang() === 'he' ? c.he : c.title}
-                  </Pill>
-                )}
-              </For>
-            </nav>
-            <div class="shiur-caption">
-              <span>{highlighted() ? candidate()?.ref : t('shiur.noMatch')}</span>
-              <details>
-                <summary>{t('shiur.transcript')}</summary>
-                <p dir="auto">{clause()?.raw}</p>
-              </details>
-              <span>
-                {t('shiur.chapterNote')} · {t('shiur.savedOnly')}
-              </span>
+            <div class="dock-progress-row">
+              <output>{stamp(time())}</output>
+              <div
+                class="dock-track"
+                style={{ '--progress': `${(time() / data().duration) * 100}%` }}
+              >
+                <div class="dock-track-paint">
+                  <span />
+                </div>
+                <For each={data().chapters.slice(1)}>
+                  {(c) => (
+                    <span
+                      class="dock-boundary"
+                      style={{ left: `${(c.start / data().duration) * 100}%` }}
+                      title={`${stamp(c.start)} · ${c.title}`}
+                    />
+                  )}
+                </For>
+                <input
+                  aria-label={t('shiur.seek')}
+                  aria-valuetext={stamp(time())}
+                  type="range"
+                  min="0"
+                  max={data().duration}
+                  step="0.1"
+                  value={time()}
+                  onInput={(e) => seek(Number(e.currentTarget.value))}
+                  onKeyDown={(e) => {
+                    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+                      e.preventDefault();
+                      seek(
+                        e.key === 'Home'
+                          ? 0
+                          : e.key === 'End'
+                            ? data().duration
+                            : time() + (e.key === 'ArrowRight' ? 5 : -5),
+                      );
+                    }
+                  }}
+                />
+              </div>
+              <output>{stamp(data().duration)}</output>
             </div>
+            <Show when={noteInvite()}>
+              {(point) => (
+                <div class="dock-note-invite">
+                  <Button
+                    onClick={() => {
+                      setStudyPoint({ ...point(), key: point().key + '-opened', explicit: true });
+                      setNoteInvite(null);
+                    }}
+                  >
+                    {t('shiur.openStudyNote')}
+                  </Button>
+                  <Button aria-label={t('shiur.close')} onClick={() => setNoteInvite(null)}>
+                    ×
+                  </Button>
+                </div>
+              )}
+            </Show>
+            <Show when={panel()}>
+              <section
+                class="dock-panel"
+                aria-label={
+                  panel() === 'chapters'
+                    ? t('shiur.chapters')
+                    : panel() === 'sources'
+                      ? t('shiur.sources')
+                      : t('shiur.details')
+                }
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setPanel(null);
+                    panelButton?.focus();
+                  }
+                }}
+              >
+                <div class="dock-panel-heading">
+                  <div>
+                    <Button active={panel() === 'chapters'} onClick={() => setPanel('chapters')}>
+                      {t('shiur.chapters')}
+                    </Button>
+                    <Button active={panel() === 'sources'} onClick={() => setPanel('sources')}>
+                      {t('shiur.sources')}
+                    </Button>
+                    <Button active={panel() === 'info'} onClick={() => setPanel('info')}>
+                      {t('shiur.details')}
+                    </Button>
+                  </div>
+                  <Button
+                    aria-label={t('shiur.close')}
+                    onClick={() => {
+                      setPanel(null);
+                      panelButton?.focus();
+                    }}
+                  >
+                    ×
+                  </Button>
+                </div>
+                <Show when={panel() === 'chapters'}>
+                  <nav class="dock-chapter-list">
+                    <For each={data().chapters}>
+                      {(c, i) => (
+                        <button
+                          type="button"
+                          classList={{ selected: chapter()?.start === c.start }}
+                          onClick={() => {
+                            seek(c.start);
+                            setPanel(null);
+                            panelButton?.focus();
+                          }}
+                        >
+                          <span>{String(i() + 1).padStart(2, '0')}</span>
+                          <strong>{uiLang() === 'he' ? c.he : c.title}</strong>
+                          <time>{stamp(c.start)}</time>
+                        </button>
+                      )}
+                    </For>
+                  </nav>
+                </Show>
+                <Show when={panel() === 'sources'}>
+                  <nav class="dock-chapter-list">
+                    <For each={marks()}>
+                      {(m) => (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            seek(m.start);
+                            setPanel(null);
+                            panelButton?.focus();
+                          }}
+                        >
+                          <span>↗</span>
+                          <strong>{m.label}</strong>
+                          <time>{stamp(m.start)}</time>
+                        </button>
+                      )}
+                    </For>
+                  </nav>
+                </Show>
+                <Show when={panel() === 'info'}>
+                  <div class="dock-info-body">
+                    <div class="dock-mobile-settings">
+                      <Button aria-pressed={follow()} onClick={() => setFollow(!follow())}>
+                        {follow() ? t('shiur.following') : t('shiur.follow')}
+                      </Button>
+                      <label>
+                        {t('shiur.speed')}
+                        <select
+                          value={speed()}
+                          onChange={(e) => {
+                            setSpeed(Number(e.currentTarget.value));
+                            if (audio) audio.playbackRate = speed();
+                          }}
+                        >
+                          <option value="1">1×</option>
+                          <option value="1.25">1.25×</option>
+                          <option value="1.5">1.5×</option>
+                          <option value="2">2×</option>
+                        </select>
+                      </label>
+                    </div>
+                    <label class="dock-note-toggle">
+                      <input
+                        type="checkbox"
+                        checked={autoNotes()}
+                        onChange={(e) => {
+                          setAutoNotes(e.currentTarget.checked);
+                          if (!e.currentTarget.checked) setNoteInvite(null);
+                        }}
+                      />
+                      {t('shiur.studyNotes')}
+                    </label>
+                    <a href={data().source} target="_blank" rel="noreferrer">
+                      {t('shiur.source')}
+                    </a>
+                    <p>{t('shiur.chapterNote')}</p>
+                    <p>{t('shiur.savedOnly')}</p>
+                    <p>
+                      {highlighted() ? paintedRef() : t('shiur.noMatch')}
+                      {position().held ? ' · ' + t('shiur.held') : ''}
+                    </p>
+                    <details>
+                      <summary>{t('shiur.transcript')}</summary>
+                      <p dir="auto">{clause()?.raw}</p>
+                    </details>
+                  </div>
+                </Show>
+              </section>
+            </Show>
             <Show when={audioError()}>
               <p role="alert">{t('shiur.audioError')}</p>
             </Show>
@@ -317,6 +554,7 @@ export function ShiurDemo() {
           followPage={followedPage()}
           followRevision={seekRevision()}
           onNavigate={() => setFollow(false)}
+          studyPoint={follow() && autoNotes() ? studyPoint() : undefined}
         />
       </div>
     </div>

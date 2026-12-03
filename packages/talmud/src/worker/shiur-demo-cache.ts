@@ -6,6 +6,7 @@ import {
   type MarkKeyDef,
 } from '@corpus/core/cache/keys';
 import type { ContentLang } from '@corpus/core/cache/lang';
+import { reviewDemoResult } from './shiur-demo-exclusions';
 
 type Mark = MarkKeyDef & { anchor?: string; label?: string };
 type Enrichment = EnrichmentKeyDef & { target_mark?: string; mark?: string; label?: string };
@@ -74,7 +75,7 @@ export async function savedView(reader: Fetcher, source: Fetcher, page: string, 
               kind: 'enrichment',
               label: def.label || def.id,
               instanceId: iid,
-              ...result,
+              ...reviewDemoResult(def.id, result),
             };
         })(),
       );
@@ -108,10 +109,18 @@ export async function savedRun(
     return def ? readSaved(source, keyForMark(def, 'Berakhot', body.page, body.lang)) : null;
   }
   const def = defs.enrichments.find((d) => d.id === body.enrichment_id);
-  if (!def || def.scope !== 'local') return null;
+  if (!def || def.scope === 'spine') return null;
   const mark = defs.marks.find((d) => d.id === def.target_mark);
   const input = mark?.anchor === 'whole-daf' ? { fields: {} } : body.mark_input;
-  return readSaved(
+  if (def.scope === 'global') {
+    if (!mark) return null;
+    const saved = await readSaved(source, keyForMark(mark, 'Berakhot', body.page, body.lang));
+    const instances = (saved?.parsed as { instances?: unknown[] } | undefined)?.instances || [];
+    const requested = await instanceIdOf(input);
+    const ids = await Promise.all(instances.map(instanceIdOf));
+    if (!ids.includes(requested)) return null;
+  }
+  const result = await readSaved(
     source,
     keyForEnrichment(
       def,
@@ -121,4 +130,5 @@ export async function savedRun(
       body.lang,
     ),
   );
+  return result ? (reviewDemoResult(def.id, result) as Result) : null;
 }
