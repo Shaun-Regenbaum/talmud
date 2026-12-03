@@ -1,0 +1,3769 @@
+{
+  "duration": 1027.62,
+  "audio": "https://media.rabbisilber.com/audio/16235.mp3",
+  "source": "https://rabbisilber.com/content/amud-yomi-berachos-33a-part1",
+  "chapters": [
+    {
+      "start": 0,
+      "title": "The pious man and the officer",
+      "he": "החסיד וההגמון"
+    },
+    {
+      "start": 288.8,
+      "title": "When prayer may be interrupted",
+      "he": "מתי מפסיקים בתפילה"
+    },
+    {
+      "start": 396.6,
+      "title": "The snake and the scorpion",
+      "he": "נחש ועקרב"
+    },
+    {
+      "start": 482.5,
+      "title": "A pit of lions or snakes",
+      "he": "גוב אריות ובור נחשים"
+    },
+    {
+      "start": 648.8,
+      "title": "Keeping away from dangerous oxen",
+      "he": "הרחקה משוורים"
+    },
+    {
+      "start": 779.1,
+      "title": "Rabbi Hanina ben Dosa",
+      "he": "רבי חנינא בן דוסא"
+    }
+  ],
+  "clauses": [
+    {
+      "id": 0,
+      "raw": "Alright don't worry let's uh let's get to you",
+      "kind": "unrelated",
+      "audio_start": 0.0,
+      "audio_end": 2.15,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 1,
+      "raw": "so we're picking up on the bottom of Lamed Beis of Days thirty two B",
+      "kind": "navigation",
+      "audio_start": 2.15,
+      "audio_end": 6.45,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 2,
+      "raw": "and we left off I left you off mid story mid story",
+      "kind": "navigation",
+      "audio_start": 6.45,
+      "audio_end": 9.69,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 3,
+      "raw": "so remember again there was a story the Gemara tells about the individual the Chassid Echad right",
+      "kind": "paraphrase",
+      "audio_start": 9.75,
+      "audio_end": 14.25,
+      "candidate": {
+        "ref": "Berakhot 32b:30",
+        "source_quote": "מַעֲשֶׂה בְּחָסִיד אֶחָד",
+        "reason": "Recap: the Gemara's story about a certain pious man."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 4,
+      "raw": "the Chassid who was going ahead and davening on the road",
+      "kind": "paraphrase",
+      "audio_start": 14.37,
+      "audio_end": 17.09,
+      "candidate": {
+        "ref": "Berakhot 32b:30",
+        "source_quote": "שֶׁהָיָה מִתְפַּלֵּל בַּדֶּרֶךְ",
+        "reason": "The pious man was praying on the road."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 5,
+      "raw": "and what happened there was a particular Sar a particular guy an officer who came along",
+      "kind": "paraphrase",
+      "audio_start": 17.17,
+      "audio_end": 22.53,
+      "candidate": {
+        "ref": "Berakhot 32b:30",
+        "source_quote": "בָּא הֶגְמוֹן אֶחָד",
+        "reason": "An officer came along."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 6,
+      "raw": "and said hello to him",
+      "kind": "paraphrase",
+      "audio_start": 22.53,
+      "audio_end": 24.19,
+      "candidate": {
+        "ref": "Berakhot 32b:30",
+        "source_quote": "וְנָתַן לוֹ שָׁלוֹם",
+        "reason": "The officer greeted him."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 7,
+      "raw": "the individual davening the Chassid davening didn't return the greeting",
+      "kind": "paraphrase",
+      "audio_start": 24.25,
+      "audio_end": 27.71,
+      "candidate": {
+        "ref": "Berakhot 32b:30",
+        "source_quote": "וְלֹא הֶחְזִיר לוֹ שָׁלוֹם",
+        "reason": "The pious man did not return the greeting."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 8,
+      "raw": "so the Sar said you're a nut",
+      "kind": "paraphrase",
+      "audio_start": 27.95,
+      "audio_end": 29.59,
+      "candidate": {
+        "ref": "Berakhot 32b:30",
+        "source_quote": "אָמַר לוֹ: רֵיקָא",
+        "reason": "The officer's insult; 'you're a nut' renders reika."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 9,
+      "raw": "I could kill you I could kill you for what it is that you did",
+      "kind": "paraphrase",
+      "audio_start": 29.59,
+      "audio_end": 32.35,
+      "candidate": {
+        "ref": "Berakhot 32b:30",
+        "source_quote": "אִם הָיִיתִי חוֹתֵךְ רֹאשְׁךָ בְּסַיִיף",
+        "reason": "The officer's threat that he could have killed him."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 10,
+      "raw": "so he so this Chassid said give me a few moments and and I'll and I'll respond",
+      "kind": "paraphrase",
+      "audio_start": 32.35,
+      "audio_end": 35.93,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "The pious man asks him to wait for his answer."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 11,
+      "raw": "so the Gemara says listen to this",
+      "kind": "navigation",
+      "audio_start": 36.31,
+      "audio_end": 37.81,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Transition into reading the text; position unchanged."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 12,
+      "raw": "so we'll say last line last line thirty two B literally last line",
+      "kind": "navigation",
+      "audio_start": 37.95,
+      "audio_end": 41.09,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Points to the last line of 32b; no new source wording."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 13,
+      "raw": "Amarei so the Chassid responded as follows he said",
+      "kind": "translation",
+      "audio_start": 41.26,
+      "audio_end": 43.63,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "אָמַר לוֹ",
+        "reason": "Reads 'he said to him' and renders it as the pious man responding."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 14,
+      "raw": "If you were standing if you were standing in front of a Malach Basar Adam",
+      "kind": "translation",
+      "audio_start": 50.11,
+      "audio_end": 61.93,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "אִילּוּ הָיִיתָ עוֹמֵד לִפְנֵי מֶלֶךְ בָּשָׂר וָדָם",
+        "reason": "If you were standing before a flesh-and-blood king."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 15,
+      "raw": "and your friend came and gave you Shalom",
+      "kind": "translation",
+      "audio_start": 61.93,
+      "audio_end": 64.05,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "וּבָא חֲבֵרְךָ וְנָתַן לְךָ שָׁלוֹם",
+        "reason": "And your friend came and greeted you."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 16,
+      "raw": "so imagine again you're talking with the king right it's right I'm talking with the king",
+      "kind": "paraphrase",
+      "audio_start": 64.11,
+      "audio_end": 67.87,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "אִילּוּ הָיִיתָ עוֹמֵד לִפְנֵי מֶלֶךְ בָּשָׂר וָדָם",
+        "reason": "Restates the scenario of speaking with the king."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 17,
+      "raw": "and my friend Reuven comes along and gives me a Shalom Aleichem",
+      "kind": "paraphrase",
+      "audio_start": 67.93,
+      "audio_end": 71.09,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "וּבָא חֲבֵרְךָ וְנָתַן לְךָ שָׁלוֹם",
+        "reason": "Restates the friend arriving and greeting, with an example name."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 18,
+      "raw": "would you respond",
+      "kind": "translation",
+      "audio_start": 74.85,
+      "audio_end": 75.79,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "מַחֲזִיר לוֹ?!",
+        "reason": "The question 'would you respond', which runs over onto 33a."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 19,
+      "raw": "in other words if you're in the middle of a conversation with the king would you respond",
+      "kind": "paraphrase",
+      "audio_start": 76.05,
+      "audio_end": 79.39,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "מַחֲזִיר לוֹ?!",
+        "reason": "Rephrases the question: mid-conversation with the king, would you respond?"
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 20,
+      "raw": "would you respond to your friend in the midst of this conversation",
+      "kind": "paraphrase",
+      "audio_start": 79.57,
+      "audio_end": 81.73,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "מַחֲזִיר לוֹ?!",
+        "reason": "Repeats the same question about answering the friend."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 21,
+      "raw": "Amarei Lav",
+      "kind": "reading",
+      "audio_start": 81.97,
+      "audio_end": 82.87,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "אָמַר לוֹ: לָאו",
+        "reason": "Reads the officer's answer, 'No'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 22,
+      "raw": "so the Sar this officer said of course not",
+      "kind": "translation",
+      "audio_start": 83.01,
+      "audio_end": 85.27,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "אָמַר לוֹ: לָאו",
+        "reason": "Translates the officer's answer as 'of course not'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 23,
+      "raw": "and tell me Sar if you did respond to your friend's greeting",
+      "kind": "translation",
+      "audio_start": 88.67,
+      "audio_end": 92.11,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "וְאִם הָיִיתָ מַחֲזִיר לוֹ",
+        "reason": "And if you did return the friend's greeting."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 24,
+      "raw": "while you were in the middle of a conversation with the king",
+      "kind": "paraphrase",
+      "audio_start": 92.11,
+      "audio_end": 94.57,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "וְאִם הָיִיתָ מַחֲזִיר לוֹ",
+        "reason": "Adds the context of being mid-conversation with the king."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 25,
+      "raw": "what would the king do to you",
+      "kind": "translation",
+      "audio_start": 95.17,
+      "audio_end": 96.43,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "מָה הָיוּ עוֹשִׂים לְךָ",
+        "reason": "What would be done to you?"
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 26,
+      "raw": "they would lop off my head with the sword they'd decapitate me",
+      "kind": "translation",
+      "audio_start": 99.57,
+      "audio_end": 102.17,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "הָיוּ חוֹתְכִים אֶת רֹאשִׁי בְּסַיִיף",
+        "reason": "They would cut off my head with a sword."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 27,
+      "raw": "because obviously again it would be a terrible affront to the king",
+      "kind": "commentary",
+      "audio_start": 102.28,
+      "audio_end": 105.41,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "הָיוּ חוֹתְכִים אֶת רֹאשִׁי בְּסַיִיף",
+        "reason": "Explains why the punishment would be death."
+      },
+      "title": "Affront to the king",
+      "note": "Answering a friend during a royal audience insults the king, which is why it would cost him his head."
+    },
+    {
+      "id": 28,
+      "raw": "right you're talking with the king and then someone goes ahead your friend walks over",
+      "kind": "commentary",
+      "audio_start": 105.51,
+      "audio_end": 108.91,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "הָיוּ חוֹתְכִים אֶת רֹאשִׁי בְּסַיִיף",
+        "reason": "Illustrates the affront: a friend walks over mid-audience."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 29,
+      "raw": "and suddenly again you start conversing with your friend",
+      "kind": "commentary",
+      "audio_start": 108.99,
+      "audio_end": 111.69,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "הָיוּ חוֹתְכִים אֶת רֹאשִׁי בְּסַיִיף",
+        "reason": "Continues the illustration: turning to converse with the friend."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 30,
+      "raw": "that's a terrible affront to the king",
+      "kind": "commentary",
+      "audio_start": 111.81,
+      "audio_end": 113.39,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "הָיוּ חוֹתְכִים אֶת רֹאשִׁי בְּסַיִיף",
+        "reason": "Repeats that this is a terrible affront to the king."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 31,
+      "raw": "so he says so the Chassid said to this Sar he said it's even a greater",
+      "kind": "paraphrase",
+      "audio_start": 113.51,
+      "audio_end": 120.03,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "אָמַר לוֹ: וַהֲלֹא דְּבָרִים קַל וָחוֹמֶר",
+        "reason": "The pious man opens his a fortiori argument ('even greater')."
+      },
+      "title": "Kal vachomer",
+      "note": "An a fortiori argument: what holds before a mortal king holds all the more before God."
+    },
+    {
+      "id": 32,
+      "raw": "so you important minister we're talking about you standing in front of the king",
+      "kind": "paraphrase",
+      "audio_start": 127.11,
+      "audio_end": 130.97,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "וּמָה אַתָּה שֶׁהָיִיתָ עוֹמֵד לִפְנֵי",
+        "reason": "You, the minister, standing before the king."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 33,
+      "raw": "an earthly king who's made of flesh and blood",
+      "kind": "translation",
+      "audio_start": 131.13,
+      "audio_end": 133.25,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "מֶלֶךְ בָּשָׂר וָדָם",
+        "reason": "An earthly king of flesh and blood."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 34,
+      "raw": "which means he's here today and gone tomorrow",
+      "kind": "translation",
+      "audio_start": 133.37,
+      "audio_end": 136.31,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "שֶׁהַיּוֹם כָּאן וּמָחָר בַּקֶּבֶר",
+        "reason": "Here today and gone (in the grave) tomorrow."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 35,
+      "raw": "and yet again you acknowledge that you would not interrupt your dialogue with him to speak with someone else",
+      "kind": "paraphrase",
+      "audio_start": 136.57,
+      "audio_end": 143.11,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "כָּךְ",
+        "reason": "Spells out 'thus': you admit you would not interrupt the king for someone else."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 36,
+      "raw": "so he says he goes on he says so the Chassid says I'm standing",
+      "kind": "translation",
+      "audio_start": 143.31,
+      "audio_end": 150.07,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "אֲנִי שֶׁהָיִיתִי עוֹמֵד",
+        "reason": "Lead-in, then the pious man's 'I, who was standing'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 37,
+      "raw": "Standing before the Ribono Shel Olam, before Hakadosh Baruch Hu, the King of Kings,",
+      "kind": "translation",
+      "audio_start": 149.86,
+      "audio_end": 153.69,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "לִפְנֵי מֶלֶךְ מַלְכֵי הַמְּלָכִים הַקָּדוֹשׁ בָּרוּךְ הוּא",
+        "reason": "Standing before the King of Kings, the Holy One, Blessed be He."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 38,
+      "raw": "Shu Chey V'Kayyam La'ad U'li'olmei Olamim,",
+      "kind": "reading",
+      "audio_start": 153.883,
+      "audio_end": 157.19,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "שֶׁהוּא חַי וְקַיָּים לָעַד וּלְעוֹלְמֵי עוֹלָמִים",
+        "reason": "Reads the Hebrew 'Who lives and endures forever'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 39,
+      "raw": "he is eternal, he's eternal, right?",
+      "kind": "translation",
+      "audio_start": 157.19,
+      "audio_end": 160.03,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "לָעַד וּלְעוֹלְמֵי עוֹלָמִים",
+        "reason": "Renders 'for all eternity' as 'He is eternal'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 40,
+      "raw": "Chey V'Kayyam, he's alive and well for all eternity.",
+      "kind": "translation",
+      "audio_start": 160.0,
+      "audio_end": 162.57,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 41,
+      "raw": "Alah Es Kamen V'kamo,",
+      "kind": "reading",
+      "audio_start": 162.865,
+      "audio_end": 165.17,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "עַל אַחַת כַּמָּה וְכַמָּה",
+        "reason": "Reads the Hebrew 'all the more so'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 42,
+      "raw": "all the more so, all the more so.",
+      "kind": "translation",
+      "audio_start": 165.17,
+      "audio_end": 166.87,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "עַל אַחַת כַּמָּה וְכַמָּה",
+        "reason": "Translates 'all the more so'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 43,
+      "raw": "How could I possibly interrupt my dialogue with the King?",
+      "kind": "paraphrase",
+      "audio_start": 166.93,
+      "audio_end": 169.17,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "עַל אַחַת כַּמָּה וְכַמָּה",
+        "reason": "Spells out the conclusion: he could not interrupt his speech with the King."
+      },
+      "title": "Kal vachomer",
+      "note": "If one would not interrupt a mortal king, all the more so one must not interrupt prayer before God."
+    },
+    {
+      "id": 44,
+      "raw": "So M'ni Mi'ad Nispa'is Osa Hassar",
+      "kind": "reading",
+      "audio_start": 169.53,
+      "audio_end": 172.39,
+      "candidate": {
+        "ref": "Berakhot 33a:2",
+        "source_quote": "מִיָּד נִתְפַּיֵּיס אוֹתוֹ הֶגְמוֹן",
+        "reason": "Reads that the officer was immediately appeased."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 45,
+      "raw": "V'Niftar Osa V'Niftar Osa Chasid L'Beis Hab'Shalom.",
+      "kind": "reading",
+      "audio_start": 172.39,
+      "audio_end": 176.57,
+      "candidate": {
+        "ref": "Berakhot 33a:2",
+        "source_quote": "וְנִפְטַר אוֹתוֹ חָסִיד לְבֵיתוֹ לְשָׁלוֹם",
+        "reason": "Reads that the pious man departed home in peace."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 46,
+      "raw": "So what's interesting is the sar, the uh the the minister, was satisfied with this answer,",
+      "kind": "translation",
+      "audio_start": 176.57,
+      "audio_end": 182.95,
+      "candidate": {
+        "ref": "Berakhot 33a:2",
+        "source_quote": "נִתְפַּיֵּיס אוֹתוֹ הֶגְמוֹן",
+        "reason": "Goes back to translate: the minister was satisfied with the answer."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 47,
+      "raw": "and the Chasid went home B'Shalom.",
+      "kind": "translation",
+      "audio_start": 183.03,
+      "audio_end": 185.57,
+      "candidate": {
+        "ref": "Berakhot 33a:2",
+        "source_quote": "וְנִפְטַר אוֹתוֹ חָסִיד לְבֵיתוֹ לְשָׁלוֹם",
+        "reason": "Translates: the Chasid went home in peace."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 48,
+      "raw": "Okay, so just to say, look at it sort of like this, like, what's what exactly is the point of this?",
+      "kind": "commentary",
+      "audio_start": 185.5,
+      "audio_end": 190.41,
+      "candidate": {
+        "ref": "Berakhot 33a:2",
+        "source_quote": "וְנִפְטַר אוֹתוֹ חָסִיד לְבֵיתוֹ לְשָׁלוֹם",
+        "reason": "Asks what the point of the story just concluded is."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 49,
+      "raw": "Like, what what what is the takeaway message of this story?",
+      "kind": "commentary",
+      "audio_start": 190.41,
+      "audio_end": 192.63,
+      "candidate": {
+        "ref": "Berakhot 33a:2",
+        "source_quote": "וְנִפְטַר אוֹתוֹ חָסִיד לְבֵיתוֹ לְשָׁלוֹם",
+        "reason": "Asks for the takeaway message of the story."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 50,
+      "raw": "So I say, I think there's a very important Yisod over here,",
+      "kind": "commentary",
+      "audio_start": 192.87,
+      "audio_end": 194.89,
+      "candidate": {
+        "ref": "Berakhot 33a:2",
+        "source_quote": "וְנִפְטַר אוֹתוֹ חָסִיד לְבֵיתוֹ לְשָׁלוֹם",
+        "reason": "Introduces a principle derived from the story."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 51,
+      "raw": "which is, a lot of times when when our religious convictions are challenged for different reasons,",
+      "kind": "commentary",
+      "audio_start": 195.41,
+      "audio_end": 202.53,
+      "candidate": {
+        "ref": "Berakhot 33a:2",
+        "source_quote": "וְנִפְטַר אוֹתוֹ חָסִיד לְבֵיתוֹ לְשָׁלוֹם",
+        "reason": "Lesson from the story: when religious convictions are challenged."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 52,
+      "raw": "we come up with all different types of explanations and excuses and this and that.",
+      "kind": "commentary",
+      "audio_start": 202.75,
+      "audio_end": 207.33,
+      "candidate": {
+        "ref": "Berakhot 33a:2",
+        "source_quote": "וְנִפְטַר אוֹתוֹ חָסִיד לְבֵיתוֹ לְשָׁלוֹם",
+        "reason": "Lesson continued: we resort to excuses, unlike the pious man."
+      },
+      "title": "Unapologetic observance",
+      "note": "The pious man answered plainly and was respected; the speaker urges not making excuses for religious practice."
+    },
+    {
+      "id": 53,
+      "raw": "You know, it's almost like, you know,",
+      "kind": "commentary",
+      "audio_start": 207.59,
+      "audio_end": 209.61,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 54,
+      "raw": "one of the one of the incredible things that we could learn from from the Muslims.",
+      "kind": "commentary",
+      "audio_start": 210.49,
+      "audio_end": 215.87,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 55,
+      "raw": "If you ever see a Muslim when he asks the Daven,",
+      "kind": "commentary",
+      "audio_start": 216.11,
+      "audio_end": 218.39,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 56,
+      "raw": "you see this in New York all the time, right?",
+      "kind": "unrelated",
+      "audio_start": 218.266,
+      "audio_end": 220.17,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 57,
+      "raw": "What does he do? Right? Roll out roll out the rug?",
+      "kind": "commentary",
+      "audio_start": 220.21,
+      "audio_end": 222.41,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 58,
+      "raw": "He he he's down, right? That's it, he's doing, and it doesn't matter, right? Right?",
+      "kind": "commentary",
+      "audio_start": 223.17,
+      "audio_end": 228.49,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 59,
+      "raw": "No, no, I was gonna say, I was gonna say duck into a phone booth,",
+      "kind": "unrelated",
+      "audio_start": 228.55,
+      "audio_end": 230.97,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 60,
+      "raw": "but there's no phone booth anymore, right?",
+      "kind": "unrelated",
+      "audio_start": 231.05,
+      "audio_end": 232.31,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 61,
+      "raw": "Hey, he doesn't pretend to be on on the phone, right?",
+      "kind": "commentary",
+      "audio_start": 232.29,
+      "audio_end": 234.83,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 62,
+      "raw": "Or or or if he has to stop off at the driving early in the morning,",
+      "kind": "commentary",
+      "audio_start": 234.95,
+      "audio_end": 238.05,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 63,
+      "raw": "doesn't open all the doors and like, put on tefillin like like like in the middle of the doors.",
+      "kind": "commentary",
+      "audio_start": 238.15,
+      "audio_end": 242.23,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 64,
+      "raw": "Let's say it's interesting. Like, we're very apologetic about our religion, and we're very apologetic about our beliefs,",
+      "kind": "commentary",
+      "audio_start": 242.417,
+      "audio_end": 248.67,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 65,
+      "raw": "and for some reason we feel like like we have to give excuses for why we do what we do,",
+      "kind": "commentary",
+      "audio_start": 249.01,
+      "audio_end": 253.31,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 66,
+      "raw": "and we don't. And we don't.",
+      "kind": "commentary",
+      "audio_start": 253.41,
+      "audio_end": 255.79,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 67,
+      "raw": "It's good to be a proud Jew, and a proud Jew doesn't have to give excuses,",
+      "kind": "commentary",
+      "audio_start": 255.87,
+      "audio_end": 259.09,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 68,
+      "raw": "and a proud Jew doesn't have to pretend to be on the phone with the Daven Mincha.",
+      "kind": "commentary",
+      "audio_start": 259.17,
+      "audio_end": 261.75,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 69,
+      "raw": "And if the world thinks you're crazy,",
+      "kind": "commentary",
+      "audio_start": 261.95,
+      "audio_end": 263.21,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 70,
+      "raw": "one thing we've learned, the world is gonna think the worst of us regardless.",
+      "kind": "commentary",
+      "audio_start": 263.79,
+      "audio_end": 267.69,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 71,
+      "raw": "It doesn't matter what we do or what we don't do, we will not sway public opinion one iota.",
+      "kind": "commentary",
+      "audio_start": 268.15,
+      "audio_end": 273.79,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 72,
+      "raw": "So if you're not gonna change the way the world thinks about you,",
+      "kind": "commentary",
+      "audio_start": 274.03,
+      "audio_end": 276.31,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 73,
+      "raw": "stop caring about the way the world thinks about you and just do what you have to do.",
+      "kind": "commentary",
+      "audio_start": 276.39,
+      "audio_end": 279.87,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 74,
+      "raw": "Um, not Dafka Baishmona Essray. Let's take for example the Gavin Dink Zinger, or Domini.",
+      "kind": "uncertain",
+      "audio_start": 280.226,
+      "audio_end": 288.8,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 75,
+      "raw": "Yes, so then so then this this is only BeShmona Essray.",
+      "kind": "commentary",
+      "audio_start": 288.8,
+      "audio_end": 291.88,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Limits the no-interruption rule to Shemoneh Esrei."
+      },
+      "title": "Scope of the rule",
+      "note": "The rule against answering even a king applies specifically during the Amidah (Shemoneh Esrei)."
+    },
+    {
+      "id": 76,
+      "raw": "This Halacha that we're finally going to Dafka BeShmona Essray.",
+      "kind": "commentary",
+      "audio_start": 291.88,
+      "audio_end": 295.005,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Restates that this halacha applies specifically in Shemoneh Esrei."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 77,
+      "raw": "Not not permitted, not not permitted.",
+      "kind": "commentary",
+      "audio_start": 295.005,
+      "audio_end": 297.62,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "States that interrupting is not permitted."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 78,
+      "raw": "Although some might argue with that. Some say talking is",
+      "kind": "commentary",
+      "audio_start": 297.76,
+      "audio_end": 299.88,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Notes that some dispute the scope of the rule on talking; trails off."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 79,
+      "raw": "Permitted the entirety of Davening.",
+      "kind": "commentary",
+      "audio_start": 299.88,
+      "audio_end": 301.52,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Finishes the prior question about whether talking is permitted throughout davening."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 80,
+      "raw": "No no no. This is this is talking about a very specific case of a person who's in the middle of Shemone Esrei.",
+      "kind": "commentary",
+      "audio_start": 301.68,
+      "audio_end": 305.82,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Clarifies the rule concerns only someone in the middle of Shemoneh Esrei."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 81,
+      "raw": "The idea I think I'm trying to tell everyone is you don't interrupt in the middle of Shemone Esrei unless of course there's an acute need.",
+      "kind": "commentary",
+      "audio_start": 305.92,
+      "audio_end": 310.7,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Summarises: no interrupting Shemoneh Esrei unless there is an acute need."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 82,
+      "raw": "What is the severity of calling? Less severe by let's say a rooster or is it the same severity?",
+      "kind": "uncertain",
+      "audio_start": 310.57,
+      "audio_end": 316.24,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 83,
+      "raw": "Oh. Yeah. No, that different level of severity by by Shemone Esrei because Shemone Esrei is a different different Dargav Tfilah.",
+      "kind": "commentary",
+      "audio_start": 316.24,
+      "audio_end": 325.08,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Answers that Shemoneh Esrei has a different level of severity."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 84,
+      "raw": "Kriyas HaTorah is incredibly important and holy but it's not a conversation with Hakadosh Baruch Hu.",
+      "kind": "commentary",
+      "audio_start": 325.08,
+      "audio_end": 329.72,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Contrasts Torah reading: holy, but not a conversation with God."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 85,
+      "raw": "Kriyat Shema is K'avod Shemay Malchus Shamayim but it's not a conversation with Hakadosh Baruch Hu.",
+      "kind": "commentary",
+      "audio_start": 329.95,
+      "audio_end": 334.12,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Contrasts Kriat Shema: accepting Heaven's kingship, but not a conversation with God."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 86,
+      "raw": "Only Shemone Esrei is the conversation with Ribbono Shel Olam because of that it has a higher level of severity.",
+      "kind": "commentary",
+      "audio_start": 334.12,
+      "audio_end": 339.46,
+      "candidate": {
+        "ref": "Berakhot 32b:26",
+        "source_quote": "אֲפִילּוּ הַמֶּלֶךְ שׁוֹאֵל בִּשְׁלוֹמוֹ לֹא יְשִׁיבֶנּוּ",
+        "reason": "Only Shemoneh Esrei is direct conversation with God, hence the stricter rule."
+      },
+      "title": "Why Shemoneh Esrei is stricter",
+      "note": "Shemoneh Esrei alone is direct speech with God, so interrupting it is more severe than Shema or Torah reading."
+    },
+    {
+      "id": 87,
+      "raw": "So it's I think the G'dol's of this story is what did the Chasid do? What did the Chasid do?",
+      "kind": "commentary",
+      "audio_start": 339.86,
+      "audio_end": 344.12,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Returns to the story of the pious man and asks what he did."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 88,
+      "raw": "Right, the Chasid is not like oh my gosh I'm so sorry I'm so sorry I offended you, I upset you.",
+      "kind": "commentary",
+      "audio_start": 344.25,
+      "audio_end": 349.38,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Notes the pious man did not grovel or apologise to the officer."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 89,
+      "raw": "What does the Chasid say? I'm talking to the king. I'm talking to the king.",
+      "kind": "paraphrase",
+      "audio_start": 349.46,
+      "audio_end": 353.3,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "כָּךְ אֲנִי שֶׁהָיִיתִי עוֹמֵד לִפְנֵי מֶלֶךְ מַלְכֵי הַמְּלָכִים הַקָּדוֹשׁ בָּרוּךְ הוּא",
+        "reason": "Paraphrases the pious man's answer: I was standing before the King."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 90,
+      "raw": "And I know you're a powerful and important guy, but you're not as powerful as important as the king.",
+      "kind": "commentary",
+      "audio_start": 353.6,
+      "audio_end": 357.42,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "כָּךְ אֲנִי שֶׁהָיִיתִי עוֹמֵד לִפְנֵי מֶלֶךְ מַלְכֵי הַמְּלָכִים הַקָּדוֹשׁ בָּרוּךְ הוּא",
+        "reason": "Elaborates: the officer is powerful, but less so than the King of kings."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 91,
+      "raw": "Be a proud Jew. Be a proud Jew. A hundred percent. A hundred percent. Right.",
+      "kind": "commentary",
+      "audio_start": 357.56,
+      "audio_end": 363.7,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "כָּךְ אֲנִי שֶׁהָיִיתִי עוֹמֵד לִפְנֵי מֶלֶךְ מַלְכֵי הַמְּלָכִים הַקָּדוֹשׁ בָּרוּךְ הוּא",
+        "reason": "Draws the lesson of being a proud Jew from the pious man's reply."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 92,
+      "raw": "He gave the mashal. Right. He gave the mashal of the king.",
+      "kind": "commentary",
+      "audio_start": 363.78,
+      "audio_end": 366.08,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "אִילּוּ הָיִיתָ עוֹמֵד לִפְנֵי מֶלֶךְ בָּשָׂר וָדָם",
+        "reason": "Points to the parable of the flesh-and-blood king that the pious man offered."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 93,
+      "raw": "See, he didn't just say, right, he wasn't dismissive",
+      "kind": "commentary",
+      "audio_start": 366.3,
+      "audio_end": 368.74,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Observes that the pious man was not dismissive of the officer."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 94,
+      "raw": "and he couldn't afford to be dismissive because obviously this guy had the power of life and death over him.",
+      "kind": "commentary",
+      "audio_start": 368.74,
+      "audio_end": 372.68,
+      "candidate": {
+        "ref": "Berakhot 32b:30",
+        "source_quote": "אִם הָיִיתִי חוֹתֵךְ רֹאשְׁךָ בְּסַיִיף",
+        "reason": "The officer held power of life and death over him, per the sword threat."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 95,
+      "raw": "But Lamaishi, you just see, right, see he he explained it with incredible Derech Eretz.",
+      "kind": "commentary",
+      "audio_start": 372.9,
+      "audio_end": 376.36,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Says the pious man explained himself with great derech eretz (courtesy)."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 96,
+      "raw": "Right. He said, Hamtini LeWaits for me.",
+      "kind": "reading",
+      "audio_start": 376.38,
+      "audio_end": 378.36,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי",
+        "reason": "Quotes 'hamten li' and translates it as 'wait for me'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 97,
+      "raw": "So you always act with Derech Eretz. That's the Derech of our people. We always act with Derech Eretz.",
+      "kind": "commentary",
+      "audio_start": 378.5,
+      "audio_end": 382.72,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Lesson: always act with derech eretz."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 98,
+      "raw": "But at the same time, there's no need to be apologetic.",
+      "kind": "commentary",
+      "audio_start": 382.76,
+      "audio_end": 385.74,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Lesson: there is no need to be apologetic."
+      },
+      "title": "Explain, don't apologise",
+      "note": "The pious man appeases with reasoned words, respectfully, without apologising for his religious conduct."
+    },
+    {
+      "id": 99,
+      "raw": "We could be explanatory, definitely explanatory, but no need to be apologetic for who and what we are.",
+      "kind": "commentary",
+      "audio_start": 385.78,
+      "audio_end": 391.04,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Explanatory but not apologetic about who we are."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 100,
+      "raw": "Such a such a powerful powerful story.",
+      "kind": "commentary",
+      "audio_start": 391.08,
+      "audio_end": 393.18,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Closing remark on the power of the story."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 101,
+      "raw": "Alright, let's go back to",
+      "kind": "navigation",
+      "audio_start": 393.14,
+      "audio_end": 396.64,
+      "candidate": {
+        "ref": "Berakhot 32b:31",
+        "source_quote": "הַמְתֵּן לִי עַד שֶׁאֲפַיֶּיסְךָ בִּדְבָרִים",
+        "reason": "Transition back to the text; no new source content yet."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 102,
+      "raw": "So the Ram was like, then the Mishnah said, and this is really like a very interesting statement.",
+      "kind": "navigation",
+      "audio_start": 396.64,
+      "audio_end": 400.18,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲפִילּוּ נָחָשׁ כָּרוּךְ עַל עֲקֵבוֹ, לֹא יַפְסִיק",
+        "reason": "Introduces the next Mishnah clause as an interesting statement."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 103,
+      "raw": "Even if there is a snake coiled around your heel, right, you can't interrupt Shemone Esrei.",
+      "kind": "translation",
+      "audio_start": 400.68,
+      "audio_end": 406.0,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲפִילּוּ נָחָשׁ כָּרוּךְ עַל עֲקֵבוֹ, לֹא יַפְסִיק",
+        "reason": "Translates: even with a snake coiled on his heel, he may not interrupt."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 104,
+      "raw": "So the Gemara says, Amarav Sheches, Lo Shan Ellenachash.",
+      "kind": "reading",
+      "audio_start": 406.14,
+      "audio_end": 409.58,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אָמַר רַב שֵׁשֶׁת: לֹא שָׁנוּ אֶלָּא נָחָשׁ",
+        "reason": "Hebrew reading of Rav Sheshet's statement (garbled transcription)."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 105,
+      "raw": "It's not about a snake.",
+      "kind": "translation",
+      "audio_start": 409.58,
+      "audio_end": 410.44,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "לֹא שָׁנוּ אֶלָּא נָחָשׁ",
+        "reason": "Garbled English gloss of 'only taught regarding a snake'; transcript likely dropped 'only'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 106,
+      "raw": "About Akrav Poison.",
+      "kind": "reading",
+      "audio_start": 410.625,
+      "audio_end": 412.14,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Garbled reading of 'aval akrav posek' (but for a scorpion he stops)."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 107,
+      "raw": "Okay, good news everyone. Good news. Right.",
+      "kind": "commentary",
+      "audio_start": 412.14,
+      "audio_end": 414.02,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Humorous framing of the scorpion leniency as good news."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 108,
+      "raw": "It's only for a snake that you can't interrupt.",
+      "kind": "translation",
+      "audio_start": 414.02,
+      "audio_end": 416.1,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "לֹא שָׁנוּ אֶלָּא נָחָשׁ",
+        "reason": "Restates: the no-interruption rule applies only to a snake."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 109,
+      "raw": "For a scorpion, it's a good idea to stop your Shemone Esrei.",
+      "kind": "translation",
+      "audio_start": 417.14,
+      "audio_end": 420.46,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "For a scorpion, one stops Shemoneh Esrei."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 110,
+      "raw": "The idea being that apparently a snake bite snake bite might harm you but it's not going to kill you.",
+      "kind": "commentary",
+      "audio_start": 420.68,
+      "audio_end": 425.9,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "לֹא שָׁנוּ אֶלָּא נָחָשׁ",
+        "reason": "Explains the snake case: its bite may harm but won't kill."
+      },
+      "title": "Snake versus scorpion",
+      "note": "The speaker's reasoning: a snake is less certain to be deadly, a scorpion is life-threatening, so one interrupts."
+    },
+    {
+      "id": 111,
+      "raw": "Scorpion bite is going to kill.",
+      "kind": "commentary",
+      "audio_start": 425.94,
+      "audio_end": 427.92,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Explains the scorpion case: its sting kills, so one stops."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 112,
+      "raw": "Oh, so now I just I just want to be clear.",
+      "kind": "commentary",
+      "audio_start": 427.885,
+      "audio_end": 429.46,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Lead-in to a practical clarification."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 113,
+      "raw": "For for for our for our purposes, for our purposes, Halacha Lamaishah, snake, scorpion, right? You just stop.",
+      "kind": "commentary",
+      "audio_start": 430.02,
+      "audio_end": 437.44,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Practical halacha: for snake or scorpion alike, you stop."
+      },
+      "title": "Practical ruling",
+      "note": "In practice, the speaker says, one interrupts prayer for any dangerous snake or scorpion."
+    },
+    {
+      "id": 114,
+      "raw": "Just stop, drop and roll. Right. Whatever whatever you need to do.",
+      "kind": "commentary",
+      "audio_start": 437.72,
+      "audio_end": 440.48,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Reinforces: do whatever is needed to be safe."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 115,
+      "raw": "Right. See something, say something. Whatever whatever adage you want to put in there.",
+      "kind": "commentary",
+      "audio_start": 440.54,
+      "audio_end": 443.76,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Joking aside with safety slogans, still stressing that one stops."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 116,
+      "raw": "Right. You you stop. You stop. Right.",
+      "kind": "commentary",
+      "audio_start": 443.9,
+      "audio_end": 446.36,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Repeats the practical conclusion: you stop."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 117,
+      "raw": "The Gemara is trying, there is a little bit, a little bit.",
+      "kind": "uncertain",
+      "audio_start": 446.66,
+      "audio_end": 449.92,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 118,
+      "raw": "Although the Gemara I'm sorry, it's just it's just as they give that correct correct",
+      "kind": "uncertain",
+      "audio_start": 449.94,
+      "audio_end": 454.42,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 119,
+      "raw": "stop drop roll run whatever you need to scream for help, daven tefillin, call havirim, whatever you have to do.",
+      "kind": "commentary",
+      "audio_start": 454.86,
+      "audio_end": 459.58,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Continues the practical point: in danger, stop praying and do whatever is needed."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 120,
+      "raw": "I don't know if the havirim is the address for that, but whatever, right?",
+      "kind": "unrelated",
+      "audio_start": 459.64,
+      "audio_end": 462.14,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 121,
+      "raw": "So so the maisa, so the maisa, the Gemara is trying.",
+      "kind": "uncertain",
+      "audio_start": 462.14,
+      "audio_end": 464.7,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 122,
+      "raw": "The Mishnah is trying to make a point,",
+      "kind": "commentary",
+      "audio_start": 464.7,
+      "audio_end": 466.02,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲפִילּוּ נָחָשׁ כָּרוּךְ עַל עֲקֵבוֹ, לֹא יַפְסִיק",
+        "reason": "Introduces the point of the Mishnah's snake clause."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 123,
+      "raw": "and the point that the Mishnah is making over here is that you don't interrupt the Shemona Esrei, right?",
+      "kind": "commentary",
+      "audio_start": 466.5,
+      "audio_end": 471.56,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "לֹא יַפְסִיק",
+        "reason": "States the Mishnah's point: one does not interrupt Shemoneh Esrei."
+      },
+      "title": "Mishnah's main point",
+      "note": "The Mishnah's core message is that the Amidah should not be interrupted."
+    },
+    {
+      "id": 124,
+      "raw": "That that that's the takeaway.",
+      "kind": "commentary",
+      "audio_start": 471.64,
+      "audio_end": 473.06,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "לֹא יַפְסִיק",
+        "reason": "Calls not interrupting the takeaway."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 125,
+      "raw": "So obviously, again, we're we're we're seeing these stories of incredible people with incredible emunah who would not interrupt anything, okay?",
+      "kind": "commentary",
+      "audio_start": 473.2,
+      "audio_end": 479.76,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "לֹא יַפְסִיק",
+        "reason": "Reflects on the stories of people of great faith who would not interrupt."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 126,
+      "raw": "But the Gemara is saying, for for a scorpion, you should stop.",
+      "kind": "paraphrase",
+      "audio_start": 479.82,
+      "audio_end": 482.24,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Restates Rav Sheshet: for a scorpion one stops."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 127,
+      "raw": "Mei siyumi razikasha nafala gov araios ein me'idin alav shamais.",
+      "kind": "reading",
+      "audio_start": 482.468,
+      "audio_end": 487.72,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "מֵיתִיבִי: נָפַל לְגוֹב אֲרָיוֹת — אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Reads the objection: fell into a lions' den, we do not testify he died."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 128,
+      "raw": "So I'll say this is so interesting.",
+      "kind": "commentary",
+      "audio_start": 487.72,
+      "audio_end": 489.02,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת — אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Remark that the lions' den case is interesting."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 129,
+      "raw": "Let's say you have a guy, right? Reuven is married to Rachel, and what happens?",
+      "kind": "commentary",
+      "audio_start": 489.62,
+      "audio_end": 492.84,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת",
+        "reason": "Sets up an illustrative case, Reuven married to Rachel."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 130,
+      "raw": "Reuven falls into a lion's den.",
+      "kind": "paraphrase",
+      "audio_start": 492.96,
+      "audio_end": 494.8,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת",
+        "reason": "Reuven falls into a lions' den, restating the case."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 131,
+      "raw": "Not a metaphor, actually, like falls into a lion's den.",
+      "kind": "commentary",
+      "audio_start": 495.6,
+      "audio_end": 498.4,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת",
+        "reason": "Stresses that the lions' den is literal, not a metaphor."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 132,
+      "raw": "So he says, so now what? So now what? So now let's say afterwards, no one saw Reuven.",
+      "kind": "commentary",
+      "audio_start": 498.66,
+      "audio_end": 502.18,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת",
+        "reason": "Develops the scenario: afterwards nobody saw him again."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 133,
+      "raw": "So now Rachel wants to know, what does Rachel want to know, right?",
+      "kind": "commentary",
+      "audio_start": 502.42,
+      "audio_end": 506.3,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Asks what the wife needs to know, leading into the testimony issue."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 134,
+      "raw": "Besides, did he have life insurance, right?",
+      "kind": "commentary",
+      "audio_start": 506.36,
+      "audio_end": 507.76,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Humorous life-insurance aside inside the same scenario."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 135,
+      "raw": "What what what does Rachel want to know? Could she remarry?",
+      "kind": "commentary",
+      "audio_start": 507.78,
+      "audio_end": 510.52,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Explains the practical stake of testifying to death: can the wife remarry."
+      },
+      "title": "Why testimony matters",
+      "note": "Testimony that the husband died is what would permit his wife to remarry."
+    },
+    {
+      "id": 136,
+      "raw": "So he says, the Gemara says something very interesting.",
+      "kind": "commentary",
+      "audio_start": 510.72,
+      "audio_end": 512.5,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Introduces the Gemara's ruling as interesting."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 137,
+      "raw": "You would think I would have thought that if you see a guy fall into a den of lions,",
+      "kind": "commentary",
+      "audio_start": 513.26,
+      "audio_end": 516.7,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת",
+        "reason": "Begins the initial assumption about seeing someone fall into a lions' den."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 138,
+      "raw": "that that's a pretty good indication that he's dead,",
+      "kind": "commentary",
+      "audio_start": 517.28,
+      "audio_end": 519.22,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת — אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Initial assumption: the fall is a good indication he is dead."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 139,
+      "raw": "and you could testify that he's dead and that his wife could remarry.",
+      "kind": "commentary",
+      "audio_start": 519.32,
+      "audio_end": 521.82,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 140,
+      "raw": "So the Gemara says, No, you can't. You can't testify that he died.",
+      "kind": "translation",
+      "audio_start": 521.96,
+      "audio_end": 525.06,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Translates the ruling: you cannot testify that he died."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 141,
+      "raw": "Maybe he's still alive.",
+      "kind": "commentary",
+      "audio_start": 525.12,
+      "audio_end": 525.84,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Gives the reason: he may still be alive."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 142,
+      "raw": "We'll see why in just a moment.",
+      "kind": "navigation",
+      "audio_start": 525.9,
+      "audio_end": 526.6,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Signposts that the reason will be explained shortly."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 143,
+      "raw": "So the Gemara says, L'cha am l'chafir amalei anachashav akravim mi'idin alav shamais.",
+      "kind": "reading",
+      "audio_start": 526.8,
+      "audio_end": 532.38,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לַחֲפִירָה מְלֵאָה נְחָשִׁים וְעַקְרַבִּים — מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Reads the second clause: pit full of snakes and scorpions, we do testify."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 144,
+      "raw": "And we're saying, now by the way, what's the chak with the lions?",
+      "kind": "commentary",
+      "audio_start": 532.38,
+      "audio_end": 535.02,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת — אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Goes back to ask what is different about the lions."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 145,
+      "raw": "Rashi says over here it's the first line of Rashi on Tapas Daf.",
+      "kind": "navigation",
+      "audio_start": 535.22,
+      "audio_end": 537.66,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת — אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Points to the first Rashi on the page."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 146,
+      "raw": "Ein me'idin alav lo amal'ishto maisi paleich la'tira l'indasei pamim shein araios re'evim ve'ein ochlin alav sau.",
+      "kind": "commentary",
+      "audio_start": 537.76,
+      "audio_end": 545.6,
+      "candidate": null,
+      "title": "Rashi on the lions",
+      "note": "Rashi: lions are sometimes not hungry and will not eat him, so his death is uncertain."
+    },
+    {
+      "id": 147,
+      "raw": "So this is very interesting. Why?",
+      "kind": "commentary",
+      "audio_start": 545.6,
+      "audio_end": 547.44,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Transition into explaining Rashi."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 148,
+      "raw": "Because sometimes the lions aren't hungry, sometimes they're not hungry.",
+      "kind": "commentary",
+      "audio_start": 547.58,
+      "audio_end": 552.0,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Explains Rashi: sometimes the lions are not hungry."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 149,
+      "raw": "So you could have a situation where where a lion falls into a person falls into the lion's den,",
+      "kind": "commentary",
+      "audio_start": 552.2,
+      "audio_end": 557.04,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לְגוֹב אֲרָיוֹת",
+        "reason": "Describes the situation of a person falling into the lions' den."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 150,
+      "raw": "and if the lions had lunch, if the lions had lunch, so the maisa the guy is going to escape unscathed.",
+      "kind": "commentary",
+      "audio_start": 557.04,
+      "audio_end": 563.0,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "אֵין מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "If the lions have already eaten, he may escape unharmed."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 151,
+      "raw": "However, again, same case if a guy falls into a pit filled with the chash of akravim mi'idon alav shamais.",
+      "kind": "reading",
+      "audio_start": 563.02,
+      "audio_end": 569.22,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לַחֲפִירָה מְלֵאָה נְחָשִׁים וְעַקְרַבִּים — מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Returns to the pit of snakes and scorpions clause, mixing English and Hebrew."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 152,
+      "raw": "We testify that he died.",
+      "kind": "translation",
+      "audio_start": 569.22,
+      "audio_end": 570.38,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Translates: we testify that he died."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 153,
+      "raw": "Why? So we'll say so again.",
+      "kind": "commentary",
+      "audio_start": 570.52,
+      "audio_end": 572.16,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Asks why, with filler, as a lead-in to the difficulty."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 154,
+      "raw": "So what do you see from here? You see from here that snakes are dangerous, right?",
+      "kind": "commentary",
+      "audio_start": 572.32,
+      "audio_end": 575.52,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לַחֲפִירָה מְלֵאָה נְחָשִׁים וְעַקְרַבִּים — מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "Draws the inference behind the objection: snakes are dangerous."
+      },
+      "title": "Force of the objection",
+      "note": "The testimony ruling shows snakes are deadly, which seems to contradict not interrupting prayer for a snake."
+    },
+    {
+      "id": 155,
+      "raw": "We were just seeing before that if there's a scorpion around your foot, then you should go ahead and stab Shemona Esrei.",
+      "kind": "paraphrase",
+      "audio_start": 575.62,
+      "audio_end": 580.2,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "אֲבָל עַקְרָב — פּוֹסֵק",
+        "reason": "Recalls the earlier ruling that for a scorpion one stops Shemoneh Esrei."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 156,
+      "raw": "But if it's quote unquote only a snake, don't worry about it",
+      "kind": "paraphrase",
+      "audio_start": 580.22,
+      "audio_end": 583.18,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "לֹא שָׁנוּ אֶלָּא נָחָשׁ",
+        "reason": "Recalls that for only a snake one need not stop."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 157,
+      "raw": "Snakes aren't going to do anything to you.",
+      "kind": "commentary",
+      "audio_start": 583.2,
+      "audio_end": 584.42,
+      "candidate": {
+        "ref": "Berakhot 33a:3",
+        "source_quote": "לֹא שָׁנוּ אֶלָּא נָחָשׁ",
+        "reason": "Spells out the implication that snakes will not harm you."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 158,
+      "raw": "I the Gemara says here a guy falls into a pit of snakes.",
+      "kind": "paraphrase",
+      "audio_start": 584.44,
+      "audio_end": 586.22,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "נָפַל לַחֲפִירָה מְלֵאָה נְחָשִׁים",
+        "reason": "Restates the contrasting case: a man falls into a pit of snakes."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 159,
+      "raw": "You could testify that he's dead,",
+      "kind": "translation",
+      "audio_start": 586.44,
+      "audio_end": 588.02,
+      "candidate": {
+        "ref": "Berakhot 33a:4",
+        "source_quote": "מְעִידִין עָלָיו שֶׁמֵּת",
+        "reason": "You may testify that he is dead."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 160,
+      "raw": "to which the Gemara says, No, no, no. Shani Haasam Agaf de Itzitamaski.",
+      "kind": "reading",
+      "audio_start": 588.2,
+      "audio_end": 591.7,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "שָׁאנֵי הָתָם, דְּאַגַּב אִיצְצָא מַזְּקִי.",
+        "reason": "Reads the Gemara's answer: there it is different, they harm because of the pressure."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 161,
+      "raw": "It's different.",
+      "kind": "translation",
+      "audio_start": 591.7,
+      "audio_end": 592.26,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "שָׁאנֵי הָתָם",
+        "reason": "Translates 'it is different'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 162,
+      "raw": "We'll say when you fall onto the snakes, right? We're talking about a case where he falls onto the snakes.",
+      "kind": "paraphrase",
+      "audio_start": 592.36,
+      "audio_end": 597.32,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "דְּאַגַּב אִיצְצָא מַזְּקִי",
+        "reason": "Explains the case as one where he falls on top of the snakes."
+      },
+      "title": "Falling on the snakes",
+      "note": "Snakes pressed by someone falling on them will bite; an undisturbed snake will not."
+    },
+    {
+      "id": 163,
+      "raw": "We'll say what happens when you fall onto the snakes.",
+      "kind": "commentary",
+      "audio_start": 597.32,
+      "audio_end": 599.48,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "דְּאַגַּב אִיצְצָא מַזְּקִי",
+        "reason": "Leads into what happens when one falls onto the snakes."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 164,
+      "raw": "Right, you agitate,",
+      "kind": "commentary",
+      "audio_start": 599.7,
+      "audio_end": 600.9,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "דְּאַגַּב אִיצְצָא מַזְּקִי",
+        "reason": "Finishes the point that falling on the snakes agitates them."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 165,
+      "raw": "you know, you know what it's reminiscent of Lahavdil.",
+      "kind": "unrelated",
+      "audio_start": 600.733,
+      "audio_end": 603.72,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 166,
+      "raw": "Remember the good old days, right?",
+      "kind": "unrelated",
+      "audio_start": 603.72,
+      "audio_end": 604.92,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 167,
+      "raw": "When when we was, remember what was the Indiana Jones movie where he falls into the thing of snakes",
+      "kind": "unrelated",
+      "audio_start": 605.06,
+      "audio_end": 609.84,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 168,
+      "raw": "Temple of Doom, right, right?",
+      "kind": "unrelated",
+      "audio_start": 609.86,
+      "audio_end": 612.22,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 169,
+      "raw": "And I say so, so it's okay, you can acknowledge that you saw it, that's all right, that's okay.",
+      "kind": "unrelated",
+      "audio_start": 612.44,
+      "audio_end": 615.58,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 170,
+      "raw": "I'm not playing Tarantino, of course, that's you know, right?",
+      "kind": "unrelated",
+      "audio_start": 615.82,
+      "audio_end": 618.16,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 171,
+      "raw": "And I say so, so the maisa, so the maisa.",
+      "kind": "navigation",
+      "audio_start": 618.28,
+      "audio_end": 621.54,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 172,
+      "raw": "So again, what's incredible over here is they're talking about a case where if you fall onto the snakes,",
+      "kind": "commentary",
+      "audio_start": 621.54,
+      "audio_end": 625.64,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "דְּאַגַּב אִיצְצָא מַזְּקִי",
+        "reason": "Returns to the case of falling onto the snakes."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 173,
+      "raw": "so obviously again the uh the what's the word, the impact, thank you,",
+      "kind": "paraphrase",
+      "audio_start": 625.8,
+      "audio_end": 629.9,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "דְּאַגַּב אִיצְצָא",
+        "reason": "Looks for the word 'impact', i.e. the pressure of the fall."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 174,
+      "raw": "the impact causes like uh snickle agitation, that's a technical term, right?",
+      "kind": "paraphrase",
+      "audio_start": 629.9,
+      "audio_end": 634.76,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "דְּאַגַּב אִיצְצָא מַזְּקִי",
+        "reason": "The impact agitates the snakes."
+      },
+      "title": "Impact agitates snakes",
+      "note": "Snakes bite because the person fell on them, not because snakes always attack."
+    },
+    {
+      "id": 175,
+      "raw": "And uh and and the maisa and the maisa that that that causes them, that causes them to go ahead and attack.",
+      "kind": "paraphrase",
+      "audio_start": 634.96,
+      "audio_end": 641.02,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "מַזְּקִי",
+        "reason": "The pressure causes them to attack."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 176,
+      "raw": "But stamma, stamma snake apparently isn't necessarily going to attack, okay.",
+      "kind": "commentary",
+      "audio_start": 641.26,
+      "audio_end": 645.32,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "דְּאַגַּב אִיצְצָא מַזְּקִי",
+        "reason": "Infers that an ordinary undisturbed snake will not necessarily attack."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 177,
+      "raw": "I'm gonna give some other examples.",
+      "kind": "navigation",
+      "audio_start": 647.56,
+      "audio_end": 648.48,
+      "candidate": {
+        "ref": "Berakhot 33a:5",
+        "source_quote": "דְּאַגַּב אִיצְצָא מַזְּקִי",
+        "reason": "Announces a move to further examples."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 178,
+      "raw": "Rashi in Pesech is interesting:",
+      "kind": "reading",
+      "audio_start": 648.76,
+      "audio_end": 651.02,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "רָאָה שְׁוָורִים — פּוֹסֵק",
+        "reason": "Garbled reading of the opening line about seeing oxen and interrupting."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 179,
+      "raw": "if you see an ox opposite you,",
+      "kind": "translation",
+      "audio_start": 651.2,
+      "audio_end": 653.7,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "רָאָה שְׁוָורִים",
+        "reason": "If one sees an ox coming toward him."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 180,
+      "raw": "stab shona esrei and run,",
+      "kind": "translation",
+      "audio_start": 653.753,
+      "audio_end": 655.38,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "פּוֹסֵק",
+        "reason": "He stops Shemoneh Esrei."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 181,
+      "raw": "get out of there, get out of there.",
+      "kind": "paraphrase",
+      "audio_start": 655.62,
+      "audio_end": 657.18,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "פּוֹסֵק",
+        "reason": "Restates: interrupt and get away."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 182,
+      "raw": "Tani Rabbi Yoshiya marchi kimishuartam chamishim ama.",
+      "kind": "reading",
+      "audio_start": 657.407,
+      "audio_end": 660.52,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "דְּתָנֵי רַב הוֹשַׁעְיָה: מַרְחִיקִין מִשּׁוֹר תָּם חֲמִשִּׁים אַמָּה",
+        "reason": "Reads Rav Hoshaya's teaching on distancing from a shor tam."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 183,
+      "raw": "So Rabbi Yoshiya said, we distance ourselves ultimately from a shortam fifty amos.",
+      "kind": "translation",
+      "audio_start": 660.52,
+      "audio_end": 665.24,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "מַרְחִיקִין מִשּׁוֹר תָּם חֲמִשִּׁים אַמָּה",
+        "reason": "Translates: distance fifty amos from a shor tam."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 184,
+      "raw": "I was saying, I remember a shortam is a shark that has no history of goring.",
+      "kind": "commentary",
+      "audio_start": 665.045,
+      "audio_end": 668.96,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "מִשּׁוֹר תָּם",
+        "reason": "Defines shor tam as an ox with no history of goring."
+      },
+      "title": "Shor tam",
+      "note": "An ox that has no established record of goring."
+    },
+    {
+      "id": 185,
+      "raw": "So this is, so this is even like a non violent shark.",
+      "kind": "commentary",
+      "audio_start": 669.28,
+      "audio_end": 671.66,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "מִשּׁוֹר תָּם",
+        "reason": "Stresses that this is even a non-violent ox."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 186,
+      "raw": "In other words, what we're suggesting over here is that a shark by just its very nature is violent.",
+      "kind": "commentary",
+      "audio_start": 671.66,
+      "audio_end": 675.78,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "מִשּׁוֹר תָּם",
+        "reason": "Infers that an ox is dangerous by its very nature."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 187,
+      "raw": "So therefore, if you see a shark, even with no history of goring,",
+      "kind": "paraphrase",
+      "audio_start": 676.08,
+      "audio_end": 679.02,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "מִשּׁוֹר תָּם",
+        "reason": "Restates: even an ox with no history of goring."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 188,
+      "raw": "you still go out, you distance yourself from it as far as you can,",
+      "kind": "paraphrase",
+      "audio_start": 679.14,
+      "audio_end": 681.9,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "מַרְחִיקִין",
+        "reason": "One still distances himself from it."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 189,
+      "raw": "fifty amos, fifty amos.",
+      "kind": "translation",
+      "audio_start": 681.9,
+      "audio_end": 683.02,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "חֲמִשִּׁים אַמָּה",
+        "reason": "Fifty amos."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 190,
+      "raw": "Misha muad,",
+      "kind": "reading",
+      "audio_start": 683.1,
+      "audio_end": 684.14,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "וּמִשּׁוֹר מוּעָד",
+        "reason": "Reads 'and from a shor muad'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 191,
+      "raw": "if you if you see a shor muad, an animal that is that is warned already to gore,",
+      "kind": "translation",
+      "audio_start": 684.14,
+      "audio_end": 688.26,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "וּמִשּׁוֹר מוּעָד",
+        "reason": "Explains shor muad as an animal already forewarned for goring."
+      },
+      "title": "Shor muad",
+      "note": "An ox already established as a gorer, whose owner has been warned."
+    },
+    {
+      "id": 192,
+      "raw": "then kimoli einav,",
+      "kind": "reading",
+      "audio_start": 688.28,
+      "audio_end": 689.6,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "כִּמְלוֹא עֵינָיו",
+        "reason": "Reads 'as far as the eye can see'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 193,
+      "raw": "distance yourself as far as you can.",
+      "kind": "translation",
+      "audio_start": 690.0,
+      "audio_end": 692.24,
+      "candidate": {
+        "ref": "Berakhot 33a:6",
+        "source_quote": "כִּמְלוֹא עֵינָיו",
+        "reason": "Renders it: distance yourself as far as you can."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 194,
+      "raw": "So Tana Meshved Ramei Resh Tura Bidikula Salik Leigra Vishadi Dargami Tusach.",
+      "kind": "reading",
+      "audio_start": 692.64,
+      "audio_end": 698.433,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "תָּנָא מִשְּׁמֵיהּ דְּרַבִּי מֵאִיר: רֵישׁ תּוֹרָא בְּדִקּוּלָא — סְלֵיק לְאַגְרָא וּשְׁדִי דַּרְגָּא מִתּוּתָךְ",
+        "reason": "Reads the teaching in Rabbi Meir's name."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 195,
+      "raw": "So also a good piece of advice:",
+      "kind": "commentary",
+      "audio_start": 698.433,
+      "audio_end": 699.96,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "רֵישׁ תּוֹרָא בְּדִקּוּלָא",
+        "reason": "Introduces it as good advice."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 196,
+      "raw": "even if you see the head of the ox in the trough or or in the feed basket,",
+      "kind": "translation",
+      "audio_start": 700.52,
+      "audio_end": 705.06,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "רֵישׁ תּוֹרָא בְּדִקּוּלָא",
+        "reason": "Even when the ox's head is in the feed basket."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 197,
+      "raw": "run up to the attic",
+      "kind": "translation",
+      "audio_start": 705.72,
+      "audio_end": 706.88,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "סְלֵיק לְאַגְרָא",
+        "reason": "Go up to the attic or roof."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 198,
+      "raw": "and take away the ladder.",
+      "kind": "translation",
+      "audio_start": 706.88,
+      "audio_end": 708.38,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "וּשְׁדִי דַּרְגָּא מִתּוּתָךְ",
+        "reason": "Remove the ladder from under you."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 199,
+      "raw": "Now what does that mean?",
+      "kind": "commentary",
+      "audio_start": 708.78,
+      "audio_end": 709.6,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "סְלֵיק לְאַגְרָא וּשְׁדִי דַּרְגָּא מִתּוּתָךְ",
+        "reason": "Asks what the advice means."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 200,
+      "raw": "So again, from the eyes of Chazal, that oxen were very prone to damage people.",
+      "kind": "commentary",
+      "audio_start": 709.78,
+      "audio_end": 714.24,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "רֵישׁ תּוֹרָא בְּדִקּוּלָא",
+        "reason": "Explains that Chazal saw oxen as very prone to harm people."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 201,
+      "raw": "So because of that, essentially, stay out of the way, stay out of the way.",
+      "kind": "commentary",
+      "audio_start": 714.58,
+      "audio_end": 717.74,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "סְלֵיק לְאַגְרָא וּשְׁדִי דַּרְגָּא מִתּוּתָךְ",
+        "reason": "The lesson is to stay out of the ox's way."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 202,
+      "raw": "Again, it's not literal, you have to run up to the attic and take away the ladder, right?",
+      "kind": "commentary",
+      "audio_start": 717.76,
+      "audio_end": 720.48,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "סְלֵיק לְאַגְרָא וּשְׁדִי דַּרְגָּא מִתּוּתָךְ",
+        "reason": "Says the attic-and-ladder instruction is not literal."
+      },
+      "title": "Not meant literally",
+      "note": "The speaker reads the ladder image as exaggeration: keep well away from oxen."
+    },
+    {
+      "id": 203,
+      "raw": "But the maisa, but the maisa, what it's saying is",
+      "kind": "commentary",
+      "audio_start": 720.54,
+      "audio_end": 722.26,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "רֵישׁ תּוֹרָא בְּדִקּוּלָא",
+        "reason": "Leads into the practical meaning."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 204,
+      "raw": "you see an ox in the proximity, get out of its way.",
+      "kind": "paraphrase",
+      "audio_start": 722.26,
+      "audio_end": 724.72,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "סְלֵיק לְאַגְרָא וּשְׁדִי דַּרְגָּא מִתּוּתָךְ",
+        "reason": "Paraphrase: if an ox is nearby, get out of its way."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 205,
+      "raw": "Amar Shmuel,",
+      "kind": "reading",
+      "audio_start": 725.68,
+      "audio_end": 726.3,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "אָמַר שְׁמוּאֵל",
+        "reason": "Reads 'Amar Shmuel'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 206,
+      "raw": "Shmuel says,",
+      "kind": "translation",
+      "audio_start": 726.38,
+      "audio_end": 726.8,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "אָמַר שְׁמוּאֵל",
+        "reason": "Translates 'Shmuel says'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 207,
+      "raw": "Hani mili bishar shachar ubiyomi Nisan mipnei shasatan merakeh lo ben karna.",
+      "kind": "reading",
+      "audio_start": 727.02,
+      "audio_end": 733.56,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "הָנֵי מִילֵּי בְּשׁוֹר שָׁחוֹר וּבְיוֹמֵי נִיסָן, מִפְּנֵי שֶׁהַשָּׂטָן מְרַקֵּד לוֹ בֵּין קַרְנָיו",
+        "reason": "Reads Shmuel's limitation to a black ox in Nisan."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 208,
+      "raw": "This is interesting.",
+      "kind": "commentary",
+      "audio_start": 733.56,
+      "audio_end": 733.98,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "הָנֵי מִילֵּי בְּשׁוֹר שָׁחוֹר וּבְיוֹמֵי נִיסָן",
+        "reason": "Remarks that Shmuel's statement is interesting."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 209,
+      "raw": "So that refers to a black ox during the days of Nisan, right?",
+      "kind": "translation",
+      "audio_start": 734.36,
+      "audio_end": 739.4,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "הָנֵי מִילֵּי בְּשׁוֹר שָׁחוֹר וּבְיוֹמֵי נִיסָן",
+        "reason": "Translates: this refers to a black ox in the days of Nisan."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 210,
+      "raw": "So each day I was like, so we just kind of chattering on this over here.",
+      "kind": "uncertain",
+      "audio_start": 739.56,
+      "audio_end": 742.26,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 211,
+      "raw": "This is good to know.",
+      "kind": "commentary",
+      "audio_start": 742.36,
+      "audio_end": 743.2,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "בְּשׁוֹר שָׁחוֹר וּבְיוֹמֵי נִיסָן",
+        "reason": "Returns to Shmuel's statement: 'good to know'."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 212,
+      "raw": "So during the Nisan, I guess again emerging spring, right, emerging spring,",
+      "kind": "commentary",
+      "audio_start": 743.26,
+      "audio_end": 747.04,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "וּבְיוֹמֵי נִיסָן",
+        "reason": "Links Nisan to the start of spring."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 213,
+      "raw": "so the ox is getting a little bit filled, getting a little bit wild.",
+      "kind": "commentary",
+      "audio_start": 747.14,
+      "audio_end": 749.9,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "מִפְּנֵי שֶׁהַשָּׂטָן מְרַקֵּד לוֹ בֵּין קַרְנָיו",
+        "reason": "Explains the ox becomes wild in spring."
+      },
+      "title": "Oxen wild in spring",
+      "note": "The speaker suggests oxen grow wild in spring, hence the image of Satan dancing between the horns."
+    },
+    {
+      "id": 214,
+      "raw": "Rashi says over here, Rashi says so because Rashi understands over here",
+      "kind": "commentary",
+      "audio_start": 750.12,
+      "audio_end": 764.04,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "וּבְיוֹמֵי נִיסָן",
+        "reason": "Introduces Rashi's explanation of why Nisan is singled out."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 215,
+      "raw": "that since the fall is over, the winter is over, and the earth is coming back into full bloom,",
+      "kind": "commentary",
+      "audio_start": 764.04,
+      "audio_end": 768.62,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "וּבְיוֹמֵי נִיסָן",
+        "reason": "Rashi: winter is over and the earth is in bloom in Nisan."
+      },
+      "title": "Why Nisan",
+      "note": "Per Rashi as presented, spring's fresh growth after winter makes the ox more excitable and dangerous."
+    },
+    {
+      "id": 216,
+      "raw": "so the ox gets a little labored, it's a little labored,",
+      "kind": "commentary",
+      "audio_start": 768.78,
+      "audio_end": 771.52,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "מִפְּנֵי שֶׁהַשָּׂטָן מְרַקֵּד לוֹ בֵּין קַרְנָיו",
+        "reason": "Explains how the season affects the ox's behaviour."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 217,
+      "raw": "and I guess apparently the black ox has a different kind of temperament,",
+      "kind": "commentary",
+      "audio_start": 771.52,
+      "audio_end": 774.34,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "בְּשׁוֹר שָׁחוֹר",
+        "reason": "Speaker's guess that a black ox has a different temperament."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 218,
+      "raw": "so therefore again, so if you know me, Nissan and black ox, just be careful, all right?",
+      "kind": "commentary",
+      "audio_start": 774.4,
+      "audio_end": 779.04,
+      "candidate": {
+        "ref": "Berakhot 33a:7",
+        "source_quote": "בְּשׁוֹר שָׁחוֹר וּבְיוֹמֵי נִיסָן",
+        "reason": "Sums up the practical point: beware a black ox in Nisan."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 219,
+      "raw": "So he says, great story, great story.",
+      "kind": "navigation",
+      "audio_start": 779.12,
+      "audio_end": 782.18,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "תָּנוּ רַבָּנַן",
+        "reason": "Transition into the next passage, the baraita story."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 220,
+      "raw": "There was a story of a place, a certain place, that had a problem with an arud.",
+      "kind": "translation",
+      "audio_start": 787.04,
+      "audio_end": 791.9,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "מַעֲשֶׂה בְּמָקוֹם אֶחָד שֶׁהָיָה עַרְוָד",
+        "reason": "Translates: an incident in a certain place that had an arvad."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 221,
+      "raw": "Rashi says over here is so, say, so literally, Rashi understands it to be a crossbreed between a snake and a toad.",
+      "kind": "commentary",
+      "audio_start": 792.88,
+      "audio_end": 805.78,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "עַרְוָד",
+        "reason": "Cites Rashi's identification of the arvad as a snake-toad crossbreed."
+      },
+      "title": "What is an arvad",
+      "note": "Rashi, as cited, explains the arvad as a crossbreed of a snake and a toad."
+    },
+    {
+      "id": 222,
+      "raw": "I don't know if I don't understand the physiology of that, right?",
+      "kind": "commentary",
+      "audio_start": 807.06,
+      "audio_end": 809.8,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "עַרְוָד",
+        "reason": "Aside that he does not understand the biology of such a crossbreed."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 223,
+      "raw": "But it's some type of cross bred animal that is incredibly dangerous, incredibly dangerous.",
+      "kind": "commentary",
+      "audio_start": 809.96,
+      "audio_end": 816.88,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "עַרְוָד",
+        "reason": "Describes the arvad as a very dangerous crossbred animal."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 224,
+      "raw": "So what happened?",
+      "kind": "navigation",
+      "audio_start": 817.24,
+      "audio_end": 818.06,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "עַרְוָד",
+        "reason": "Rhetorical lead-in back to the story."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 225,
+      "raw": "There was a story with a particular place that had that had an arud problem.",
+      "kind": "translation",
+      "audio_start": 818.24,
+      "audio_end": 821.92,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "מַעֲשֶׂה בְּמָקוֹם אֶחָד שֶׁהָיָה עַרְוָד",
+        "reason": "Restates the opening: a place with an arvad problem."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 226,
+      "raw": "And this arud was biting people, injuring people.",
+      "kind": "translation",
+      "audio_start": 823.4,
+      "audio_end": 825.26,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "וְהָיָה מַזִּיק אֶת הַבְּרִיּוֹת",
+        "reason": "The arvad was harming people."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 227,
+      "raw": "Okay, so it was incredible.",
+      "kind": "commentary",
+      "audio_start": 825.34,
+      "audio_end": 829.06,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "וְהָיָה מַזִּיק אֶת הַבְּרִיּוֹת",
+        "reason": "Brief reaction to the situation just described."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 228,
+      "raw": "They came in, said, Isn't this beautiful? We have an arud problem.",
+      "kind": "paraphrase",
+      "audio_start": 829.26,
+      "audio_end": 833.92,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "בָּאוּ וְהוֹדִיעוּ לוֹ לְרַבִּי חֲנִינָא בֶּן דּוֹסָא",
+        "reason": "They came and reported the arvad problem to him."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 229,
+      "raw": "All right, take care of it.",
+      "kind": "paraphrase",
+      "audio_start": 834.22,
+      "audio_end": 835.18,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "בָּאוּ וְהוֹדִיעוּ לוֹ לְרַבִּי חֲנִינָא בֶּן דּוֹסָא",
+        "reason": "Elaborates their report as a request to deal with it."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 230,
+      "raw": "So Amram. So he said, Okay, take me to its burrow.",
+      "kind": "translation",
+      "audio_start": 835.36,
+      "audio_end": 840.06,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "אָמַר לָהֶם: הַרְאוּ לִי אֶת חוֹרוֹ",
+        "reason": "He told them: take me to its burrow."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 231,
+      "raw": "To its hole, right? Take me to its burrow. Show me where it is.",
+      "kind": "translation",
+      "audio_start": 840.06,
+      "audio_end": 843.44,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "הַרְאוּ לִי אֶת חוֹרוֹ",
+        "reason": "Repeats and clarifies: show me its hole."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 232,
+      "raw": "So Nissan, I suppose, is wild.",
+      "kind": "uncertain",
+      "audio_start": 843.74,
+      "audio_end": 845.46,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 233,
+      "raw": "So they took him. So they took Rabbi to the to the to the arud's burrow.",
+      "kind": "translation",
+      "audio_start": 845.86,
+      "audio_end": 853.4,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "הֶרְאוּהוּ אֶת חוֹרוֹ",
+        "reason": "They took him to the arvad's burrow."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 234,
+      "raw": "And what did he do?",
+      "kind": "navigation",
+      "audio_start": 853.4,
+      "audio_end": 854.16,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "הֶרְאוּהוּ אֶת חוֹרוֹ",
+        "reason": "Rhetorical question leading to the next event."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 235,
+      "raw": "He put his, he put his heel on top of the opening of the burrow.",
+      "kind": "translation",
+      "audio_start": 856.82,
+      "audio_end": 864.6,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "נָתַן עֲקֵבוֹ עַל פִּי הַחוֹר",
+        "reason": "He put his heel on the opening of the hole."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 236,
+      "raw": "The arud came out,",
+      "kind": "translation",
+      "audio_start": 864.6,
+      "audio_end": 865.76,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "יָצָא",
+        "reason": "The arvad came out; the bite is not mentioned."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 237,
+      "raw": "and the arud died. The arud died.",
+      "kind": "translation",
+      "audio_start": 867.4,
+      "audio_end": 869.88,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "וּמֵת אוֹתוֹ עַרְוָד",
+        "reason": "The arvad died."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 238,
+      "raw": "So what happened?",
+      "kind": "navigation",
+      "audio_start": 870.16,
+      "audio_end": 870.88,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "וּמֵת אוֹתוֹ עַרְוָד",
+        "reason": "Rhetorical lead-in to the next line."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 239,
+      "raw": "The Marah says, not luck, carried it on his shoulder.",
+      "kind": "translation",
+      "audio_start": 870.833,
+      "audio_end": 875.34,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "נְטָלוֹ עַל כְּתֵפוֹ",
+        "reason": "Garbled reading plus translation: he carried it on his shoulder."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 240,
+      "raw": "So by the way, whatever this is, it's big, right? It's big.",
+      "kind": "commentary",
+      "audio_start": 876.18,
+      "audio_end": 880.08,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "נְטָלוֹ עַל כְּתֵפוֹ",
+        "reason": "Infers the creature was big, since it was carried on the shoulder."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 241,
+      "raw": "So he's carrying it on his shoulder.",
+      "kind": "translation",
+      "audio_start": 880.16,
+      "audio_end": 881.72,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "נְטָלוֹ עַל כְּתֵפוֹ",
+        "reason": "Repeats: he is carrying it on his shoulder."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 242,
+      "raw": "And he brings it to the",
+      "kind": "translation",
+      "audio_start": 883.36,
+      "audio_end": 884.16,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "וֶהֱבִיאוֹ לְבֵית הַמִּדְרָשׁ",
+        "reason": "He brings it to the study hall; the destination word is dropped."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 243,
+      "raw": "and he says, What does he say? It's incredible.",
+      "kind": "navigation",
+      "audio_start": 884.64,
+      "audio_end": 885.74,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אָמַר לָהֶם",
+        "reason": "Introduces his statement with a rhetorical build-up."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 244,
+      "raw": "So he said, See, that's what. See, my children,",
+      "kind": "translation",
+      "audio_start": 891.0,
+      "audio_end": 893.6,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "רְאוּ בָּנַי",
+        "reason": "He said: see, my children."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 245,
+      "raw": "it's not the arud that kills people,",
+      "kind": "translation",
+      "audio_start": 894.26,
+      "audio_end": 896.58,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית",
+        "reason": "It is not the arvad that kills."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 246,
+      "raw": "it's sin that kills people.",
+      "kind": "translation",
+      "audio_start": 897.22,
+      "audio_end": 899.08,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Rather, sin is what kills."
+      },
+      "title": "Sin kills, not arvad",
+      "note": "Rabbi Hanina ben Dosa teaches that the danger comes from transgression, not from the creature itself."
+    },
+    {
+      "id": 247,
+      "raw": "Even though so too saying was saying is is such an incredible yisode.",
+      "kind": "commentary",
+      "audio_start": 899.253,
+      "audio_end": 902.6,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Calls the statement just read an incredible principle."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 248,
+      "raw": "The the the powers the powers of harm or the powers of evil only have power or control over us",
+      "kind": "commentary",
+      "audio_start": 902.6,
+      "audio_end": 909.94,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Explains that harmful forces have only limited power over us."
+      },
+      "title": "Harm depends on spiritual state",
+      "note": "Destructive forces can only hurt a person who is spiritually compromised; sin, not the creature, is the real danger."
+    },
+    {
+      "id": 249,
+      "raw": "when again we are in a compromised spiritual state.",
+      "kind": "commentary",
+      "audio_start": 910.58,
+      "audio_end": 913.08,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Condition for harm: a compromised spiritual state."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 250,
+      "raw": "But when we ultimately again are on the highest on a higher spiritual dargo,",
+      "kind": "commentary",
+      "audio_start": 913.32,
+      "audio_end": 918.68,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Contrast: when one is on a higher spiritual level."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 251,
+      "raw": "destructive forces don't have power over us.",
+      "kind": "commentary",
+      "audio_start": 918.68,
+      "audio_end": 920.48,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Destructive forces then have no power; same lesson."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 252,
+      "raw": "Yeah. He was trying to teach, I think he was trying to teach a lesson.",
+      "kind": "commentary",
+      "audio_start": 922.34,
+      "audio_end": 940.27,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Says Rabbi Hanina was trying to teach a lesson."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 253,
+      "raw": "A very profound lesson to understand things in life can only harm you if you're spiritually compromised.",
+      "kind": "commentary",
+      "audio_start": 940.83,
+      "audio_end": 945.97,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Restates the lesson: things harm only the spiritually compromised."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 254,
+      "raw": "Yeah, I I I hear it, I hear it.",
+      "kind": "commentary",
+      "audio_start": 948.27,
+      "audio_end": 950.87,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Acknowledges a remark in the ongoing discussion of the lesson."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 255,
+      "raw": "I I I I guess he also so you know sometimes when you see people cowering in fear of the wrong things,",
+      "kind": "commentary",
+      "audio_start": 950.89,
+      "audio_end": 955.85,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Suggests motive: people were cowering in fear of the wrong things."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 256,
+      "raw": "like leadership has an obligation to kind of set things.",
+      "kind": "commentary",
+      "audio_start": 955.89,
+      "audio_end": 958.31,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Leadership's obligation to correct misplaced fear."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 257,
+      "raw": "Yeah, it it it seems a little, well obviously, don't try this at home, right?",
+      "kind": "commentary",
+      "audio_start": 958.31,
+      "audio_end": 962.45,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "נָתַן עֲקֵבוֹ עַל פִּי הַחוֹר",
+        "reason": "'Don't try this at home' refers to putting his heel on the hole."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 258,
+      "raw": "That that's first of all, of course don't try this at home, right?",
+      "kind": "commentary",
+      "audio_start": 962.53,
+      "audio_end": 964.61,
+      "candidate": {
+        "ref": "Berakhot 33a:8",
+        "source_quote": "נָתַן עֲקֵבוֹ עַל פִּי הַחוֹר",
+        "reason": "Repeats the caution about the dangerous act."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 259,
+      "raw": "But lamaisa but lamaisa, like even more than that, even more than that, at the end of the day,",
+      "kind": "commentary",
+      "audio_start": 964.67,
+      "audio_end": 968.91,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Transitional filler returning to the practical point of the lesson."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 260,
+      "raw": "I I hear, but I think he saw them so fearful of this arud.",
+      "kind": "commentary",
+      "audio_start": 968.95,
+      "audio_end": 972.41,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "He saw the people so fearful of the arvad; motive for the teaching."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 261,
+      "raw": "And meanwhile he saw, chevra, if you're spiritually whole, if you're a good with hakadosh baruch hu, if your holiness, if your ruchnius is intact,",
+      "kind": "commentary",
+      "audio_start": 972.41,
+      "audio_end": 979.33,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "If one is spiritually whole and one's spirituality is intact."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 262,
+      "raw": "you don't have to fear anything. You don't have to fear anything.",
+      "kind": "commentary",
+      "audio_start": 979.93,
+      "audio_end": 982.61,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Conclusion: nothing to fear; application of the statement."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 263,
+      "raw": "Ein hach, he says, ein ha'aretz ne'mes, ela cheit ne'mes.",
+      "kind": "reading",
+      "audio_start": 982.97,
+      "audio_end": 985.75,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית, אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Garbled re-reading of the Hebrew line: not the arvad kills, but sin kills."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 264,
+      "raw": "It's it's not the arud that kills,",
+      "kind": "translation",
+      "audio_start": 985.75,
+      "audio_end": 987.53,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֵין עַרְוָד מֵמִית",
+        "reason": "Translates: it is not the arvad that kills."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 265,
+      "raw": "but rather it's sin that kills.",
+      "kind": "translation",
+      "audio_start": 987.67,
+      "audio_end": 988.95,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Translates: rather sin kills."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 266,
+      "raw": "So that's how we give our heads.",
+      "kind": "commentary",
+      "audio_start": 989.13,
+      "audio_end": 990.161,
+      "candidate": {
+        "ref": "Berakhot 33a:9",
+        "source_quote": "אֶלָּא הַחֵטְא מֵמִית",
+        "reason": "Brief, garbled wrap-up remark on the teaching."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 267,
+      "raw": "But also sha'amru, at that moment they said,",
+      "kind": "translation",
+      "audio_start": 990.161,
+      "audio_end": 992.13,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "בְּאוֹתָהּ שָׁעָה אָמְרוּ",
+        "reason": "At that moment they said."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 268,
+      "raw": "ay lola adam shapagabo arud,",
+      "kind": "reading",
+      "audio_start": 992.237,
+      "audio_end": 994.23,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "אוֹי לוֹ לָאָדָם שֶׁפָּגַע בּוֹ עַרְוָד",
+        "reason": "Reads the Hebrew: woe to the person who meets an arvad."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 269,
+      "raw": "woe to the person who meets up with an arud,",
+      "kind": "translation",
+      "audio_start": 994.23,
+      "audio_end": 997.15,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "אוֹי לוֹ לָאָדָם שֶׁפָּגַע בּוֹ עַרְוָד",
+        "reason": "Translates woe to the person who meets an arvad."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 270,
+      "raw": "v'ay lola arud shapara bo shapagabo rabbichanina ben dosa.",
+      "kind": "reading",
+      "audio_start": 997.15,
+      "audio_end": 1001.01,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "וְאוֹי לוֹ לָעַרְוָד שֶׁפָּגַע בּוֹ רַבִּי חֲנִינָא בֶּן דּוֹסָא",
+        "reason": "Reads the Hebrew: woe to the arvad that meets Rabbi Hanina ben Dosa."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 271,
+      "raw": "That's a great line, right?",
+      "kind": "commentary",
+      "audio_start": 1001.06,
+      "audio_end": 1002.21,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "וְאוֹי לוֹ לָעַרְוָד שֶׁפָּגַע בּוֹ רַבִּי חֲנִינָא בֶּן דּוֹסָא",
+        "reason": "Remarks that it is a great line."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 272,
+      "raw": "So woe to the person that meets up with an arud,",
+      "kind": "translation",
+      "audio_start": 1002.49,
+      "audio_end": 1004.55,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "אוֹי לוֹ לָאָדָם שֶׁפָּגַע בּוֹ עַרְוָד",
+        "reason": "Re-translates the first half: woe to the person who meets an arvad."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 273,
+      "raw": "and woe to the arud who meets up with rabbichanina ben dosa.",
+      "kind": "translation",
+      "audio_start": 1004.87,
+      "audio_end": 1008.53,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "וְאוֹי לוֹ לָעַרְוָד שֶׁפָּגַע בּוֹ רַבִּי חֲנִינָא בֶּן דּוֹסָא",
+        "reason": "Translates the second half: woe to the arvad who meets Rabbi Hanina ben Dosa."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 274,
+      "raw": "I would say a tremendous and powerful yisode for us,",
+      "kind": "commentary",
+      "audio_start": 1008.53,
+      "audio_end": 1011.23,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "וְאוֹי לוֹ לָעַרְוָד שֶׁפָּגַע בּוֹ רַבִּי חֲנִינָא בֶּן דּוֹסָא",
+        "reason": "Introduces a takeaway principle from the story."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 275,
+      "raw": "which is sometimes the goal in life is the stronger we make ourselves spiritually,",
+      "kind": "commentary",
+      "audio_start": 1011.25,
+      "audio_end": 1016.05,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "וְאוֹי לוֹ לָעַרְוָד שֶׁפָּגַע בּוֹ רַבִּי חֲנִינָא בֶּן דּוֹסָא",
+        "reason": "Takeaway: strengthen ourselves spiritually."
+      },
+      "title": "Spiritual strength reduces fear",
+      "note": "The stronger one is spiritually, the less there is to fear in the world."
+    },
+    {
+      "id": 276,
+      "raw": "the less we have to fear in this world.",
+      "kind": "commentary",
+      "audio_start": 1016.59,
+      "audio_end": 1019.31,
+      "candidate": {
+        "ref": "Berakhot 33a:10",
+        "source_quote": "וְאוֹי לוֹ לָעַרְוָד שֶׁפָּגַע בּוֹ רַבִּי חֲנִינָא בֶּן דּוֹסָא",
+        "reason": "Completes takeaway: then there is less to fear in this world."
+      },
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 277,
+      "raw": "And can we stop over for tonight? Shkoyach.",
+      "kind": "navigation",
+      "audio_start": 1019.277,
+      "audio_end": 1025.98,
+      "candidate": null,
+      "title": null,
+      "note": null
+    },
+    {
+      "id": 278,
+      "raw": "We are back.",
+      "kind": "navigation",
+      "audio_start": 1025.98,
+      "audio_end": 1027.16,
+      "candidate": null,
+      "title": null,
+      "note": null
+    }
+  ]
+}
