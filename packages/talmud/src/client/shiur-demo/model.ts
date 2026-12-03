@@ -10,6 +10,8 @@ export interface Clause {
   audio_start: number;
   audio_end: number;
   candidate: Candidate | null;
+  printed_quote?: string;
+  printed_quote_note?: string;
   title: string | null;
   note: string | null;
 }
