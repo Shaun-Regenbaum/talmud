@@ -51,6 +51,7 @@ The key is what the speaker says, not what is true. A model can answer well and 
 
 `LIMIT=60 EVAL_MODEL=<openrouter id> bun scripts/bench/run.ts out.json` from `packages/talmud`. The key comes from `OPENROUTER_API_KEY` or `packages/talmud/.dev.vars`.
 
+- `EVAL_PROVIDER` sets the gateway's provider routing the way the worker sends it, for example `{"sort":"price","allow_fallbacks":true,"require_parameters":true}`. Without it the gateway spreads calls over about 20 hosts at very different prices. My first cost numbers for V4.1 Flash were 10 times too high for this reason. The run prints which hosts answered.
 - `EVAL_REASONING` sets the reasoning option (some models refuse `{"enabled":false}`).
 - `TASKS` and `LANGS` choose a slice. `EVAL_JUDGE` sets the judge (default `google/gemini-4-carbon`, which is run with low reasoning: at the default setting it spent its whole token budget thinking and returned nothing).
 - Rebuild the other items: `python3 -I scripts/bench/build-items.py`. Re-collect rule passages: `python3 -I scripts/bench/collect-rules.py`.

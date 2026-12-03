@@ -52,6 +52,7 @@ function key(): string {
 const KEY = key();
 let spend = 0;
 let judgeSpend = 0;
+const providers: Record<string, number> = {};
 // The judge marks free-prose answers against a scholar's reference. It is a model from a lab that
 // is not among the models under test, and it never sees which model wrote an answer.
 const JUDGE = process.env.EVAL_JUDGE ?? 'google/gemini-4-carbon';
@@ -74,6 +75,10 @@ async function chat(
         response_format: { type: 'json_object' },
         // the judge thinks briefly: with the default it spent its whole token budget thinking and returned nothing
         reasoning: as.judge ? { effort: 'low' } : REASONING,
+        // EVAL_PROVIDER is the gateway's provider routing block, as the worker sends it (default: none)
+        ...(process.env.EVAL_PROVIDER && !as.judge
+          ? { provider: JSON.parse(process.env.EVAL_PROVIDER) }
+          : {}),
         usage: { include: true },
         messages: [
           { role: 'system', content: system },
@@ -90,7 +95,10 @@ async function chat(
     }
     const j: any = await r.json();
     if (as.judge) judgeSpend += j.usage?.cost ?? 0;
-    else spend += j.usage?.cost ?? 0;
+    else {
+      spend += j.usage?.cost ?? 0;
+      providers[j.provider ?? '?'] = (providers[j.provider ?? '?'] ?? 0) + 1;
+    }
     return { text: j.choices?.[0]?.message?.content ?? '', ms: Date.now() - t0 };
   }
 }
@@ -466,6 +474,7 @@ for (const r of all) {
     groups.set(k, [...(groups.get(k) ?? []), r]);
   }
 }
+console.log('providers that answered:', JSON.stringify(providers));
 console.log(
   `model ${MODEL}  spend $${spend.toFixed(4)}` +
     (judgeSpend ? `  judge ${JUDGE} $${judgeSpend.toFixed(4)}` : ''),
