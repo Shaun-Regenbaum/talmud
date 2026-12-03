@@ -32,11 +32,13 @@ for (const d of dapim) {
   const pieces = view.pieces ?? {};
   const marks = pieces.rishonim?.parsed?.instances ?? [];
   let n = 0;
-  const g = await gemara(tractate, page);
+  // fetch the daf's own text only once a summary turns up (most pages have none cached)
+  let g: Awaited<ReturnType<typeof gemara>> | null = null;
   for (const inst of marks) {
     const iid = await instanceIdOf(inst);
     const syn = pieces[`rishonim.synthesis::${iid}`]?.parsed?.synthesis;
     if (!syn) continue;
+    g ??= await gemara(tractate, page);
     rows.push({
       id: `${tractate}.${page}.seg${inst.segIdx}`,
       tractate,
