@@ -38,6 +38,7 @@ function key(): string {
 }
 const KEY = key();
 let spend = 0;
+const providers: Record<string, number> = {};
 
 async function chat(
   system: string,
@@ -54,6 +55,8 @@ async function chat(
         max_tokens: maxTokens,
         response_format: { type: 'json_object' },
         reasoning: REASONING,
+        // EVAL_PROVIDER is the gateway's provider routing block, as the worker sends it
+        ...(process.env.EVAL_PROVIDER ? { provider: JSON.parse(process.env.EVAL_PROVIDER) } : {}),
         usage: { include: true },
         messages: [
           { role: 'system', content: system },
@@ -70,6 +73,7 @@ async function chat(
     }
     const j: any = await r.json();
     spend += j.usage?.cost ?? 0;
+    providers[j.provider ?? '?'] = (providers[j.provider ?? '?'] ?? 0) + 1;
     return j.choices?.[0]?.message?.content ?? '';
   }
 }
@@ -210,4 +214,5 @@ const results = await pool(want, 5, async (row) => {
   };
 });
 await Bun.write(outPath, JSON.stringify(results, null, 1));
+console.error('hosts that answered:', JSON.stringify(providers));
 console.error(`wrote ${results.length} rows; OpenRouter spend $${spend.toFixed(4)}`);
