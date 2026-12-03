@@ -56,10 +56,19 @@ interface Statement {
 
 // Execute the route's SQL in SQLite; only the D1 call interface is adapted.
 function binding(db: DatabaseSync) {
+  // SQLite treats ?1 and ?2 as named bindings; D1 accepts their values by position.
+  const numbered = (values: string[]) =>
+    Object.fromEntries(values.map((value, index) => [String(index + 1), value]));
   const statement = (sql: string, values: string[] = []): Statement => ({
     bind: (...v) => statement(sql, v),
-    first: async () => db.prepare(sql).get(...values) ?? null,
-    all: async () => ({ results: db.prepare(sql).all(...values) }),
+    first: async () => {
+      const query = db.prepare(sql);
+      return (/\?\d+/.test(sql) ? query.get(numbered(values)) : query.get(...values)) ?? null;
+    },
+    all: async () => {
+      const query = db.prepare(sql);
+      return { results: /\?\d+/.test(sql) ? query.all(numbered(values)) : query.all(...values) };
+    },
   });
   return {
     prepare: (sql: string) => statement(sql),
