@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-03',
+    title: 'Study notes come from the newest model everywhere',
+    body: 'Tanach notes and any fallback now use the same newest model as the Talmud notes, run at full 8-bit precision. Notes already written do not change.',
+  },
+  {
+    date: '2026-12-03',
     title: 'Share Tanach with clearer study features',
     body: 'The Tanach.dev preview now highlights classic commentaries by verse and the weekly parsha with summaries and maps.',
   },

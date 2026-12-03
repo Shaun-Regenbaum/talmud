@@ -26,12 +26,20 @@ describe('defaultDeepseekProviderPrefs', () => {
     expect(defaultDeepseekProviderPrefs('deepseek/deepseek-v3.2-exp')?.order).toEqual(['deepseek']);
   });
 
-  it('sends v4.1 flash to the cheapest host (no first-party preference)', () => {
+  it('sends v4.1 flash to the cheapest host that runs at 8 bit or better', () => {
     expect(defaultDeepseekProviderPrefs('deepseek/deepseek-v4.1-flash-1017')).toEqual({
       sort: 'price',
       allow_fallbacks: true,
       require_parameters: true,
+      quantizations: ['fp8', 'fp16', 'bf16'],
     });
+  });
+
+  it('never lets v4.1 flash run at 4 bit or on a host that does not say how it runs', () => {
+    const q =
+      defaultDeepseekProviderPrefs('deepseek/deepseek-v4.1-flash-1017')?.quantizations ?? [];
+    expect(q.length).toBeGreaterThan(0);
+    for (const bad of ['fp4', 'int4', 'fp6', 'unknown']) expect(q).not.toContain(bad);
   });
 
   it('returns undefined for non-deepseek slugs', () => {

@@ -102,6 +102,8 @@ export interface LLMCallOptions {
     sort?: 'price' | 'throughput' | 'latency';
     require_parameters?: boolean;
     data_collection?: 'deny' | 'allow';
+    /** Only hosts that run the model at these precisions (for example 'fp8'). */
+    quantizations?: Array<'int4' | 'int8' | 'fp4' | 'fp6' | 'fp8' | 'fp16' | 'bf16' | 'fp32'>;
   } | null;
   /**
    * Per-request data-policy restriction, merged into the provider routing
@@ -589,6 +591,7 @@ export function defaultDeepseekProviderPrefs(orSlug: string):
       allow_fallbacks: boolean;
       sort: 'price';
       require_parameters: boolean;
+      quantizations?: Array<'fp8' | 'fp16' | 'bf16'>;
     }
   | undefined {
   if (!orSlug.startsWith('deepseek/')) return undefined;
@@ -596,8 +599,17 @@ export function defaultDeepseekProviderPrefs(orSlug: string):
   // OpenRouter hosts list $0.02/M input, cache $0.001/M (Dec 2026). First-party
   // never wins at any cache-hit rate, so send these to the cheapest host.
   // (First-party is also blocked by the current workspace's privacy setting.)
+  // Only hosts that run the model at 8 bit or better: the very cheapest host
+  // runs it at 4 bit, and a 4-bit model can answer worse. Measured Dec 2026 on
+  // 61 segments: about $0.0005 a summary at 8 bit against $0.0001 at 4 bit.
+  // Hosts that do not say how they run it are left out too.
   if (orSlug.startsWith('deepseek/deepseek-v4.1-flash')) {
-    return { sort: 'price' as const, allow_fallbacks: true, require_parameters: true };
+    return {
+      sort: 'price' as const,
+      allow_fallbacks: true,
+      require_parameters: true,
+      quantizations: ['fp8', 'fp16', 'bf16'],
+    };
   }
   return {
     order: ['deepseek'],
