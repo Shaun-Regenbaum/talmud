@@ -19,7 +19,9 @@ async function loadShiur(): Promise<Shiur> {
   if (!response.ok) throw Error('shiur');
   return response.json();
 }
-const letters = (s: string) => s.normalize('NFD').replace(/[^א-ת0-9]/g, '');
+
+import { printedWordRange } from './printedMatch';
+import { shouldReveal, visibleTargetTop } from './scroll';
 
 export function ShiurDemo() {
   const [shiur] = createResource(loadShiur);
@@ -30,7 +32,57 @@ export function ShiurDemo() {
     [audioError, setAudioError] = createSignal(false);
   const [highlighted, setHighlighted] = createSignal(false);
   let audio: HTMLAudioElement | undefined, host: HTMLDivElement | undefined;
-  let repaint = 0;
+  let repaint = 0,
+    revealFrame = 0;
+  let player: HTMLDivElement | undefined;
+  const [playerHeight, setPlayerHeight] = createSignal(150);
+  const revealState = { revealedPage: null as string | null };
+  let revealPage: string | null = null;
+  function reveal(words: HTMLElement[], page: string | undefined) {
+    if (
+      !shouldReveal(revealState, page, words.length > 0, follow(), time() > 0 || playing()) ||
+      revealPage === page
+    )
+      return;
+    revealPage = page || null;
+    void document.fonts.ready.then(() => {
+      revealFrame = requestAnimationFrame(() => {
+        revealFrame = requestAnimationFrame(() => {
+          revealPage = null;
+          const first = host?.querySelector<HTMLElement>('.shiur-speech-active');
+          if (
+            !first?.isConnected ||
+            !follow() ||
+            sourcePage(candidate()) !== page ||
+            host?.querySelector('.daf-page')?.getAttribute('data-reader-page') !== page
+          )
+            return;
+          const header = [
+            ...document.querySelectorAll<HTMLElement>('.ui-reader-header,.daf-header-handle'),
+          ].reduce((bottom, e) => {
+            const r = e.getBoundingClientRect();
+            const style = getComputedStyle(e);
+            return (style.position === 'sticky' || style.position === 'fixed') &&
+              r.top <= 4 &&
+              r.bottom > 0
+              ? Math.max(bottom, r.bottom)
+              : bottom;
+          }, 0);
+          const top = visibleTargetTop(
+            innerHeight,
+            header,
+            player?.getBoundingClientRect().top ?? innerHeight,
+          );
+          const r = first.getBoundingClientRect();
+          window.scrollTo({
+            top: Math.max(0, scrollY + r.top - top),
+            behavior: 'instant',
+          });
+          revealState.revealedPage = page || null;
+        });
+      });
+    });
+  }
   const clause = createMemo(() => currentClause(shiur()?.clauses || [], time()));
   const candidate = createMemo(() => clause()?.candidate);
   const followedPage = createMemo(() => {
@@ -68,12 +120,11 @@ export function ShiurDemo() {
       // actual main-column words, accepting only one exact letter sequence.
       // Never guess a segment index across editions or highlight a fuzzy match.
       const words = [...host.querySelectorAll<HTMLElement>('.daf-main .daf-word')];
-      const wanted = c.source_quote.split(/\s+/).map(letters).filter(Boolean);
-      const tokens = words.map((w) => letters(w.textContent || ''));
-      const matches: number[] = [];
-      for (let i = 0; i <= tokens.length - wanted.length; i++)
-        if (wanted.length && wanted.every((word, j) => word === tokens[i + j])) matches.push(i);
-      if (matches.length === 1) chosen.push(...words.slice(matches[0], matches[0] + wanted.length));
+      const range = printedWordRange(
+        words.map((w) => w.textContent || ''),
+        clause()?.printed_quote || c.source_quote,
+      );
+      if (range) chosen.push(...words.slice(range[0], range[1]));
     }
     for (const word of old)
       if (!chosen.includes(word)) word.classList.remove('shiur-speech-active');
@@ -81,6 +132,7 @@ export function ShiurDemo() {
       if (!word.classList.contains('shiur-speech-active'))
         word.classList.add('shiur-speech-active');
     setHighlighted(chosen.length > 0);
+    reveal(chosen, sourcePage(c));
   }
   function scheduleHighlight() {
     cancelAnimationFrame(repaint);
@@ -124,14 +176,32 @@ export function ShiurDemo() {
     onCleanup(() => {
       observer.disconnect();
       cancelAnimationFrame(repaint);
+      cancelAnimationFrame(revealFrame);
       audio?.pause();
     });
   });
   return (
-    <div class="shiur-reader-demo">
+    <div
+      class="shiur-reader-demo"
+      style={{
+        'padding-bottom': `${playerHeight() + 20}px`,
+        '--shiur-player-height': `${playerHeight()}px`,
+      }}
+    >
       <Show when={shiur()} fallback={<p role="status">{t('shiur.loading')}</p>}>
         {(data) => (
-          <div class="shiur-toolbar">
+          <div
+            class="shiur-toolbar"
+            ref={(el) => {
+              player = el;
+              const observer = new ResizeObserver(() =>
+                setPlayerHeight(el.getBoundingClientRect().height),
+              );
+              observer.observe(el);
+              setPlayerHeight(el.getBoundingClientRect().height);
+              onCleanup(() => observer.disconnect());
+            }}
+          >
             <audio
               ref={audio}
               src={data().audio}

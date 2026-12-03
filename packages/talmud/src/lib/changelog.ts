@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    title: 'Keep the shiur player below the daf',
+    body: 'The demo player stays at the bottom while the reader reveals the first spoken passage and each new daf. Printed abbreviations now keep the highlights moving through the King of Kings passage.',
+  },
+  {
+    date: '2026-12-03',
     title: 'Listen inside the full Talmud reader',
     body: 'The shiur demo now uses the real reader, with its printed daf, source marks and study sidebar. The compact player uses the reader’s controls. Saved notes remain available; new generation is disabled in the demo.',
   },

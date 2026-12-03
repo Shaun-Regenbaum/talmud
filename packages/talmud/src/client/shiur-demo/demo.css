@@ -1,8 +1,13 @@
 .shiur-toolbar {
-  position: relative;
+  position: fixed;
+  inset: auto 12px max(8px, env(safe-area-inset-bottom)) 12px;
+  z-index: 70;
   margin: 0 auto;
+  max-width: 1500px;
   padding: 8px 18px 4px;
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
   background: var(--bg);
   font-family: var(--font-ui);
   color: var(--fg);
@@ -115,6 +120,11 @@
   outline: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
 }
 @media (max-width: 767px) {
+  .shiur-reader-demo .ui-bottom-sheet {
+    bottom: calc(var(--shiur-player-height, 180px) + 16px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - var(--shiur-player-height, 180px) - 90px);
+  }
+
   .shiur-toolbar {
     padding: 6px 12px;
   }

@@ -589,9 +589,15 @@
       "kind": "translation",
       "audio_start": 160.0,
       "audio_end": 162.57,
-      "candidate": null,
+      "candidate": {
+        "ref": "Berakhot 33a:1",
+        "source_quote": "שֶׁהוּא חַי וְקַיָּים לָעַד וּלְעוֹלְמֵי עוֹלָמִים",
+        "reason": "Reviewed continuation: alive and well for all eternity explains the immediately preceding quotation."
+      },
       "title": null,
-      "note": null
+      "note": null,
+      "printed_quote": "שהוא חי וקיים לעד ולעולמי עולמים",
+      "printed_quote_note": "Reviewed adjacent quotation and English explanation; printed wording checked on talmud.dev."
     },
     {
       "id": 41,
@@ -647,7 +653,9 @@
         "reason": "Reads that the officer was immediately appeased."
       },
       "title": null,
-      "note": null
+      "note": null,
+      "printed_quote": "מיד נתפייס אותו השר",
+      "printed_quote_note": "Checked against default talmud.dev Berakhot 33a printed text; preserves original source candidate separately."
     },
     {
       "id": 45,
@@ -675,7 +683,9 @@
         "reason": "Goes back to translate: the minister was satisfied with the answer."
       },
       "title": null,
-      "note": null
+      "note": null,
+      "printed_quote": "נתפייס אותו השר",
+      "printed_quote_note": "Checked against default talmud.dev Berakhot 33a printed text; preserves original source candidate separately."
     },
     {
       "id": 47,
