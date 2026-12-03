@@ -27,7 +27,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-03',
     title: 'Study notes come from the newest model everywhere',
-    body: 'Tanach notes and any fallback now use the same newest model as the Talmud notes, run at full 8-bit precision. Notes already written do not change.',
+    body: 'Tanach notes and any fallback now use the same newest model as the Talmud notes. Notes already written do not change.',
   },
   {
     date: '2026-12-03',
