@@ -9,6 +9,7 @@
  *   rules    which interpretive rule does a Hebrew/Aramaic passage use?
  *   abbrev   expand a Talmudic abbreviation
  *   holds    which view does each named authority hold? (Beit Yosef debates, private items)
+ *   shiur    like kollel, with questions written from shiur transcripts (private items)
  *   frgen    write grounded Rishonim claims in the given language; checked by code
  *
  * Scoring is code (src/lib/eval/score.ts). Costs a few cents per model. The key comes
@@ -298,8 +299,8 @@ const kollelContext: Record<string, Record<string, Record<string, string>>> = ex
 
 // Questions that lean on the one before ("Then why ...") cannot be answered alone.
 const NEEDS_PRIOR = /^(then|and|but|so|now|also|in that case|if so|why not|what else)\b/i;
-const kollelItems = (): any[] =>
-  jsonl('evals/bench/private/kollel.jsonl').filter((it) => !NEEDS_PRIOR.test(it.question));
+const kollelItems = (file = 'kollel.jsonl'): any[] =>
+  jsonl(`evals/bench/private/${file}`).filter((it) => !NEEDS_PRIOR.test(it.question));
 
 async function judge(question: string, key: string, answer: string, tries = 1): Promise<string> {
   const { text } = await chat(
@@ -313,8 +314,8 @@ async function judge(question: string, key: string, answer: string, tries = 1): 
   return tries > 0 ? judge(question, key, answer, tries - 1) : 'unparsed';
 }
 
-async function runKollel(lang: string): Promise<Row[]> {
-  const items = take(kollelItems());
+async function runKollel(lang: string, file = 'kollel.jsonl', task = 'kollel'): Promise<Row[]> {
+  const items = take(kollelItems(file));
   return pool(items, 4, async (it) => {
     const ctx = kollelContext[it.daf] ?? {};
     const daf = it.daf.split('.').pop();
@@ -334,7 +335,7 @@ async function runKollel(lang: string): Promise<Row[]> {
     const ans = typeof p?.answer === 'string' ? p.answer : '';
     const verdict = ans ? await judge(it.question, it.key, ans) : 'unparsed';
     return {
-      task: 'kollel',
+      task,
       lang,
       kind: it.daf.split('.')[0],
       id: it.id,
@@ -439,7 +440,8 @@ const runners: Record<string, (lang: string) => Promise<Row[]>> = {
   rules: runRules,
   abbrev: runAbbrev,
   holds: runHolds,
-  kollel: runKollel,
+  kollel: (lang) => runKollel(lang),
+  shiur: (lang) => runKollel(lang, 'shiur.jsonl', 'shiur'),
   judgecheck: runJudgeCheck,
   frgen: runFrgen,
 };

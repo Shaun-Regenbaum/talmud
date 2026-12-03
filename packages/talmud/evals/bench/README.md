@@ -9,6 +9,7 @@ Tests for choosing and checking models. Code marks every answer, except the Koll
 | `abbrev` | Expand a Talmudic abbreviation. | 36 | Hand-written, with every accepted expansion listed. |
 | `holds` | Given a Tur and Beit Yosef passage, the views, and the authorities named, say which view each authority holds. | 29 debates, 153 placements | The Beit Yosef benchmark by Vizel and Guez (private, see below). Authorities are numbered so a Hebrew name never has to be written back as a JSON key. |
 | `kollel` | Answer a review question about a daf, with the Hebrew daf (Gemara, Rashi, Tosafot) supplied. | 788 questions from 17 dafim | Kollel Iyun HaDaf review answers (private, see below). A judge model from a lab that is not among the models tested marks each answer. |
+| `shiur` | Like `kollel`, but the questions are written from a transcript of a shiur on the daf. The key is what the speaker says. | 49 from two shiurim | Made by `extract-shiur.py` (private, see below). Two models write items and check each other; code checks every quote is in the transcript. |
 | `judgecheck` | Tests the judge: a reference answer must be marked correct against itself and wrong against another question's answer. | 2 per question | Same as `kollel`. |
 | `frgen` | Write grounded Rishonim claims in English or French. French is checked for house spellings, Hebrew-first names, "vous", real French, and Hebrew copied from the source. | 61 segments | `evals/attribution/cases.json` and `french-directive.txt` (copied from `packages/core/src/cache/lang.ts`). Needs the quote check from the Rishonim grounding change. |
 
@@ -30,6 +31,22 @@ python3 -I scripts/bench/build-kollel.py <folder>
 python3 -I scripts/bench/build-holds.py <clone>
 ```
 
+### Shiur questions
+
+A shiur gives questions that need real reading of the daf, with a key a person said. Keep the recordings, transcripts and items under `evals/bench/private/`.
+
+```
+# 1. Get the audio from a source that allows it (a publisher's podcast feed works; the YUTorah site blocks scripts)
+# 2. Transcribe: about 2 cents an hour of audio
+python3 -I scripts/bench/transcribe-shiur.py <audio.mp3> evals/bench/private/chullin76.txt
+# 3. Write and cross-check questions: about 35 cents a shiur
+python3 -I scripts/bench/extract-shiur.py evals/bench/private/chullin76.txt evals/bench/private/items76.json
+# 4. Write the kept items (the daf must also be built by build-kollel.py), then run TASKS=shiur
+python3 -I scripts/bench/build-shiur.py Chullin.76=evals/bench/private/items76.json
+```
+
+The key is what the speaker says, not what is true. A model can answer well and differently, so read this tier as a way to compare models with each other. YUTorah's terms allow personal educational copies and forbid derivative works: keep these items private.
+
 ## Run
 
 `LIMIT=60 EVAL_MODEL=<openrouter id> bun scripts/bench/run.ts out.json` from `packages/talmud`. The key comes from `OPENROUTER_API_KEY` or `packages/talmud/.dev.vars`.
@@ -42,6 +59,7 @@ python3 -I scripts/bench/build-holds.py <clone>
 ## Lessons from the first runs
 
 - Do not ask a model to write a Hebrew name with a quote mark (רמב"ם) as a JSON key. Two models broke on it and looked far worse than they are. Number the items.
+- When a model writes the questions, make it copy a quote for each and check the quote in code. One model's quotes were real 14 times in 30 (it paraphrased); the other's 38 in 39.
 - A sample taken from sorted files is biased. `LIMIT` takes a seeded shuffle.
 - Spend a few cents checking the judge on known answers before trusting its scores.
 
@@ -50,4 +68,5 @@ python3 -I scripts/bench/build-holds.py <clone>
 - No `wrong-rule` planted items yet (the in-repo sources rarely name a rule next to a claim). Planted claims are in English only. The `planted` "supported" keys come from summaries a model judged clean and should be spot-checked.
 - The `holds` key was written by two students. Both strong models disagree with it on 14 of 153 placements. Review those before treating the key as settled.
 - The judge was checked on easy controls only, not on close calls.
-- `kollel` covers 17 dafim in four tractates.
+- `kollel` covers 17 dafim in four tractates. `shiur` covers two shiurim by one speaker, and nobody has read its keys yet.
+
