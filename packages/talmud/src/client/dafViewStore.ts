@@ -16,6 +16,7 @@
  */
 
 import { instanceIdOf } from '@corpus/core/cache/keys';
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { type AiUnavailableReason, noteAiResponse } from '@corpus/ui/aiStatus';
 import { createSignal } from 'solid-js';
 import type { RunResult } from './enrichmentQueue';
@@ -44,7 +45,7 @@ interface DafViewPayload {
   reason?: AiUnavailableReason;
 }
 
-function dafKey(tractate: string, page: string, lang: 'en' | 'he'): string {
+function dafKey(tractate: string, page: string, lang: ContentLang): string {
   return `${tractate}:${page}:${lang}`;
 }
 
@@ -78,7 +79,7 @@ const [genKey, setGenKey] = createSignal<string | null>(null);
 
 /** True while a cold daf is rendering from the Workflow + view-poll. Cards and
  *  the prefetcher read this (reactive) to suppress their own /api/run fan-out. */
-export function isViewDriven(tractate: string, page: string, lang: 'en' | 'he'): boolean {
+export function isViewDriven(tractate: string, page: string, lang: ContentLang): boolean {
   return genKey() === dafKey(tractate, page, lang);
 }
 
@@ -106,7 +107,7 @@ const inflight = new Map<string, Promise<DafViewPayload | null>>();
 export function loadDafView(
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<DafViewPayload | null> {
   const key = dafKey(tractate, page, lang);
   const existing = inflight.get(key);
@@ -131,7 +132,7 @@ async function fetchViewOnce(
   key: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
   useSaved = false,
 ): Promise<DafViewPayload | null> {
   let networkSettled = false;
@@ -197,7 +198,7 @@ async function savedOrEmpty(
 export function ensureDafView(
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<DafViewPayload | null> {
   const key = dafKey(tractate, page, lang);
   const v = view();
@@ -225,7 +226,7 @@ function sleep(ms: number): Promise<void> {
 export async function openDafView(
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<void> {
   const key = dafKey(tractate, page, lang);
   const first = await loadDafView(tractate, page, lang);
@@ -304,7 +305,7 @@ export async function dafViewHas(
   instance: unknown,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<boolean> {
   const v = view();
   if (!v || v.key !== dafKey(tractate, page, lang)) return false;
@@ -337,7 +338,7 @@ export function dafViewWholeDafResult(
   producerId: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): RunResult | undefined {
   const v = view();
   if (!v || v.key !== dafKey(tractate, page, lang)) return undefined;
@@ -348,7 +349,7 @@ export function dafViewWholeDafResult(
 /** True once the view has loaded for THIS daf+lang (reactive: reads the view
  *  signal). Per-instance card priming gates on this — only worth computing the
  *  instanceId hash + checking the view when a hit is actually possible. */
-export function dafViewLoaded(tractate: string, page: string, lang: 'en' | 'he'): boolean {
+export function dafViewLoaded(tractate: string, page: string, lang: ContentLang): boolean {
   const v = view();
   return !!v && v.key === dafKey(tractate, page, lang);
 }
@@ -365,7 +366,7 @@ export function dafViewPieceResult(
   instanceId: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): RunResult | undefined {
   const v = view();
   if (!v || v.key !== dafKey(tractate, page, lang)) return undefined;

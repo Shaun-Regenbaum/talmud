@@ -57,12 +57,16 @@ describe('runYomiWarmCron', () => {
       const { created, wf } = collectWorkflows();
       await runYomiWarmCron({ ENRICHMENT_QUEUE: queue, DAF_WARM_WORKFLOW: wf });
 
-      // 2 amudim x 2 languages = 4 Workflow instances.
-      expect(created.length).toBe(4);
+      // 2 amudim x 4 languages = 8 Workflow instances.
+      expect(created.length).toBe(8);
       expect(created.map((p) => `${p.page}:${p.lang}`).sort()).toEqual([
         '12a:en',
+        '12a:es',
+        '12a:fr',
         '12a:he',
         '12b:en',
+        '12b:es',
+        '12b:fr',
         '12b:he',
       ]);
       // The heavy generation no longer goes through the queue.
@@ -81,22 +85,30 @@ describe('runYomiWarmCron', () => {
     });
   });
 
-  it('deep-warms the prose surface in BOTH languages (en + he parity)', async () => {
+  it('deep-warms the prose surface in every language', async () => {
     const { sent, queue } = collectJobs();
     await runYomiWarmCron({ ENRICHMENT_QUEUE: queue });
 
     const deep = sent.filter((j) => j.warm_deep);
-    // Two amudim (a + b) x two languages = four deep-warm jobs.
-    expect(deep.length).toBe(4);
+    // Two amudim (a + b) x four languages = eight deep-warm jobs.
+    expect(deep.length).toBe(8);
 
     const he = deep.filter((j) => j.lang === 'he');
-    const en = deep.filter((j) => j.lang !== 'he');
+    const fr = deep.filter((j) => j.lang === 'fr');
+    const en = deep.filter((j) => !j.lang || j.lang === 'en');
+    expect(
+      deep
+        .filter((j) => j.lang === 'es')
+        .map((j) => j.page)
+        .sort(),
+    ).toEqual(['12a', '12b']);
+    expect(fr.map((j) => j.page).sort()).toEqual(['12a', '12b']);
     // Hebrew parity: every amud gets a Hebrew deep-warm, not just English.
     expect(he.map((j) => j.page).sort()).toEqual(['12a', '12b']);
     expect(en.map((j) => j.page).sort()).toEqual(['12a', '12b']);
 
     // Distinct runIds so the queue never dedupes the he pass against the en one.
-    expect(new Set(deep.map((j) => j.runId)).size).toBe(4);
+    expect(new Set(deep.map((j) => j.runId)).size).toBe(8);
   });
 
   it('warms the prose-bearing structural marks in Hebrew but not the language-neutral rabbi mark', async () => {

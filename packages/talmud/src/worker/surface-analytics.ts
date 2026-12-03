@@ -18,6 +18,14 @@
  */
 
 import type { Surface } from '@corpus/core/telemetry/surface';
+import {
+  assistantHashMap,
+  type CallerGroup,
+  type CallerLabel,
+  groupCallers,
+  KNOWN_CALLERS_KEY,
+  parseKnownCallers,
+} from './caller-labels';
 
 const SQL_URL = (account: string) =>
   `https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`;
@@ -71,8 +79,32 @@ export interface McpErrorRow {
   error: string;
 }
 
+/** One app's usage as it reported it itself (POST /api/usage-report). */
+export interface ReportedAppRow {
+  app: string;
+  calls: number;
+  routes: number;
+  last: string;
+}
+
+export interface OverLimitRow {
+  app: string;
+  bucket: string;
+  count: number;
+}
+
+/** Who calls the API directly, with reported use next to it. Measured and
+ *  reported are separate lists on purpose: one is counted here, one is the
+ *  caller's own word. */
+export interface ApiCallersUsage {
+  callers: CallerGroup[];
+  reported: ReportedAppRow[];
+  overLimit: OverLimitRow[];
+}
+
 export interface AppSurfaceUsage {
   ok: boolean;
+  api?: ApiCallersUsage;
   error?: string;
   byDay: SurfaceDayRow[];
   hits: Record<Surface, Window3>;
@@ -100,6 +132,17 @@ export interface SurfaceUsage {
 interface SurfaceEnv {
   CLOUDFLARE_ACCOUNT_ID?: string;
   CF_ANALYTICS_TOKEN?: string;
+  /** Holds the private list of confirmed callers (KNOWN_CALLERS_KEY). */
+  CACHE?: { get(key: string): Promise<string | null> };
+}
+
+async function readKnownCallers(env: SurfaceEnv): Promise<Record<string, CallerLabel>> {
+  try {
+    const raw = await env.CACHE?.get(KNOWN_CALLERS_KEY);
+    return raw ? parseKnownCallers(JSON.parse(raw)) : {};
+  } catch {
+    return {}; // a bad list must not break the page: labels fall back to the rules
+  }
 }
 
 type Row = Record<string, unknown>;
@@ -133,6 +176,17 @@ export const SQL = {
   mcpRoutes: (ds: string, days: number) =>
     `SELECT blob3 AS route, blob5 AS status, SUM(_sample_interval) AS hits, quantileWeighted(0.95)(double1, _sample_interval) AS p95 ` +
     `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'mcp' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY route, status ORDER BY hits DESC LIMIT 200`,
+  apiCallers: (ds: string, days: number) =>
+    `SELECT blob8 AS app, blob6 AS ua, blob7 AS client, SUM(_sample_interval) AS hits, ` +
+    `MIN(timestamp) AS first, MAX(timestamp) AS last ` +
+    `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'api' AND timestamp > NOW() - INTERVAL '${days}' DAY ` +
+    `GROUP BY app, ua, client ORDER BY hits DESC LIMIT 3000`,
+  reported: (ds: string, days: number) =>
+    `SELECT blob2 AS app, blob3 AS route, SUM(double1 * _sample_interval) AS calls, MAX(timestamp) AS last ` +
+    `FROM ${ds} WHERE index1 = 'reported' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY app, route LIMIT 2000`,
+  overLimit: (ds: string, days: number) =>
+    `SELECT blob4 AS app, blob6 AS bucket, SUM(_sample_interval) AS n ` +
+    `FROM ${ds} WHERE index1 = 'limit' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY app, bucket ORDER BY n DESC LIMIT 50`,
   mcpErrors: (ds: string) =>
     `SELECT timestamp, blob2 AS method, double3 AS status, blob3 AS tool, blob4 AS outcome, blob8 AS error ` +
     `FROM ${ds} WHERE index1 = 'mcp' AND blob4 NOT IN ('ok', 'version-probe') AND timestamp > NOW() - INTERVAL '7' DAY ORDER BY timestamp DESC LIMIT 20`,
@@ -278,6 +332,29 @@ export function recentErrors(rows: Row[]): McpErrorRow[] {
   }));
 }
 
+export function aggregateReported(rows: Row[]): ReportedAppRow[] {
+  const byApp = new Map<string, ReportedAppRow>();
+  for (const r of rows) {
+    const app = str(r.app);
+    if (!app) continue;
+    const row = byApp.get(app) ?? { app, calls: 0, routes: 0, last: '' };
+    row.calls += num(r.calls);
+    row.routes += 1;
+    const last = str(r.last);
+    if (last > row.last) row.last = last;
+    byApp.set(app, row);
+  }
+  return [...byApp.values()].sort((a, b) => b.calls - a.calls);
+}
+
+export function aggregateOverLimit(rows: Row[]): OverLimitRow[] {
+  return rows.map((r) => ({
+    app: str(r.app) || '(no app name)',
+    bucket: str(r.bucket),
+    count: num(r.n),
+  }));
+}
+
 export function assembleApp(
   q: {
     hits: Row[];
@@ -378,17 +455,50 @@ async function fetchApp(
   token: string,
   ds: string,
   days: number,
+  known: Record<string, CallerLabel> = {},
 ): Promise<AppSurfaceUsage> {
   try {
-    const [hits, mcp, tools, clients, routes, errors] = await Promise.all([
+    const [
+      hits,
+      mcp,
+      tools,
+      clients,
+      routes,
+      errors,
+      callerRows,
+      reportedRows,
+      limitRows,
+      assistants,
+    ] = await Promise.all([
       runSql(account, token, SQL.hitsByDay(ds, days)),
       runSql(account, token, SQL.mcpByDay(ds, days)),
       runSql(account, token, SQL.mcpTools(ds, days)),
       runSql(account, token, SQL.mcpClients(ds, days)),
       runSql(account, token, SQL.mcpRoutes(ds, days)),
       runSql(account, token, SQL.mcpErrors(ds)),
+      runSql(account, token, SQL.apiCallers(ds, days)),
+      runSql(account, token, SQL.reported(ds, days)),
+      runSql(account, token, SQL.overLimit(ds, days)),
+      assistantHashMap(),
     ]);
-    return assembleApp({ hits, mcp, tools, clients, routes, errors });
+    const usage = assembleApp({ hits, mcp, tools, clients, routes, errors });
+    usage.api = {
+      callers: groupCallers(
+        callerRows.map((r) => ({
+          app: str(r.app),
+          ua: str(r.ua),
+          client: str(r.client),
+          hits: num(r.hits),
+          first: str(r.first),
+          last: str(r.last),
+        })),
+        assistants,
+        known,
+      ),
+      reported: aggregateReported(reportedRows),
+      overLimit: aggregateOverLimit(limitRows),
+    };
+    return usage;
   } catch (err) {
     return EMPTY_APP(err instanceof Error ? err.message : String(err));
   }
@@ -410,9 +520,10 @@ export async function fetchSurfaceUsage(env: SurfaceEnv, days = 30): Promise<Sur
       apps: { talmud: EMPTY_APP(err), tanach: EMPTY_APP(err) },
     };
   }
+  const known = await readKnownCallers(env);
   const [talmud, tanach] = await Promise.all([
-    fetchApp(account, token, SURFACE_DATASETS.talmud, days),
-    fetchApp(account, token, SURFACE_DATASETS.tanach, days),
+    fetchApp(account, token, SURFACE_DATASETS.talmud, days, known),
+    fetchApp(account, token, SURFACE_DATASETS.tanach, days, known),
   ]);
   const ok = talmud.ok || tanach.ok;
   return {

@@ -1,4 +1,8 @@
 const messages = {
+  'study.allow': {
+    en: 'Allow anonymous study counts on this browser',
+    he: 'לאפשר ספירת פעולות לימוד ללא זיהוי בדפדפן הזה',
+  },
   parsha: { en: 'Parsha', he: 'פרשה' },
   geography: { en: 'Geography', he: 'מקומות' },
   rishonim: { en: 'Commentary', he: 'פירושים' },
@@ -75,7 +79,10 @@ const messages = {
   previous: { en: 'Previous chapter', he: 'הפרק הקודם' },
   next: { en: 'Next chapter', he: 'הפרק הבא' },
   chapter: { en: 'Chapter', he: 'פרק' },
-  usage: { en: 'Usage', he: 'שימוש' },
+  usage: { en: 'Analytics', he: 'נתוני שימוש' },
+  backReader: { en: 'Back to Tanach', he: 'חזרה לתנ״ך' },
+  trafficReport: { en: 'Traffic and API reports', he: 'דוחות תעבורה ו־API' },
+  costReport: { en: 'Tanach generation costs', he: 'עלויות יצירת תוכן לתנ״ך' },
   connect: { en: 'Connect', he: 'חיבור' },
   align: { en: 'Alignment', he: 'התאמה' },
   inspect: { en: 'Inspect', he: 'בדיקה' },

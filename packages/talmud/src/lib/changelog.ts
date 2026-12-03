@@ -1,0 +1,296 @@
+/**
+ * What changed in the app, newest first. This is the single source for the
+ * #changelog page, and CI will not let a change reach production without a new
+ * entry here (scripts/check-changelog.mjs).
+ *
+ * Write for a reader of the app, not for a developer: say what they will
+ * notice, in plain words. One entry per release-sized change.
+ */
+
+export interface ChangelogEntry {
+  /** Day it reached readers, YYYY-MM-DD. */
+  date: string;
+  /** Short headline in plain words. */
+  title: string;
+  /** One or two sentences on what a reader will notice. */
+  body: string;
+  /** Pull request number, when there is one. */
+  pr?: number;
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: '2026-12-03',
+    title: 'Share Tanach with clearer study features',
+    body: 'The Tanach.dev preview now highlights classic commentaries by verse and the weekly parsha with summaries and maps.',
+  },
+  {
+    date: '2026-12-03',
+    title: 'A clearer introduction when you share Tanach',
+    body: 'The Tanach.dev preview now introduces an interactive online Tanach. It shows Genesis with its section labels and highlights English and Hebrew study, classic commentaries, Midrash, Talmud links, maps, and explanations beside the verses.',
+  },
+  {
+    date: '2026-12-03',
+    title: 'A clearer introduction when you share a link',
+    body: 'The Talmud.dev preview now introduces an interactive online Talmud. It highlights the traditional page layout, four or more languages, argument maps, background context, and explanations pinned to the text.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'Read the Talmud in Spanish',
+    body: 'Choose ES to read the menus, study notes and answers in Spanish. Tap a word or phrase for its Spanish translation. On a first visit, the reader follows your browser’s language.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'Translate the sentence around a word',
+    body: 'Tap Sentence to translate the full sentence in English, Hebrew or French. When the reader finds a shorter expression, tap Phrase to translate it. Word returns to the word you tapped.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'See study paths in charts and compare reader costs',
+    body: 'Choose a feature to see how often it returned a result. Follow the bars to see how far readers got. The Cost tab includes Tanach generation costs on both sites, with your current reader first.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'Translate a phrase from any word',
+    body: 'Tap either word of מאי דכתיב to see what the expression means. For other words, choose Phrase and tap the other end of the passage you want to translate.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'Open the same analytics dashboard on either reader',
+    body: 'Analytics opens on Traffic on both sites. Study journeys is the last tab. On Tanach, the Cost tab also links to the chapter cost report.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'Keep reading while notes load',
+    body: 'The daf stays in place as notes arrive, so you can tap a word or open a section more quickly.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'See study activity from both readers in one report',
+    body: 'Open Analytics on either site to compare feature use on Talmud and Tanach. The report shows which tools people opened and what happened. Expand a reading path to see how far readers got.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'Choose a word or its phrase',
+    body: 'When you tap a word in a familiar phrase, two small buttons let you switch between the word you tapped and the whole phrase.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'Keep the selected words highlighted as notes load',
+    body: 'When more notes arrive on the daf, the highlight and the translation popup stay on the words you selected.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'See where study tools work and where readers get stuck',
+    body: 'The Usage page shows which study tools people open on small and large screens, how often they get a result, and how MCP calls finish. Readers can turn off study counts in the More menu.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'Tap a word to read a familiar phrase',
+    body: 'Tap either word of מאי טעמא to see what the phrase means in English, Hebrew or French. Choose Word only to go back. On a phone, tap the last word to translate a longer selection. Word translations can also use a backup when the main service reaches its spending limit.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'The translation status page shows what the job really did',
+    body: 'The admin status for the overnight translation now shows when the job last ran, what it did and its running totals. Before, it said the job was off even when it was on.',
+  },
+  {
+    date: '2026-12-02',
+    title: 'More pages in French and Hebrew',
+    body: 'Overnight, pages that have English notes but no French or Hebrew ones get a translation of the English. In French these are the notes. In Hebrew they show while a note is written from the daf in Hebrew, which then replaces them. Notes already written in French or Hebrew are never changed. Verse references and names stay exactly as in the English.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Links shared on X show a picture again',
+    body: 'A talmud.dev or tanach.dev link posted on X (Twitter) now shows the site picture under it. Before, X skipped the picture and showed a bare link.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'French is now a language of the site',
+    body: 'Switch to FR at the top right and the whole page, with its cards and questions, is in French. The site now opens in French or Hebrew by itself if your browser is set to one of them. The daily daf is prepared in English, Hebrew and French. francais.talmud.dev now takes you to talmud.dev in French.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Page costs are now tracked in every language',
+    body: 'The usage tools now show exactly what each daf cost to build, split by language and by card. Before, only some cards were counted and recent work did not show.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Every Flash note now uses the newest Flash model',
+    body: 'Argument, pesukim, background and the other notes that used DeepSeek V4 Flash now use V4.1 Flash, the October version. It is newer and costs less per word at the cheapest hosts. Notes already written stay as they are.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Rabbi, halacha and story notes now use a cheaper model',
+    body: 'New rabbi notes, halacha notes and story interpretations are written by DeepSeek V4.1 Flash instead of V4 Pro. It costs about a tenth as much. Notes already written stay as they are.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Bold opening words on the daf, as in print',
+    body: 'Each Mishnah and Gemara now opens in bold: the מתני׳ or גמ׳ label and the word after it. In Rashi and Tosafot, the words each comment quotes from the daf (the dibbur hamatchil) are bold too, so you can see where each comment starts.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'The Data page uses the full screen, and shows what we read for each page',
+    body: 'The Data page now fills the screen. On the printed daf, each note sits in the margin nearer its words, so both sides fill evenly, and each note says how it was placed. A new view lists every text we gathered for the page, grouped by kind. Point at one to see which lines of the Gemara it belongs to and how it was tied there. Arrows step to the next or previous side of the daf.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'A clearer How it is made, and a sage explorer you can search',
+    body: 'On the Data page, How it is made is now cards for every text we read and every note we write, joined by lines. Click a card to see its parts and how much of the Talmud has it. The sages tab now shows one sage at a time: everyone we found them talking with, by generation and by Land of Israel or Babylonia, coloured by whether they disagree, agree, discuss or quote each other. A search box finds any sage in English or Hebrew.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Tidbit essays and Rishonim summaries are back on every page',
+    body: 'These two notes were switched off on pages nobody had opened yet, so some pages had them and some did not. They now load on every page, like the other notes.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Question boxes, Bi’yun, charts and Yerushalmi parallels are off talmud.dev for now',
+    body: 'The "ask a question" box under each card, its suggested questions, the Questions chip, Bi’yun, comparison charts and Yerushalmi parallels now appear only on staging.talmud.dev while they are being reworked. Nothing else on talmud.dev changes.',
+  },
+  {
+    date: '2026-12-01',
+    title: 'Tidier lines on the Data page, and one tab for how it is made',
+    body: 'On the printed daf, each note now has a straight line that runs out under its words and turns once in the margin, and no two lines cross. The lists of what we read and what we write now sit under the map that joins them; click either side of the map to jump to its row. The map of the sages opens much faster.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page shows the printed daf with our notes in its margins',
+    body: 'The Data page now opens on the real printed page of the daf you were reading, with each of our notes in the margin and a line to the words it is about. Two new tabs show which texts each kind of note is written from, and a map of every sage by era and place.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Long names no longer get cut off in the Data page graph',
+    body: 'On the Data page, the sage link graph now has room for long names such as Rabbi Yehudah b. Ilai.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Pre-built dafim now include the argument summary',
+    body: 'When a daf is built ahead of time (in any language), the short summary of each argument section is now built too. Before, the first reader had to wait for it.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page builds up one line of the daf, layer by layer',
+    body: 'Pick a line and watch what we add to it: where it sits in the argument, who speaks, the verse it quotes, the law, a story, a parallel, what the Rishonim say. Below, search for any sage and see who they are linked to.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Questions chip is back on the test site only',
+    body: 'The Questions chip is still being worked on, so it is hidden on talmud.dev again and stays on staging.talmud.dev. Nothing else changes.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Analytics can name callers once they are confirmed',
+    body: 'The API tab on Analytics now shows callers I have confirmed as my own jobs, instead of lumping them in with unknown callers. The speed limit also never applies to a real browser, such as a link opened inside a phone app.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Analytics has an API tab',
+    body: 'A new API tab on Analytics shows who calls the API directly: apps that name themselves, apps that report their own use, and who went over the speed limit. Older calls from AI assistants and named apps are labeled too, without changing any stored numbers.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Apps can name themselves and report their own use',
+    body: 'Anyone calling the API can now send an X-App header, so their calls are counted under their app. An app that keeps its own copy of the data can report how much it used it. Direct API callers also have a speed limit, which for now is only logged. The Connect page explains all of it.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Questions: ask your own, and every answer quotes its sources',
+    body: 'The Questions chip now has two questions for newcomers and two harder ones, and a box to ask your own (10 new questions a day). Each claim in an answer shows the exact words it rests on: the Gemara itself, Rashi, Tosafot and the other rishonim, and passages Sefaria links from the daf (other Gemara, Mishnah, Tosefta, Yerushalmi, Tanakh, and the Rambam and Shulchan Arukh). Each comes with links to the full passage, the line on the daf and Sefaria. A question that is off-topic, or that the daf does not answer, gets a plain "no" instead of a guess.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page shows the daf with its notes on it',
+    body: 'On the Data page, one real daf is shown with each note marked where it sits: underlined words, coloured bars beside the lines, and a panel that shows the note when you point at it.',
+  },
+  {
+    date: '2026-11-30',
+    title: '15 more sages, written from the text',
+    body: 'Sages the Talmud names but Sefaria does not list now have a short entry, drafted from the passages that mention them, such as Rav Kahana (I), Ulla bar Rav and Rav Chaviva. They are marked as not yet reviewed.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Connect page is now in my own words',
+    body: 'The Connect page is written in the first person. It says plainly that I pay for the servers and the AI myself, and asks people to read from here instead of keeping a copy.',
+    pr: 895,
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page starts with one real daf',
+    body: 'The Data page now opens by following one daf: the notes we wrote for it, how each is tied to the text, and the sages and links it connects to.',
+  },
+  {
+    date: '2026-11-30',
+    title: '23 more sages in our list',
+    body: 'We added sages that Sefaria lists and we were missing, such as Rav Kahana (IV), Rabbi Shimon b. Menasya, Rabbi Pappeyas and Rabbi Levitas of Yavneh. Each can now be named in the text.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The test site shows the real Analytics numbers',
+    body: 'On staging.talmud.dev, the Analytics page now reads the live site’s numbers instead of an empty page, and staging visits are counted in them.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Data page has tabs',
+    body: 'The Data page is split into Overview, What we read, What we make and Not matched yet, so each one gets its own page instead of one long scroll.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Changelog link in the footer',
+    body: 'The footer at the bottom of the reader now links to this changelog.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'The loading bar no longer gets in the way',
+    body: 'While a daf loads, the progress bar now floats at the bottom of the screen (just above the Read and Translate buttons on a phone). It no longer pushes the page around or covers the header, and you can click or tap straight through it.',
+    pr: 886,
+  },
+  {
+    date: '2026-11-30',
+    title: 'Connect is now a guide for assistants and for your own apps',
+    body: 'The MCP page is now the Connect page. It shows how to add talmud.dev to an AI assistant, and how to call the data from your own app or agent, with working examples. It also asks people to name their app in the User-Agent and to read from us instead of keeping a copy. Old #mcp links still work.',
+    pr: 885,
+  },
+  {
+    date: '2026-11-30',
+    title: 'Early preview: a Questions chip with cited answers',
+    body: "A new Questions chip lists about six questions for the daf, each answered in short claims. Every claim points to the Gemara line or the Rashi, Tosafot or rishonim passage it comes from. Click a source to read it, mark the line on the daf, or open it in Sefaria. The first time you open it on a daf it takes a minute or two to write the questions; after that it is instant. The chip is on by default. Charts, Yerushalmi parallels and Bi'yun are put away for now, and the per-mark on/off switches are gone. Fixed the Questions panel coming up empty when the answer had Hebrew abbreviations in it.",
+    pr: 891,
+  },
+  {
+    date: '2026-11-30',
+    title: 'French: names and terms are spelled one way',
+    body: 'In French, each sage is now spelled the same way all through a daf (Méïr, Yohanan, Shmouel, Rachi, Tossafot), the page text is called the Guemara, and the Hebrew comes first with the French in parentheses. The Geography card no longer shows English lines in French.',
+    pr: 882,
+  },
+  {
+    date: '2026-11-30',
+    title: 'A Data page, and a shorter footer',
+    body: 'The footer now has six links: About, Analytics, Data, Connect, GitHub and Tanach. The new Data page shows what we read, what we make from it, and the names we have not matched yet, and links to People, the passage map, text alignment and How it works. Usage is now called Analytics and always opens on Traffic.',
+    pr: 880,
+  },
+  {
+    date: '2026-11-30',
+    title: 'The Geography chip is now Bavel & Israel, with a map for each land',
+    body: 'The panel opens with a bar showing how many of the daf’s sages come from Eretz Yisrael and how many from Bavel, and how many lived in both. Below it are two maps side by side, one for each land. If every sage on the daf is from one land, you get a single larger map.',
+  },
+  {
+    date: '2026-11-30',
+    title: 'Sage lookup failures show up and can be retried',
+    body: 'When looking up a sage fails, the reader now says so and lets you try again, instead of showing nothing.',
+    pr: 877,
+  },
+  {
+    date: '2026-11-29',
+    title: 'French interface',
+    body: 'The reader, the About page and the loading text can now be read in French, with Hebrew names first as in English.',
+    pr: 869,
+  },
+  {
+    date: '2026-11-29',
+    title: 'Share previews for talmud.dev and tanach.dev',
+    body: 'Links to either site now show a preview card when pasted into a chat or a post.',
+    pr: 868,
+  },
+];

@@ -1,3 +1,4 @@
+import type { ContentLang } from '../cache/lang.ts';
 /**
  * Provenance — how an artifact was made: who decided (human / rule / ai), by
  * which producer + recipe, from which inputs, at what cost. The model-side
@@ -30,7 +31,7 @@ export interface CostStamp {
   costOutUsd: number | null;
   tokensIn: number;
   tokensOut: number;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   cacheVersion: string;
   computedAt: number;
 }

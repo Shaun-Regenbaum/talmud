@@ -18,6 +18,7 @@ import {
   GEOGRAPHY_RECIPE,
   HALACHA_RECIPE,
   PASUK_RECIPE,
+  QUESTIONS_RECIPE,
   RABBI_RECIPE,
   RISHONIM_RECIPE,
   TIDBIT_RECIPE,
@@ -46,7 +47,7 @@ import {
 } from 'solid-js';
 import { selectSectionMoves } from '../lib/argumentMoves';
 import type { SectionExit } from '../lib/context/sectionExits';
-import type { DafGeoModel } from '../lib/geographyModel';
+import { type DafGeoModel, summarizeSplit } from '../lib/geographyModel';
 import { lineRangeOf, type TopicCodeRef, type TopicCodifier } from '../lib/halacha/codifiers';
 import { adjacentAmud } from '../lib/sefref/amudim';
 import { dafRefHe, pageLabelHe } from '../lib/sefref/tractates';
@@ -66,6 +67,7 @@ import { ChartTableView } from './ChartTableView';
 import { buildConceptMatcher, ConceptLinkProvider } from './conceptLinks';
 import type { IdentifiedRabbi } from './dafContext';
 import { finishDisplayText } from './displayText';
+import GeographySplit from './GeographySplit';
 import { GENERATION_BY_ID, type GenerationId } from './generations';
 import { GEO_CITIES } from './geoShapes';
 import { Hebraized } from './Hebraized';
@@ -81,6 +83,7 @@ import {
 } from './halachaCodes';
 import { type CatalogKey, lang, t } from './i18n';
 import { InspectDot, registerMarkRenderer, runEnrichment } from './MarkEnrichmentCards';
+import { QUESTIONS_BLOCKS } from './QuestionsPanel';
 import type { GeographyData, GeographyEvidence } from './RabbiGeographyCard';
 import RabbiObservations from './RabbiObservations';
 import RabbiTrajectoryMap, { type LocationInference } from './RabbiTrajectoryMap';
@@ -114,20 +117,7 @@ import {
   setActiveCard,
 } from './sidebar/primitives';
 
-export {
-  AGGADATA_RECIPE,
-  ARGUMENT_OVERVIEW_RECIPE,
-  ARGUMENT_RECIPE,
-  BIYUN_RECIPE,
-  DAF_BACKGROUND_RECIPE,
-  GEOGRAPHY_RECIPE,
-  HALACHA_RECIPE,
-  PASUK_RECIPE,
-  RABBI_RECIPE,
-  RISHONIM_RECIPE,
-  TIDBIT_RECIPE,
-  YERUSHALMI_RECIPE,
-};
+export { AGGADATA_RECIPE, HALACHA_RECIPE, PASUK_RECIPE, RABBI_RECIPE, RISHONIM_RECIPE };
 
 /** Translate an argument move-kind to the active language, falling back to the
  *  raw kind string when the catalog has no entry. */
@@ -248,6 +238,7 @@ export type SidebarContent =
   | { kind: 'argument-overview'; focus?: number; mapFirst?: boolean }
   | { kind: 'daf-background' }
   | { kind: 'tidbit' }
+  | { kind: 'questions' }
   | { kind: 'biyun' }
   | { kind: 'geography' };
 
@@ -2805,9 +2796,25 @@ export interface GeographyExtras {
 const GEO_CITY_LATLNG = new Map(GEO_CITIES.map((c) => [c.name, c] as const));
 const GEO_CITY_COLOR = '#6b7280'; // neutral grey for the city anchor dot
 const GEO_GEN_FALLBACK = '#9ca3af';
-// Babylonia + Eretz Yisrael, widened to keep the northern outliers (Nisibis,
-// Nineveh) and the western coast (Tyre) on-frame.
-const TALMUD_GEO_BBOX = { lonMin: 34, lonMax: 46.5, latMin: 30.5, latMax: 37.5 };
+/** Widen the shorter side of a frame until it is square on screen, so two maps
+ *  side by side have the same height. GeoMap's width follows the projection:
+ *  east-west degrees shrink by cos(latitude). */
+function squareBbox(b: {
+  lonMin: number;
+  lonMax: number;
+  latMin: number;
+  latMax: number;
+}): typeof b {
+  const k = Math.cos((((b.latMin + b.latMax) / 2) * Math.PI) / 180);
+  const latSpan = b.latMax - b.latMin;
+  const lonSpan = (b.lonMax - b.lonMin) * k;
+  if (lonSpan < latSpan) {
+    const grow = (latSpan - lonSpan) / k / 2;
+    return { ...b, lonMin: b.lonMin - grow, lonMax: b.lonMax + grow };
+  }
+  const grow = (lonSpan - latSpan) / 2;
+  return { ...b, latMin: b.latMin - grow, latMax: b.latMax + grow };
+}
 
 function GeographyMapBlock(props: SpecialBlockProps): JSX.Element {
   const ex = (): GeographyExtras | undefined => props.extras as GeographyExtras | undefined;
@@ -2901,37 +2908,36 @@ function GeographyMapBlock(props: SpecialBlockProps): JSX.Element {
     return stops.length ? stops : undefined;
   });
 
-  // View: 'fit' auto-frames the daf's rabbis (the dots cluster, so the fixed
-  // full-region view wasted space); 'bavel'/'ey' zoom to a region. Drilling a
-  // sage temporarily fits the map to that rabbi's whole path.
-  const [view, setView] = createSignal<'fit' | 'bavel' | 'ey'>('fit');
-  // When a daf has sages in BOTH regions, fitting ALL of them zooms out so far
-  // the two clusters are unreadable. So "fit" frames the BUSIER region; the
-  // region presets (labelled with their counts) make the other obviously
-  // reachable. One region -> just fit it. (lng 39 cleanly splits EY from Bavel.)
-  const fitPoints = (): GeoPoint[] => {
+  // Two maps, one per land, because Eretz Yisrael and Bavel are 800 km apart
+  // and one frame that holds both leaves each cluster a speck. A land with no
+  // sages and no named places gets no map, so a one-sided daf shows a single
+  // enlarged map. Each frame is made square so the pair sits level.
+  const split = createMemo(() => {
     const m = model();
-    const iC = m?.israelCount ?? 0;
-    const bC = m?.bavelCount ?? 0;
-    if (iC > 0 && bC > 0) {
-      const wantBavel = bC > iC;
-      return points().filter((p) => (wantBavel ? p.lng >= 39 : p.lng < 39));
-    }
-    return points();
-  };
-  const mapBbox = createMemo(() => {
-    const traj = trajectory();
-    if (traj) return fitBbox(traj, TALMUD_GEO_BBOX, { minSpan: 1.2 });
-    if (view() === 'bavel') return GEO_BBOX.bavel;
-    if (view() === 'ey') return GEO_BBOX.israel;
-    return fitBbox(fitPoints(), TALMUD_GEO_BBOX, { minSpan: 1.2 });
+    return m ? summarizeSplit(m) : null;
   });
-  // Counts ride on the region presets so the un-framed region is clearly there.
-  const viewPresets = (): { id: 'fit' | 'bavel' | 'ey'; label: string; count: number | null }[] => [
-    { id: 'fit', label: t('geography.view.fit'), count: null },
-    { id: 'bavel', label: t('geography.bavel'), count: model()?.bavelCount ?? 0 },
-    { id: 'ey', label: t('geography.eretzYisrael'), count: model()?.israelCount ?? 0 },
-  ];
+  const regionOfCity = createMemo(() => {
+    const out = new Map<string, 'israel' | 'bavel'>();
+    for (const d of model()?.dots ?? []) {
+      if (d.city.region === 'israel' || d.city.region === 'bavel')
+        out.set(d.city.name, d.city.region);
+    }
+    return out;
+  });
+  const pointsIn = (land: 'israel' | 'bavel'): GeoPoint[] =>
+    points().filter((p) => regionOfCity().get((p.id ?? '').split('::')[0]) === land);
+  const landBbox = (land: 'israel' | 'bavel') => {
+    const pts = pointsIn(land);
+    const base = land === 'israel' ? GEO_BBOX.israel : GEO_BBOX.bavel;
+    return squareBbox(fitBbox(pts, base, { minSpan: land === 'israel' ? 0.5 : 0.8 }));
+  };
+  const lands = (): ('israel' | 'bavel')[] => {
+    const s = split();
+    const out: ('israel' | 'bavel')[] = [];
+    if (s?.hasIsrael) out.push('israel');
+    if (s?.hasBavel) out.push('bavel');
+    return out;
+  };
 
   return (
     <Show
@@ -2963,45 +2969,43 @@ function GeographyMapBlock(props: SpecialBlockProps): JSX.Element {
         </Show>
       }
     >
-      {/* zoom presets: fit to the rabbis, or jump to a region (disabled while
-          drilling a sage's path, which fits the map to that path) */}
-      <Show when={!trajectory()}>
-        <div style={{ display: 'flex', gap: '4px', 'margin-bottom': '6px' }}>
-          <For each={viewPresets()}>
-            {(preset) => (
-              <button
-                type="button"
-                onClick={() => setView(preset.id)}
+      <Show when={split()}>{(sp) => <GeographySplit split={sp()} />}</Show>
+      <div
+        style={{
+          display: 'grid',
+          'grid-template-columns': lands().length === 2 ? '1fr 1fr' : '1fr',
+          gap: '0.5rem',
+        }}
+      >
+        <For each={lands()}>
+          {(land) => (
+            <div>
+              <div
                 style={{
-                  'font-family': 'var(--font-ui)',
-                  'font-size': '0.66rem',
-                  'letter-spacing': '0.03em',
-                  padding: '2px 9px',
-                  border: `1px solid ${view() === preset.id ? 'var(--accent)' : 'var(--line)'}`,
-                  'border-radius': '999px',
-                  background: view() === preset.id ? 'var(--accent)' : 'var(--surface)',
-                  color: view() === preset.id ? '#fff' : 'var(--muted)',
-                  cursor: 'pointer',
+                  'font-size': '0.64rem',
+                  'text-transform': 'uppercase',
+                  'letter-spacing': '0.06em',
+                  color: 'var(--muted)',
+                  'margin-bottom': '0.2rem',
                 }}
               >
-                {preset.label}
-                {preset.count ? ` · ${preset.count}` : ''}
-              </button>
-            )}
-          </For>
-        </div>
-      </Show>
-      <GeoMap
-        bbox={mapBbox()}
-        points={points()}
-        lang={lang() === 'he' ? 'he' : 'en'}
-        height={520}
-        layerToggle={false}
-        expandable
-        selected={ex()?.activeLocation ?? undefined}
-        onSelect={onSelect}
-        trajectory={trajectory()}
-      />
+                {land === 'israel' ? t('geography.eretzYisrael') : t('geography.bavel')}
+              </div>
+              <GeoMap
+                bbox={landBbox(land)}
+                points={pointsIn(land)}
+                lang={lang() === 'he' ? 'he' : 'en'}
+                height={lands().length === 2 ? 260 : 520}
+                layerToggle={false}
+                expandable
+                selected={ex()?.activeLocation ?? undefined}
+                onSelect={onSelect}
+                trajectory={trajectory()}
+              />
+            </div>
+          )}
+        </For>
+      </div>
       {/* drill-down header: which sage's path is traced + a clear control */}
       <Show when={drillRabbi() && trajectory()}>
         <div
@@ -3033,26 +3037,7 @@ function GeographyMapBlock(props: SpecialBlockProps): JSX.Element {
           </button>
         </div>
       </Show>
-      {/* counts + the migration list — chrome that lived in the old map's
-          surrounding section, kept in the same place around the new map. */}
-      <div
-        style={{
-          display: 'flex',
-          'justify-content': 'space-between',
-          'margin-top': '0.45rem',
-          'font-size': '0.78rem',
-          color: 'var(--muted)',
-        }}
-      >
-        <span>
-          {t('geography.eretzYisrael')}:{' '}
-          <strong style={{ color: 'var(--fg)' }}>{model()?.israelCount ?? 0}</strong>
-        </span>
-        <span>
-          {t('geography.bavel')}:{' '}
-          <strong style={{ color: '#7a5424' }}>{model()?.bavelCount ?? 0}</strong>
-        </span>
-      </div>
+      {/* the migration list names the sages the split bar counts as travellers */}
       <Show when={(model()?.moverRows.length ?? 0) > 0}>
         <div
           style={{
@@ -3397,6 +3382,8 @@ export function instanceKeyForContent(
     // Whole-daf essay/background cards — match the old *Body instanceKeys.
     case 'tidbit':
       return `${tractate}/${page}/tidbit`;
+    case 'questions':
+      return `${tractate}/${page}/questions`;
     case 'biyun':
       return `${tractate}/${page}/biyun`;
     case 'daf-background':
@@ -3953,6 +3940,13 @@ export const CARD_DEFS: Partial<Record<SidebarContent['kind'], CardDef>> = {
     blocks: {},
     instance: () => ({ fields: { title: t('tidbit.title') } }),
     synthInstance: () => ({ fields: {} }),
+  },
+  // Whole-daf Questions: no synthesis. The questions-panel block runs
+  // questions.starter itself and renders the cited answers.
+  questions: {
+    recipe: QUESTIONS_RECIPE,
+    blocks: QUESTIONS_BLOCKS,
+    instance: () => ({ fields: { title: t('questions.title') } }),
   },
   biyun: {
     recipe: BIYUN_RECIPE,

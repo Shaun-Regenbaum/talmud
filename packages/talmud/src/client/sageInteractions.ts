@@ -1,4 +1,7 @@
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { canonicalSlug } from '../lib/rabbi/identity';
+import { isValidAmud } from '../lib/sefref/amudim';
+import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 
 /**
  * Data and wording for the rabbi card's "Interactions" box.
@@ -58,86 +61,137 @@ export const KINDS: ReadonlyArray<{
   color: string;
   en: string;
   he: string;
-  mine?: { en: string; he: string };
-  theirs?: { en: string; he: string };
+  es: string;
+  mine?: { en: string; he: string; es: string };
+  theirs?: { en: string; he: string; es: string };
 }> = [
-  { kind: 'intellectual', color: 'var(--ink-ochre)', en: 'compared teachings', he: 'השוואת דעות' },
+  {
+    kind: 'intellectual',
+    color: 'var(--ink-ochre)',
+    en: 'compared teachings',
+    he: 'השוואת דעות',
+    es: 'enseñanzas comparadas',
+  },
   {
     kind: 'direct',
     color: 'var(--ink-blue)',
     en: 'direct interactions',
     he: 'מפגשים ושיחות ישירות',
+    es: 'interacciones directas',
   },
   {
     kind: 'response',
     color: 'var(--ink-ochre)',
     en: 'responses to teachings',
     he: 'תגובות לדברים',
+    es: 'respuestas a enseñanzas',
   },
-  { kind: 'action', color: 'var(--ink-blue)', en: 'actions', he: 'מעשים' },
-  { kind: 'disputes', color: 'var(--ink-brick)', en: 'argue', he: 'חולקים' },
+  { kind: 'action', color: 'var(--ink-blue)', en: 'actions', he: 'מעשים', es: 'acciones' },
+  { kind: 'disputes', color: 'var(--ink-brick)', en: 'argue', he: 'חולקים', es: 'debaten' },
   {
     kind: 'addresses',
     color: 'var(--ink-blue)',
     en: 'speak to each other',
     he: 'מדברים זה עם זה',
-    mine: { en: '{s} speaks to him', he: '{s} אומר לו' },
-    theirs: { en: 'he speaks to {s}', he: 'הוא אומר ל{s}' },
+    es: 'se hablan',
+    mine: { en: '{s} speaks to him', he: '{s} אומר לו', es: '{s} le habla' },
+    theirs: { en: 'he speaks to {s}', he: 'הוא אומר ל{s}', es: 'habla con {s}' },
   },
   {
     kind: 'asks',
     color: 'var(--ink-blue)',
     en: 'ask each other',
     he: 'שואלים זה את זה',
-    mine: { en: '{s} asks him', he: '{s} שואל אותו' },
-    theirs: { en: 'he asks {s}', he: 'הוא שואל את {s}' },
+    es: 'se hacen preguntas',
+    mine: { en: '{s} asks him', he: '{s} שואל אותו', es: '{s} le pregunta' },
+    theirs: { en: 'he asks {s}', he: 'הוא שואל את {s}', es: 'pregunta a {s}' },
   },
   {
     kind: 'before',
     color: 'var(--ink-blue)',
     en: 'sit before each other',
     he: 'יושבים זה לפני זה',
-    mine: { en: '{s} sits before him', he: '{s} יושב לפניו' },
-    theirs: { en: 'he sits before {s}', he: 'הוא יושב לפני {s}' },
+    es: 'se sientan uno ante el otro',
+    mine: { en: '{s} sits before him', he: '{s} יושב לפניו', es: '{s} se sienta ante él' },
+    theirs: { en: 'he sits before {s}', he: 'הוא יושב לפני {s}', es: 'se sienta ante {s}' },
   },
   {
     kind: 'cites',
     color: 'var(--ink-moss)',
     en: 'pass on teachings',
     he: 'אומרים בשם',
-    mine: { en: '{s} passes on his teaching', he: '{s} אומר בשמו' },
-    theirs: { en: "he passes on {s}'s teaching", he: 'הוא אומר בשם {s}' },
+    es: 'transmiten enseñanzas',
+    mine: {
+      en: '{s} passes on his teaching',
+      he: '{s} אומר בשמו',
+      es: '{s} transmite su enseñanza',
+    },
+    theirs: {
+      en: "he passes on {s}'s teaching",
+      he: 'הוא אומר בשם {s}',
+      es: 'transmite la enseñanza de {s}',
+    },
   },
   {
     kind: 'explains',
     color: 'var(--ink-ochre)',
     en: 'explain teachings',
     he: 'מפרשים דברים',
-    mine: { en: '{s} explains his teaching', he: '{s} מפרש את דבריו' },
-    theirs: { en: "he explains {s}'s teaching", he: 'הוא מפרש את דברי {s}' },
+    es: 'explican enseñanzas',
+    mine: {
+      en: '{s} explains his teaching',
+      he: '{s} מפרש את דבריו',
+      es: '{s} explica su enseñanza',
+    },
+    theirs: {
+      en: "he explains {s}'s teaching",
+      he: 'הוא מפרש את דברי {s}',
+      es: 'explica la enseñanza de {s}',
+    },
   },
   {
     kind: 'follows',
     color: 'var(--ink-ochre)',
     en: 'rule alike',
     he: 'פוסקים כמותו',
-    mine: { en: '{s} rules like him', he: '{s} פוסק כמותו' },
-    theirs: { en: 'he rules like {s}', he: 'הוא פוסק כמו {s}' },
+    es: 'dictan la misma norma',
+    mine: { en: '{s} rules like him', he: '{s} פוסק כמותו', es: '{s} dicta la misma norma' },
+    theirs: { en: 'he rules like {s}', he: 'הוא פוסק כמו {s}', es: 'dicta la misma norma que {s}' },
   },
   {
     kind: 'teacher',
     color: 'var(--ink-plum)',
     en: 'teacher and student, in the text',
     he: 'רב ותלמיד, בטקסט',
+    es: 'maestro y discípulo en el texto',
   },
-  { kind: 'kin', color: 'var(--ink-plum)', en: 'family, in the text', he: 'קרובי משפחה, בטקסט' },
-  { kind: 'together', color: 'var(--ink-slate-light)', en: 'named together', he: 'נזכרים יחד' },
-  { kind: 'juxtaposed', color: 'var(--ink-slate-light)', en: 'side by side', he: 'זה לצד זה' },
+  {
+    kind: 'kin',
+    color: 'var(--ink-plum)',
+    en: 'family, in the text',
+    he: 'קרובי משפחה, בטקסט',
+    es: 'familiares en el texto',
+  },
+  {
+    kind: 'together',
+    color: 'var(--ink-slate-light)',
+    en: 'named together',
+    he: 'נזכרים יחד',
+    es: 'nombrados juntos',
+  },
+  {
+    kind: 'juxtaposed',
+    color: 'var(--ink-slate-light)',
+    en: 'side by side',
+    he: 'זה לצד זה',
+    es: 'aparecen uno junto al otro',
+  },
   {
     kind: 'alternative',
     color: 'var(--ink-slate-light)',
     en: 'one teaching, credited to either',
     he: 'ואיתימא',
+    es: 'una enseñanza atribuida a uno u otro',
   },
 ];
 
@@ -152,7 +206,8 @@ export interface KindLine {
 }
 
 /** One line per kind this pair has, in KINDS order, worded for `subject` (the card's sage, in the reader's language). */
-export function kindLines(p: Partner, subject: string, lang: 'en' | 'he'): KindLine[] {
+export function kindLines(p: Partner, subject: string, lang: ContentLang): KindLine[] {
+  const locale = lang === 'fr' ? 'en' : lang;
   const out: KindLine[] = [];
   for (const k of KINDS) {
     const n = p.kinds[k.kind] ?? 0;
@@ -160,12 +215,12 @@ export function kindLines(p: Partner, subject: string, lang: 'en' | 'he'): KindL
     const parts: string[] = [];
     const mine = p.out[k.kind] ?? 0;
     const theirs = p.in[k.kind] ?? 0;
-    if (k.mine && mine > 0) parts.push(`${k.mine[lang].replace('{s}', subject)} ${mine}`);
-    if (k.theirs && theirs > 0) parts.push(`${k.theirs[lang].replace('{s}', subject)} ${theirs}`);
+    if (k.mine && mine > 0) parts.push(`${k.mine[locale].replace('{s}', subject)} ${mine}`);
+    if (k.theirs && theirs > 0) parts.push(`${k.theirs[locale].replace('{s}', subject)} ${theirs}`);
     out.push({
       kind: k.kind,
       color: k.color,
-      label: lang === 'he' ? k.he : k.en,
+      label: k[locale],
       n,
       directions: parts.join(' · '),
       refs: p.refs[k.kind] ?? [],
@@ -217,7 +272,12 @@ export function sefariaUrl(ref: string): string | null {
 /** A Bavli passage reference such as "Temurah 17b:10" as a link to that daf in our own reader. Other works return null. */
 export function dafUrl(ref: string): string | null {
   const m = ref.match(/^([A-Z][A-Za-z' ]*?)\s+(\d+[ab])(?::\d+)*$/);
-  if (!m || /^(Jerusalem|Mishnah|Tosefta|Sifra|Sifrei|Midrash)/.test(m[1])) return null;
+  if (
+    !m ||
+    !TRACTATE_OPTIONS.some((tractate) => tractate.value === m[1]) ||
+    !isValidAmud(m[1], m[2])
+  )
+    return null;
   return `?tractate=${encodeURIComponent(m[1])}&page=${m[2]}#daf`;
 }
 

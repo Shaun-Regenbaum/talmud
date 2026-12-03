@@ -9,7 +9,7 @@
 
 import { createEffect, createResource, createSignal, For, type JSX, Show } from 'solid-js';
 import { finishDisplayText } from './displayText';
-import { lang } from './i18n';
+import { lang, t } from './i18n';
 import { runProducer } from './runProducer';
 
 interface Actor {
@@ -118,7 +118,7 @@ export default function ArgumentNarrative(props: {
       </div>
 
       <Show when={data.loading}>
-        <div style={{ color: '#999', 'font-size': '0.8rem' }}>Composing the story…</div>
+        <div style={{ color: '#999', 'font-size': '0.8rem' }}>{t('narrative.composing')}</div>
       </Show>
       <Show when={data.error}>
         <div style={{ color: '#9a6a2a', 'font-size': '0.78rem' }}>

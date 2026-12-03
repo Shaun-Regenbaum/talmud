@@ -1,44 +1,49 @@
 /**
  * @corpus/ui — LangToggle.
  *
- * The EN / עב segmented switch in app chrome. Chrome (--font-ui). Styling:
+ * The EN / עב (and optionally FR) segmented switch in app chrome. Chrome (--font-ui). Styling:
  * `.ui-lang-toggle` in components.css.
  */
 
-import type { JSX } from 'solid-js';
+import { For, type JSX } from 'solid-js';
 
-export interface LangToggleProps {
-  lang: 'en' | 'he';
+type ToggleLang = 'en' | 'he' | 'fr' | 'es';
+
+export interface LangToggleProps<L extends ToggleLang = 'en' | 'he'> {
+  lang: L;
+  /** Which buttons to show, in order. Defaults to EN + עב. */
+  languages?: readonly L[];
   'data-tour'?: string;
-  onChange: (lang: 'en' | 'he') => void;
+  onChange: (lang: L) => void;
 }
 
-export function LangToggle(props: LangToggleProps): JSX.Element {
+const LABELS: Record<ToggleLang, string> = { en: 'EN', he: 'עב', fr: 'FR', es: 'ES' };
+
+export function LangToggle<L extends ToggleLang = 'en' | 'he'>(
+  props: LangToggleProps<L>,
+): JSX.Element {
+  const languages = (): readonly L[] => props.languages ?? (['en', 'he'] as L[]);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset brings UA margin/min-inline-size that changes the segmented layout; div+role="group" carries the same semantics
     <div
       class="ui-lang-toggle"
       role="group"
-      aria-label={props.lang === 'he' ? 'שפה' : 'Language'}
+      aria-label={{ en: 'Language', he: 'שפה', fr: 'Langue', es: 'Idioma' }[props.lang]}
       dir="ltr"
       data-tour={props['data-tour']}
     >
-      <button
-        type="button"
-        classList={{ active: props.lang === 'en' }}
-        aria-pressed={props.lang === 'en'}
-        onClick={() => props.onChange('en')}
-      >
-        EN
-      </button>
-      <button
-        type="button"
-        classList={{ active: props.lang === 'he' }}
-        aria-pressed={props.lang === 'he'}
-        onClick={() => props.onChange('he')}
-      >
-        עב
-      </button>
+      <For each={languages()}>
+        {(l) => (
+          <button
+            type="button"
+            classList={{ active: props.lang === l }}
+            aria-pressed={props.lang === l}
+            onClick={() => props.onChange(l)}
+          >
+            {LABELS[l]}
+          </button>
+        )}
+      </For>
     </div>
   );
 }

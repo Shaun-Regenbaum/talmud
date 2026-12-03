@@ -85,28 +85,28 @@ type SourceStoreList = Extract<
   { stores: unknown }
 >['stores'];
 
-// Edges that a second model confirmed, one entry per pair and relation, with how many passages say it.
-// A store that cannot be read adds nothing; the rest of the answer does not depend on it.
+// Confirmed edges, one entry per pair and relation, with how many passages say it.
+// A failed read must not let either route cache a partial graph as complete.
 async function readConfirmedEdges(stores: SourceStoreList) {
   const found = new Map<string, { a: string; b: string; kind: string; weight: number }>();
   for (const store of stores) {
     try {
       const rows = await store.db
         .prepare(
-          `SELECT subject_id AS a, object_id AS b, json_extract(payload_json,'$.relation') AS kind, COUNT(*) AS weight FROM sage_graph_all_records WHERE revision_id=? AND kind='machine_verified_edge' GROUP BY a, b, kind`,
+          `SELECT subject_id AS a, object_id AS b, json_extract(payload_json,'$.relation') AS relation, COUNT(*) AS weight FROM sage_graph_all_records WHERE revision_id=? AND kind='machine_verified_edge' GROUP BY a, b, relation`,
         )
         .bind(store.revision)
-        .all<{ a: string; b: string; kind: string; weight: number }>();
+        .all<{ a: string; b: string; relation: string; weight: number }>();
       for (const e of rows.results) {
-        const symmetric = e.kind === 'spouse_of' || e.kind === 'sibling_of';
+        const symmetric = e.relation === 'spouse_of' || e.relation === 'sibling_of';
         const [a, b] = symmetric && e.b < e.a ? [e.b, e.a] : [e.a, e.b];
-        const id = JSON.stringify([a, b, e.kind]);
+        const id = JSON.stringify([a, b, e.relation]);
         const old = found.get(id);
         if (old) old.weight += e.weight;
-        else found.set(id, { a, b, kind: e.kind, weight: e.weight });
+        else found.set(id, { a, b, kind: e.relation, weight: e.weight });
       }
     } catch {
-      // Left out.
+      return null;
     }
   }
   return [...found.values()];
@@ -177,7 +177,12 @@ sageGraph.get('/overview', async (c) => {
     string,
     { label: string; labelHe: string | null; generation: string | null }
   > = {};
-  const confirmed = (await readConfirmedEdges(sourceStores)).map((e) => ({
+  const confirmedEdges = await readConfirmedEdges(sourceStores);
+  if (!confirmedEdges) {
+    c.header('cache-control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
+  const confirmed = confirmedEdges.map((e) => ({
     a: canonicalSlug(e.a),
     b: canonicalSlug(e.b),
     weight: e.weight,
@@ -330,7 +335,14 @@ sageGraph.get('/sage-links/:slug', async (c) => {
   const slug = canonicalSlug(c.req.param('slug'));
   if (!slug || slug.length > 120) return c.json({ error: 'Unknown sage' }, 400);
   const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
-  if ('error' in stores) return c.json({ links: [] });
+  if ('error' in stores) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: stores.error }, stores.status);
+  }
+  if (stores.unavailable.length) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
   const cache =
     typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
   const key = new Request(
@@ -413,7 +425,14 @@ sageGraph.get('/sage-maybe/:slug', async (c) => {
   const slug = canonicalSlug(c.req.param('slug'));
   if (!slug || slug.length > 120) return c.json({ error: 'Unknown sage' }, 400);
   const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
-  if ('error' in stores) return c.json({ maybe: [] });
+  if ('error' in stores) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: stores.error }, stores.status);
+  }
+  if (stores.unavailable.length) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
   const cache =
     typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
   const key = new Request(
@@ -485,6 +504,25 @@ sageGraph.get('/sage-maybe/:slug', async (c) => {
 sageGraph.get('/network', async (c) => {
   const db = c.env.SAGE_GRAPH_DB;
   if (!db) return c.json({ error: 'Graph database is unavailable' }, 503);
+  const cache =
+    typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
+  // The plain request (no pinned revision or store) is answered from the last build kept
+  // under one fixed key, so a reader skips the revision lookup and the voice-graph read
+  // (about half a second) on every hit. A fresh build replaces it; it ages out after an hour.
+  const plain = new URL(c.req.url).search === '';
+  const latestKey = new Request('https://cache.invalid/sage-network-latest-v1');
+  if (plain) {
+    const latest = await cache?.match(latestKey);
+    if (latest) {
+      return new Response(latest.body, {
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': 'public, max-age=600, stale-while-revalidate=86400',
+          'x-network-cache': 'latest',
+        },
+      });
+    }
+  }
   const saved = await revision(db, c.req.query('revision'));
   if (!saved) return c.json({ error: 'No verified graph import was found' }, 404);
   const voice = c.env.CACHE
@@ -494,12 +532,9 @@ sageGraph.get('/network', async (c) => {
         edges: Record<string, { from?: string; to?: string; kind?: string; weight?: number }>;
       }>(c.env.CACHE, keyForRabbiVoiceGraph(), voiceGraphBlobShape)
     : null;
-  // Edges that a second model confirmed live in the source reading stores. A store that cannot be read
-  // leaves them out; the rest of the network does not depend on it.
+  // Confirmed edges live in the source reading stores.
   const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
   const sourceStores = 'error' in stores ? [] : stores.stores;
-  const cache =
-    typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
   const key = new Request(
     `https://cache.invalid/sage-network-v3/${saved.id}/${voice?.builtAt ?? 0}/${sourceStores.map((s) => s.revision).join(',')}`,
   );
@@ -509,7 +544,29 @@ sageGraph.get('/network', async (c) => {
     'cache-control': 'public, max-age=300',
     'x-network-cache': state,
   });
-  if (kept) return new Response(kept.body, { headers: headers('hit') });
+  const keepLatest = (body: string) => {
+    if (!cache || !plain) return;
+    try {
+      c.executionCtx.waitUntil(
+        cache.put(
+          latestKey,
+          new Response(body, {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, max-age=3600',
+            },
+          }),
+        ),
+      );
+    } catch {
+      // No request context to extend.
+    }
+  };
+  if (kept) {
+    const body = await kept.text();
+    keepLatest(body);
+    return new Response(body, { headers: headers('hit') });
+  }
   const [nodes, edges] = await db.batch<{ payload_json: string }>([
     db
       .prepare(
@@ -524,6 +581,10 @@ sageGraph.get('/network', async (c) => {
   ]);
   const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
   const crosschecked = await readConfirmedEdges(sourceStores);
+  if (!crosschecked) {
+    c.header('cache-control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
   const body = JSON.stringify(
     buildSageNetwork({
       crosscheckedEdges: crosschecked,
@@ -564,6 +625,7 @@ sageGraph.get('/network', async (c) => {
       // No request context to extend. The answer is still returned, only not kept.
     }
   }
+  keepLatest(body);
   return new Response(body, { headers: headers('miss') });
 });
 

@@ -2,6 +2,7 @@ import { DetailSection, MetricSummary } from '@corpus/ui/MetricSummary';
 import { StatusMessage } from '@corpus/ui/Study';
 import { createResource, Show } from 'solid-js';
 import { DataTable } from './DataTable';
+import { useDashboardRequest } from './dashboardRequest';
 import { lang, t } from './i18n';
 
 export interface LedgerSummary {
@@ -18,8 +19,9 @@ export interface LedgerSummary {
 }
 
 export function BillingLedger() {
+  const request = useDashboardRequest();
   const [ledger] = createResource(async () => {
-    const response = await fetch('/api/billing');
+    const response = await request('/api/billing');
     if (!response.ok) throw new Error('Billing ledger unavailable');
     return (await response.json()) as LedgerSummary;
   });

@@ -7,8 +7,15 @@
  * keeping counters in KV. Read back through the account-level SQL API.
  *
  * Row layout (one dataset, `index1` = record kind):
- *   hit: blobs [kind='hit', surface, route, method, statusClass, uaFamily, client]
+ *   hit: blobs [kind='hit', surface, route, method, statusClass, uaFamily, client, app]
  *        doubles [ms, 1]
+ *        `app` is the name the caller declared in the X-App header ('' if none;
+ *        rows written before it existed have no blob8 at all).
+ *   reported: blobs [kind='reported', app, route, period, client]  doubles [count]
+ *        usage an app counted itself (it keeps its own copy and tells us), kept
+ *        apart from `hit` rows so reported and measured are never mixed up.
+ *   limit: blobs [kind='limit', route, client, app, mode, bucket]  doubles [1]
+ *        a request that went over the rate limit (see ./rate-limit).
  *   mcp: blobs [kind='mcp', jsonrpcMethod, tool, outcome, statusClass, uaFamily,
  *               client, errorSnippet]   doubles [ms, 1, httpStatus]
  * `client` is a truncated hash of (ip, user-agent): enough to count distinct
@@ -65,6 +72,14 @@ export async function clientHash(
     .join('');
 }
 
+/** The app name a caller declared in the `X-App` header: letters, digits, dot,
+ *  dash, underscore and space, up to 40 characters. Anything else is ignored, so
+ *  the dataset never stores arbitrary text. '' when absent or unusable. */
+export function declaredApp(h: HeaderReader): string {
+  const v = (h.get('x-app') ?? '').trim();
+  return /^[A-Za-z0-9._ -]{1,40}$/.test(v) ? v : '';
+}
+
 export function statusClass(status: number): string {
   return `${Math.floor(status / 100)}xx`;
 }
@@ -92,12 +107,23 @@ export interface HitRecord {
   ms: number;
   ua: string;
   client: string;
+  /** Declared in the X-App header; '' when the caller did not say. */
+  app?: string;
 }
 
 export function hitDataPoint(r: HitRecord): AnalyticsEngineDataPoint {
   return {
     indexes: ['hit'],
-    blobs: ['hit', r.surface, r.route, r.method, statusClass(r.status), r.ua, r.client],
+    blobs: [
+      'hit',
+      r.surface,
+      r.route,
+      r.method,
+      statusClass(r.status),
+      r.ua,
+      r.client,
+      r.app ?? '',
+    ],
     doubles: [r.ms, 1],
   };
 }
@@ -158,6 +184,7 @@ export function surfaceMiddleware<B extends object>(
           ms: Date.now() - t0,
           ua: uaFamily(ua),
           client: await clientHash(h.get('cf-connecting-ip'), ua),
+          app: declaredApp(h),
         }),
       );
     } catch {

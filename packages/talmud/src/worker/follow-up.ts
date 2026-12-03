@@ -10,6 +10,8 @@
  * is additive; the reader ignores them.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
+
 /** The public origin every follow-up URL is built on. The bridge calls the
  *  worker in-process (no real host), so URLs are built from this constant, not
  *  from the request. */
@@ -25,17 +27,17 @@ export const RUN_RETRY_AFTER_S = 15;
 /** Typical wall-clock for one cold piece (p95 is ~2 min; say the median). */
 export const RUN_ETA_SECONDS = 60;
 
-function langQuery(lang: 'en' | 'he'): string {
-  return lang === 'he' ? '?lang=he' : '';
+function langQuery(lang: ContentLang): string {
+  return lang === 'en' ? '' : `?lang=${lang}`;
 }
 
 /** The one-shot read for a daf — also the URL to re-check while it generates. */
-export function dafViewUrl(tractate: string, page: string, lang: 'en' | 'he'): string {
+export function dafViewUrl(tractate: string, page: string, lang: ContentLang): string {
   return `${PUBLIC_ORIGIN}/api/daf-view/${encodeURIComponent(tractate)}/${encodeURIComponent(page)}${langQuery(lang)}`;
 }
 
 /** The pesukim study view for a daf (every quoted verse + its card). */
-export function pesukimViewUrl(tractate: string, page: string, lang: 'en' | 'he'): string {
+export function pesukimViewUrl(tractate: string, page: string, lang: ContentLang): string {
   return `${PUBLIC_ORIGIN}/api/pesukim/${encodeURIComponent(tractate)}/${encodeURIComponent(page)}${langQuery(lang)}`;
 }
 
@@ -43,9 +45,9 @@ export function pesukimViewUrl(tractate: string, page: string, lang: 'en' | 'he'
  *  The reader addresses a daf by query (`?tractate=&page=`) under the `#daf`
  *  route — a bare `/Tractate/page` path serves the app but opens the default
  *  daf, which is how this URL was first (wrongly) written. */
-export function readerUrl(tractate: string, page: string, lang: 'en' | 'he'): string {
+export function readerUrl(tractate: string, page: string, lang: ContentLang): string {
   const q = new URLSearchParams({ tractate, page });
-  if (lang === 'he') q.set('lang', 'he');
+  if (lang !== 'en') q.set('lang', lang);
   return `${PUBLIC_ORIGIN}/?${q.toString()}#daf`;
 }
 
@@ -76,7 +78,7 @@ export function dafViewProgress(o: {
   aiDown: boolean;
   tractate: string;
   page: string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   /** The URL to re-read; defaults to the daf-view URL. A narrower view (e.g.
    *  the pesukim study view) passes its own so the caller re-reads THAT. */
   checkUrl?: string;
@@ -107,7 +109,7 @@ export function dafViewProgress(o: {
 }
 
 /** Fields appended to a successful daf-generate envelope. */
-export function dafGenerationFollowUp(tractate: string, page: string, lang: 'en' | 'he') {
+export function dafGenerationFollowUp(tractate: string, page: string, lang: ContentLang) {
   return {
     checkUrl: dafViewUrl(tractate, page, lang),
     readerUrl: readerUrl(tractate, page, lang),

@@ -1,7 +1,13 @@
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
 import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
+import {
+  recordStudyRequest,
+  recordStudyTool,
+  studyReportResponse,
+} from '@corpus/core/telemetry/study-store';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
+import { bodyLimit } from 'hono/body-limit';
 /**
  * Tanach worker — Hono on Cloudflare Workers.
  *
@@ -56,6 +62,7 @@ import { foldByChapter, readUsage, recordUsage } from './usage.ts';
 import { runTanachWarm, warmStatus } from './warm-cron.ts';
 
 interface Env extends TanachEnv, Omit<StagingEnv, 'CACHE'> {
+  STUDY_LIMITER?: RateLimit;
   ASSETS: Fetcher;
   // Dynamic Worker Loader binding (wrangler.toml `worker_loaders`). Spins up the
   // isolated sandbox the code-mode MCP `execute` tool runs in. Optional: when
@@ -112,6 +119,61 @@ app.use('*', async (c, next) => {
   url.hostname = CANONICAL_HOST;
   return c.redirect(url.toString(), 301);
 });
+
+// Handle counts before general request logging so this route never creates a caller hash.
+app.use('/api/study-event', bodyLimit({ maxSize: 512 }));
+app.post('/api/study-event', async (c) => {
+  const limit = c.env.STUDY_LIMITER;
+  if (limit && !(await limit.limit({ key: c.req.header('cf-connecting-ip') ?? 'unknown' })).success)
+    return c.body(null, 429);
+  return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'tanach');
+});
+
+app.get('/api/usage/study', (c) => studyReportResponse(c.env.BILLING_DB));
+
+// Use the Talmud Worker bound to this environment for the shared dashboard.
+const dashboardReads = [
+  '/api/usage/activity',
+  '/api/usage/surfaces',
+  '/api/usage/cost',
+  '/api/usage/health',
+  '/api/usage/backlog',
+  '/api/usage/telemetry',
+  '/api/admin/llm-cost',
+  '/api/admin/cache-stats',
+  '/api/billing',
+  '/api/usage/daf/:tractate/:page',
+];
+const dashboardPrefix = '/usage/data';
+function dashboardResponse(c: Context<{ Bindings: Env }>) {
+  if (!c.env.TALMUD) return c.json({ error: 'Analytics unavailable' }, 503);
+  const url = new URL(c.req.url);
+  const target = new URL(url.origin);
+  target.pathname = url.pathname.slice(dashboardPrefix.length);
+  const headers = new Headers();
+  const site = c.req.header('sec-fetch-site');
+  if (site) headers.set('sec-fetch-site', site);
+  if (c.req.method === 'POST') {
+    if (
+      c.req.header('origin') !== url.origin ||
+      c.req.header('content-type') !== 'application/json'
+    )
+      return c.body(null, 403);
+    headers.set('content-type', 'application/json');
+    return c.env.TALMUD.fetch(target.toString(), {
+      method: 'POST',
+      headers,
+      body: c.req.raw.body,
+    });
+  }
+  return c.env.TALMUD.fetch(target.toString(), { headers });
+}
+app.on(
+  'GET',
+  dashboardReads.map((path) => dashboardPrefix + path),
+  dashboardResponse,
+);
+app.post('/usage/data/api/admin/report-dismiss', bodyLimit({ maxSize: 512 }), dashboardResponse);
 
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client). No-op without SURFACE.
@@ -970,7 +1032,10 @@ app.all('/mcp', async (c) => {
     loader: c.env.LOADER,
     spec: TANACH_OPENAPI,
     name: 'tanach',
-    onEvent: (ev) => c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev)),
+    onEvent: (ev) => {
+      c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev));
+      c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'tanach', ev));
+    },
     request: apiRequestBridge({
       app,
       env: c.env,

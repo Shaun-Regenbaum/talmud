@@ -1,3 +1,4 @@
+import { parseLang } from '@corpus/core/cache/lang';
 /**
  * Aggregate cache-fullness numbers for the registry-driven pipeline plus
  * rabbi-bio coverage derived from the bundled rabbi-places.json.
@@ -445,9 +446,10 @@ async function countByVersion(
       const segs = rest.split(':');
       const version = segs[0] || '(none)';
       // keyForMark/keyForEnrichment insert a `he` segment right after the
-      // cache_version for Hebrew output; bucket those under `<version>:he`
-      // so the usage page can report EN vs HE coverage separately.
-      const bucket = segs[1] === 'he' ? `${version}:he` : version;
+      // cache_version for Hebrew or French output; bucket those under
+      // `<version>:he` / `<version>:fr` so the usage page can report each
+      // language's coverage separately.
+      const bucket = parseLang(segs[1]) !== 'en' ? `${version}:${segs[1]}` : version;
       counts[bucket] = (counts[bucket] ?? 0) + 1;
       // Distinct-daf tracking: the daf is the trailing `<tractate>:<page>`,
       // after stripping an optional `q_<hash>` qualifier. Global keys (no daf)

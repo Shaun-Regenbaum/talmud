@@ -1,3 +1,4 @@
+import type { ContentLang } from '@corpus/core/cache/lang';
 /**
  * Standardized post-LLM pass layer. Replaces the two hardcoded
  * `if (def.id === …)` chains in the worker's runMarkOnce / runEnrichmentOnce
@@ -28,6 +29,7 @@ import {
   reanchorRabbiEvidence,
 } from '../place/reanchor';
 import { buildVerbatimGrid, findExcerpt, normalizeHebrew } from '../place/verbatim';
+import { groundAnswers, type PoolEntry } from '../questions/pool';
 import { lintSynthesis } from '../synthesisLint';
 import { deriveVoiceEdges } from '../typing/voices';
 import type { YerushalmiFloorGroup } from '../yerushalmiAlign';
@@ -66,8 +68,10 @@ export interface PassCtx {
    *  commentator's text for THIS segment, plus the daf's own Gemara). Present
    *  only for the producers that use attribution-ground. */
   attributionSources?: AttributionSource[];
+  /** The numbered passages the Questions chip may cite (question-sources). */
+  questionPool?: PoolEntry[];
   defId: string;
-  lang?: 'en' | 'he';
+  lang?: ContentLang;
 }
 
 export type PassResult = { parsed: unknown } | { issues: CheckIssue[] };
@@ -362,16 +366,20 @@ function num(v: unknown): number {
   return typeof v === 'number' ? v : Number.NaN;
 }
 
-function floorFallbackInstance(g: YerushalmiFloorGroup, lang?: 'en' | 'he'): RangeInstance {
+function floorFallbackInstance(g: YerushalmiFloorGroup, lang?: ContentLang): RangeInstance {
   const topic = g.points.find((p) => p.topic)?.topic ?? '';
   const ref = g.yerushalmiRef ?? '';
   const he = lang === 'he';
   const summary = he
     ? `שני התלמודים דנים ב${topic || 'קטע זה'}.`
-    : `Both Talmuds treat ${topic || 'this passage'}.`;
+    : lang === 'es'
+      ? 'Ambos Talmudes tratan este pasaje.'
+      : `Both Talmuds treat ${topic || 'this passage'}.`;
   const differences = he
     ? `טקסט־הבסיס כאן (משנה/ברייתא) משותף מילה־במילה עם הירושלמי${ref ? ` (${ref})` : ''}. ניתוח הבדלים מפורט טרם נכתב לקטע זה — ראו בירושלמי.`
-    : `This span shares its base text (mishnah/baraita) verbatim with the Yerushalmi${ref ? ` (${ref})` : ''}. A point-by-point contrast hasn't been written for it yet — see the Yerushalmi directly.`;
+    : lang === 'es'
+      ? `El texto de la Mishná o baraita en este pasaje coincide palabra por palabra con el Yerushalmi${ref ? ` (${ref})` : ''}. Aún no hay una comparación detallada. Consulta el pasaje del Yerushalmi.`
+      : `This span shares its base text (mishnah/baraita) verbatim with the Yerushalmi${ref ? ` (${ref})` : ''}. A point-by-point contrast hasn't been written for it yet — see the Yerushalmi directly.`;
   return {
     startSegIdx: g.startSegIdx,
     endSegIdx: g.endSegIdx,
@@ -705,9 +713,26 @@ const attributionReport: PostPass = {
   },
 };
 
+// ---- questions-ground: every cited passage must be in the numbered pool ----
+
+// Starter answers must quote at least two real passages; a typed question's
+// answer at least one. Without the pool (older runs, the inspector) the output
+// passes unchanged.
+const questionsGround = (id: string, minQuotedClaims: number): PostPass => ({
+  id,
+  phase: 'transform',
+  run: (parsed, ctx) => ({
+    parsed: ctx.questionPool
+      ? groundAnswers(parsed, ctx.questionPool, { minQuotedClaims }).parsed
+      : parsed,
+  }),
+});
+
 export const PASSES: Record<string, PostPass> = {
   'attribution-ground': attributionGround,
   'attribution-report': attributionReport,
+  'questions-ground': questionsGround('questions-ground', 2),
+  'questions-ground-ask': questionsGround('questions-ground-ask', 1),
   'reanchor-argument': transform('reanchor-argument', reanchorArgument),
   'reanchor-argument-move': transform('reanchor-argument-move', reanchorArgumentMove),
   'reanchor-pesukim': transform('reanchor-pesukim', reanchorPesukim),

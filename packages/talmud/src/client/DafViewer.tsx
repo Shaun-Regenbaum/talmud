@@ -5,6 +5,13 @@ import { PageNavigation } from '@corpus/ui/PageNavigation';
 import { ReaderHeader } from '@corpus/ui/ReaderHeader';
 import { Select } from '@corpus/ui/Select';
 import { StatusMessage } from '@corpus/ui/Study';
+import {
+  countsEnabled,
+  resourceOutcome,
+  setCountsEnabled,
+  startStudy,
+  watchStudy,
+} from '@corpus/ui/studyMetrics';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
 import {
   createEffect,
@@ -16,9 +23,11 @@ import {
   onCleanup,
   onMount,
   Show,
+  untrack,
 } from 'solid-js';
 import { dedupeBy, partitionSections } from '../lib/argumentMoves';
 import { DafRenderer } from '../lib/daf-render';
+import type { DafTexts } from '../lib/daf-render/core/types';
 import type { DafGeoModel } from '../lib/geographyModel';
 import { perakimOf, perekAt } from '../lib/perakim';
 import type { InitialPlacement } from '../lib/sage-graph/initial-placement';
@@ -56,7 +65,7 @@ import { GutterIcons, type GutterKind } from './GutterIcons';
 import { GutterOverlay } from './GutterOverlay';
 import type { GenerationId } from './generations';
 import { buildTokenRange } from './highlightRange';
-import { lang, setLang, t } from './i18n';
+import { lang, setLang, t, UI_LANGS, uiLang } from './i18n';
 import { injectCheckedNames } from './injectCheckedNames';
 import { injectHadran } from './injectHadran';
 import { injectInitialNames } from './injectInitialNames';
@@ -72,6 +81,7 @@ import MarksRegistryPanel, {
 import { MobileShelf } from './MobileShelf';
 import { PagePins } from './pagePins';
 import { TextZoomControl } from './TextZoomControl';
+import { findTappedPhrase, readingRanges, type TappedPhrase } from './tappedPhrase';
 import {
   pageScaleFrame,
   readingScale,
@@ -82,6 +92,7 @@ import {
   zoomOut,
 } from './textZoom';
 import './reader-controls.css';
+import { boldDibburHamatchil, boldSectionOpeners } from './boldOpeners';
 import RunTreeDock from './RunTreeDock';
 import { recordStage } from './rendererActivity';
 import { applyMarkRenderers } from './renderers/dispatch';
@@ -96,7 +107,7 @@ import type {
   YerushalmiResult,
 } from './shapes';
 import { ACCENTS } from './sidebar/primitives';
-import { TranslationPopup } from './TranslationPopup';
+import { TranslationPopup, type TranslationScope } from './TranslationPopup';
 import { TutorialBanner } from './TutorialBanner';
 import TypeProfilePanel from './TypeProfilePanel';
 import { tokenizeHebrewHtml } from './tokenize';
@@ -175,6 +186,11 @@ async function fetchDaf(ref: Ref): Promise<TalmudPageData> {
 }
 
 interface ActiveWord {
+  printPosition?: { columnClass: string; firstIndex: number };
+  phrase?: TappedPhrase;
+  sentence?: HTMLElement[];
+  scope: TranslationScope;
+  selectionOrigin?: HTMLElement;
   word: string;
   anchor: { top: number; left: number; bottom: number; right: number };
   els: HTMLElement[];
@@ -475,6 +491,16 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const [yomiPending, setYomiPending] = createSignal(wantsYomi && !savedYomi);
   const loadRef = () => (yomiPending() ? false : ref());
   const [daf] = createResource(loadRef, fetchDaf);
+  let nextTarget: string | undefined;
+  watchStudy(
+    () => !props.embedded && loadRef(),
+    (target) => {
+      const isNext = nextTarget === target.page;
+      nextTarget = undefined;
+      return isNext ? 'next' : 'reader';
+    },
+    () => resourceOutcome(daf, (d) => Boolean(d.mainText.hebrew || d.mainText.english)),
+  );
   const [checkedGraph, { refetch: retryCheckedGraph }] = createResource(loadRef, (value) =>
     fetchCheckedGraph(value).catch(() => null),
   );
@@ -1063,6 +1089,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   };
   let sidebarNavigation = 0;
   const setSidebar = (content: SidebarContent | null) => {
+    if (content && !props.embedded) startStudy(content.kind)('opened');
     sidebarNavigation++;
     setSidebarStack(content ? [content] : []);
     // Switching the active card (or closing) clears the prior card's transient
@@ -1078,6 +1105,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       // double-click on a chip doesn't pile duplicates.
       const top = s[s.length - 1];
       if (top && sidebarKey(top) === sidebarKey(content)) return s;
+      if (!props.embedded) startStudy(content.kind)('opened');
       return [...s, content];
     });
   };
@@ -1109,6 +1137,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         : t('overview.chip');
     if (c.kind === 'daf-background') return t('background.chip');
     if (c.kind === 'tidbit') return t('tidbit.chip');
+    if (c.kind === 'questions') return t('questions.chip');
     if (c.kind === 'biyun') return t('biyun.chip');
     if (c.kind === 'geography') return t('geography.chip');
     return 'Back';
@@ -1128,6 +1157,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (c.kind === 'argument-overview') return 'argument-overview';
     if (c.kind === 'daf-background') return 'daf-background';
     if (c.kind === 'tidbit') return 'tidbit';
+    if (c.kind === 'questions') return 'questions';
     if (c.kind === 'biyun') return 'biyun';
     if (c.kind === 'geography') return 'geography';
     return 'unknown';
@@ -1144,6 +1174,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (id === 'argument-overview') setSidebar({ kind: 'argument-overview' });
     else if (id === 'daf-background') setSidebar({ kind: 'daf-background' });
     else if (id === 'tidbit') setSidebar({ kind: 'tidbit' });
+    else if (id === 'questions') setSidebar({ kind: 'questions' });
     else if (id === 'biyun') setSidebar({ kind: 'biyun' });
     else if (id === 'geography') setSidebar({ kind: 'geography' });
   };
@@ -2271,14 +2302,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     });
   });
 
-  const tokenized = createMemo(() => {
+  const printedDaf = createMemo(() => {
     // createResource keeps the previous resolved value during a refetch (default
     // behavior). Without gating on loading, switching pages shows stale tokens
     // until the new HTTP request returns — visible as "old daf sticks around".
     if (daf.loading) return null;
     const d = daf();
     if (!d) return null;
-    let main = tokenizeHebrewHtml(d.mainText.hebrew);
+    let main = tokenizeHebrewHtml(boldSectionOpeners(d.mainText.hebrew));
     // When Sefaria provided per-piece arrays, wrap each piece with a
     // .daf-comm-piece[data-piece-key][data-comm="rashi|tosafot"] span so the
     // commentary↔daf anchor click handler can highlight specific Rashi /
@@ -2299,7 +2330,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         .map((p, i) => {
           const key = pieceKeys?.[i];
           const keyAttr = key ? ` data-piece-key="${key}"` : '';
-          return `<span class="daf-comm-piece" data-comm="${comm}"${keyAttr}>${tokenizeHebrewHtml(p)}</span>`;
+          return `<span class="daf-comm-piece" data-comm="${comm}"${keyAttr}>${tokenizeHebrewHtml(boldDibburHamatchil(p))}</span>`;
         })
         .join(' ');
     };
@@ -2350,8 +2381,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (inner) inner = injectHadran(inner);
     if (outer) outer = injectHadran(outer);
 
-    // Geography no longer renders inline section-origin dots — the info is
-    // shown in the GeographyMap component in the right-side legend instead.
+    return { main, inner, outer, mainSegs };
+  });
+
+  const tokenized = createMemo<DafTexts | null>((previous) => {
+    const printed = printedDaf();
+    if (!printed) return null;
+    const { mainSegs } = printed;
+    let { main, inner, outer } = printed;
 
     // Rabbi underlining: legacy path (createResource → generations()) only
     // when the new registry-driven 'rabbi' mark isn't enabled. When the
@@ -2480,15 +2517,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       if (anchors.length > 0) main = injectYerushalmiAnchors(main, anchors, ctx);
     }
 
+    // A note can finish without changing any printed column.
+    if (previous?.main === main && previous.inner === inner && previous.outer === outer)
+      return previous;
     return { main, inner, outer };
-  });
-
-  // Changes to this key force GutterIcons to re-measure anchor positions.
-  const gutterKey = createMemo(() => {
-    const t = tokenized();
-    if (!t) return '';
-    return `${tractate()}:${page()}:${t.main.length}:${analysis()?.sections.length ?? 0}:${halacha()?.topics.length ?? 0}:${chart()?.charts.length ?? 0}:${aggadata()?.stories.length ?? 0}:${yerushalmi()?.parallels.length ?? 0}:${pesukim()?.pesukim.length ?? 0}`;
-  });
+  }, null);
 
   // Mutual exclusion: opening anything in the argument/rabbi/aggadata sidebar
   // should close the commentary card, and picking a commentary should close
@@ -2632,6 +2665,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       return s.mapFirst && s.focus != null ? `argument:${s.focus}` : 'argument-overview';
     if (s.kind === 'daf-background') return 'daf-background';
     if (s.kind === 'tidbit') return 'tidbit';
+    if (s.kind === 'questions') return 'questions';
     if (s.kind === 'biyun') return 'biyun';
     if (s.kind === 'geography') return 'geography';
     return `${s.kind}:${s.index}`;
@@ -2724,6 +2758,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     clearActive();
     setPage(clampAmud(tractate(), p));
     syncUrl();
+  };
+
+  const goNext = () => {
+    const target = clampAmud(tractate(), nextPage(page()));
+    if (target === page()) return;
+    nextTarget = target;
+    go(target);
   };
 
   const setTractateAndSync = (t: string) => {
@@ -2888,6 +2929,9 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     els: HTMLElement[],
     e?: MouseEvent,
     entity?: ActiveWord['entity'],
+    phrase?: TappedPhrase,
+    selectionOrigin = els[0],
+    scope: TranslationScope = els.length > 1 ? 'phrase' : 'word',
   ) => {
     const prev = active();
     if (prev)
@@ -2914,10 +2958,27 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       const { before, after } = collectSurroundingHebrew(els);
       const segAttr = els[0].getAttribute('data-seg');
       const segIdx = segAttr !== null ? Number(segAttr) : undefined;
+      const column = els[0].closest('.daf-main, .daf-inner, .daf-outer');
+      const columnClass = ['daf-main', 'daf-inner', 'daf-outer'].find((name) =>
+        column?.classList.contains(name),
+      );
+      const firstIndex = column
+        ? Array.from(column.querySelectorAll('.daf-word')).indexOf(els[0])
+        : -1;
+      const ranges = entity ? {} : readingRanges(selectionOrigin);
       setActive({
+        printPosition: columnClass && firstIndex >= 0 ? { columnClass, firstIndex } : undefined,
         word,
         anchor: { top: r.top, left: r.left, bottom: r.bottom, right: r.right },
         els,
+        scope,
+        sentence: ranges.sentence,
+        phrase:
+          phrase ??
+          (!entity && scope === 'phrase' && els.length > 1
+            ? { tapped: selectionOrigin, words: els, autoExpand: false }
+            : ranges.phrase),
+        selectionOrigin,
         hebrewBefore: before,
         hebrewAfter: after,
         segIdx: Number.isFinite(segIdx) ? segIdx : undefined,
@@ -2925,6 +2986,112 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       });
     }
     if (e) e.stopPropagation();
+  };
+
+  // A note in another column can move the selected line without replacing
+  // its words. Read its new position once the renderer has placed the columns.
+  let anchorFrame = 0;
+  const followSelectedLine = () => {
+    if (anchorFrame || !untrack(active)) return;
+    anchorFrame = requestAnimationFrame(() => {
+      anchorFrame = 0;
+      const current = active();
+      if (!current) return;
+      const rect = unionRectOf(current.els);
+      const old = current.anchor;
+      if (
+        rect &&
+        (rect.top !== old.top ||
+          rect.bottom !== old.bottom ||
+          rect.left !== old.left ||
+          rect.right !== old.right)
+      )
+        setActive({ ...current, anchor: rect });
+    });
+  };
+  onCleanup(() => cancelAnimationFrame(anchorFrame));
+
+  // Notes can replace the column's HTML while the popup is open. Keep the
+  // selection attached to the same printed words through that replacement.
+  createEffect(() => {
+    const current = active();
+    const root = dafRootEl();
+    if (!current?.printPosition || !root) return;
+    const first = current.els[0];
+    const { columnClass, firstIndex } = current.printPosition;
+    const originOffset = current.els.indexOf(current.selectionOrigin ?? first);
+    const restore = () => {
+      if (active() !== current || root !== dafRootEl() || !root.isConnected || first.isConnected)
+        return;
+      const words = root.querySelectorAll<HTMLElement>(`.${columnClass} .daf-text .daf-word`);
+      const next = Array.from(words).slice(firstIndex, firstIndex + current.els.length);
+      if (
+        next.length !== current.els.length ||
+        next.some(
+          (el, i) =>
+            el.textContent !== current.els[i].textContent ||
+            el.dataset.wordIndex !== current.els[i].dataset.wordIndex,
+        )
+      ) {
+        clearActive();
+        return;
+      }
+      const origin = next[originOffset] ?? next[0];
+      // Restore a reader-picked phrase as well as a dictionary match, even
+      // when only its original word is currently displayed.
+      const saved = current.phrase;
+      let phrase: TappedPhrase | undefined;
+      if (saved) {
+        const start = firstIndex + originOffset - saved.words.indexOf(saved.tapped);
+        const span = Array.from(words).slice(start, start + saved.words.length);
+        if (
+          span.length === saved.words.length &&
+          span.every(
+            (el, i) =>
+              el.textContent === saved.words[i].textContent &&
+              el.dataset.wordIndex === saved.words[i].dataset.wordIndex,
+          )
+        )
+          phrase = { ...saved, tapped: origin, words: span };
+      }
+      setActiveFromWordEls(next, undefined, current.entity, phrase, origin, current.scope);
+    };
+    const observer = new MutationObserver(restore);
+    queueMicrotask(restore);
+    observer.observe(root, { childList: true, subtree: true });
+    onCleanup(() => observer.disconnect());
+  });
+
+  const selectTappedWord = (word: HTMLElement, e: MouseEvent) => {
+    const phrase = findTappedPhrase(word);
+    setActiveFromWordEls(phrase?.autoExpand ? phrase.words : [word], e, undefined, phrase, word);
+  };
+
+  const selectTranslationScope = (scope: TranslationScope) => {
+    const current = active();
+    if (!current || current.entity) return;
+    if (scope === current.scope) return;
+    const origin = current.selectionOrigin ?? current.els[0];
+    const els =
+      scope === 'word' ? [origin] : scope === 'phrase' ? current.phrase?.words : current.sentence;
+    if (els) setActiveFromWordEls(els, undefined, undefined, current.phrase, origin, scope);
+  };
+
+  const extendSelection = (current: ActiveWord, word: HTMLElement, e: MouseEvent) => {
+    const origin = current.selectionOrigin ?? current.els[0];
+    const column = origin.closest('.daf-text');
+    if (!column || column !== word.closest('.daf-text')) return false;
+    const words = Array.from(column.querySelectorAll<HTMLElement>('.daf-word'));
+    const end = words.indexOf(word);
+    const first = words.indexOf(current.els[0]);
+    const last = words.indexOf(current.els[current.els.length - 1]);
+    if (first < 0 || last < 0 || end < 0) return false;
+    const start = end < first ? last : first;
+    const length = Math.abs(end - start) + 1;
+    if (length < 2 || length > MAX_PHRASE_WORDS) return false;
+    const selected = words.slice(Math.min(start, end), Math.max(start, end) + 1);
+    setActiveFromWordEls(selected, e, undefined, undefined, origin);
+    return true;
   };
 
   // Click handler shared by text / map / timeline / sidebar — opens the rabbi
@@ -3408,6 +3575,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     // (translate popup, commentary-on-tap, etc). Runs first so it lights
     // up the cross-references even when the click also triggers something
     // else.
+    const target = e.target as HTMLElement | null;
     handleCommentaryAnchorClick(e);
 
     const sel = window.getSelection();
@@ -3415,7 +3583,23 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (!isMobile() && sel && !sel.isCollapsed && sel.rangeCount > 0) {
       const snapped = collectSnappedWords(sel.getRangeAt(0));
       if (snapped.length >= 2 && snapped.length <= MAX_PHRASE_WORDS) {
-        setActiveFromWordEls(snapped, e);
+        const anchor = sel.anchorNode;
+        const start = (
+          anchor instanceof Element ? anchor : anchor?.parentElement
+        )?.closest<HTMLElement>('.daf-word');
+        // A browser can anchor a drag between two nodes instead of in a word.
+        const fallback =
+          sel.anchorNode === sel.getRangeAt(0).endContainer &&
+          sel.anchorOffset === sel.getRangeAt(0).endOffset
+            ? snapped[snapped.length - 1]
+            : snapped[0];
+        setActiveFromWordEls(
+          snapped,
+          e,
+          undefined,
+          undefined,
+          start && snapped.includes(start) ? start : fallback,
+        );
         return;
       }
       if (snapped.length > MAX_PHRASE_WORDS) {
@@ -3425,7 +3609,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       // snapped.length is 0 or 1 → fall through to single-click handling
     }
 
-    const target = e.target as HTMLElement | null;
     if (!target) return;
 
     if (isMobile()) {
@@ -3476,26 +3659,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           return;
         }
       }
-      if (cur && !cur.entity) {
-        // Extend from the first selected word to the tapped word. The range
-        // spans either direction depending on which was tapped first.
-        const anchorEl = cur.els[0];
-        if (anchorEl?.isConnected) {
-          const range = document.createRange();
-          const following =
-            anchorEl.compareDocumentPosition(wordEl) & Node.DOCUMENT_POSITION_FOLLOWING;
-          range.setStartBefore(following ? anchorEl : wordEl);
-          range.setEndAfter(following ? wordEl : anchorEl);
-          const phrase = collectSnappedWords(range);
-          if (phrase.length >= 2 && phrase.length <= MAX_PHRASE_WORDS) {
-            setActiveFromWordEls(phrase, e);
-            return;
-          }
-          // Out of range (too far apart, or different text columns) → fall
-          // through and re-anchor on the freshly tapped word.
-        }
-      }
-      setActiveFromWordEls([wordEl], e);
+      if (cur && !cur.entity && extendSelection(cur, wordEl, e)) return;
+      selectTappedWord(wordEl, e);
       return;
     }
 
@@ -3539,7 +3704,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     }
     // A click on an existing personal highlight opens its note popover.
     if (tryOpenUserHighlight(wordEl, e)) return;
-    setActiveFromWordEls([wordEl], e);
+    selectTappedWord(wordEl, e);
   };
 
   // Keyboard nav — arrow keys go to prev/next page when not typing into an input.
@@ -3582,7 +3747,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         go(prevPage(page()));
       } else if (e.key === forward) {
         e.preventDefault();
-        go(nextPage(page()));
+        goNext();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -3631,12 +3796,23 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               <a class="ui-button" href="#usage">
                 {t('header.usage')}
               </a>
-              <a class="ui-button" href="#mcp">
+              <a class="ui-button" href="#connect">
                 {t('header.connect')}
               </a>
-              <a class="ui-button" href="#align">
-                {t('header.align')}
+              <a class="ui-button" href="#data">
+                {t('header.data')}
               </a>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={countsEnabled()}
+                  onChange={(e) => {
+                    setCountsEnabled(e.currentTarget.checked);
+                    e.currentTarget.checked = countsEnabled();
+                  }}
+                />{' '}
+                {t('study.allow')}
+              </label>
             </ToolbarMenu>
             {/* Dev tooling is desktop-only — the panels assume a wide viewport
               and aren't useful on a phone, so the button is hidden on mobile. */}
@@ -3667,7 +3843,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                 {t('mobile.layers')}
               </Button>
             </Show>
-            <LangToggle lang={lang()} onChange={setLang} data-tour="lang" />
+            <LangToggle lang={uiLang()} languages={UI_LANGS} onChange={setLang} data-tour="lang" />
           </>
         }
         hint={
@@ -3701,7 +3877,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           previousLabel={t('header.previous')}
           nextLabel={t('header.next')}
           onPrevious={() => go(prevPage(page()))}
-          onNext={() => go(nextPage(page()))}
+          onNext={goNext}
           data-tour="daf-nav"
           onFocusOut={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPerekOpen(false);
@@ -3853,11 +4029,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                           ? t('background.chip')
                           : m.id === 'tidbit'
                             ? t('tidbit.chip')
-                            : m.id === 'biyun'
-                              ? t('biyun.chip')
-                              : m.id === 'geography'
-                                ? t('geography.chip')
-                                : m.id;
+                            : m.id === 'questions'
+                              ? t('questions.chip')
+                              : m.id === 'biyun'
+                                ? t('biyun.chip')
+                                : m.id === 'geography'
+                                  ? t('geography.chip')
+                                  : m.id;
                     const active = () => sidebar()?.kind === m.id;
                     return (
                       <button
@@ -3895,10 +4073,9 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                 when={!daf.loading && tokenized()}
                 fallback={
                   <p style={{ color: '#888', 'font-style': 'italic' }}>
-                    {daf.error ? `Error: ${String(daf.error)}` : 'Opening the daf…'}
+                    {daf.error ? `Error: ${String(daf.error)}` : t('daf.opening')}
                   </p>
                 }
-                keyed
               >
                 {(t) => (
                   <div class="daf-scale-wrap" style={scaleFrame().wrap}>
@@ -3907,12 +4084,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       style={scaleFrame().inner}
                     >
                       <DafRenderer
-                        main={t.main}
-                        inner={t.inner}
-                        outer={t.outer}
+                        main={t().main}
+                        inner={t().inner}
+                        outer={t().outer}
                         amud={pageAmud()}
                         options={{ contentWidth: dafWidth(), mainWidth: 0.48 }}
                         onLayout={(r) => {
+                          followSelectedLine();
                           // Surface layout/spacer computation timing in the dev
                           // renderer panel. The layout case + exception come from
                           // the spacer engine; useful for debugging the rare
@@ -3934,7 +4112,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showArguments()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="argument"
                           activeKey={sidebarActiveKey()}
@@ -3943,7 +4121,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showHalachot()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="halacha"
                           activeKey={sidebarActiveKey()}
@@ -3952,7 +4130,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showChart()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="chart"
                           activeKey={sidebarActiveKey()}
@@ -3961,7 +4139,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showAggadatot()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="aggadata"
                           activeKey={sidebarActiveKey()}
@@ -3970,7 +4148,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showYerushalmi()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="yerushalmi"
                           activeKey={sidebarActiveKey()}
@@ -3979,7 +4157,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={showPesukim()}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="pesuk"
                           activeKey={sidebarActiveKey()}
@@ -3988,7 +4166,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                       <Show when={enabledMarkDefs().some((m) => m.id === 'rishonim')}>
                         <GutterIcons
                           containerRef={dafRootEl}
-                          triggerKey={gutterKey()}
+                          texts={t()}
                           onClick={onGutterClick}
                           kind="rishonim"
                           activeKey={sidebarActiveKey()}
@@ -4015,6 +4193,10 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                   mobile={isMobile()}
                   getAnchorRect={() => unionRectOf(a().els)}
                   maxWords={MAX_PHRASE_WORDS}
+                  scope={a().scope}
+                  hasPhrase={!!a().phrase}
+                  hasSentence={!!a().sentence}
+                  onScopeChange={selectTranslationScope}
                   entity={a().entity}
                   onOpenEntity={(ent) => {
                     const slug = a().entity?.slug;
@@ -4108,14 +4290,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href="#howitworks"
+                href="#changelog"
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
                   'border-bottom': '1px dotted #bbb',
                 }}
               >
-                {t('dev.howItWorks')}
+                {t('dev.changelog')}
               </a>
               {' · '}
               <a
@@ -4130,56 +4312,18 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href={`?tractate=${encodeURIComponent(tractate())}&page=${encodeURIComponent(page())}#align`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const u = new URL(window.location.href);
-                  u.searchParams.set('tractate', tractate());
-                  u.searchParams.set('page', page());
-                  u.hash = 'align';
-                  window.location.href = u.toString();
-                }}
+                href="#data"
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
                   'border-bottom': '1px dotted #bbb',
                 }}
               >
-                {t('dev.alignmentDebug')}
+                {t('header.data')}
               </a>
               {' · '}
               <a
-                href={`?tractate=${encodeURIComponent(tractate())}&page=${encodeURIComponent(page())}#argument`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const u = new URL(window.location.href);
-                  u.searchParams.set('tractate', tractate());
-                  u.searchParams.set('page', page());
-                  u.hash = 'argument';
-                  window.location.href = u.toString();
-                }}
-                style={{
-                  color: 'inherit',
-                  'text-decoration': 'none',
-                  'border-bottom': '1px dotted #bbb',
-                }}
-              >
-                {t('arggraph.link')}
-              </a>
-              {' · '}
-              <a
-                href="#sages"
-                style={{
-                  color: 'inherit',
-                  'text-decoration': 'none',
-                  'border-bottom': '1px dotted #bbb',
-                }}
-              >
-                {t('dev.people')}
-              </a>
-              {' · '}
-              <a
-                href="#mcp"
+                href="#connect"
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',

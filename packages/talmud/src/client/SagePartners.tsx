@@ -43,7 +43,7 @@ function topKind(p: Partner): string {
   const best = KINDS.map((k) => ({ k, n: p.kinds[k.kind] ?? 0 })).sort((a, b) => b.n - a.n)[0];
   if (!best || best.n === 0) return '';
   return t('sages.partners.mostly', {
-    kind: lang() === 'he' ? best.k.he : best.k.en,
+    kind: lang() === 'he' ? best.k.he : lang() === 'es' ? best.k.es : best.k.en,
     share: String(Math.round((best.n / Math.max(1, p.total)) * 100)),
   });
 }

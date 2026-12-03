@@ -9,6 +9,21 @@ compatibility_flags = ["nodejs_compat"]
 # /api request bridge in src/worker/mcp.ts). See @cloudflare/codemode.
 worker_loaders = [{ binding = "LOADER" }]
 
+# Custom production domains. Both zones must be active on the same Cloudflare
+# account (PropheX) that `wrangler whoami` reports. talmud.dev and
+# talmud.shaunregenbaum.com point at this same worker — identical backend,
+# KV cache, queues, and crons (one deployment, five hostnames).
+routes = [
+  { pattern = "talmud.shaunregenbaum.com", custom_domain = true },
+  { pattern = "talmud.dev", custom_domain = true },
+  { pattern = "www.talmud.dev", custom_domain = true },
+  # Language shortcuts open the main reader in the requested language.
+  { pattern = "francais.talmud.dev", custom_domain = true },
+  { pattern = "espanol.talmud.dev", custom_domain = true }
+]
+# NOTE: keep this above the first [table]: a key after [[analytics_engine_datasets]]
+# belongs to that table, and wrangler would never see these domains.
+
 # Workers Analytics Engine: one row per /api request that reached the Worker
 # (surface = app | mcp | api: a browser on the site, the MCP bridge, or a direct
 # API client) and one per MCP request (method / tool / outcome / latency). Read
@@ -18,15 +33,24 @@ worker_loaders = [{ binding = "LOADER" }]
 binding = "SURFACE"
 dataset = "talmud_surface"
 
-# Custom production domains. Both zones must be active on the same Cloudflare
-# account (PropheX) that `wrangler whoami` reports. talmud.dev and
-# talmud.shaunregenbaum.com point at this same worker — identical backend,
-# KV cache, queues, and crons (one deployment, three hostnames).
-routes = [
-  { pattern = "talmud.shaunregenbaum.com", custom_domain = true },
-  { pattern = "talmud.dev", custom_domain = true },
-  { pattern = "www.talmud.dev", custom_domain = true }
-]
+# A per-caller speed limit for direct API clients (see @corpus/core/telemetry/
+# rate-limit). Two buckets, per IP address, per 60 seconds: ordinary reads, and
+# the tighter one for requests that can start paid AI work. API_RATE_LIMIT_MODE
+# (report | enforce | off) decides whether going over is only logged or refused.
+[[ratelimits]]
+name = "API_LIMITER"
+namespace_id = "1001"
+simple = { limit = 300, period = 60 }
+
+[[ratelimits]]
+name = "API_GEN_LIMITER"
+namespace_id = "1002"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "STUDY_LIMITER"
+namespace_id = "1021"
+simple = { limit = 120, period = 60 }
 
 [assets]
 directory = "./dist/client"
@@ -126,15 +150,6 @@ CF_ZONE_TAG = "4808b439c50e3a42494ae7e0b2fa1bec,af7b181368ea154cd40b55404b47d818
 # STUDIO_SECRET`); unset => everyone is treated as untrusted (fail-safe).
 DAILY_BUDGET_USD = "300"
 HOURLY_CUSTOM_BUDGET_USD = "10"
-# Cost control: producer ids (mark/enrichment, comma-separated) PAUSED while the
-# project is self-funded. On a cold/uncomputed page these do NOT start a paid run
-# — the reader sees the shared "AI paused — sponsor" banner (reason
-# 'cost-control') instead, and any already-cached result still serves. The queue
-# consumer also skips background warms of them, so the daily Daf Yomi warm runs
-# leaner (its core cards still generate; these paused extras don't). Fully
-# reversible: set to "" to resume full generation. KEEP IN SYNC with
-# wrangler.generator.toml (the queue consumer reads this there).
-PAUSED_PRODUCERS = "tidbit.essay,rishonim.synthesis,argument-move.suggested-questions,pesukim.suggested-questions,aggadata.suggested-questions"
 # Role flag (see scheduled() in index.ts). 'reader' = run only the health watch
 # on the */5 cron; the talmud-gen worker sets 'generator' and runs heavy warming.
 WORKER_ROLE = "reader"
@@ -233,6 +248,10 @@ database_name = "talmud-source-readings-other"
 database_id = "7f3f6285-61e3-443b-8bc7-5371066ef435"
 migrations_dir = "migrations-sage-graph"
 
+[[services]]
+binding = "TANACH"
+service = "tanach"
+
 # Review new releases here before approving production.
 [env.staging]
 name = "talmud-staging"
@@ -240,7 +259,9 @@ workers_dev = false
 preview_urls = false
 routes = [{ pattern = "staging.talmud.dev", custom_domain = true }]
 worker_loaders = [{ binding = "LOADER" }]
-analytics_engine_datasets = []
+# Staging writes into production's surface dataset, so its requests count in
+# the prod Analytics numbers (staging reads those numbers back from prod).
+analytics_engine_datasets = [{ binding = "SURFACE", dataset = "talmud_surface" }]
 send_email = []
 
 # Workers AI is not inherited by environments. Staging needs it: translate,
@@ -256,6 +277,11 @@ binding = "DAF_WARM_WORKFLOW"
 class_name = "DafWarmWorkflow"
 script_name = "talmud-gen-staging"
 
+[[env.staging.ratelimits]]
+name = "STUDY_LIMITER"
+namespace_id = "1031"
+simple = { limit = 120, period = 60 }
+
 [env.staging.vars]
 APP_ENV = "staging"
 BILLING_APP = "talmud"
@@ -267,7 +293,6 @@ OPENROUTER_GATEWAY_PROVIDER = "openrouter"
 # 10 USD a week.
 DAILY_BUDGET_USD = "20"
 HOURLY_CUSTOM_BUDGET_USD = "5"
-PAUSED_PRODUCERS = "tidbit.essay,rishonim.synthesis,argument-move.suggested-questions,pesukim.suggested-questions,aggadata.suggested-questions"
 PUBLIC_ORIGIN = "https://staging.talmud.dev"
 LEARNED_ADJACENCY = "1"
 
@@ -282,11 +307,26 @@ binding = "ENRICHMENT_QUEUE"
 binding = "CACHE"
 id = "74de4dafe9e94071bcce4ac2873ba043"
 
+# Rate limits are not inherited by environments; staging counts on its own.
+[[env.staging.ratelimits]]
+name = "API_LIMITER"
+namespace_id = "1011"
+simple = { limit = 300, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "API_GEN_LIMITER"
+namespace_id = "1012"
+simple = { limit = 20, period = 60 }
+
 [[env.staging.d1_databases]]
 binding = "BILLING_DB"
 database_name = "corpus-billing-staging"
 database_id = "49930fc7-f92a-446b-886d-0ec8ae882dc6"
 migrations_dir = "migrations"
+
+[[env.staging.services]]
+binding = "TANACH"
+service = "tanach-staging"
 
 [[env.staging.services]]
 binding = "STAGING_SOURCE"

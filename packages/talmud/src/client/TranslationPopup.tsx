@@ -1,7 +1,24 @@
-import { createEffect, createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import { noteAiResponse } from '@corpus/ui/aiStatus';
+import { startStudy } from '@corpus/ui/studyMetrics';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  type JSX,
+  on,
+  onCleanup,
+  onMount,
+  Show,
+} from 'solid-js';
+import { LruMap } from '../lib/lruMap';
+import { phraseGloss } from '../lib/translation-phrases';
 import { lang, t } from './i18n';
 
 type Rect = { top: number; left: number; bottom: number; right: number };
+
+const scopes = ['word', 'phrase', 'sentence'] as const;
+export type TranslationScope = (typeof scopes)[number];
 
 export interface TranslationPopupProps {
   word: string;
@@ -28,6 +45,10 @@ export interface TranslationPopupProps {
   getAnchorRect?: () => Rect | null;
   /** Max words a tap-to-extend region can span (mobile hint copy). */
   maxWords?: number;
+  scope?: TranslationScope;
+  hasPhrase?: boolean;
+  hasSentence?: boolean;
+  onScopeChange?: (scope: TranslationScope) => void;
   /** A rabbi's name or a place was tapped: show the name and a link to its
    *  card instead of fetching a translation. */
   entity?: PopupEntity;
@@ -38,7 +59,7 @@ export type PopupEntity = { kind: 'rabbi' | 'place'; name: string };
 
 // Module-level cache so reopening the popup for a word we already translated
 // skips the network call entirely.
-const localCache = new Map<string, string>();
+const localCache = new LruMap<string, string>(512);
 
 export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   const [translation, setTranslation] = createSignal<string | null>(null);
@@ -58,52 +79,78 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   const cacheKey = () =>
     `${lang()}:${props.tractate}:${props.page}:${props.word}:${ctxHash(`${props.hebrewBefore ?? ''}|${props.hebrewAfter ?? ''}`)}`;
 
-  createEffect(() => {
-    if (props.entity) {
-      setLoading(false);
-      return;
-    }
-    const key = cacheKey();
-    const cached = localCache.get(key);
-    if (cached !== undefined) {
-      setTranslation(cached);
-      setLoading(false);
-      return;
-    }
+  const requestBody = createMemo(() =>
+    JSON.stringify({
+      word: props.word,
+      tractate: props.tractate,
+      page: props.page,
+      hebrewBefore: props.hebrewBefore,
+      hebrewAfter: props.hebrewAfter,
+      segIdx: props.segIdx,
+      lang: lang(),
+    }),
+  );
+  const showTranslation = createMemo(() => !props.entity);
 
-    setLoading(true);
-    setError(null);
-    setTranslation(null);
+  createEffect(
+    on([requestBody, showTranslation], ([body, translate]) => {
+      setError(null);
+      setTranslation(null);
+      if (!translate) {
+        setLoading(false);
+        return;
+      }
+      const key = cacheKey();
+      const finish = startStudy('translation');
+      onCleanup(() => finish('left'));
+      const cached = phraseGloss(props.word)?.gloss[lang()] ?? localCache.get(key);
+      if (cached !== undefined) {
+        finish(cached ? 'ready' : 'empty');
+        setTranslation(cached);
+        setLoading(false);
+        return;
+      }
 
-    fetch('/api/translate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        word: props.word,
-        tractate: props.tractate,
-        page: props.page,
-        hebrewBefore: props.hebrewBefore,
-        hebrewAfter: props.hebrewAfter,
-        segIdx: props.segIdx,
-        lang: lang(),
-      }),
-    })
-      .then((r) => r.json() as Promise<{ translation: string; cached?: boolean; error?: string }>)
-      .then((data) => {
-        if (data.error) {
-          setError(data.error);
-          setLoading(false);
-          return;
-        }
-        localCache.set(key, data.translation);
-        setTranslation(data.translation);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(String(err));
-        setLoading(false);
+      setLoading(true);
+      const controller = new AbortController();
+      // Let a quick second tap settle before starting a paid request.
+      const timer = window.setTimeout(
+        async () => {
+          try {
+            const response = await fetch('/api/translate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body,
+              signal: controller.signal,
+            });
+            const data = (await response.json()) as { translation?: string; error?: string };
+            if (controller.signal.aborted) return;
+            if (!response.ok || data.error || !data.translation) {
+              finish('failed');
+              noteAiResponse(data);
+              setError(t('translation.unavailable'));
+            } else {
+              finish('ready');
+              localCache.set(key, data.translation);
+              setTranslation(data.translation);
+            }
+          } catch {
+            if (!controller.signal.aborted) {
+              finish('failed');
+              setError(t('translation.unavailable'));
+            }
+          } finally {
+            if (!controller.signal.aborted) setLoading(false);
+          }
+        },
+        props.mobile ? 220 : 80,
+      );
+      onCleanup(() => {
+        window.clearTimeout(timer);
+        controller.abort();
       });
-  });
+    }),
+  );
 
   // Dismiss on Escape or outside click
   const onKey = (e: KeyboardEvent) => {
@@ -138,19 +185,35 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   // both edges stay inside the viewport; if the popup is wider than the
   // viewport, just centre it.
   const clampCenterX = (center: number): number => {
-    const w = popupRef?.offsetWidth ?? 240;
+    const w = popupSize().width;
     const vw = window.innerWidth;
     const half = w / 2;
     if (w + 2 * SIDE_MARGIN >= vw) return vw / 2;
     return Math.min(Math.max(center, half + SIDE_MARGIN), vw - half - SIDE_MARGIN);
   };
 
+  const [popupSize, setPopupSize] = createSignal({ width: 240, height: 128 });
+  onMount(() => {
+    if (!popupRef || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      if (popupRef) setPopupSize({ width: popupRef.offsetWidth, height: popupRef.offsetHeight });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(popupRef);
+    measure();
+    onCleanup(() => observer.disconnect());
+  });
+
   // — Desktop: above if there's room, else below (static, from the click anchor).
   const popupStyle = (): JSX.CSSProperties => {
     const a = props.anchor;
-    const popupHeight = 80;
+    const popupHeight = popupSize().height;
     const above = a.top > popupHeight + 16;
-    const top = above ? a.top - popupHeight - 8 : a.bottom + 8;
+    const preferred = above ? a.top - GAP - popupHeight : a.bottom + GAP;
+    const top = Math.max(
+      TOP_MARGIN,
+      Math.min(preferred, window.innerHeight - popupHeight - TOP_MARGIN),
+    );
     const centerX = (a.left + a.right) / 2;
     return {
       position: 'fixed',
@@ -223,7 +286,10 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         'box-shadow': '0 4px 16px rgba(0, 0, 0, 0.12)',
         padding: '0.6rem 0.9rem',
         'min-width': '10rem',
-        'max-width': '22rem',
+        'max-width': 'min(22rem, calc(100vw - 16px))',
+        'max-height': 'calc(100dvh - 16px)',
+        'box-sizing': 'border-box',
+        'overflow-y': 'auto',
         'font-family': 'system-ui, -apple-system, sans-serif',
       }}
     >
@@ -255,6 +321,26 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
               </Show>
               <Show when={!loading() && !error() && translation()}>{translation()}</Show>
             </div>
+            <Show when={props.scope && (props.hasPhrase || props.hasSentence)}>
+              <fieldset class="translation-scope" aria-label={t('translation.scope')}>
+                <For
+                  each={scopes.filter(
+                    (item) =>
+                      item === 'word' || (item === 'phrase' ? props.hasPhrase : props.hasSentence),
+                  )}
+                >
+                  {(scope) => (
+                    <button
+                      type="button"
+                      aria-pressed={props.scope === scope}
+                      onClick={() => props.onScopeChange?.(scope)}
+                    >
+                      {t(`translation.${scope}`)}
+                    </button>
+                  )}
+                </For>
+              </fieldset>
+            </Show>
             <Show when={props.mobile}>
               <div
                 style={{

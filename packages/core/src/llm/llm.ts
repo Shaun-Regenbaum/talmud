@@ -1,3 +1,4 @@
+import type { ContentLang } from '../cache/lang.ts';
 /**
  * Unified LLM transport. One entry point, two transports:
  *
@@ -25,7 +26,7 @@
 import { type BillingAttempt, type BillingEnv, beginBillingAttempt } from '../telemetry/billing';
 import { gatewayActive, rawAiBinding, runWithRetry } from './ai-gateway';
 import { BudgetPausedError, checkBudget, type EmailBinding, recordSpend } from './budget';
-import { isFallbackWorthy, LLMError, NEITHER, TIMEOUT } from './llm-error';
+import { LLMError, NEITHER, nextFallbackIndex, openRouterFailureClass, TIMEOUT } from './llm-error';
 import { costSplitUsd, normalizeUsage } from './pricing';
 import { readProviderJson } from './provider-json';
 import { DEFAULT_FALLBACK_CHAIN, DEFAULT_MODEL } from './settings';
@@ -155,7 +156,7 @@ export type CostKind =
 export interface CostAttribution {
   tractate?: string;
   page?: string;
-  lang?: 'en' | 'he';
+  lang?: ContentLang;
   /** The producer's cache_version at generation time — lets spend on a
    *  superseded version be told apart from spend on the current one. */
   cache_version?: string;
@@ -254,9 +255,13 @@ export function resolveChain(env: LLMEnv, opts: LLMCallOptions): LLMModelId[] {
 
 /**
  * runLLM: try the resolved primary model first, then walk the fallback chain.
- * The first model that doesn't throw a retryable error wins. Non-retryable
- * errors (4xx that aren't 429, schema validation, etc.) bubble up immediately
- * without trying fallback.
+ * The first model that doesn't throw a fallback-worthy error wins. Errors that
+ * are neither retryable nor fallback-worthy (a 4xx that isn't a quota refusal,
+ * schema validation, our own budget pause) bubble up immediately.
+ *
+ * A shared-credential refusal — the OpenRouter key's spend cap, or an empty
+ * prepaid balance — does not walk the rest of that key. Later models on a
+ * different provider (Workers AI) are still tried. See nextFallbackIndex.
  */
 export async function runLLM(env: LLMEnv, opts: LLMCallOptions): Promise<LLMResult> {
   // Budget gate (./budget): refuse before spending when a pause is latched. The
@@ -271,18 +276,21 @@ export async function runLLM(env: LLMEnv, opts: LLMCallOptions): Promise<LLMResu
   const chain = resolveChain(env, opts);
 
   let lastErr: unknown = null;
-  for (let i = 0; i < chain.length; i++) {
+  let tried = 0;
+  let i = 0;
+  while (i < chain.length) {
     const model = chain[i];
     try {
+      tried++;
       const result = await withHardTimeout(
         callOnce(env, model, opts),
         MODEL_CALL_HARD_TIMEOUT_MS,
         model,
       );
-      await recordLLMCost(env, model, i + 1, result, opts);
+      await recordLLMCost(env, model, tried, result, opts);
       // Feed the spend budget (./budget) so the next checkBudget sees this call.
       await recordSpend(env, { model: result.model, usage: result.usage, custom });
-      return { ...result, attempts: i + 1 };
+      return { ...result, attempts: tried };
     } catch (err) {
       lastErr = err;
       const detail = String((err as Error)?.message ?? err);
@@ -290,11 +298,19 @@ export async function runLLM(env: LLMEnv, opts: LLMCallOptions): Promise<LLMResu
       // observability can see the cascade. Without this, a successful
       // fallback hides upstream errors and a final fallback failure
       // reports only the LAST model's error, not what actually started
-      // the cascade.
+      // the cascade. The raw provider body stays in this log; callers must
+      // not copy it into a client response.
       console.warn(
         `[runLLM] ${model} attempt ${i + 1}/${chain.length} failed: ${detail.slice(0, 300)}`,
       );
-      if (!isFallbackWorthy(err) || i === chain.length - 1) throw err;
+      const next = nextFallbackIndex(chain, i, err);
+      if (next === -1) throw err;
+      if (next > i + 1) {
+        console.warn(
+          `[runLLM] skipping ${chain.slice(i + 1, next).join(', ')} after a shared-credential failure on ${model}`,
+        );
+      }
+      i = next;
     }
   }
   throw lastErr ?? new LLMError(500, 'runLLM: no models in chain', { cls: NEITHER });
@@ -309,6 +325,33 @@ export async function runLLM(env: LLMEnv, opts: LLMCallOptions): Promise<LLMResu
 // read as null on them.
 const LLM_COST_PREFIX = 'llmcost:v1:';
 const LLM_COST_TTL_S = 7 * 24 * 3600;
+/** Per-daf copy of each call's cost, keyed by tractate, page and language so one
+ *  prefix listing answers "what did this daf cost, per language". The cost sits in
+ *  the key's metadata, so a report reads the listing alone, not one KV get per
+ *  call. Kept far longer than the 7-day ledger. */
+export const DAF_COST_PREFIX = 'llmcost-daf:v1:';
+const DAF_COST_TTL_S = 180 * 24 * 3600;
+
+/** Metadata stored on each per-daf cost key. Short names: KV metadata is capped
+ *  at 1 KB. c = billed-or-estimated USD, p = producer id, k = kind, m = model,
+ *  t = timestamp (ms), pt/ct = prompt/completion tokens. */
+export interface DafCostMeta {
+  c: number;
+  p: string | null;
+  k: string | null;
+  m: string;
+  t: number;
+  pt: number | null;
+  ct: number | null;
+}
+
+/** Billed cost when known, else the list-price estimate, else 0. */
+export function ledgerUsd(
+  e: Pick<CostLedgerEntry, 'cost' | 'cost_in_est' | 'cost_out_est'>,
+): number {
+  if (typeof e.cost === 'number') return e.cost;
+  return (e.cost_in_est ?? 0) + (e.cost_out_est ?? 0);
+}
 
 /** One ledger row, transport-neutral. runLLM fills it from an OpenAI-shaped
  *  result; the Jev transport (./jev.ts) fills it from its own usage shape. */
@@ -365,6 +408,19 @@ export async function recordCostLedgerEntry(env: LLMEnv, e: CostLedgerEntry): Pr
       cost_class: e.cost_class,
     };
     await cache.put(key, JSON.stringify(rec), { expirationTtl: LLM_COST_TTL_S });
+    if (a?.tractate && a?.page) {
+      const meta: DafCostMeta = {
+        c: ledgerUsd(e),
+        p: a.producerId ?? null,
+        k: a.kind ?? null,
+        m: e.model,
+        t: now,
+        pt: e.prompt_tokens,
+        ct: e.completion_tokens,
+      };
+      const dafKey = `${DAF_COST_PREFIX}${a.tractate}:${a.page}:${a.lang ?? 'en'}:${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      await cache.put(dafKey, '1', { expirationTtl: DAF_COST_TTL_S, metadata: meta });
+    }
   } catch {
     // best-effort telemetry; never fail the LLM call over a ledger write
   }
@@ -536,6 +592,13 @@ export function defaultDeepseekProviderPrefs(orSlug: string):
     }
   | undefined {
   if (!orSlug.startsWith('deepseek/')) return undefined;
+  // V4.1 Flash: first-party lists $0.15/M input, cache $0.003/M; the cheapest
+  // OpenRouter hosts list $0.02/M input, cache $0.001/M (Dec 2026). First-party
+  // never wins at any cache-hit rate, so send these to the cheapest host.
+  // (First-party is also blocked by the current workspace's privacy setting.)
+  if (orSlug.startsWith('deepseek/deepseek-v4.1-flash')) {
+    return { sort: 'price' as const, allow_fallbacks: true, require_parameters: true };
+  }
   return {
     order: ['deepseek'],
     sort: 'price' as const,
@@ -746,7 +809,13 @@ async function callOpenRouterGateway(
       if (!r.ok) {
         await billing?.finish('failed', `http-${r.status}`);
         const text = await r.text().catch(() => '');
-        throw new LLMError(r.status, `OpenRouter HTTP ${r.status}: ${text.slice(0, 500)}`);
+        // Quota / key-cap bodies are SWITCH_PROVIDER: not retried on this key
+        // (runWithRetry), and nextFallbackIndex will not walk another
+        // openrouter/* model. The body is kept on the error for the server
+        // log only.
+        throw new LLMError(r.status, `OpenRouter HTTP ${r.status}: ${text.slice(0, 500)}`, {
+          cls: openRouterFailureClass(r.status, text),
+        });
       }
       if (!opts.stream) {
         try {

@@ -18,7 +18,9 @@
  */
 
 import { instanceIdOf } from '@corpus/core/cache/keys';
+import { detailFeature } from '@corpus/core/telemetry/study';
 import { aiStatus } from '@corpus/ui/aiStatus';
+import { watchStudy } from '@corpus/ui/studyMetrics';
 import {
   createEffect,
   createResource,
@@ -605,6 +607,18 @@ export default function MarkEnrichmentCards(props: Props) {
   };
   const primaryRun = (): RunState => runs()[primaryView()?.id ?? ''] ?? { kind: 'idle' };
 
+  watchStudy(
+    stamp,
+    () => detailFeature(props.markId),
+    () => {
+      const r = primaryRun();
+      if (r.kind === 'idle' || r.stamp !== stamp() || r.kind === 'loading') return;
+      if (r.kind === 'error') return 'failed';
+      return r.result.content?.trim() || (r.result.parsed && Object.keys(r.result.parsed).length)
+        ? 'ready'
+        : 'empty';
+    },
+  );
   // The inspector's focal view — follows its leaf selection, else the primary.
   const currentView = (): EnrichmentDef | null => {
     const sel = inspectorSelectedId();

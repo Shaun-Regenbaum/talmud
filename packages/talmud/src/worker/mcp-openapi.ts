@@ -167,7 +167,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
           'generation run is in flight, `hint` says what to do next, `checkUrl` is this same URL to re-read ' +
           'later, `readerUrl` is the human page (fills in live). Pass generate=1 to also START generation ' +
           'when pieces are missing (single-flighted; response then carries the /api/daf-generate envelope ' +
-          'too: instanceId | paused + reason). lang=he for the Hebrew pieces.',
+          'too: instanceId | paused + reason). Use lang to select the output language.',
         parameters: [
           tractate,
           page,
@@ -175,8 +175,8 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['he'] },
-            description: 'Hebrew pieces instead of English.',
+            schema: { type: 'string', enum: ['he', 'fr', 'es'] },
+            description: 'Language of the notes. Defaults to English.',
           },
           {
             name: 'generate',
@@ -332,7 +332,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['en', 'he'] },
+            schema: { type: 'string', enum: ['en', 'he', 'fr', 'es'] },
             description: 'Language of the cached marks to read (default en).',
           },
         ],
@@ -390,7 +390,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
                   },
                   lang: {
                     type: 'string',
-                    enum: ['en', 'he'],
+                    enum: ['en', 'he', 'fr', 'es'],
                     description: 'Output language (default en).',
                   },
                 },
@@ -597,8 +597,8 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['he'] },
-            description: 'Hebrew card text instead of English.',
+            schema: { type: 'string', enum: ['he', 'fr', 'es'] },
+            description: 'Language of the card text. Defaults to English.',
           },
           {
             name: 'generate',
@@ -695,7 +695,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
         summary: 'Freshness verdict for a producer on a daf: fresh | stale | unknown | miss.',
         description:
           'Compares the stored recipe_hash against the current producer recipe. `unknown` = cached ' +
-          'before hashes existed; `miss` = nothing cached. Whole-daf instance scope. lang=he supported.',
+          'before hashes existed; `miss` = nothing cached. Whole-daf instance scope. Use lang for localized output.',
         parameters: [
           {
             name: 'id',
@@ -826,6 +826,25 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
       },
     },
 
+    '/api/usage/tanach-cost': {
+      get: {
+        summary:
+          'Recorded Tanach generation costs by chapter, producer and model, including recent calls.',
+        responses: { '200': { description: 'Tanach usage ledger with summary and recent calls.' } },
+      },
+    },
+    '/api/usage/study': {
+      get: {
+        summary:
+          'Study activity on Talmud and Tanach for the current UTC day and six preceding days.',
+        responses: {
+          '200': {
+            description:
+              'Aggregate counts by reader, layout, previous action, feature and outcome. Each row includes count and slow (three seconds or more).',
+          },
+        },
+      },
+    },
     '/api/usage': {
       get: {
         summary:

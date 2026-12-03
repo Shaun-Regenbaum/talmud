@@ -1,3 +1,5 @@
+@import "@corpus/ui/page-layout.css";
+
 @font-face {
   font-family: "Mekorot Vilna";
   src: url("/fonts/Mekorot-Vilna.ttf") format("truetype");
@@ -20,52 +22,6 @@
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: system-ui, -apple-system, sans-serif;
-  line-height: 1.5;
-}
-
-main {
-  margin: 0 auto;
-}
-
-/* Shared responsive page shell. Use on any page-root <main>/<div> to get a
-   capped max-width on desktop that collapses to full-bleed (with smaller
-   padding) on phones. Pages can still set their own desktop max-width by
-   overriding --page-max. */
-.page-shell {
-  --page-max: 1280px;
-  width: 100%;
-  max-width: var(--page-max);
-  margin: 0 auto;
-  padding: 1.5rem 2rem;
-  box-sizing: border-box;
-}
-
-@media (max-width: 767px) {
-  .page-shell {
-    padding: 0.75rem;
-  }
-}
-
-/* Flex row that wraps on narrow viewports. Used for toolbars / header rows
-   that line up controls horizontally on desktop but should stack on phones. */
-.responsive-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
 }
 
 /* Compare page side-by-side renderer grid: stacks on phones since both
@@ -198,34 +154,10 @@ main {
   }
 }
 
-header {
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 1rem;
-  margin-bottom: 2rem;
-}
-
-header h1 {
-  margin: 0;
-  font-size: 2rem;
-  letter-spacing: -0.02em;
-}
-
 header .ref {
   margin: 0.25rem 0 0;
   color: var(--muted);
   font-size: 0.95rem;
-}
-
-section {
-  margin-bottom: 2.5rem;
-}
-
-section h2 {
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  margin: 0 0 0.75rem;
 }
 
 .hebrew {
@@ -250,11 +182,6 @@ section h2 {
   font-style: italic;
 }
 
-@keyframes daf-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @keyframes daf-pulse {
   0%,
   100% {

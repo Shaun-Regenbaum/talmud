@@ -30,9 +30,8 @@ export default function RabbiInteractions(props: {
   const links = useRabbiLinks();
   const [expanded, setExpanded] = createSignal(false);
   const [open, setOpen] = createSignal<string | null>(null);
-  const L = (): 'en' | 'he' => (lang() === 'he' ? 'he' : 'en');
   const subject = (): string =>
-    L() === 'he' ? props.data.nameHe : props.subjectName || props.data.name;
+    lang() === 'he' ? props.data.nameHe : props.subjectName || props.data.name;
   const shown = (): Partner[] => props.data.partners.slice(0, expanded() ? undefined : COLLAPSED);
   const pageRabbis = () => links?.rabbis() ?? [];
 
@@ -157,7 +156,7 @@ export default function RabbiInteractions(props: {
               </button>
               <Show when={isOpen()}>
                 <div style={{ padding: '0 0 0.55rem', 'font-size': '0.8rem' }}>
-                  <For each={kindLines(p, subject(), L())}>
+                  <For each={kindLines(p, subject(), lang())}>
                     {(k) => (
                       <div style={{ padding: '0.12rem 0' }}>
                         <i

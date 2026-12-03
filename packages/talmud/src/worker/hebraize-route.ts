@@ -6,9 +6,11 @@
  * file; the prompt + the two pure helpers (split/​sanitize) move with it.
  */
 
+import { classifyAiUnavailable } from '@corpus/core/llm/ai-status';
 import { runLLM } from '@corpus/core/llm/llm';
 import type { Hono } from 'hono';
 import { stripEchoParens } from '../client/hebraize';
+import { aiUnavailableJson } from './ai-failure';
 import { keyForHebraize } from './cache-keys';
 import { readJsonBody } from './http-helpers';
 import type { Bindings } from './types';
@@ -109,7 +111,7 @@ export function registerHebraizeRoutes(app: Hono<{ Bindings: Bindings }>): void 
         // glosses alone" rule far more reliably than the small Gemma model that
         // used to run here (which over-translated glosses into echoes). Gemma
         // stays as a cheap local fallback if the gateway/OpenRouter is down.
-        model: 'openrouter/deepseek/deepseek-v4-flash',
+        model: 'openrouter/deepseek/deepseek-v4.1-flash-1017',
         fallback: ['@cf/google/gemma-4-26b-a4b-it'],
         messages: [
           { role: 'system', content: HEBRAIZE_LLM_SYSTEM_PROMPT },
@@ -130,7 +132,12 @@ export function registerHebraizeRoutes(app: Hono<{ Bindings: Bindings }>): void 
       }
       return c.json({ hebraized: leading + out + trailing });
     } catch (err) {
-      return c.json({ error: String(err).slice(0, 300) }, 502);
+      // The provider body has included an OpenRouter key-management URL. Log
+      // it; the client gets the fixed one-liner. A key cap is fallback-worthy
+      // onto Gemma inside runLLM (different provider), so this catch is the
+      // case where that hop failed too.
+      console.warn('[hebraize] failed:', err);
+      return aiUnavailableJson(c, classifyAiUnavailable(err) ?? { reason: 'provider' });
     }
   });
 }
