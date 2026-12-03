@@ -599,17 +599,13 @@ export function defaultDeepseekProviderPrefs(orSlug: string):
   // OpenRouter hosts list $0.02/M input, cache $0.001/M (Dec 2026). First-party
   // never wins at any cache-hit rate, so send these to the cheapest host.
   // (First-party is also blocked by the current workspace's privacy setting.)
-  // Only hosts that run the model at 8 bit or better: the very cheapest host
-  // runs it at 4 bit, and a 4-bit model can answer worse. Measured Dec 2026 on
-  // 61 segments: about $0.0005 a summary at 8 bit against $0.0001 at 4 bit.
-  // Hosts that do not say how they run it are left out too.
+  // The cheapest host runs the model at 4 bit. A blind test in Dec 2026 (two
+  // judges, 60 segments, cut short by a key limit) found no sign it writes worse
+  // than the 8-bit hosts, and it costs 2 to 3 times less (about $0.0001 a
+  // summary against $0.0005). `quantizations` can restrict the hosts if that
+  // ever changes.
   if (orSlug.startsWith('deepseek/deepseek-v4.1-flash')) {
-    return {
-      sort: 'price' as const,
-      allow_fallbacks: true,
-      require_parameters: true,
-      quantizations: ['fp8', 'fp16', 'bf16'],
-    };
+    return { sort: 'price' as const, allow_fallbacks: true, require_parameters: true };
   }
   return {
     order: ['deepseek'],
