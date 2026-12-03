@@ -56,6 +56,26 @@ The key is what the speaker says, not what is true. A model can answer well and 
 - Rebuild the other items: `python3 -I scripts/bench/build-items.py`. Re-collect rule passages: `python3 -I scripts/bench/collect-rules.py`.
 - Scoring code and tests: `src/lib/eval/score.ts`, `tests/eval/score.test.ts`.
 
+## Judging real summaries (the test that decides the writer)
+
+The question tests above ask models about a daf. They do not judge written summaries. To compare models as summary writers, rewrite real segments and have judges from other labs mark them blind:
+
+```
+# 1. Read cached summaries for random dapim (read-only, never generates). Only about 1 in 3 random pages has any.
+bun scripts/attribution-eval/collect.ts pool.json Berakhot:10a Sukkah:20a ...
+# 2. Rewrite each segment on each model (quote check on, no extra calls)
+EVAL_QUOTES_ONLY=1 EVAL_MODEL=<id> bun scripts/attribution-eval/run-eval.ts pool.json ids.json gen-<name>.json
+# 3. Blind files: the live summary and each model's rewrite, labels shuffled, model names hidden
+python3 -I scripts/bench/blind-models.py pool.json ids.json blind mapping.json cached gen-a.json=a gen-b.json=b
+# 4. Two judges from labs that are not among the models compared (about $3 and $2.50 for 60 segments)
+python3 -I scripts/bench/judge-blind.py blind <judge model> judge-1.json
+python3 -I scripts/bench/judge-blind.py blind <other judge model> judge-2.json
+# 5. Score: major-error share with an interval, informativeness, and how often the judges agree
+python3 -I scripts/bench/score-judged.py mapping.json judge-1.json judge-2.json
+```
+
+First result (60 random segments): the live summary had a major error in 31 of 60 by both judges' count; the quote-checked rewrites in 4 to 7 of 60, whichever of three models wrote them. The judges agreed on "major or not" 79% of the time and on the exact verdict 59%, so read the rates as soft and the ranking as firm.
+
 ## Lessons from the first runs
 
 - Do not ask a model to write a Hebrew name with a quote mark (רמב"ם) as a JSON key. Two models broke on it and looked far worse than they are. Number the items.
