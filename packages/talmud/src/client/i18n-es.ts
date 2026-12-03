@@ -1,5 +1,8 @@
 /** Spanish interface strings for the Talmud reader. */
 export const ES: Record<string, string> = {
+  'shiur.savedMissing':
+    'Esta nota aún no está guardada. Esta demo solo muestra contenido guardado.',
+  'shiur.savedOnly': 'Solo contenido guardado · generación desactivada',
   'shiur.title': 'Seguir la clase',
   'shiur.subtitle': 'Berakhot 33a · Rabino Shmuel Silber',
   'shiur.play': 'Reproducir',

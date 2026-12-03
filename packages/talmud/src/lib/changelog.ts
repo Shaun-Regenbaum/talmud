@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    title: 'Listen inside the full Talmud reader',
+    body: 'The shiur demo now uses the real reader, with its printed daf, source marks and study sidebar. The compact player uses the reader’s controls. Saved notes remain available; new generation is disabled in the demo.',
+  },
+  {
+    date: '2026-12-03',
     title: 'Follow a recorded shiur on the daf',
     body: 'A separate demo follows Rabbi Shmuel Silber’s Berakhot 33a shiur with highlights on the daf, a seekable timeline, and chapter shortcuts. Matches and timings are experimental; the main reader is unchanged.',
   },

@@ -5,6 +5,9 @@
  */
 
 export const FR: Record<string, string> = {
+  'shiur.savedMissing':
+    'Cette note n’est pas encore enregistrée. Cette démo affiche uniquement le contenu enregistré.',
+  'shiur.savedOnly': 'Contenu enregistré uniquement · génération désactivée',
   'shiur.title': 'Suivre le cours',
   'shiur.subtitle': 'Berakhot 33a · Rav Shmuel Silber',
   'shiur.play': 'Lire',

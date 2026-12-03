@@ -1,336 +1,135 @@
-@import "../../../../ui/src/tokens.css";
-@font-face {
-  font-family: "Mekorot Vilna";
-  src: url("/fonts/Mekorot-Vilna.ttf");
-}
-@font-face {
-  font-family: "Mekorot Vilna";
-  font-weight: 700;
-  src: url("/fonts/Mekorot-Vilna-Bold.ttf");
-}
-@font-face {
-  font-family: "Mekorot Rashi";
-  src: url("/fonts/Mekorot-Rashi.ttf");
-}
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
+.shiur-toolbar {
+  position: relative;
+  margin: 0 auto;
+  padding: 8px 18px 4px;
+  border-bottom: 1px solid var(--line);
   background: var(--bg);
+  font-family: var(--font-ui);
   color: var(--fg);
-  font: 14px / 1.5 var(--font-ui);
 }
-button,
-select {
-  font: inherit;
-  color: inherit;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: 6px 10px;
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.45;
-  cursor: wait;
-}
-a {
-  color: var(--ink-link);
-}
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-.shiur-demo {
-  height: 100dvh;
-  min-height: 650px;
-  padding: 12px 22px;
+.shiur-controls {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.demo-header {
-  display: flex;
-  gap: 22px;
+  gap: 8px;
   align-items: center;
+  flex-wrap: wrap;
 }
-.demo-header > a:first-child {
-  font:
-    700 25px Georgia,
-    serif;
-  text-decoration: none;
-  color: var(--fg);
-}
-.demo-header > a:last-child {
-  margin-inline-start: auto;
+.shiur-title {
   font-size: 12px;
-}
-h1 {
-  font-size: 16px;
-  margin: 0;
-}
-h2 {
-  font-size: 15px;
-  margin: 0;
-}
-h3 {
-  font-size: 20px;
-  line-height: 1.3;
-  margin: 8px 0;
-}
-p {
-  margin: 4px 0;
-}
-.demo-header p {
-  font-size: 12px;
+  margin-inline-end: auto;
   color: var(--muted);
 }
-.player {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 8px 14px;
-}
-.play-row {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-.play-button {
-  min-width: 70px;
-  background: var(--accent);
-  color: var(--surface);
-}
-output {
-  font: 12px var(--font-mono);
+.shiur-controls output {
+  font: 11px var(--font-mono);
   white-space: nowrap;
 }
-.chapter-now {
-  font-size: 12px;
-  color: var(--muted);
-  flex: 1;
-}
-.speed {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.shiur-controls a {
   font-size: 11px;
+  color: var(--muted);
 }
-.speed select {
-  padding: 3px;
+.shiur-controls select {
+  font: 12px var(--font-ui);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
 }
-.seek {
+.shiur-seek {
   position: relative;
-  padding-bottom: 18px;
-  margin-top: 5px;
   direction: ltr;
+  padding-bottom: 13px;
 }
-.seek input {
+.shiur-seek input {
   display: block;
   width: 100%;
-  height: 20px;
-  margin: 0;
+  height: 16px;
+  margin: 3px 0 0;
   accent-color: var(--accent);
   cursor: pointer;
 }
-.source-markers {
+.shiur-source-markers {
   position: absolute;
-  inset: 22px 8px 0;
+  inset: 18px 8px 0;
 }
-.source-markers button {
+.shiur-source-markers button {
   position: absolute;
   transform: translateX(-50%);
   width: 22px;
-  height: 17px;
+  height: 13px;
   border: 0;
-  background: transparent;
   padding: 0;
+  background: transparent;
+  cursor: pointer;
 }
-.source-markers span {
+.shiur-source-markers span {
   display: block;
   margin: auto;
-  width: 8px;
-  height: 8px;
-  background: var(--ink-teal);
+  width: 6px;
+  height: 6px;
+  background: var(--muted);
   border-radius: 50%;
 }
-.source-markers button:hover span,
-.source-markers button:focus-visible span {
+.shiur-source-markers button:hover span,
+.shiur-source-markers button:focus-visible span {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.chapters {
+.shiur-chapters {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   overflow-x: auto;
-  padding: 2px 0;
+  padding: 4px 0;
 }
-.chapters button {
-  flex: 1;
-  min-width: 130px;
-  text-align: start;
+.shiur-chapters .ui-pill {
+  white-space: nowrap;
   font-size: 11px;
-  line-height: 1.3;
-  padding: 5px 8px;
-  background: var(--bg);
+  padding: 4px 9px;
+  min-height: 26px;
 }
-.chapters small {
-  display: block;
-  color: var(--muted);
+.shiur-chapters small {
   font: 10px var(--font-mono);
-  margin-bottom: 3px;
+  color: var(--muted);
+  margin-inline-end: 4px;
 }
-.chapters .selected {
-  border-color: var(--accent);
-  background: var(--surface-sunk);
-}
-.reading {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 250px;
-  gap: 20px;
-}
-.daf-panel {
+.shiur-caption {
   display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-}
-.daf-toolbar {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 0 4px 5px;
-  flex-wrap: wrap;
-}
-.daf-toolbar button,
-.daf-toolbar a,
-.match-status {
-  font-size: 11px;
-}
-.match-status {
-  flex: 1;
+  gap: 15px;
+  align-items: start;
+  font-size: 10px;
   color: var(--muted);
 }
-.daf-viewport {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: var(--surface);
+.shiur-caption > span:last-child {
+  margin-inline-start: auto;
 }
-.daf-viewport.zoomed {
-  overflow: auto;
-  align-items: flex-start;
-  justify-content: flex-start;
+.shiur-caption details {
+  max-width: 500px;
 }
-.daf-sheet {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 720px;
-  transform-origin: top left;
+.shiur-caption summary {
+  cursor: pointer;
 }
-.shiur-active {
-  background: color-mix(in srgb, var(--ink-teal) 25%, var(--surface));
-  outline: 1px solid color-mix(in srgb, var(--ink-teal) 45%, transparent);
-}
-aside {
-  align-self: start;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-aside p {
-  line-height: 1.6;
-}
-.eyebrow {
-  font: 600 10px var(--font-mono);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-details {
-  margin-top: 14px;
+.shiur-caption p {
   font-size: 12px;
 }
-summary {
-  cursor: pointer;
-  color: var(--muted);
+.shiur-real-reader .shiur-speech-active {
+  background: color-mix(in srgb, var(--accent) 22%, transparent) !important;
+  outline: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
 }
-.quiet-note {
-  font-size: 16px;
-}
-footer {
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 10px;
-}
-footer details {
-  margin: 0;
-}
-footer p {
-  max-width: 450px;
-}
-@media (max-width: 850px) {
-  .shiur-demo {
-    height: auto;
-    min-height: 100dvh;
-    padding: 10px 16px;
+@media (max-width: 767px) {
+  .shiur-toolbar {
+    padding: 6px 12px;
   }
-  .demo-header {
-    gap: 14px;
-  }
-  .demo-header > a:last-child {
-    font-size: 10px;
-  }
-  .reading {
-    display: flex;
-    flex-direction: column;
-  }
-  .daf-panel {
-    height: 65dvh;
-    min-height: 440px;
-  }
-  .daf-toolbar {
-    gap: 6px;
-  }
-  .match-status {
-    min-width: 100px;
-  }
-  .reading aside {
+  .shiur-title {
     width: 100%;
-    padding: 14px;
+    font-size: 11px;
   }
-  .chapter-now {
+  .shiur-caption > span:last-child {
     display: none;
   }
-  .speed {
-    margin-inline-start: auto;
+  .shiur-real-reader .daf-header-handle {
+    position: relative;
+    top: auto;
   }
-  .speed {
-    font-size: 0;
-  }
-  .speed select {
-    font-size: 12px;
-  }
-  .play-row {
-    gap: 8px;
-  }
-  .chapters button {
-    min-width: 140px;
-  }
-  footer {
-    display: block;
-  }
-  footer details {
-    margin-top: 6px;
+  .shiur-real-reader .daf-page {
+    padding-top: 0;
   }
 }

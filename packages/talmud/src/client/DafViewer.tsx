@@ -406,6 +406,10 @@ export interface DafViewerProps {
   initialTractate?: string;
   initialPage?: string;
   embedded?: boolean;
+  /** Optional host-controlled page, without replacing the reader or its study state. */
+  followPage?: string;
+  followRevision?: number;
+  onNavigate?: () => void;
 }
 
 export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
@@ -428,6 +432,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const [page, setPage] = createSignal(
     clampAmud(initialTractate, props.initialPage ?? params.get('page') ?? savedYomi?.page ?? '2a'),
   );
+  createEffect(() => {
+    props.followRevision;
+    const followed = props.followPage;
+    if (followed) setPage(clampAmud(tractate(), followed));
+  });
   const [active, setActive] = createSignal<ActiveWord | null>(null);
 
   // Daf sizing. On desktop, scale down for narrow viewports; on phones the
@@ -2755,6 +2764,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // calls that all fail on permanent Sefaria ref errors). Covers the arrow
   // keys, the ‹/› buttons, the free daf-number input, and the amud toggle.
   const go = (p: string) => {
+    props.onNavigate?.();
     clearActive();
     setPage(clampAmud(tractate(), p));
     syncUrl();
@@ -2768,6 +2778,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   };
 
   const setTractateAndSync = (t: string) => {
+    props.onNavigate?.();
     clearActive();
     setTractate(t);
     // Reset to 2a when tractate changes
@@ -3755,7 +3766,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   });
 
   return (
-    <main class="daf-page" classList={{ 'daf-no-rabbi-underlines': !showGenMarkers() }}>
+    <main
+      class="daf-page"
+      data-reader-page={daf.loading ? '' : page()}
+      classList={{ 'daf-no-rabbi-underlines': !showGenMarkers() }}
+    >
       {/* Mobile-only top-drawer handle. Always pinned at the top so the daf
           picker / nav is one tap away; the drawer itself (the shared header
           below) starts collapsed and folds back once you start studying. */}

@@ -1,17 +1,22 @@
-# Single-shiur demo
+# Single-shiur reader demo
 
-This separate static site serves demo.talmud.dev. It imports the production Solid DafRenderer directly. It has no database, secrets, model calls, or production Worker bindings. The main readers are unchanged.
+The demo mounts the actual `DafViewer`: its production default text edition, typography, marks, source controls, maps and enrichment sidebar. The player uses shared reader Button/Pill components and tokens. Speech highlights are a separate class; they do not replace normal marks or underline layers. No parallel reconstructed daf or captured page snapshots remain.
 
 Build: `pnpm --filter talmud exec vite build --config vite.demo.config.ts`.
-Preview: `pnpm --filter talmud exec vite preview --config vite.demo.config.ts`.
-The dedicated workflow deploys staging changes to the demo Worker only.
+Deploy: the dedicated staging workflow builds and deploys only `talmud-shiur-demo` at demo.talmud.dev. Main production releases still require their existing approval.
 
-## Data and attribution
+## Saved-content boundary
 
-The recording is Rabbi Shmuel Silber’s **Amud Yomi: Berachos 33a-part1**, dated February 2, 2025. The audio streams from its original publisher at https://media.rabbisilber.com/audio/16235.mp3. Original page: https://rabbisilber.com/content/amud-yomi-berachos-33a-part1. No recording is stored in this repository.
+The demo has no database, secrets, generation queue or model binding. The gateway forwards only allowlisted reader GETs for Berakhot 32a–34a, dropping client credentials and arbitrary query parameters. Saved mark and enrichment results come from the existing private `corpus-staging-source` service, which exposes only KV reads/listing. Canonical keys are derived internally from registered producer definitions; callers cannot submit raw cache keys. Only local-scope enrichment reads are allowed. No upstream POST is forwarded. Telemetry is acknowledged locally without storage.
 
-The 17m07.62s recording was transcribed and split into 279 source-tracking clauses. Timing is approximate cross-transcript alignment, not manually checked. English paraphrases can move the Hebrew highlight. Unsupported speech and timing gaps clear it. One known Rashi-reading cue at approximately 8:58 is withheld because the original tracking incorrectly pointed to Gemara rather than the commentary.
+The production `daf-view` route is deliberately NOT used: it can repair/evict section content and enqueue work. The demo assembles its own saved-only response from the read-only service. It preserves `complete:false`; the reader's explicit saved-only mode skips generation and background warming, and shows a calm missing-note message for cold content. Some features that require generation, global entity cards, or translation remain unavailable in the demo. No missing content is fabricated.
 
-The three daf captures came from `https://talmud.dev/api/daf/Berakhot/{32b,33a,33b}?source=sefaria` on December 3, 2026. They use Sefaria edition segment indices, not HebrewBooks coordinates. Text edition licenses remain in force: the William Davidson main text is CC-BY-NC; commentary editions retain their respective licenses. The six chapters were selected from actual topic/source transitions in the transcript; their times are approximate. Caption text is the uncorrected transcript, not an authoritative edition.
+## Audio, highlights and chapters
 
-Exact transcription and tracking provenance: https://library.prophex.net/analyses/reactions/full-shiur-clause-tracking?revision=1 (private research archive). The public payload deliberately omits request logs, credentials, local paths and account metadata.
+Rabbi Shmuel Silber’s **Amud Yomi: Berachos 33a-part1**, February 2, 2025, streams from the original publisher: https://media.rabbisilber.com/audio/16235.mp3. Source page: https://rabbisilber.com/content/amud-yomi-berachos-33a-part1. No recording is committed.
+
+The 17m07.62s recording has 279 precomputed clauses. Timing is approximate. English paraphrases move the highlight. Unsupported speech and gaps clear it. The source candidate is matched against complete words in the real printed daf; only a unique exact normalized match is highlighted. No cross-edition segment index is guessed. A Rashi-reading cue near 8:58 is withheld because the source tracking incorrectly pointed to Gemara.
+
+The six generated chapters reflect actual topic transitions. The seek slider supports pointer/touch, arrows, Home and End. Source markers and chapters seek immediately. Normal reader navigation pauses following; seeking in audio resumes it. The transcript and source matches remain unreviewed.
+
+Research provenance: https://library.prophex.net/analyses/reactions/full-shiur-clause-tracking?revision=1. Public payload excludes account metadata, request logs, credentials and local paths. Text and audio retain their publishers’ rights.

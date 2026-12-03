@@ -814,6 +814,12 @@ export default function MarkEnrichmentCards(props: Props) {
       );
     }
     if (r.kind === 'error') {
+      if (r.error.startsWith('SAVED_CONTENT_MISSING'))
+        return (
+          <p class="muted" role="status">
+            {t('shiur.savedMissing')}
+          </p>
+        );
       const paused = r.error === PAUSED_ERROR;
       if (props.markId === 'rabbi')
         return (
