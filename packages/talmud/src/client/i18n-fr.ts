@@ -5,6 +5,12 @@
  */
 
 export const FR: Record<string, string> = {
+  'shiur.studyNotes': 'Notes d’étude occasionnelles',
+  'shiur.openStudyNote': 'Ouvrir la note',
+  'shiur.details': 'Détails du lecteur',
+  'shiur.sources': 'Sources',
+  'shiur.close': 'Fermer',
+  'shiur.held': 'Passage actuel',
   'shiur.savedMissing':
     'Cette note n’est pas encore enregistrée. Cette démo affiche uniquement le contenu enregistré.',
   'shiur.savedOnly': 'Contenu enregistré uniquement · génération désactivée',

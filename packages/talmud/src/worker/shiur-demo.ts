@@ -1,6 +1,8 @@
 /// <reference path="./shiur-demo-env.d.ts" />
 import type { ContentLang } from '@corpus/core/cache/lang';
+import { keyForTranslate } from './cache-keys';
 import { savedRun, savedView } from './shiur-demo-cache';
+import { lookupGloss } from './word-glosses';
 
 const pages = new Set(['32a', '32b', '33a', '33b', '34a']);
 export function allowedDemoRead(path: string) {
@@ -13,6 +15,29 @@ export function allowedDemoRead(path: string) {
 }
 function language(value: string | null | undefined): ContentLang {
   return ['en', 'he', 'fr', 'es'].includes(value || '') ? (value as ContentLang) : 'en';
+}
+async function limitedBody(request: Request, limit: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return new TextDecoder().decode(all);
 }
 export default {
   async fetch(request: Request, env: ShiurDemoEnv): Promise<Response> {
@@ -61,11 +86,68 @@ export default {
           headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
         });
       }
+      if (request.method === 'POST' && url.pathname === '/api/translate') {
+        const raw = await limitedBody(request, 12000);
+        if (raw === null) return new Response('Too large', { status: 413 });
+        let body: {
+          word?: string;
+          tractate?: string;
+          page?: string;
+          hebrewBefore?: string;
+          hebrewAfter?: string;
+          lang?: string;
+        };
+        try {
+          body = JSON.parse(raw);
+        } catch {
+          return Response.json({ error: 'Invalid JSON' }, { status: 400 });
+        }
+        if (
+          body.tractate !== 'Berakhot' ||
+          !pages.has(body.page || '') ||
+          typeof body.word !== 'string'
+        )
+          return Response.json({ error: 'Outside demo' }, { status: 403 });
+        const word = body.word.trim(),
+          lang = language(body.lang),
+          before = (body.hebrewBefore || '').trim(),
+          after = (body.hebrewAfter || '').trim();
+        const gloss = lookupGloss(word, lang);
+        if (gloss) return Response.json({ translation: gloss, cached: true });
+        let hash = 5381;
+        for (const ch of `${before}\u0001${after}`)
+          hash = ((hash << 5) + hash + ch.charCodeAt(0)) >>> 0;
+        let key = keyForTranslate(
+          'Berakhot',
+          body.page!,
+          word,
+          before || after ? `:${hash.toString(36)}` : '',
+          lang,
+        );
+        const bytes = new TextEncoder().encode(key);
+        if (bytes.length > 512) {
+          const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+          key = `translate-long:v1:${Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+        }
+        const response = await env.SAVED.fetch(
+          new Request(`https://saved/talmud/value?key=${encodeURIComponent(key)}`),
+        );
+        if (response.ok) return Response.json({ translation: await response.text(), cached: true });
+        if (response.status !== 404)
+          return Response.json(
+            { error: 'Saved translation service unavailable.' },
+            { status: 502 },
+          );
+        return Response.json(
+          { error: 'Translation is not saved yet. New generation is disabled in this demo.' },
+          { status: 404 },
+        );
+      }
       if (request.method === 'POST' && url.pathname === '/api/run') {
         if (Number(request.headers.get('content-length') || 0) > 32768)
           return new Response('Too large', { status: 413 });
-        const raw = await request.text();
-        if (raw.length > 32768) return new Response('Too large', { status: 413 });
+        const raw = await limitedBody(request, 32768);
+        if (raw === null) return new Response('Too large', { status: 413 });
         let body: {
           tractate?: string;
           page?: string;

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    title: 'A quieter shiur player with study notes',
+    body: 'The demo player now keeps chapters and settings in a compact menu. The daf holds your place through explanations, and a few relevant story cards can open alongside the audio without replacing a card you chose.',
+  },
+  {
+    date: '2026-12-03',
     title: 'Keep the shiur player below the daf',
     body: 'The demo player stays at the bottom while the reader reveals the first spoken passage and each new daf. Printed abbreviations now keep the highlights moving through the King of Kings passage.',
   },

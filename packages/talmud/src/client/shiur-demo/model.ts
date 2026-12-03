@@ -49,6 +49,15 @@ export function currentClause(clauses: Clause[], time: number): Clause | undefin
   }
   return found && time <= found.audio_end ? found : undefined;
 }
+export function readingPosition(
+  clauses: Clause[],
+  time: number,
+): { clause: Clause | undefined; held: boolean } {
+  const active = currentClause(clauses, time);
+  if (active?.candidate) return { clause: active, held: false };
+  const previous = clauses.filter((c) => c.audio_start <= time && c.candidate).at(-1);
+  return { clause: previous || clauses.find((c) => c.candidate), held: true };
+}
 export function sourcePage(candidate: Candidate | null | undefined) {
   return /^Berakhot (32b|33a|33b):\d+$/.exec(candidate?.ref || '')?.[1];
 }

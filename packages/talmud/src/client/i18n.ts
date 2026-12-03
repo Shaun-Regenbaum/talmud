@@ -132,6 +132,12 @@ export function toggleLang(): void {
 type Entry = { en: string; he: string };
 
 const CATALOG = {
+  'shiur.studyNotes': { en: 'Occasional study notes', he: 'הערות לימוד מדי פעם' },
+  'shiur.openStudyNote': { en: 'Open study note', he: 'פתח הערת לימוד' },
+  'shiur.details': { en: 'Player details', he: 'פרטי הנגן' },
+  'shiur.sources': { en: 'Sources', he: 'מקורות' },
+  'shiur.close': { en: 'Close', he: 'סגור' },
+  'shiur.held': { en: 'Current passage', he: 'הקטע הנוכחי' },
   'shiur.savedMissing': {
     en: 'This note is not saved yet. This demo reads saved content only.',
     he: 'הערה זו טרם נשמרה. ההדגמה מציגה תוכן שמור בלבד.',
