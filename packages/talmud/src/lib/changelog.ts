@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    title: 'Share Tanach with clearer study features',
+    body: 'The Tanach.dev preview now highlights classic commentaries by verse and the weekly parsha with summaries and maps.',
+  },
+  {
+    date: '2026-12-03',
     title: 'A clearer introduction when you share Tanach',
     body: 'The Tanach.dev preview now introduces an interactive online Tanach. It shows Genesis with its section labels and highlights English and Hebrew study, classic commentaries, Midrash, Talmud links, maps, and explanations beside the verses.',
   },
