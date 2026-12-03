@@ -132,6 +132,14 @@ export function toggleLang(): void {
 type Entry = { en: string; he: string };
 
 const CATALOG = {
+  'shiur.savedMissing': {
+    en: 'This note is not saved yet. This demo reads saved content only.',
+    he: 'הערה זו טרם נשמרה. ההדגמה מציגה תוכן שמור בלבד.',
+  },
+  'shiur.savedOnly': {
+    en: 'Saved study content only · new generation is off',
+    he: 'תוכן לימוד שמור בלבד · יצירה חדשה כבויה',
+  },
   'shiur.title': { en: 'Follow the shiur', he: 'ללמוד עם השיעור' },
   'shiur.subtitle': {
     en: 'Berakhot 33a · Rabbi Shmuel Silber',

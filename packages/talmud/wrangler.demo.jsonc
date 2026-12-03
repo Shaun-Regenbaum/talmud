@@ -3,6 +3,16 @@
   "name": "talmud-shiur-demo",
   "compatibility_date": "2026-12-03",
   "workers_dev": false,
+  "main": "src/worker/shiur-demo.ts",
+  "services": [
+    { "binding": "READER", "service": "talmud" },
+    { "binding": "SAVED", "service": "corpus-staging-source" }
+  ],
   "routes": [{ "pattern": "demo.talmud.dev", "custom_domain": true }],
-  "assets": { "directory": "./demo/dist", "not_found_handling": "single-page-application" }
+  "assets": {
+    "directory": "./demo/dist",
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
 }

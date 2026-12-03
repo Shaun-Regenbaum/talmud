@@ -21,6 +21,7 @@ import { type AiUnavailableReason, noteAiResponse } from '@corpus/ui/aiStatus';
 import { createSignal } from 'solid-js';
 import type { RunResult } from './enrichmentQueue';
 import { readSaved, writeSaved } from './localViewCache';
+import { isSavedOnlyReader } from './readerMode';
 
 export interface DafViewPiece {
   producerId: string;
@@ -231,7 +232,7 @@ export async function openDafView(
   const key = dafKey(tractate, page, lang);
   const first = await loadDafView(tractate, page, lang);
   if (latestKey !== key) return; // navigated away mid-load
-  if (!first || first.complete) return; // warm (or load failed → cards fetch as today)
+  if (isSavedOnlyReader() || !first || first.complete) return; // warm (or load failed → cards fetch as today)
 
   // Optimistically enter view-driven BEFORE the async trigger resolves, so the
   // prefetcher (firing around now) sees it and suppresses its fan-out.

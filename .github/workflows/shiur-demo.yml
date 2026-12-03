@@ -4,7 +4,8 @@ on:
     branches: [staging]
     paths:
       - 'packages/talmud/demo/**'
-      - 'packages/talmud/src/client/shiur-demo/**'
+      - 'packages/talmud/src/client/**'
+      - 'packages/talmud/src/worker/shiur-demo.ts'
       - 'packages/talmud/src/lib/daf-render/**'
       - 'packages/talmud/vite.demo.config.ts'
       - 'packages/talmud/wrangler.demo.jsonc'
@@ -33,10 +34,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter talmud typecheck
-      - run: pnpm --filter talmud exec vitest run tests/shiur-demo.test.ts
+      - run: pnpm --filter talmud exec vitest run tests/shiur-demo.test.ts tests/shiur-demo-worker.test.ts
       - run: pnpm --filter talmud exec vite build --config vite.demo.config.ts
       - name: Check the demo target
-        run: node -e 'const c=JSON.parse(require("fs").readFileSync("packages/talmud/wrangler.demo.jsonc","utf8")); if(c.name!=="talmud-shiur-demo" || c.routes.length!==1 || c.routes[0].pattern!=="demo.talmud.dev" || c.main || c.services || c.kv_namespaces || c.d1_databases) process.exit(1)'
+        run: node -e 'const c=JSON.parse(require("fs").readFileSync("packages/talmud/wrangler.demo.jsonc","utf8")); if(c.name!=="talmud-shiur-demo" || c.routes.length!==1 || c.routes[0].pattern!=="demo.talmud.dev" || c.main!=="src/worker/shiur-demo.ts" || c.services?.length!==2 || c.services[0].binding!=="READER" || c.services[0].service!=="talmud" || c.services[1].binding!=="SAVED" || c.services[1].service!=="corpus-staging-source" || c.kv_namespaces || c.d1_databases || c.r2_buckets || c.queues || c.workflows || c.ai) process.exit(1)'
       - run: pnpm --filter talmud exec wrangler deploy --config wrangler.demo.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -26,6 +26,7 @@ import { isStagingOnlyId, isStagingOrLocalHost } from '../lib/stagingOnly';
 import { dafViewHas, ensureDafView, isViewDriven } from './dafViewStore';
 import { isAbort, isPausedError } from './enrichmentQueue';
 import { enqueueEnrichmentRun } from './MarkEnrichmentCards';
+import { isSavedOnlyReader } from './readerMode';
 
 export interface PrefetchProgress {
   /** `${tractate}:${page}` this cohort belongs to. */
@@ -171,6 +172,10 @@ export function prefetchDaf(
   marks: Record<string, MarkRun | undefined>,
   opts?: { overview?: boolean; lang?: ContentLang },
 ): void {
+  if (isSavedOnlyReader()) {
+    cancelPrefetch();
+    return;
+  }
   const dafKey = `${tractate}:${page}`;
   const lang = opts?.lang ?? 'en';
   const myGen = ++gen;
