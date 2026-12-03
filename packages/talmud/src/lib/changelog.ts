@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    title: 'Follow a recorded shiur on the daf',
+    body: 'A separate demo follows Rabbi Shmuel Silber’s Berakhot 33a shiur with highlights on the daf, a seekable timeline, and chapter shortcuts. Matches and timings are experimental; the main reader is unchanged.',
+  },
+  {
+    date: '2026-12-03',
     title: 'Share Tanach with clearer study features',
     body: 'The Tanach.dev preview now highlights classic commentaries by verse and the weekly parsha with summaries and maps.',
   },

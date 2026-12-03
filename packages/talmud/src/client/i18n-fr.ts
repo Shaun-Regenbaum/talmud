@@ -5,6 +5,31 @@
  */
 
 export const FR: Record<string, string> = {
+  'shiur.title': 'Suivre le cours',
+  'shiur.subtitle': 'Berakhot 33a · Rav Shmuel Silber',
+  'shiur.play': 'Lire',
+  'shiur.pause': 'Pause',
+  'shiur.seek': 'Position dans le cours',
+  'shiur.speed': 'Vitesse de lecture',
+  'shiur.chapters': 'Chapitres',
+  'shiur.chapterNote': 'Chapitres générés · minutage approximatif',
+  'shiur.source': 'Cours original',
+  'shiur.daf': 'Ouvrir la page',
+  'shiur.loading': 'Chargement du cours…',
+  'shiur.error': 'Impossible de charger le cours. Rechargez la page.',
+  'shiur.audioError': 'Audio indisponible. Ouvrez le cours original.',
+  'shiur.disclosure':
+    'Correspondances et minutages expérimentaux. Texte Sefaria dans la mise en page du lecteur ; pas un fac-similé.',
+  'shiur.noMatch': 'Écoute · aucun passage surligné',
+  'shiur.following': 'Suit l’audio',
+  'shiur.follow': 'Suivre l’audio',
+  'shiur.transcript': 'Paroles actuelles',
+  'shiur.reading': 'Lecture',
+  'shiur.meaning': 'Explication',
+  'shiur.zoom': 'Agrandir la page',
+  'shiur.fit': 'Afficher la page entière',
+  'shiur.credit':
+    'Textes : Sefaria · édition William Davidson (CC-BY-NC). Les commentaires conservent leurs licences.',
   'study.allow': 'Autoriser les statistiques anonymes de lecture dans ce navigateur',
   'study.title': 'Parcours d’étude',
   'narrative.composing': 'Rédaction du récit…',

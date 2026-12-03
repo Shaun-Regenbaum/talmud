@@ -132,6 +132,47 @@ export function toggleLang(): void {
 type Entry = { en: string; he: string };
 
 const CATALOG = {
+  'shiur.title': { en: 'Follow the shiur', he: 'ללמוד עם השיעור' },
+  'shiur.subtitle': {
+    en: 'Berakhot 33a · Rabbi Shmuel Silber',
+    he: 'ברכות לג ע״א · הרב שמואל זילבר',
+  },
+  'shiur.play': { en: 'Play', he: 'נגן' },
+  'shiur.pause': { en: 'Pause', he: 'השהה' },
+  'shiur.seek': { en: 'Position in shiur', he: 'מיקום בשיעור' },
+  'shiur.speed': { en: 'Playback speed', he: 'מהירות ניגון' },
+  'shiur.chapters': { en: 'Chapters', he: 'פרקים' },
+  'shiur.chapterNote': {
+    en: 'Generated chapters · approximate timing',
+    he: 'פרקים שנוצרו אוטומטית · תזמון משוער',
+  },
+  'shiur.source': { en: 'Original shiur', he: 'השיעור המקורי' },
+  'shiur.daf': { en: 'Open daf', he: 'פתח דף' },
+  'shiur.loading': { en: 'Loading the shiur…', he: 'טוענים את השיעור…' },
+  'shiur.error': {
+    en: 'Could not load the shiur. Reload to try again.',
+    he: 'לא ניתן לטעון את השיעור. נסו לרענן.',
+  },
+  'shiur.audioError': {
+    en: 'Audio unavailable. Open the original shiur to listen.',
+    he: 'השמע אינו זמין. פתחו את השיעור המקורי.',
+  },
+  'shiur.disclosure': {
+    en: 'Experimental matches and timings. Sefaria text in the Talmud reader layout; not a page scan.',
+    he: 'התאמות ותזמון ניסיוניים. טקסט ספריא בעימוד הקורא; לא סריקת דף.',
+  },
+  'shiur.noMatch': { en: 'Listening · no source highlighted', he: 'מקשיבים · אין מקור מודגש' },
+  'shiur.following': { en: 'Following audio', he: 'עוקב אחר השמע' },
+  'shiur.follow': { en: 'Follow audio', he: 'עקוב אחר השמע' },
+  'shiur.transcript': { en: 'Current words', he: 'המילים הנוכחיות' },
+  'shiur.reading': { en: 'Reading', he: 'קריאה' },
+  'shiur.meaning': { en: 'Explaining', he: 'הסבר' },
+  'shiur.zoom': { en: 'Enlarge daf', he: 'הגדל דף' },
+  'shiur.fit': { en: 'Fit whole daf', he: 'הצג דף שלם' },
+  'shiur.credit': {
+    en: 'Texts: Sefaria · William Davidson edition (CC-BY-NC). Commentary editions retain their licenses.',
+    he: 'טקסטים: ספריא · מהדורת ויליאם דייווידסון (CC-BY-NC). זכויות המפרשים בהתאם למהדורות.',
+  },
   'narrative.composing': { en: 'Composing the story…', he: 'כותבים את הסיפור…' },
   'about.title': { en: 'About', he: 'אודות' },
   'daf.opening': { en: 'Opening the daf…', he: 'פותחים את הדף…' },
