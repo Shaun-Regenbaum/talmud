@@ -55,8 +55,9 @@ function markerFor(spec) {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CACHE_DIR = join(__dirname, '.cache', 'dafyomi');
 const OUT_DIR = join(__dirname, '..', 'static', 'dafyomi');
-const USER_AGENT =
-  'talmud-viewer/0.1 (https://github.com/shaunregenbaum/talmud; shaunregenbaum@gmail.com)';
+// A generic client name: no personal contact details go to a third-party site.
+// Set DAFYOMI_USER_AGENT to add a contact line if the site asks for one.
+const USER_AGENT = process.env.DAFYOMI_USER_AGENT || 'talmud-study-fetcher/0.1';
 const MIN_DELAY_MS = 30_000;
 
 // --- args ----------------------------------------------------------------
