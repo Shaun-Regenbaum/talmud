@@ -1,5 +1,120 @@
 {
   "files": {
+    "Sandbox/2026-10-02-story-batch/acceptance.json": {
+      "disposition": "published",
+      "sha256": "88de9e6233e656745cf727328331c776e7a275d48656ffe75000c5f83c11bd23",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/pilot-metrics.csv": {
+      "disposition": "published",
+      "sha256": "4977be3180edb5abd35e42175f11f646dee756972133378198eca569a7d0efe1",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/pilot-readings.tar.gz": {
+      "disposition": "published",
+      "sha256": "e210fef9fe4f1192b35c2489d0a84e3d1401742792a08a6d69e3f7ad72706a8b",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/pilot-review.json": {
+      "disposition": "published",
+      "sha256": "bdf3a3609f6b25c983f74d902476e824655b3ed82654aacf9ed09456ba9ceec3",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/priority-relationship-checks.json": {
+      "disposition": "published",
+      "sha256": "208d9e61809f3c847dc2ab5b68e1b5c23e06f4b505f8600520f072672ff3b540",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/report.txt": {
+      "disposition": "published",
+      "sha256": "bceb25de8037323ee369598f11db82085f9512bafe98a5df6c9edb130c28c109",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/runner.py": {
+      "disposition": "published",
+      "sha256": "88accac8558f786dab50cd9f66b9e1a95806b4a65152df59e040d027b92e672a",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/semantic-review.json": {
+      "disposition": "published",
+      "sha256": "786c4f689f91398405d8ff484ff6106e4d7f082084b6c0ee881f789c2f86dbfa",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/source-checklist-independent.json": {
+      "disposition": "published",
+      "sha256": "4f81cec7bf9302af2ee8d188deaaa6b35886ac9fd68af4f9dc25081e6fd8bbc0",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/source-checklist-primary.json": {
+      "disposition": "published",
+      "sha256": "aedba22a8ab6142af90dfd4c9afb332048b35bd445f9d1adb6b3111001eee08b",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/source-packs.tar.gz": {
+      "disposition": "published",
+      "sha256": "925ba441fbf5b32df1a824bb9dd9e51741f84d49a1045a6d8561d0a82c839b33",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-02-story-batch/start.py": {
+      "disposition": "published",
+      "sha256": "6d4b9d6ea04821a16c08afe97d9b9d7ae2131aa285b933c4b6d75ca68960c5a4",
+      "url": "https://dss.402.network/analyses/talmud/story-reader-50-passage-check-2026-10-02?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/analyze.py": {
+      "disposition": "published",
+      "sha256": "cf1c3bc1b4560ae9859cab7a70fe84e62259daa605ce09a198bee78993ecd4a9",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/base.css": {
+      "disposition": "published",
+      "sha256": "2388553151b0a0b6d3a0c32364e490ab845b9850cc21b925ff27f94849988a95",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/build-report.py": {
+      "disposition": "published",
+      "sha256": "03e6671a7e51d3542a610b32488f1e0ff8bd4e22d5079250baaa70ae9f057bce",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/chart-data.json": {
+      "disposition": "published",
+      "sha256": "064c2ba2e415b28b7845cbbe51b71b1a4cad95407e79e1156f9b5a37da8bb348",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/completed-readings.tar.gz": {
+      "disposition": "published",
+      "sha256": "5d020270720609aa760888e74d038713c14c713b15567c349dfbe667b3c6a2a3",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/enrich.py": {
+      "disposition": "published",
+      "sha256": "af83257529c8656fef743b85d29d06be8bbb173c6dde79cfea62e989dbe4f6f5",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/instructions.txt": {
+      "disposition": "published",
+      "sha256": "716af4fbbeba435f32f115132a98265d2cd2cac5f5a027a90aaf42cf8a3d6324",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/report.html": {
+      "disposition": "published",
+      "sha256": "d52f8d9f0db3d186ad4fb74ecbfd8db38b4a090f99df7fbc474cfae73d3c4692",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/review.json": {
+      "disposition": "published",
+      "sha256": "eb7211566cfba75435a4f6743044d33e9adaf4cb9abfb51ae816087238808c80",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/sample.json": {
+      "disposition": "published",
+      "sha256": "d2b5c08c0c4a14013c30891a830a1c79d95af0f723849ca8ae5ba8ba7c16fb85",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
+    "Sandbox/2026-10-05-story-review/teaching-sample.json": {
+      "disposition": "published",
+      "sha256": "0ccd483361328c8167f3f051b8678f94d1f3fbd08d8787741feaf6deb41ad3bb",
+      "url": "https://dss.402.network/analyses/talmud/story-reading-review-2026-10-05?revision=1"
+    },
     "research/sage-network/METHOD.md": {
       "disposition": "excluded",
       "reason": "Plan and method documents for the sage study. They describe what to build and link to the published results; they hold no measured findings of their own.",
