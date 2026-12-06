@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "value": {
+    "collisionChecks": 9,
+    "widths": [1440, 390, 320],
+    "expanded": true
+  },
+  "logs": [],
+  "shots": [
+    "/Users/shaunie/.config/browse/artifacts/2026-10-08T05-38-13-714Z-67587/01-labels-1440.png",
+    "/Users/shaunie/.config/browse/artifacts/2026-10-08T05-38-13-714Z-67587/02-labels-390.png",
+    "/Users/shaunie/.config/browse/artifacts/2026-10-08T05-38-13-714Z-67587/03-labels-320.png",
+    "/Users/shaunie/.config/browse/artifacts/2026-10-08T05-38-13-714Z-67587/04-expanded-map.png"
+  ],
+  "artifactDir": "/Users/shaunie/.config/browse/artifacts/2026-10-08T05-38-13-714Z-67587"
+}

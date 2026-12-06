@@ -1,0 +1,1 @@
+{ "extends": "../tsconfig.json", "include": ["person-card/**/*.tsx"], "exclude": [] }

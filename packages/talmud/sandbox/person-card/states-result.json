@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "value": {
+    "mapSelection": true,
+    "mapExpansion": true,
+    "people0to30": true,
+    "allFourLoadingAndErrorStates": true,
+    "phone320": true
+  },
+  "logs": [],
+  "shots": [
+    "/Users/shaunie/.config/browse/artifacts/2026-10-08T04-51-16-469Z-16725/01-expanded-real-map.png",
+    "/Users/shaunie/.config/browse/artifacts/2026-10-08T04-51-16-469Z-16725/02-empty-card-320.png"
+  ],
+  "artifactDir": "/Users/shaunie/.config/browse/artifacts/2026-10-08T04-51-16-469Z-16725"
+}

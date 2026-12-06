@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "value": {
+    "retrySameTextSize": {
+      "icon": "13px",
+      "text": "13px",
+      "width": 13
+    },
+    "denseEvidence": true,
+    "mapAnnotation": true,
+    "selectPlace": true,
+    "expandedAnnotation": true,
+    "noOldControls": true,
+    "phone320": true
+  },
+  "logs": [],
+  "shots": [
+    "/Users/shaunie/.config/browse/artifacts/2026-10-08T05-32-17-171Z-63402/01-dense-evidence-inline-retry.png",
+    "/Users/shaunie/.config/browse/artifacts/2026-10-08T05-32-17-171Z-63402/02-annotation-on-map.png",
+    "/Users/shaunie/.config/browse/artifacts/2026-10-08T05-32-17-171Z-63402/03-map-phone.png"
+  ],
+  "artifactDir": "/Users/shaunie/.config/browse/artifacts/2026-10-08T05-32-17-171Z-63402"
+}
