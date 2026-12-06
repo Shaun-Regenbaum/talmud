@@ -1,0 +1,3492 @@
+[
+  {
+    "id": "b060-p9",
+    "ref": "Sanhedrin 112a:16",
+    "corpus": "bavli",
+    "names": [
+      "רב יוסף",
+      "רבא",
+      "Righteous women",
+      "Wicked women"
+    ],
+    "mentions": [
+      "רב יוסף",
+      "רבא",
+      "נשים צדקניות",
+      "דרשעיות"
+    ],
+    "counts": {
+      "people": 4,
+      "speech": 2,
+      "relations": 0
+    },
+    "source": {
+      "passage": "בעי רב יוסף שיער נשים צדקניות מהו אמר רבא הא דרשעיות אסור (דברים יג, יז) תקבץ ושרפת כתיב מי שאינו מחוסר אלא קביצה ושריפה יצא זה שמחוסר תלישה וקביצה ושריפה",
+      "before": "בעי רב חסדא בהמת עיר הנדחת מהו דתיתהני בה שחיטה לטהרה מידי נבילה לפי חרב אמר רחמנא לא שנא שחטה משחט לא שנא קטלא מקטל או דלמא כיון דשחטה מהניא לה שחיטה מאי תיקו",
+      "after": "אלא אמר רבא בפיאה נכרית היכי דמי אי דמחובר בגופה כגופה דמיא לא צריכא דתלי בסיבטא כנכסי צדיקים שבתוכה דמי ואבד או דלמא כיון דעיילא ונפקא כלבושה דמי תיקו:"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "Righteous women",
+          "named": "group",
+          "quote": "נשים צדקניות",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "Wicked women",
+          "named": "group",
+          "quote": "דרשעיות",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "asked",
+          "quote": "בעי רב יוסף שיער נשים צדקניות מהו",
+          "note": "No recipient is named; the before-context supplies the condemned-city setting.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "A",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "objected",
+          "quote": "אמר רבא הא דרשעיות אסור (דברים יג, יז) תקבץ ושרפת כתיב מי שאינו מחוסר אלא קביצה ושריפה יצא זה שמחוסר תלישה וקביצה ושריפה",
+          "note": "The juxtaposition suggests a response to רב יוסף, but no אמר ליה names an addressee. The ensuing argument challenges the implication about wicked women's hair.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [],
+      "story": "רב יוסף asks about the hair of righteous women. רבא draws out the implication for wicked women's hair and raises the scriptural condition that burning require only gathering, whereas hair also requires detaching.",
+      "unclear": [
+        "No woman is individually named, and the passage states no personal relationship between the women and the rabbis.",
+        "רבא's addressee is inferred from the sequence, not explicitly named.",
+        "The reinterpretation involving a wig and the unresolved alternatives are in the after-context and are not recorded as turns here."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b121-p8",
+    "ref": "Shabbat 60a:6",
+    "corpus": "bavli",
+    "names": [
+      "רב אדא נרשאה",
+      "רב יוסף",
+      "רבא",
+      "אשה"
+    ],
+    "mentions": [
+      "רב אדא נרשאה",
+      "רב יוסף",
+      "רבא",
+      "ואשה חולקת בה שערה"
+    ],
+    "counts": {
+      "people": 4,
+      "speech": 3,
+      "relations": 1
+    },
+    "source": {
+      "passage": "אלא תרגמא רב אדא נרשאה קמיה דרב יוסף הואיל ואשה חולקת בה שערה בשבת למאי חזיא אמר רבא טס של זהב יש לה על ראשה בחול חולקת בה שערה בשבת מניחתה כנגד פדחתה:",
+      "before": "א\"ל אביי ותהוי כבירית טהורה ותשתרי",
+      "after": "מתני' לא יצא האיש בסנדל המסומר ולא ביחיד בזמן שאין ברגלו מכה ולא בתפילין ולא בקמיע בזמן שאינו מן המומחה ולא בשריון ולא בקסדא ולא במגפיים ואם יצא אינו חייב חטאת:"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב אדא נרשאה",
+          "named": "name",
+          "quote": "רב אדא נרשאה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "אשה",
+          "named": "described",
+          "quote": "ואשה חולקת בה שערה",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "unclear",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "taught",
+          "quote": "אלא תרגמא רב אדא נרשאה קמיה דרב יוסף הואיל ואשה חולקת בה שערה",
+          "note": "The interpretation is explicitly delivered before רב יוסף; this wording establishes his presence but does not explicitly name him as the speech's addressee.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "unclear",
+          "addressee": "unclear",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "asked",
+          "quote": "בשבת למאי חזיא",
+          "note": "An unattributed question about the object's Sabbath use; no speaker or recipient is supplied.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "unclear",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "אמר רבא טס של זהב יש לה על ראשה בחול חולקת בה שערה בשבת מניחתה כנגד פדחתה",
+          "note": "רבא answers the question, but the questioner's identity and the answer's recipient are unspecified. The woman is a generic subject of the explanation.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "in_the_presence_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "תרגמא רב אדא נרשאה קמיה דרב יוסף",
+          "note": "Presence does not establish a teacher-student relation.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רב אדא נרשאה offers an interpretation before רב יוסף involving a woman's use of the object to part her hair. An unnamed voice asks about its Sabbath use, and רבא explains that the woman places its gold plate against her forehead.",
+      "unclear": [
+        "The Sabbath question has no named speaker or addressee.",
+        "The woman is unnamed and generic; no relationship to any rabbi is stated.",
+        "The prior context names אביי, but the passage does not attribute the present question to him.",
+        "The opening interpretation's addressee is not explicitly supplied."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b131-p4",
+    "ref": "Bava Metzia 77b:20",
+    "corpus": "bavli",
+    "names": [
+      "רב אחא בריה דרב יוסף",
+      "רב יוסף",
+      "רב אשי",
+      "רבא",
+      "The unspecified we reporting the teaching",
+      "Seller of his field"
+    ],
+    "mentions": [
+      "רב אחא בריה דרב יוסף",
+      "בריה דרב יוסף",
+      "לרב אשי",
+      "משמיה דרבא",
+      "אמרינן",
+      "במוכר שדהו"
+    ],
+    "counts": {
+      "people": 6,
+      "speech": 4,
+      "relations": 1
+    },
+    "source": {
+      "passage": "אמר ליה רב אחא בריה דרב יוסף לרב אשי והא אמרינן משמיה דרבא קני אמר ליה תתרגם שמעתיך במוכר שדהו",
+      "before": "ההוא גברא דזבין ליה חמרא לחבריה ופש ליה חד זוזא וקא עייל ונפיק אזוזא יתיב רב אשי וקא מעיין בה כי האי גוונא מאי קני או לא קני אמר ליה רב מרדכי לרב אשי הכי אמר אבימי מהגרוניא משמיה דרבא זוזא כזוזי דמי ולא קני",
+      "after": "(end of section)"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב אחא בריה דרב יוסף",
+          "named": "name",
+          "quote": "רב אחא בריה דרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "father_of_named",
+          "quote": "בריה דרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רב אשי",
+          "named": "name",
+          "quote": "לרב אשי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "רבא",
+          "named": "name",
+          "quote": "משמיה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "The unspecified we reporting the teaching",
+          "named": "group",
+          "quote": "אמרינן",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "Seller of his field",
+          "named": "described",
+          "quote": "במוכר שדהו",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "C",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "objected",
+          "quote": "אמר ליה רב אחא בריה דרב יוסף לרב אשי והא אמרינן משמיה דרבא קני",
+          "note": "",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "E",
+          "addressee": "unclear",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "והא אמרינן משמיה דרבא קני",
+          "note": "אמרינן reports an unspecified collective's saying within A's objection; this is not a separate scene.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "D",
+          "addressee": "unclear",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "משמיה דרבא קני",
+          "note": "רבא is the attributed source of the quoted ruling, not a participant speaking in this exchange.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "answered",
+          "quote": "אמר ליה תתרגם שמעתיך במוכר שדהו",
+          "note": "The antecedents are רב אשי and רב אחא בריה דרב יוסף in the preceding explicit exchange.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב אחא בריה דרב יוסף",
+          "note": "",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רב אחא בריה דרב יוסף objects to רב אשי by citing a ruling in רבא's name that acquisition occurs. רב אשי answers that this teaching should be interpreted as concerning someone selling his field.",
+      "unclear": [
+        "The members of the reporting collective אמרינן are not identified.",
+        "The original audience of רבא's quoted ruling is unspecified."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b151-p2",
+    "ref": "Yevamot 72b:13",
+    "corpus": "bavli",
+    "names": [
+      "רבא",
+      "רב יוסף",
+      "ר' עקיבא",
+      "A hypothetical teaching reciter",
+      "The uncircumcised person in the proposed teaching",
+      "The impure person in the proposed teaching"
+    ],
+    "mentions": [
+      "רבא",
+      "רב יוסף",
+      "ר' עקיבא",
+      "תנא",
+      "הערל",
+      "הטמא"
+    ],
+    "counts": {
+      "people": 6,
+      "speech": 1,
+      "relations": 1
+    },
+    "source": {
+      "passage": "אמר רבא הוה יתיבנא קמיה דרב יוסף וקשיא לי לא לישתמיט תנא וליתני הערל והטמא ולימא ר' עקיבא היא",
+      "before": "אמר רב יוסף האי תנא תנא דבי רבי עקיבא הוא דמרבי ליה לערל כטמא דתניא ר\"ע אומר (ויקרא כב, ד) איש איש לרבות הערל",
+      "after": "ולא והא קתני הערל והטמא פטורים מן הראייה התם משום דמאיס"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "ר' עקיבא",
+          "named": "name",
+          "quote": "ר' עקיבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "A hypothetical teaching reciter",
+          "named": "described",
+          "quote": "תנא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "The uncircumcised person in the proposed teaching",
+          "named": "described",
+          "quote": "הערל",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "The impure person in the proposed teaching",
+          "named": "described",
+          "quote": "הטמא",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "said",
+          "quote": "אמר רבא הוה יתיבנא קמיה דרב יוסף וקשיא לי לא לישתמיט תנא וליתני הערל והטמא ולימא ר' עקיבא היא",
+          "note": "רבא reports being troubled while sitting before רב יוסף. The text does not say he voiced that difficulty to רב יוסף, and the proposed recitation and attribution are hypothetical.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "in_the_presence_of",
+          "b": "B",
+          "basis": "unambiguous_pronoun",
+          "quote": "אמר רבא הוה יתיבנא קמיה דרב יוסף",
+          "note": "The first-person antecedent is רבא in אמר רבא; no teacher-student relationship is stated.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רבא recalls sitting before רב יוסף and wondering why a reciter does not teach a formulation joining the uncircumcised and the impure and identify it as ר' עקיבא's view. No reply from רב יוסף is reported here.",
+      "unclear": [
+        "The audience of רבא's recollection is unspecified.",
+        "It is unclear whether the difficulty was spoken aloud at the earlier scene.",
+        "The תנא is hypothetical and unnamed."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b172-p7",
+    "ref": "Beitzah 28a:20",
+    "corpus": "bavli",
+    "names": [
+      "רב נחמיה בריה דרב יוסף",
+      "רב יוסף",
+      "רבא"
+    ],
+    "mentions": [
+      "רב נחמיה בריה דרב יוסף",
+      "בריה דרב יוסף",
+      "רבא"
+    ],
+    "counts": {
+      "people": 3,
+      "speech": 1,
+      "relations": 2
+    },
+    "source": {
+      "passage": "אמר רב נחמיה בריה דרב יוסף הוה קאימנא קמיה דרבא והוה קא",
+      "before": "א\"ל רבא לרב חסדא דרשינן משמך הלכה כרבי יהודה אמר ליה יהא רעוא דכל כי הני מילי מעלייתא תדרשון משמאי",
+      "after": "(end of section)"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב נחמיה בריה דרב יוסף",
+          "named": "name",
+          "quote": "רב נחמיה בריה דרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "father_of_named",
+          "quote": "בריה דרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "unclear",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "narration",
+          "quote": "אמר רב נחמיה בריה דרב יוסף הוה קאימנא קמיה דרבא והוה קא",
+          "note": "He reports standing before רבא, but the recipient of this report is unspecified and the sentence is cut off.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב נחמיה בריה דרב יוסף",
+          "note": "The father appears only in the patronymic.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "A",
+          "relation": "in_the_presence_of",
+          "b": "C",
+          "basis": "text",
+          "quote": "הוה קאימנא קמיה דרבא",
+          "note": "The first-person subject belongs to the explicitly attributed report by רב נחמיה.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רב נחמיה בריה דרב יוסף reports that he was standing before רבא. The passage stops before the next action is stated.",
+      "unclear": [
+        "The report's addressee is not given.",
+        "The unfinished והוה קא does not identify an actor or action; no continuation is supplied.",
+        "Standing before רבא does not by itself establish a teacher-student relationship."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b198-p7",
+    "ref": "Eruvin 82b:17",
+    "corpus": "bavli",
+    "names": [
+      "רב יוסף",
+      "רב יוסף בריה דרבא",
+      "רבא",
+      "ר' מאיר / ר\"מ",
+      "רבי יהודה",
+      "אינשי"
+    ],
+    "mentions": [
+      "א\"ל רב יוסף",
+      "לרב יוסף בריה דרבא",
+      "בריה דרבא",
+      "כר' מאיר",
+      "כרבי יהודה",
+      "דאמרי אינשי"
+    ],
+    "counts": {
+      "people": 6,
+      "speech": 4,
+      "relations": 1
+    },
+    "source": {
+      "passage": "א\"ל רב יוסף לרב יוסף בריה דרבא אבוך כמאן ס\"ל כר' מאיר ס\"ל אנא נמי כר\"מ ס\"ל דאי כרבי יהודה קשיא הא דאמרי אינשי רווחא לבסימא שכיח:",
+      "before": "גמ' וכמה מזון שתי סעודות א\"ר יהודה אמר רב תרתי ריפתא איכרייתא רב אדא בר אהבה אמר תרתי ריפתא נהר פפיתא",
+      "after": "רבי יוחנן בן ברוקה אומר: תנא וקרובים דבריהן להיות שוין מי דמי דר\"י ארבע סעודתא לקבא דר\"ש תשע סעודתא לקבא"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "א\"ל רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף בריה דרבא",
+          "named": "name",
+          "quote": "לרב יוסף בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבא",
+          "named": "father_of_named",
+          "quote": "בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "ר' מאיר / ר\"מ",
+          "named": "name",
+          "quote": "כר' מאיר",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "רבי יהודה",
+          "named": "name",
+          "quote": "כרבי יהודה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "אינשי",
+          "named": "group",
+          "quote": "דאמרי אינשי",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "B",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "asked",
+          "quote": "א\"ל רב יוסף לרב יוסף בריה דרבא אבוך כמאן ס\"ל",
+          "note": "The question concerns the addressee's father, identified by בריה דרבא.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "A",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "כר' מאיר ס\"ל",
+          "note": "The answer is inferred to be רב יוסף בריה דרבא's response about his father; no fresh speech attribution marks it.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "A",
+          "addressee": "B",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "said",
+          "quote": "אנא נמי כר\"מ ס\"ל דאי כרבי יהודה קשיא הא דאמרי אינשי רווחא לבסימא שכיח",
+          "note": "The return to the original questioner is inferred from אנא נמי and the exchange's sequence; the text does not explicitly mark the change of speaker.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "F",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "דאמרי אינשי רווחא לבסימא שכיח",
+          "note": "A popular saying is quoted; no original audience is specified.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "B",
+          "relation": "child_of",
+          "b": "C",
+          "basis": "text",
+          "quote": "רב יוסף בריה דרבא",
+          "note": "אבוך subsequently refers to this father; no further identification is made.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רב יוסף asks רב יוסף בריה דרבא whose view his father follows, and the reply gives ר' מאיר. The next statement says the speaker also follows ר\"מ and uses a popular saying to raise a difficulty with רבי יהודה's view.",
+      "unclear": [
+        "The reply and the following אנא נמי statement have no explicit speaker markers; their assignment to alternating speakers is inferred.",
+        "ר\"מ is retained as written alongside ר' מאיר; the passage does not expand the abbreviation.",
+        "The substantive views of ר' מאיר and רבי יהודה are not restated here."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b218-p6",
+    "ref": "Shabbat 8a:7",
+    "corpus": "bavli",
+    "names": [
+      "אביי",
+      "רב יוסף",
+      "רבא"
+    ],
+    "mentions": [
+      "אביי",
+      "לרב יוסף",
+      "רבא"
+    ],
+    "counts": {
+      "people": 3,
+      "speech": 3,
+      "relations": 0
+    },
+    "source": {
+      "passage": "א\"ל אביי לרב יוסף גומא מאי אמר ליה וכן בגומא רבא אמר בגומא לא מ\"ט תשמיש על ידי הדחק לא שמיה תשמיש",
+      "before": "אמר עולא עמוד תשעה ברה\"ר ורבים מכתפין עליו וזרק ונח על גביו חייב מ\"ט פחות משלשה מדרס דרסי ליה רבים משלשה ועד תשעה לא מדרס דרסי ליה ולא כתופי מכתפי תשעה ודאי מכתפין עילויה",
+      "after": "איתיביה רב אדא בר מתנא לרבא היתה קופתו מונחת ברה\"ר גבוהה עשרה ורחבה ד' אין מטלטלין לא מתוכה לרה\"ר ולא מרשות הרבים לתוכה פחות מכן מטלטלין וכן בגומא מאי לאו אסיפא לא ארישא"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "אביי",
+          "named": "name",
+          "quote": "אביי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "לרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "B",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "asked",
+          "quote": "א\"ל אביי לרב יוסף גומא מאי",
+          "note": "A asks about a pit in relation to the preceding rule.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "answered",
+          "quote": "אמר ליה וכן בגומא",
+          "note": "The antecedents are רב יוסף, who was addressed, and אביי, who asked.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "objected",
+          "quote": "רבא אמר בגומא לא מ\"ט תשמיש על ידי הדחק לא שמיה תשמיש",
+          "note": "C gives a contrary ruling; the text does not expressly address it to either participant in the preceding exchange.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [],
+      "story": "אביי asks רב יוסף about a pit, and רב יוסף applies the same rule to it. רבא gives the contrary ruling because use under difficulty does not count as use.",
+      "unclear": [
+        "רבא's addressee is not specified, and the juxtaposition does not establish his presence at the earlier exchange."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b245-p2",
+    "ref": "Yevamot 64b:21",
+    "corpus": "bavli",
+    "names": [
+      "רב יוסף בריה דרבא",
+      "רבא",
+      "רב יוסף",
+      "רבי",
+      "רבן שמעון בן גמליאל",
+      "גמליאל"
+    ],
+    "mentions": [
+      "רב יוסף בריה דרבא",
+      "לרבא",
+      "מרב יוסף",
+      "כרבי",
+      "כרבן שמעון בן גמליאל",
+      "רבן שמעון בן גמליאל"
+    ],
+    "counts": {
+      "people": 6,
+      "speech": 5,
+      "relations": 2
+    },
+    "source": {
+      "passage": "א\"ל רב יוסף בריה דרבא לרבא בעי מיניה מרב יוסף הלכה כרבי ואמר לי אין הלכה כרבן שמעון בן גמליאל ואמר לי אין אחוכי אחיך בי",
+      "before": "מאי בינייהו איכא בינייהו דאירסה ומית אי נמי דנפל מדיקלא ומית",
+      "after": "א\"ל לא סתמי היא ופשיט לך נישואין ומלקיות כרבי וסתות ושור המועד כרבן שמעון בן גמליאל"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב יוסף בריה דרבא",
+          "named": "name",
+          "quote": "רב יוסף בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רבא",
+          "named": "name",
+          "quote": "לרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "מרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "רבי",
+          "named": "name",
+          "quote": "כרבי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "רבן שמעון בן גמליאל",
+          "named": "name",
+          "quote": "כרבן שמעון בן גמליאל",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "גמליאל",
+          "named": "father_of_named",
+          "quote": "רבן שמעון בן גמליאל",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "B",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "said",
+          "quote": "א\"ל רב יוסף בריה דרבא לרבא בעי מיניה מרב יוסף הלכה כרבי ואמר לי אין הלכה כרבן שמעון בן גמליאל ואמר לי אין אחוכי אחיך בי",
+          "note": "He reports earlier questions and answers and says that רב יוסף mocked him.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "A",
+          "addressee": "C",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "text",
+          "kind": "asked",
+          "quote": "בעי מיניה מרב יוסף הלכה כרבי",
+          "note": "The first-person reporter is רב יוסף בריה דרבא.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "answered",
+          "quote": "ואמר לי אין",
+          "note": "רב יוסף is the person just questioned; לי refers to רב יוסף בריה דרבא.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "A",
+          "addressee": "C",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "asked",
+          "quote": "הלכה כרבן שמעון בן גמליאל",
+          "note": "The same reported exchange continues between רב יוסף בריה דרבא and רב יוסף.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "answered",
+          "quote": "ואמר לי אין",
+          "note": "The second affirmative answer in the reported exchange; the antecedents remain רב יוסף and רב יוסף בריה דרבא.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב יוסף בריה דרבא",
+          "note": "The father is explicitly named רבא.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "E",
+          "relation": "child_of",
+          "b": "F",
+          "basis": "text",
+          "quote": "רבן שמעון בן גמליאל",
+          "note": "Patronymic as written.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רב יוסף בריה דרבא tells רבא that רב יוסף affirmed rulings following both רבי and רבן שמעון בן גמליאל. He complains that רב יוסף mocked him.",
+      "unclear": [
+        "רבי is not expanded to a fuller name.",
+        "The explanation of the two affirmative answers belongs to the after-context, not this passage."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b284-p7",
+    "ref": "Sanhedrin 97b:3",
+    "corpus": "bavli",
+    "names": [
+      "רב חנן בר תחליפא",
+      "תחליפא",
+      "רב יוסף",
+      "אדם אחד",
+      "חיילות של רומי",
+      "גוג ומגוג",
+      "המשיח",
+      "הקב\"ה",
+      "רב אחא בריה דרבא",
+      "רבא"
+    ],
+    "mentions": [
+      "רב חנן בר תחליפא",
+      "בר תחליפא",
+      "רב יוסף",
+      "אדם אחד",
+      "חיילות של רומי",
+      "גוג ומגוג",
+      "המשיח",
+      "הקב\"ה",
+      "רב אחא בריה דרבא",
+      "בריה דרבא"
+    ],
+    "counts": {
+      "people": 10,
+      "speech": 5,
+      "relations": 4
+    },
+    "source": {
+      "passage": "שלח ליה רב חנן בר תחליפא לרב יוסף מצאתי אדם אחד ובידו מגילה אחת כתובה אשורית ולשון קדש אמרתי לו זו מניין לך אמר לי לחיילות של רומי נשכרתי ובין גינזי רומי מצאתיה וכתוב בה לאחר ד' אלפים ומאתים ותשעים ואחד שנה לבריאתו של עולם העולם יתום מהן מלחמות תנינים מהן מלחמות גוג ומגוג ושאר ימות המשיח ואין הקב\"ה מחדש את עולמו אלא לאחר שבעת אלפים שנה רב אחא בריה דרבא אמר לאחר חמשת אלפים שנה איתמר",
+      "before": "אמר ליה אליהו לרב יהודה אחוה דרב סלא חסידא אין העולם פחות משמונים וחמשה יובלות וביובל האחרון בן דוד בא אמר ליה בתחילתו או בסופו אמר ליה איני יודע כלה או אינו כלה אמר ליה איני יודע רב אשי אמר הכי א\"ל עד הכא לא תיסתכי ליה מכאן ואילך איסתכי ליה",
+      "after": "תניא רבי נתן אומר מקרא זה נוקב ויורד עד תהום (חבקוק ב, ג) כי עוד חזון למועד ויפח לקץ ולא יכזב אם יתמהמה חכה לו כי בא יבא לא יאחר"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב חנן בר תחליפא",
+          "named": "name",
+          "quote": "רב חנן בר תחליפא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "תחליפא",
+          "named": "father_of_named",
+          "quote": "בר תחליפא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "אדם אחד",
+          "named": "described",
+          "quote": "אדם אחד",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "חיילות של רומי",
+          "named": "group",
+          "quote": "חיילות של רומי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "גוג ומגוג",
+          "named": "group",
+          "quote": "גוג ומגוג",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "G",
+          "label": "המשיח",
+          "named": "described",
+          "quote": "המשיח",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "H",
+          "label": "הקב\"ה",
+          "named": "name",
+          "quote": "הקב\"ה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "I",
+          "label": "רב אחא בריה דרבא",
+          "named": "name",
+          "quote": "רב אחא בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "J",
+          "label": "רבא",
+          "named": "father_of_named",
+          "quote": "בריה דרבא",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "C",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "narration",
+          "quote": "שלח ליה רב חנן בר תחליפא לרב יוסף מצאתי אדם אחד ובידו מגילה אחת כתובה אשורית ולשון קדש אמרתי לו זו מניין לך אמר לי לחיילות של רומי נשכרתי ובין גינזי רומי מצאתיה וכתוב בה לאחר ד' אלפים ומאתים ותשעים ואחד שנה לבריאתו של עולם העולם יתום מהן מלחמות תנינים מהן מלחמות גוג ומגוג ושאר ימות המשיח ואין הקב\"ה מחדש את עולמו אלא לאחר שבעת אלפים שנה",
+          "note": "A sent report containing dialogue and a scroll citation; it does not stage an in-person exchange with רב יוסף.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "A",
+          "addressee": "D",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "asked",
+          "quote": "אמרתי לו זו מניין לך",
+          "note": "Speaker antecedent: רב חנן בר תחליפא, whose sent report begins מצאתי. Addressee antecedent: אדם אחד.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "D",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "answered",
+          "quote": "אמר לי לחיילות של רומי נשכרתי ובין גינזי רומי מצאתיה",
+          "note": "Speaker antecedent: אדם אחד. Addressee antecedent: רב חנן בר תחליפא, the first-person reporter.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "unclear",
+          "addressee": "none",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "וכתוב בה לאחר ד' אלפים ומאתים ותשעים ואחד שנה לבריאתו של עולם העולם יתום מהן מלחמות תנינים מהן מלחמות גוג ומגוג ושאר ימות המשיח ואין הקב\"ה מחדש את עולמו אלא לאחר שבעת אלפים שנה",
+          "note": "Quoted written content; its author and any intended recipient are unspecified. The boundary between the man's reply and the reporter's scroll quotation is not marked.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "I",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "said",
+          "quote": "רב אחא בריה דרבא אמר לאחר חמשת אלפים שנה איתמר",
+          "note": "Gives a different transmitted number, without a named recipient.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב חנן בר תחליפא",
+          "note": "Patronymic as written.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "A",
+          "relation": "other:sent_report_to",
+          "b": "C",
+          "basis": "text",
+          "quote": "שלח ליה רב חנן בר תחליפא לרב יוסף",
+          "note": "A textual report transmission, not a claim of meeting.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "D",
+          "relation": "other:hired_for_service_of",
+          "b": "E",
+          "basis": "text",
+          "quote": "לחיילות של רומי נשכרתי",
+          "note": "The unnamed man's own account of being hired for the Roman troops.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "I",
+          "relation": "child_of",
+          "b": "J",
+          "basis": "text",
+          "quote": "רב אחא בריה דרבא",
+          "note": "Explicit sonship.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רב חנן בר תחליפא sends רב יוסף an account of an unnamed man who says he found an eschatological scroll while hired for the Roman troops. The quoted scroll gives a timetable, and רב אחא בריה דרבא supplies a different number for the renewal of the world.",
+      "unclear": [
+        "The unnamed man's identity and the scroll's author are not given.",
+        "It is unclear exactly where the man's speech ends and the reporter's quotation of the scroll begins.",
+        "גוג ומגוג are mentioned only as a pair associated with wars; these lines do not establish whether they designate persons, peoples, or both.",
+        "תנינים occurs in a description of wars, but the passage does not identify human participants under that term.",
+        "המשיח is not identified with a named person. הקב\"ה is explicitly included as the divine actor described by the scroll, not as a human interlocutor."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b286-p2",
+    "ref": "Nedarim 55a:5",
+    "corpus": "bavli",
+    "names": [
+      "בר מר שמואל",
+      "מר שמואל",
+      "רבא",
+      "רב יוסף",
+      "אביי",
+      "Unspecified persons to carry out the payment",
+      "A person vowing about produce"
+    ],
+    "mentions": [
+      "בר מר שמואל",
+      "מר שמואל",
+      "רבא",
+      "רב יוסף",
+      "אביי",
+      "דליתנון",
+      "בנודר מן התבואה"
+    ],
+    "counts": {
+      "people": 7,
+      "speech": 4,
+      "relations": 2
+    },
+    "source": {
+      "passage": "בר מר שמואל פקיד דליתנון תליסר אלפי זוזי לרבא מן עללתא דנהר פניא שלחה רבא לקמיה דרב יוסף עללתא היכי מיקריא אמר רב יוסף מתניתין היא ושוין בנודר מן התבואה שאין אסור אלא מחמשת המינין א\"ל אביי מי דמי תבואה לא משמע אלא מחמשת המינין עללתא כל מילי משמע",
+      "before": "מתיב רב יוסף וכפרוץ הדבר הרבו בני ישראל כו' אמר רבא תבואה לחוד תבואת שדה לחוד",
+      "after": "אהדרוהו לקמיה דרבא אמר הא לא קא מיבעיא לי דעללתא כל מילי משמע הדא הוא דאיבעיא לי שכר בתים ושכר ספינות מאי מי אמרינן כיון דפחתן לאו עללתא היא או דילמא כיון דלא ידיע פחתייהו עללתא היא אמרוה רבנן קמיה דרב יוסף אמר וכי מאחר דלא צריך לן אמאי שלח לן איקפד רב יוסף"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "בר מר שמואל",
+          "named": "described",
+          "quote": "בר מר שמואל",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "מר שמואל",
+          "named": "father_of_named",
+          "quote": "מר שמואל",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "אביי",
+          "named": "name",
+          "quote": "אביי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "Unspecified persons to carry out the payment",
+          "named": "pronoun_only",
+          "quote": "דליתנון",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "G",
+          "label": "A person vowing about produce",
+          "named": "described",
+          "quote": "בנודר מן התבואה",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "F",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "said",
+          "quote": "בר מר שמואל פקיד דליתנון תליסר אלפי זוזי לרבא מן עללתא דנהר פניא",
+          "note": "The instruction is explicit; the plural persons who are to pay are unnamed, and whether they were directly addressed is inferred.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "D",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "asked",
+          "quote": "שלחה רבא לקמיה דרב יוסף עללתא היכי מיקריא",
+          "note": "A sent question; no face-to-face encounter is established.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "D",
+          "addressee": "C",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "אמר רב יוסף מתניתין היא ושוין בנודר מן התבואה שאין אסור אלא מחמשת המינין",
+          "note": "Taken as the response to רבא's sent question; its immediate hearers are not named.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "E",
+          "addressee": "D",
+          "speaker_basis": "text",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "objected",
+          "quote": "א\"ל אביי מי דמי תבואה לא משמע אלא מחמשת המינין עללתא כל מילי משמע",
+          "note": "Antecedent of לו: אמר רב יוסף מתניתין היא.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "בר מר שמואל",
+          "note": "The son is identified by his father, not by a personal name.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "A",
+          "relation": "other:orders_payment_to",
+          "b": "C",
+          "basis": "text",
+          "quote": "בר מר שמואל פקיד דליתנון תליסר אלפי זוזי לרבא",
+          "note": "",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "בר מר שמואל orders thirteen thousand zuz paid to רבא from the revenue of נהר פניא. רבא sends רב יוסף a question about the word עללתא, and אביי objects to רב יוסף's comparison with a vow about grain.",
+      "unclear": [
+        "The son's personal name and the identities of those to make the payment are not given.",
+        "The text does not identify the carriers of רבא's question or the immediate audience of רב יוסף's answer."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b294-p2",
+    "ref": "Berakhot 25b:23",
+    "corpus": "bavli",
+    "names": [
+      "רבא",
+      "רב יוסף",
+      "רב הונא",
+      "רב",
+      "ר\"ש בן אלעזר / רבי שמעון בן אלעזר",
+      "אלעזר",
+      "באלי",
+      "יעקב ברה דבת שמואל",
+      "בת שמואל",
+      "שמואל"
+    ],
+    "mentions": [
+      "רבא",
+      "רב יוסף",
+      "רב הונא",
+      "רב",
+      "ר\"ש בן אלעזר",
+      "בן אלעזר",
+      "באלי",
+      "יעקב ברה דבת שמואל",
+      "בת שמואל",
+      "שמואל"
+    ],
+    "counts": {
+      "people": 10,
+      "speech": 6,
+      "relations": 3
+    },
+    "source": {
+      "passage": "אמר רבא הלכתא פחות משלשה כלבוד דמי עשרה רשותא אחריתי היא משלשה עד עשרה היינו דבעא מיניה רב יוסף מרב הונא ולא פשט ליה אמר רב הלכה כר\"ש בן אלעזר וכן אמר באלי א\"ר יעקב ברה דבת שמואל הלכה כרבי שמעון בן אלעזר ורבא אמר אין הלכה כר\"ש בן אלעזר",
+      "before": "אמר רב יוסף בעאי מיניה מרב הונא מטה פחות משלשה פשיטא לי דכלבוד דמי שלשה ארבעה חמשה ששה שבעה שמנה תשעה מהו א\"ל לא ידענא עשרה ודאי לא מיבעי לי אמר אביי שפיר עבדת דלא איבעיא לך כל עשרה רשותא אחריתי היא",
+      "after": "רב אחאי איעסק ליה לבריה בי רב יצחק בר שמואל בר מרתא עייליה לחופה ולא הוה מסתייעא מילתא אזל בתריה לעיוני חזא ספר תורה דמנחא אמר להו איכו השתא לא אתאי סכנתון לברי דתניא בית שיש בו ספר תורה או תפילין אסור לשמש בו את המטה עד שיוציאם או שיניחם כלי בתוך כלי"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רב הונא",
+          "named": "name",
+          "quote": "רב הונא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "רב",
+          "named": "name",
+          "quote": "רב",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "ר\"ש בן אלעזר / רבי שמעון בן אלעזר",
+          "named": "name",
+          "quote": "ר\"ש בן אלעזר",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "אלעזר",
+          "named": "father_of_named",
+          "quote": "בן אלעזר",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "G",
+          "label": "באלי",
+          "named": "name",
+          "quote": "באלי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "H",
+          "label": "יעקב ברה דבת שמואל",
+          "named": "name",
+          "quote": "יעקב ברה דבת שמואל",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "I",
+          "label": "בת שמואל",
+          "named": "described",
+          "quote": "בת שמואל",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "J",
+          "label": "שמואל",
+          "named": "name",
+          "quote": "שמואל",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "taught",
+          "quote": "אמר רבא הלכתא פחות משלשה כלבוד דמי עשרה רשותא אחריתי היא משלשה עד עשרה היינו דבעא מיניה רב יוסף מרב הונא ולא פשט ליה",
+          "note": "No addressee is specified for this ruling.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "C",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "asked",
+          "quote": "משלשה עד עשרה היינו דבעא מיניה רב יוסף מרב הונא ולא פשט ליה",
+          "note": "This reports an earlier question about the intermediate measurements; it does not reproduce the question's wording. The passage says that Rav Huna did not resolve it.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "D",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "taught",
+          "quote": "אמר רב הלכה כר\"ש בן אלעזר",
+          "note": "No addressee is specified.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "G",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "וכן אמר באלי א\"ר יעקב ברה דבת שמואל הלכה כרבי שמעון בן אלעזר",
+          "note": "Bali reports the statement attributed to Rabbi Yaakov; no audience is specified.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "H",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "א\"ר יעקב ברה דבת שמואל הלכה כרבי שמעון בן אלעזר",
+          "note": "This is the teaching nested in Bali's report, not an additional asserted encounter.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "taught",
+          "quote": "ורבא אמר אין הלכה כר\"ש בן אלעזר",
+          "note": "No addressee is specified.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "E",
+          "relation": "child_of",
+          "b": "F",
+          "basis": "text",
+          "quote": "רבי שמעון בן אלעזר",
+          "note": "The filial designation is preserved without identification from other sources.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "H",
+          "relation": "child_of",
+          "b": "I",
+          "basis": "text",
+          "quote": "א\"ר יעקב ברה דבת שמואל",
+          "note": "The named Yaakov is described as the son of Shmuel's daughter.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "I",
+          "relation": "child_of",
+          "b": "J",
+          "basis": "text",
+          "quote": "בת שמואל",
+          "note": "",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "Rava states the rules for the outer measurements and recalls Rav Yosef's unresolved question to Rav Huna about the intermediate measurements. Rav and a teaching reported by Bali from Rabbi Yaakov endorse the ruling associated with Rabbi Shimon ben Elazar, while Rava rejects it.",
+      "unclear": [
+        "The passage supplies no audience for the rulings and does not establish a teacher-student relationship between their transmitters.",
+        "The mother of Rabbi Yaakov is unnamed, although her father is named.",
+        "E preserves both the abbreviated and full forms used for the ruling's authority; no identification beyond these textual forms is made."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b328-p7",
+    "ref": "Ketubot 63a:3",
+    "corpus": "bavli",
+    "names": [
+      "רב יוסף בריה דרבא",
+      "רבא",
+      "רב יוסף",
+      "Those who fixed the six-year period",
+      "The son's household members",
+      "The person invoked as זונתך or יונתך"
+    ],
+    "mentions": [
+      "רב יוסף בריה דרבא",
+      "לקמיה דרב יוסף",
+      "פסקו ליה שית שני",
+      "לאינשי ביתי",
+      "זונתך נזכרת איכא דאמרי אמר ליה יונתך נזכרת"
+    ],
+    "counts": {
+      "people": 6,
+      "speech": 3,
+      "relations": 5
+    },
+    "source": {
+      "passage": "רב יוסף בריה דרבא שדריה אבוהי לבי רב לקמיה דרב יוסף פסקו ליה שית שני כי הוה תלת שני מטא מעלי יומא דכפורי אמר איזיל ואיחזינהו לאינשי ביתי שמע אבוהי שקל מנא ונפק לאפיה אמר ליה זונתך נזכרת איכא דאמרי אמר ליה יונתך נזכרת איטרוד לא מר איפסיק ולא מר איפסיק:",
+      "before": "שמע אבוה דאתא גברא רבה למתא אמר איזיל לגביה אפשר דמפר נדראי אתא לגביה א\"ל אדעתא דגברא רבה מי נדרת א\"ל אפילו פרק אחד ואפי' הלכה אחת אמר ליה אנא הוא נפל על אפיה ונשקיה על כרעיה ויהיב ליה פלגא ממוניה ברתיה דר\"ע עבדא ליה לבן עזאי הכי והיינו דאמרי אינשי רחילא בתר רחילא אזלא כעובדי אמה כך עובדי ברתא",
+      "after": "מתני' המורדת על בעלה פוחתין לה מכתובתה שבעה דינרין בשבת ר' יהודה אומר שבעה טרפעיקין עד מתי הוא פוחת עד כנגד כתובתה ר' יוסי אומר לעולם הוא פוחת והולך עד שאם תפול לה ירושה ממקום אחר גובה הימנה וכן המורד על אשתו מוסיפין על כתובתה שלשה דינרין בשבת ר' יהודה אומר שלשה טרפעיקין:"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב יוסף בריה דרבא",
+          "named": "name",
+          "quote": "רב יוסף בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רבא",
+          "named": "father_of_named",
+          "quote": "רב יוסף בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "לקמיה דרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "Those who fixed the six-year period",
+          "named": "group",
+          "quote": "פסקו ליה שית שני",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "The son's household members",
+          "named": "group",
+          "quote": "לאינשי ביתי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "The person invoked as זונתך or יונתך",
+          "named": "described",
+          "quote": "זונתך נזכרת איכא דאמרי אמר ליה יונתך נזכרת",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "said",
+          "quote": "אמר איזיל ואיחזינהו לאינשי ביתי",
+          "note": "The narrative of the son sent away for study supplies the speaker; אמר does not name him. No listener is identified.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "said",
+          "quote": "שמע אבוהי שקל מנא ונפק לאפיה אמר ליה זונתך נזכרת",
+          "note": "אבוהי refers to the father in רב יוסף בריה דרבא; לאפיה and ליה refer to that son, whose intention the father heard.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "said",
+          "quote": "איכא דאמרי אמר ליה יונתך נזכרת",
+          "note": "Alternative wording of the father's preceding remark to the son, identified by שמע אבוהי and רב יוסף בריה דרבא; not an additional subsequent remark.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב יוסף בריה דרבא",
+          "note": "The father is named in the opening identification.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "A",
+          "relation": "in_the_presence_of",
+          "b": "C",
+          "basis": "text",
+          "quote": "שדריה אבוהי לבי רב לקמיה דרב יוסף",
+          "note": "The son is sent to the school before the second רב יוסף; the two occurrences are separate narrative roles.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "A",
+          "relation": "student_of",
+          "b": "C",
+          "basis": "context",
+          "quote": "שדריה אבוהי לבי רב לקמיה דרב יוסף פסקו ליה שית שני",
+          "note": "Study under the second רב יוסף is inferred from being sent to the school before him for a fixed period.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "F",
+          "relation": "spouse_of",
+          "b": "A",
+          "basis": "context",
+          "quote": "אמר ליה זונתך נזכרת איכא דאמרי אמר ליה יונתך נזכרת",
+          "note": "A wife is a possible referent of the father's taunt in the context of wanting to see one's household; marriage and the person's identity are not explicit.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "A",
+          "relation": "other:household_member_of",
+          "b": "E",
+          "basis": "context",
+          "quote": "אמר איזיל ואיחזינהו לאינשי ביתי",
+          "note": "The possessive ביתי links the household to the speaker, inferred from the narrative to be the son.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רבא sends his son רב יוסף to study before another רב יוסף for six years; after three years, on the eve of Yom Kippur, the son says he wants to see his household. His father comes out and challenges him with a remark preserved in two wordings, after which the text reports distress and that neither of the two interrupted something left unspecified.",
+      "unclear": [
+        "The people who fixed the study period are not identified.",
+        "No audience is specified for the son's declaration.",
+        "The person called זונתך or יונתך is not explicitly identified as a wife or as a particular household member.",
+        "The referent of איטרוד and what was not interrupted in לא מר איפסיק ולא מר איפסיק are not explicit.",
+        "לבי רב denotes the school in this narrative; it does not establish an additional person named רב."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b344-p8",
+    "ref": "Shabbat 46a:8",
+    "corpus": "bavli",
+    "names": [
+      "רב אויא",
+      "רבא",
+      "רבה",
+      "רב יוסף"
+    ],
+    "mentions": [
+      "רב אויא",
+      "רבא",
+      "רבה",
+      "רב יוסף"
+    ],
+    "counts": {
+      "people": 4,
+      "speech": 7,
+      "relations": 1
+    },
+    "source": {
+      "passage": "רב אויא איקלע לבי רבא הוה מאיסן בי כרעיה בטינא אתיבי אפוריא קמיה דרבא איקפד רבא בעא לצעוריה א\"ל מ\"ט רבה ורב יוסף דאמרי תרוייהו שרגא דנפטא נמי שרי לטלטוליה א\"ל הואיל וחזיא לכסויי בה מנא אלא מעתה כל צרורות שבחצר מטלטלין הואיל וחזיא לכסויי בהו מנא א\"ל הא איכא תורת כלי עליה הני ליכא תורת כלי עליה מי לא תניא",
+      "before": "א\"ר יהודה שרגא דמשחא שרי לטלטולה דנפטא אסור לטלטולה רבה ורב יוסף דאמרי תרוייהו דנפטא נמי שרי לטלטולה (דהואיל וחזי לכסות ביה מנא)",
+      "after": "(end of section)"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב אויא",
+          "named": "name",
+          "quote": "רב אויא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבה",
+          "named": "name",
+          "quote": "רבה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "B",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "context",
+          "kind": "asked",
+          "quote": "איקפד רבא בעא לצעוריה א\"ל מ\"ט רבה ורב יוסף דאמרי תרוייהו שרגא דנפטא נמי שרי לטלטוליה",
+          "note": "רבא is the explicit subject of איקפד רבא בעא לצעוריה and remains the speaker of א\"ל; the target is inferred to be his visitor רב אויא.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "רבה ורב יוסף דאמרי תרוייהו שרגא דנפטא נמי שרי לטלטוליה",
+          "note": "The ruling is jointly attributed to רבה and רב יוסף; this entry records רבה's attribution.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "D",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "רבה ורב יוסף דאמרי תרוייהו שרגא דנפטא נמי שרי לטלטוליה",
+          "note": "The same jointly attributed ruling; this entry records רב יוסף's attribution, not a separate occasion of speaking.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "A",
+          "addressee": "B",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "א\"ל הואיל וחזיא לכסויי בה מנא",
+          "note": "The reply is assigned to רב אויא from the dialogue sequence.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "A",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "objected",
+          "quote": "אלא מעתה כל צרורות שבחצר מטלטלין הואיל וחזיא לכסויי בהו מנא",
+          "note": "The challenge is inferred to continue רבא's questioning; no speaker is named here.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "A",
+          "addressee": "B",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "א\"ל הא איכא תורת כלי עליה הני ליכא תורת כלי עליה",
+          "note": "The reply is assigned to רב אויא from the argumentative sequence.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "A",
+          "addressee": "B",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "asked",
+          "quote": "מי לא תניא",
+          "note": "Read as continuing the immediately preceding answer and introducing supporting material; the passage ends before that material.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "in_the_presence_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב אויא איקלע לבי רבא הוה מאיסן בי כרעיה בטינא אתיבי אפוריא קמיה דרבא",
+          "note": "The passage places רב אויא in רבא's house and before him.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רב אויא arrives at רבא's house with muddy feet and sits on a bed before him, angering רבא. רבא challenges him about the ruling jointly attributed to רבה and רב יוסף, and the replies distinguish a lamp's status as a utensil from stones.",
+      "unclear": [
+        "רבא and רבה are written differently and are kept as separate entries.",
+        "After the opening question, the speakers and addressees are supplied by the conversational sequence.",
+        "The final מי לא תניא has no explicit speaker and no completed citation in the passage.",
+        "The two entries for רבה and רב יוסף describe one jointly attributed teaching."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b345-p2",
+    "ref": "Megillah 22a:16",
+    "corpus": "bavli",
+    "names": [
+      "רבה בריה דרבא",
+      "רבא",
+      "רב יוסף",
+      "The middle reader"
+    ],
+    "mentions": [
+      "רבה בריה דרבא",
+      "בריה דרבא",
+      "לרב יוסף",
+      "ואמצעי דולגן"
+    ],
+    "counts": {
+      "people": 4,
+      "speech": 2,
+      "relations": 1
+    },
+    "source": {
+      "passage": "שלח ליה רבה בריה דרבא לרב יוסף הלכתא מאי שלח ליה הלכתא דולג ואמצעי דולגן:",
+      "before": "ות\"ק מ\"ש שיורי דלא משום יוצאין אתחולי נמי גזירה משום הנכנסין אמרי מאן דעייל שיולי שייל",
+      "after": "זה הכלל כל שיש בו מוסף וכו': איבעיא להו תענית צבור בכמה ראש חדש ומועד דאיכא קרבן מוסף ארבעה אבל הכא דליכא קרבן מוסף לא או דלמא הכא נמי איכא מוסף תפלה"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רבה בריה דרבא",
+          "named": "name",
+          "quote": "רבה בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רבא",
+          "named": "father_of_named",
+          "quote": "בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "לרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "The middle reader",
+          "named": "described",
+          "quote": "ואמצעי דולגן",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "C",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "asked",
+          "quote": "שלח ליה רבה בריה דרבא לרב יוסף הלכתא מאי",
+          "note": "The question is sent; no personal encounter is asserted.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "answered",
+          "quote": "שלח ליה הלכתא דולג ואמצעי דולגן:",
+          "note": "The antecedents in the preceding message are רב יוסף and רבה בריה דרבא. This is a sent reply.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רבה בריה דרבא",
+          "note": "",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רבה בריה דרבא sends רב יוסף a question about the ruling. The reply prescribes repeating and assigns it to the middle reader.",
+      "unclear": [
+        "The passage alone does not specify the reading arrangement or name the middle reader."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b354-p9",
+    "ref": "Chullin 133a:5",
+    "corpus": "bavli",
+    "names": [
+      "רבא",
+      "רב יוסף",
+      "A priest who grabs the gifts in the question",
+      "The group tested and answering, including the reporting רבא"
+    ],
+    "mentions": [
+      "אמר רבא",
+      "בדק לן רב יוסף",
+      "האי כהנא דחטיף מתנתא"
+    ],
+    "counts": {
+      "people": 4,
+      "speech": 3,
+      "relations": 2
+    },
+    "source": {
+      "passage": "אמר רבא בדק לן רב יוסף האי כהנא דחטיף מתנתא חבובי קא מחבב מצוה או זלזולי קא מזלזל במצוה ופשטנא ליה (דברים יח, ג) ונתן ולא שיטול מעצמו",
+      "before": "ולא היא אי בטויא מידב דייבי ואי לקדרה אי דמיחתך להו ומלח להו מידב דייבי",
+      "after": "אמר אביי מריש הוה חטיפנא מתנתא אמינא חבובי קא מחביבנא מצוה כיון דשמענא להא ונתן ולא שיטול מעצמו מיחטף לא חטיפנא מימר אמרי הבו לי וכיון דשמענא להא דתניא (שמואל א ח, ג) ויטו אחרי הבצע ר' מאיר אומר בני שמואל חלקם שאלו בפיהם מימר נמי לא אמינא ואי יהבו לי שקילנא"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רבא",
+          "named": "name",
+          "quote": "אמר רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "בדק לן רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "A priest who grabs the gifts in the question",
+          "named": "described",
+          "quote": "האי כהנא דחטיף מתנתא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "The group tested and answering, including the reporting רבא",
+          "named": "group",
+          "quote": "בדק לן רב יוסף",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "narration",
+          "quote": "אמר רבא בדק לן רב יוסף",
+          "note": "רבא introduces a report about a question put to an unnamed group.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "D",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "asked",
+          "quote": "בדק לן רב יוסף האי כהנא דחטיף מתנתא חבובי קא מחבב מצוה או זלזולי קא מזלזל במצוה",
+          "note": "לן explicitly gives the tested group as 'us'; their individual names are not supplied.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "D",
+          "addressee": "B",
+          "speaker_basis": "text",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "answered",
+          "quote": "ופשטנא ליה (דברים יח, ג) ונתן ולא שיטול מעצמו",
+          "note": "פשטנא supplies the first-person plural answerers; the antecedent of ליה is רב יוסף.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "other:member_of",
+          "b": "D",
+          "basis": "unambiguous_pronoun",
+          "quote": "אמר רבא בדק לן רב יוסף",
+          "note": "The first-person לן belongs to the report introduced by אמר רבא.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "B",
+          "relation": "other:questions",
+          "b": "D",
+          "basis": "text",
+          "quote": "בדק לן רב יוסף",
+          "note": "Testing with a question is explicit; a teacher-student relationship is not stated.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רבא reports that רב יוסף tested their group by asking whether a priest who grabs gifts shows affection for a commandment or contempt for it. They answer that the gifts must be given, rather than taken by the priest himself.",
+      "unclear": [
+        "The other members of the answering group are unnamed, and the passage does not call them students.",
+        "The priest is not named, and the question does not establish that a particular historical priest performed the act.",
+        "אביי and the other figures in the following context are not participants in this passage."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b361-p7",
+    "ref": "Moed Katan 24a:16",
+    "corpus": "bavli",
+    "names": [
+      "רבא",
+      "אבל",
+      "אביי",
+      "רב יוסף",
+      "ר יוחנן"
+    ],
+    "mentions": [
+      "רבא",
+      "אבל מטייל באונקלי בתוך ביתו",
+      "אביי",
+      "לרב יוסף",
+      "א\"ר יוחנן"
+    ],
+    "counts": {
+      "people": 5,
+      "speech": 4,
+      "relations": 1
+    },
+    "source": {
+      "passage": "אמר רבא אבל מטייל באונקלי בתוך ביתו אביי אשכחיה לרב יוסף דפריס ליה סודרא ארישיה ואזיל ואתי בביתיה א\"ל לאו סבר לה מר אין אבילות בשבת א\"ל הכי א\"ר יוחנן דברים שבצינעא נוהג:",
+      "before": "תסתיים דאבוה דרב אושעיא דאמר אין מתאחין דאמר רב אושעיא אין מתאחין ממאן שמיע ליה לאו מאבוה לא מבר קפרא רביה שמיע ליה",
+      "after": "ר\"א אומר משחרב בית המקדש עצרת כשבת וכו': אמר רב גידל בר מנשיא אמר שמואל הלכה כר\"ג"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "rava",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "mourner",
+          "label": "אבל",
+          "named": "described",
+          "quote": "אבל מטייל באונקלי בתוך ביתו",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "abaye",
+          "label": "אביי",
+          "named": "name",
+          "quote": "אביי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "joseph",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "לרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "johanan",
+          "label": "ר יוחנן",
+          "named": "name",
+          "quote": "א\"ר יוחנן",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "rava",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "taught",
+          "quote": "אמר רבא אבל מטייל באונקלי בתוך ביתו",
+          "note": "A rule concerning a generic mourner.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "abaye",
+          "addressee": "joseph",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "asked",
+          "quote": "א\"ל לאו סבר לה מר אין אבילות בשבת",
+          "note": "The preceding scene אביי אשכחיה לרב יוסף establishes the likely direction of this unnamed turn.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "joseph",
+          "addressee": "abaye",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "א\"ל הכי א\"ר יוחנן דברים שבצינעא נוהג",
+          "note": "The answering direction is inferred from the exchange.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "johanan",
+          "addressee": "unclear",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "א\"ר יוחנן דברים שבצינעא נוהג",
+          "note": "The quoted teaching does not specify its original audience or how it reached the respondent.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "abaye",
+          "relation": "in_the_presence_of",
+          "b": "joseph",
+          "basis": "text",
+          "quote": "אביי אשכחיה לרב יוסף דפריס ליה סודרא ארישיה ואזיל ואתי בביתיה",
+          "note": "A narrated finding of Joseph walking in his house with a cloth over his head.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "Rava gives a rule about a mourner's clothing at home. Abaye finds Rav Joseph walking at home with his head covered and questions mourning on Sabbath; the reply cites Johanan's rule that private practices continue.",
+      "unclear": [
+        "The exchange's speaker assignments come from the scene rather than explicit names in the speech formulas.",
+        "The passage does not establish a teacher-student relationship between these men."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b403-p7",
+    "ref": "Chullin 56b:4",
+    "corpus": "bavli",
+    "names": [
+      "רב יוסף",
+      "רבי יהושע בן לוי",
+      "לוי",
+      "ריב\"ל",
+      "רבא"
+    ],
+    "mentions": [
+      "רב יוסף",
+      "בריה דרבי יהושע בן לוי",
+      "בן לוי",
+      "מריב\"ל",
+      "רבא"
+    ],
+    "counts": {
+      "people": 5,
+      "speech": 4,
+      "relations": 2
+    },
+    "source": {
+      "passage": "בעא מיניה רב יוסף בריה דרבי יהושע בן לוי מריב\"ל הוריקה כבד כנגד בני מעיים מהו אמר ליה טרפה ולא יהא אלא ניטלה אמר רבא כיון שהוריקה כבד כנגד בני מעיים בידוע שנפלה לאור ונחמרו בני מעיים וטרפה:",
+      "before": "נפלה לאור: אמר רבי יוחנן משום רבי יוסי בן יהושע שיעור ירוקתן כשיעור נקובתן מה נקובתן במשהו אף ירוקתן במשהו",
+      "after": "ריב\"ל הויא ליה ההיא תרנגולת שדריה לקמיה דר' אלעזר הקפר בריבי א\"ל ירוקין הוו ואכשרה והאנן תנן ירוקין פסולין לא אמרו ירוקין פסולין אלא בקורקבן בלב ובכבד תניא נמי הכי באלו בני מעיים אמרו בקורקבן בלב ובכבד"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רבי יהושע בן לוי",
+          "named": "father_of_named",
+          "quote": "בריה דרבי יהושע בן לוי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "לוי",
+          "named": "father_of_named",
+          "quote": "בן לוי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "ריב\"ל",
+          "named": "name",
+          "quote": "מריב\"ל",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "D",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "asked",
+          "quote": "בעא מיניה רב יוסף בריה דרבי יהושע בן לוי מריב\"ל הוריקה כבד כנגד בני מעיים מהו",
+          "note": "The questioner and the abbreviated addressee are explicit. The father's full designation and the addressee's abbreviation are retained separately.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "D",
+          "addressee": "A",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "אמר ליה טרפה",
+          "note": "The preceding question suggests its recipient answers Rav Yosef; this clause itself names neither person.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "unclear",
+          "addressee": "unclear",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "objected",
+          "quote": "ולא יהא אלא ניטלה",
+          "note": "The objection has no speaker or recipient marker; assigning it to Rav Yosef would be an inference.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "E",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "אמר רבא כיון שהוריקה כבד כנגד בני מעיים בידוע שנפלה לאור ונחמרו בני מעיים וטרפה:",
+          "note": "Rava explains the ruling; the text does not name an interlocutor or place him in the earlier exchange.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב יוסף בריה דרבי יהושע בן לוי",
+          "note": "Explicitly called his son.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "B",
+          "relation": "child_of",
+          "b": "C",
+          "basis": "text",
+          "quote": "רבי יהושע בן לוי",
+          "note": "Patronymic only.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "Rav Yosef, explicitly called the son of Rabbi Yehoshua ben Levi, asks the person written ריב\"ל about a green liver opposite the intestines and receives an inferred answer that the bird is unfit. An unattributed objection follows, and Rava explains that the discoloration indicates fire damage to the intestines.",
+      "unclear": [
+        "The likely equivalence of ריב\"ל and רבי יהושע בן לוי is not explicitly spelled out; the records preserve both forms without asserting identity.",
+        "The speaker of ולא יהא אלא ניטלה is not identified.",
+        "The answer's speaker and recipient are inferred from the question.",
+        "Rava's explanation does not establish that he was present with the other speakers."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b406-p6",
+    "ref": "Ketubot 43a:12",
+    "corpus": "bavli",
+    "names": [
+      "רבה בר עולא",
+      "עולא",
+      "רבא",
+      "רב יוסף"
+    ],
+    "mentions": [
+      "רבה בר עולא",
+      "בר עולא",
+      "רבא",
+      "רב יוסף"
+    ],
+    "counts": {
+      "people": 4,
+      "speech": 3,
+      "relations": 1
+    },
+    "source": {
+      "passage": "אמר רבה בר עולא לא נצרכה אלא להעדפה אמר רבא גברא רבה כרב יוסף לא ידע דאיכא העדפה וקמותיב תיובתא",
+      "before": "אבל עבד עברי דכתיב ביה (דברים טו, יג) עמך לא כל שכן בתו",
+      "after": "אלא אמר רבא רב יוסף מתני' גופא קשיא ליה דקתני מעשה ידיה ומציאתה אע\"פ שלא גבתה מציאתה ממאן גביא"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רבה בר עולא",
+          "named": "name",
+          "quote": "רבה בר עולא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "עולא",
+          "named": "father_of_named",
+          "quote": "בר עולא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "unclear",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "said",
+          "quote": "אמר רבה בר עולא לא נצרכה אלא להעדפה",
+          "note": "No recipient is supplied.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "unclear",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "objected",
+          "quote": "אמר רבא גברא רבה כרב יוסף לא ידע דאיכא העדפה וקמותיב תיובתא",
+          "note": "Rava questions the proposed explanation by referring to רב יוסף's stature and objection; he is not explicitly speaking to רב יוסף.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "D",
+          "addressee": "unclear",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "context",
+          "kind": "objected",
+          "quote": "וקמותיב תיובתא",
+          "note": "The antecedent is רב יוסף in גברא רבה כרב יוסף. This reports an objection without giving its wording or recipient.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רבה בר עולא",
+          "note": "Patronymic as written.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רבה בר עולא says that the ruling is needed only for surplus earnings. רבא questions that explanation by asking whether a great man such as רב יוסף could have overlooked surplus earnings while raising an objection.",
+      "unclear": [
+        "Neither named statement has an explicit addressee.",
+        "The content and recipient of רב יוסף's reported objection are absent from the passage.",
+        "רבא's comment does not establish that רב יוסף was present."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b493-p0",
+    "ref": "Ketubot 98a:3",
+    "corpus": "bavli",
+    "names": [
+      "רבה בריה דרבא",
+      "רבא",
+      "רב יוסף",
+      "the woman selling",
+      "the court"
+    ],
+    "mentions": [
+      "רבה בריה דרבא",
+      "בריה דרבא",
+      "לרב יוסף",
+      "מוכרת שלא בב\"ד",
+      "בב\"ד"
+    ],
+    "counts": {
+      "people": 5,
+      "speech": 2,
+      "relations": 1
+    },
+    "source": {
+      "passage": "שלח ליה רבה בריה דרבא לרב יוסף מוכרת שלא בב\"ד צריכה שבועה או אין צריכה שבועה ותבעי לך הכרזה",
+      "before": "ההיא איתתא דתפסה כסא דכספא בכתובתה קתבעה מזוני אתאי לקמיה דרבא אמר להו ליתמי זילו הבו לה מזונות לית דחש להא דר' שמעון דאמר לא אמרינן מקצת כסף ככל כסף",
+      "after": "אמר ליה הכרזה לא קמיבעיא לי דא\"ר זירא אמר רב נחמן אלמנה ששמה לעצמה לא עשתה ולא כלום"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רבה בריה דרבא",
+          "named": "name",
+          "quote": "רבה בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רבא",
+          "named": "father_of_named",
+          "quote": "בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "לרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "the woman selling",
+          "named": "described",
+          "quote": "מוכרת שלא בב\"ד",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "the court",
+          "named": "group",
+          "quote": "בב\"ד",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "C",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "asked",
+          "quote": "שלח ליה רבה בריה דרבא לרב יוסף מוכרת שלא בב\"ד צריכה שבועה או אין צריכה שבועה",
+          "note": "The question is sent; the passage does not describe a meeting.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "A",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "asked",
+          "quote": "ותבעי לך הכרזה",
+          "note": "The counterquestion appears to be Rav Yosef's reply to the sender, but neither participant is named in this clause.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רבה בריה דרבא",
+          "note": "",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רבה בריה דרבא sends רב יוסף a question about whether a woman selling outside court needs an oath. A counterquestion asks why he does not also ask about an announcement.",
+      "unclear": [
+        "The counterquestion's speaker and addressee are not explicitly identified.",
+        "The selling woman is a legal case, not an identified participant in the exchange."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b494-p9",
+    "ref": "Chullin 48a:4",
+    "corpus": "bavli",
+    "names": [
+      "רב נחמיה בריה דרב יוסף",
+      "רב יוסף",
+      "מר זוטרא בריה דרב הונא בריה דרב פפי",
+      "רב הונא",
+      "רב פפי",
+      "רבינא",
+      "רבא",
+      "The plural you who transmit one placement of the tradition",
+      "The we who transmit the other placement of the tradition"
+    ],
+    "mentions": [
+      "רב נחמיה בריה דרב יוסף",
+      "רב יוסף",
+      "מר זוטרא בריה דרב הונא בריה דרב פפי",
+      "רב הונא",
+      "רב פפי",
+      "רבינא",
+      "רבא",
+      "אתון אהא מתניתו לה",
+      "אנן אדרבא מתנינן לה"
+    ],
+    "counts": {
+      "people": 9,
+      "speech": 2,
+      "relations": 5
+    },
+    "source": {
+      "passage": "רב נחמיה בריה דרב יוסף בדיק לה בפשורי אמר ליה מר זוטרא בריה דרב הונא בריה דרב פפי לרבינא הא דרב נחמיה בריה דרב יוסף אתון אהא מתניתו לה אנן אדרבא מתנינן לה דאמר רבא הני תרתי אוני דריאה דסריכן להדדי לית להו בדיקותא לאכשורי רב נחמיה בריה דרב יוסף בדיק לה בפשורי",
+      "before": "היכי עבדינן אמר רבא רבין בר שבא אסברה לי מייתינן סכינא דחליש פומיה ומפרקינן לה אי איכא ריעותא בדופן תלינן בתר דופן ואי לא מחמת ריאה הוא וטרפה ואע\"ג דלא קא מפקא זיקא",
+      "after": "מתקיף לה רב אשי האי מאי בשלמא הכא תלינן בדופן וכשרה אבל התם אי האי נקיב טרפה ואי האי נקיב טרפה"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב נחמיה בריה דרב יוסף",
+          "named": "name",
+          "quote": "רב נחמיה בריה דרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "father_of_named",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "מר זוטרא בריה דרב הונא בריה דרב פפי",
+          "named": "name",
+          "quote": "מר זוטרא בריה דרב הונא בריה דרב פפי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "רב הונא",
+          "named": "father_of_named",
+          "quote": "רב הונא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "רב פפי",
+          "named": "father_of_named",
+          "quote": "רב פפי",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "רבינא",
+          "named": "name",
+          "quote": "רבינא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "G",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "H",
+          "label": "The plural you who transmit one placement of the tradition",
+          "named": "group",
+          "quote": "אתון אהא מתניתו לה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "I",
+          "label": "The we who transmit the other placement of the tradition",
+          "named": "group",
+          "quote": "אנן אדרבא מתנינן לה",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "C",
+          "addressee": "F",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "said",
+          "quote": "אמר ליה מר זוטרא בריה דרב הונא בריה דרב פפי לרבינא הא דרב נחמיה בריה דרב יוסף אתון אהא מתניתו לה אנן אדרבא מתנינן לה דאמר רבא הני תרתי אוני דריאה דסריכן להדדי לית להו בדיקותא לאכשורי רב נחמיה בריה דרב יוסף בדיק לה בפשורי",
+          "note": "Mar Zutra contrasts two placements of the report of Rav Neḥemya's test, and quotes Rava within that report.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "G",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "quoted_teaching",
+          "quote": "דאמר רבא הני תרתי אוני דריאה דסריכן להדדי לית להו בדיקותא לאכשורי",
+          "note": "This is a nested attribution within Mar Zutra's speech; no addressee for Rava's teaching is specified.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב נחמיה בריה דרב יוסף",
+          "note": "The father designation is explicit.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "C",
+          "relation": "child_of",
+          "b": "D",
+          "basis": "text",
+          "quote": "מר זוטרא בריה דרב הונא",
+          "note": "The father designation is explicit.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "D",
+          "relation": "child_of",
+          "b": "E",
+          "basis": "text",
+          "quote": "רב הונא בריה דרב פפי",
+          "note": "The nested father designation is recorded as written.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "F",
+          "relation": "other:included_in_plural_addressees",
+          "b": "H",
+          "basis": "context",
+          "quote": "לרבינא הא דרב נחמיה בריה דרב יוסף אתון אהא מתניתו לה",
+          "note": "The shift from the named recipient רבינא to אתון suggests a group including him; its other members are unnamed.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "C",
+          "relation": "other:included_in_we",
+          "b": "I",
+          "basis": "unambiguous_pronoun",
+          "quote": "אנן אדרבא מתנינן לה",
+          "note": "Antecedent speaker: מר זוטרא בריה דרב הונא בריה דרב פפי. The first-person plural includes that speaker but does not identify his companions.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "Rav Neḥemya, designated the son of Rav Yosef, is reported to test with lukewarm water. Mar Zutra tells Ravina that their groups place this report in different discussions, with his group placing it alongside Rava's statement about two adherent lung lobes.",
+      "unclear": [
+        "The other members of אתון and אנן are not named.",
+        "The initial לה refers to the case supplied by the preceding context; the passage itself contrasts two placements of the testing report.",
+        "Rav Neḥemya's testing is narrated practice, not a separately quoted speech turn."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b532-p1",
+    "ref": "Bava Kamma 66b:14",
+    "corpus": "bavli",
+    "names": [
+      "רבא",
+      "רבה",
+      "רב יוסף"
+    ],
+    "mentions": [
+      "רבא",
+      "רבה",
+      "רב יוסף"
+    ],
+    "counts": {
+      "people": 3,
+      "speech": 3,
+      "relations": 0
+    },
+    "source": {
+      "passage": "אלא אמר רבא האי מילתא קשי בה רבה לרב יוסף עשרין ותרתין שנין ולא איפרקה עד דיתיב רב יוסף ברישא ופרקה שינוי השם כשינוי מעשה דמי",
+      "before": "דתנן כל מקום שאין חסרון מלאכה מחשבה מטמאתו יש חסרון מלאכה אין מחשבה מטמאתו חוץ מן העיצבא",
+      "after": "שינוי מעשה מאי טעמא התם מעיקרא עצים השתא כלים שינוי השם נמי מעיקרא קרו ליה משכא והשתא אברזין"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רבה",
+          "named": "name",
+          "quote": "רבה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "narration",
+          "quote": "אלא אמר רבא האי מילתא קשי בה רבה לרב יוסף עשרין ותרתין שנין ולא איפרקה עד דיתיב רב יוסף ברישא ופרקה שינוי השם כשינוי מעשה דמי",
+          "note": "רבא reports the difficulty and its eventual resolution; his audience is not specified.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "C",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "objected",
+          "quote": "האי מילתא קשי בה רבה לרב יוסף עשרין ותרתין שנין",
+          "note": "This reports a difficulty raised over twenty-two years, rather than preserving רבה's exact question.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "unclear",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "ולא איפרקה עד דיתיב רב יוסף ברישא ופרקה שינוי השם כשינוי מעשה דמי",
+          "note": "The resolution is attributed to רב יוסף; the text does not say to whom he delivered it.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [],
+      "story": "רבא reports that רבה pressed a difficulty upon רב יוסף for twenty-two years. It was resolved when רב יוסף sat at the head, with the ruling that a change of name is like a change of action.",
+      "unclear": [
+        "The passage does not preserve the wording of רבה's difficulty or identify the audience for the resolution.",
+        "The institutional significance of ברישא is not explained in these lines."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b563-p6",
+    "ref": "Bava Batra 82b:13",
+    "corpus": "bavli",
+    "names": [
+      "רב יוסף",
+      "רב יהודה",
+      "שמואל",
+      "רבא",
+      "רב נחמן",
+      "אביי"
+    ],
+    "mentions": [
+      "רב יוסף",
+      "רב יהודה",
+      "שמואל",
+      "רבא",
+      "רב נחמן",
+      "אביי"
+    ],
+    "counts": {
+      "people": 6,
+      "speech": 8,
+      "relations": 4
+    },
+    "source": {
+      "passage": "וכמה יהא ביניהן רב יוסף אמר רב יהודה אמר שמואל מארבע אמות ועד שמונה רבא אמר רב נחמן אמר שמואל משמונה ועד שש עשרה א\"ל אביי לרב יוסף לא תפלוג עליה דרב נחמן דתנן מתניתין כוותיה",
+      "before": "תניא כוותיה דאביי הרי זה קנה תחתיהן וביניהן וחוצה להן כמלוא אורה וסלו וזה וזה אינן רשאין לזורעה",
+      "after": "דתנן הנוטע את כרמו שש עשרה אמה על שש עשרה אמה מותר להביא זרע לשם"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יהודה",
+          "named": "name",
+          "quote": "רב יהודה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "שמואל",
+          "named": "name",
+          "quote": "שמואל",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "רב נחמן",
+          "named": "name",
+          "quote": "רב נחמן",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "אביי",
+          "named": "name",
+          "quote": "אביי",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "unclear",
+          "addressee": "none",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "asked",
+          "quote": "וכמה יהא ביניהן",
+          "note": "An unattributed question in the discussing text.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "רב יוסף אמר רב יהודה אמר שמואל מארבע אמות ועד שמונה",
+          "note": "Outer attribution in the first transmission chain; no audience is named.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "רב יהודה אמר שמואל מארבע אמות ועד שמונה",
+          "note": "Middle attribution in the same chain, not an additional narrated encounter.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "שמואל מארבע אמות ועד שמונה",
+          "note": "Innermost attribution in the first chain.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "D",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "רבא אמר רב נחמן אמר שמואל משמונה ועד שש עשרה",
+          "note": "Outer attribution in the second chain.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "E",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "רב נחמן אמר שמואל משמונה ועד שש עשרה",
+          "note": "Middle attribution in the second chain.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "שמואל משמונה ועד שש עשרה",
+          "note": "Innermost attribution in the second chain; the reported range differs from the first.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "F",
+          "addressee": "A",
+          "speaker_basis": "text",
+          "addressee_basis": "text",
+          "kind": "objected",
+          "quote": "א\"ל אביי לרב יוסף לא תפלוג עליה דרב נחמן דתנן מתניתין כוותיה",
+          "note": "",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "other:transmits_teaching_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב יוסף אמר רב יהודה",
+          "note": "A chain of attribution does not itself establish a teacher–student relationship or a meeting.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "B",
+          "relation": "other:transmits_teaching_of",
+          "b": "C",
+          "basis": "text",
+          "quote": "רב יהודה אמר שמואל",
+          "note": "",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "D",
+          "relation": "other:transmits_teaching_of",
+          "b": "E",
+          "basis": "text",
+          "quote": "רבא אמר רב נחמן",
+          "note": "",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "E",
+          "relation": "other:transmits_teaching_of",
+          "b": "C",
+          "basis": "text",
+          "quote": "רב נחמן אמר שמואל",
+          "note": "",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "Two transmission chains attribute different spacing ranges to שמואל: four to eight cubits through רב יוסף and רב יהודה, and eight to sixteen through רבא and רב נחמן. אביי tells רב יוסף not to dispute רב נחמן because the mishnah supports him.",
+      "unclear": [
+        "The anonymous question has no named speaker.",
+        "The transmission chains give no original audiences or independent evidence of personal contact."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b585-p1",
+    "ref": "Berakhot 24a:4",
+    "corpus": "bavli",
+    "names": [
+      "רב המנונא בריה דרב יוסף",
+      "רב יוסף",
+      "רבא",
+      "The recipients of practical instruction"
+    ],
+    "mentions": [
+      "רב המנונא בריה דרב יוסף",
+      "בריה דרב יוסף",
+      "דרבא",
+      "ולאגמורן הלכה למעשה"
+    ],
+    "counts": {
+      "people": 4,
+      "speech": 2,
+      "relations": 3
+    },
+    "source": {
+      "passage": "אמר רב המנונא בריה דרב יוסף זימנא חדא הוה קאימנא קמיה דרבא ואמר לי זיל אייתי לי תפילין ואשכחתינהו בין כר לכסת שלא כנגד ראשו והוה ידענא דיום טבילה הוה ולאגמורן הלכה למעשה הוא דעבד",
+      "before": "בר קפרא צייר להו בכילתא ומפיק למורשהון לבר רב שישא בריה דרב אידי מנח להו אשרשיפא ופריס סודרא עלוייהו",
+      "after": "בעי מיניה רב יוסף בריה דרב נחוניא מרב יהודה שנים שישנים במטה אחת מהו שזה יחזיר פניו ויקרא ק\"ש וזה יחזיר פניו ויקרא ק\"ש א\"ל הכי אמר שמואל ואפילו אשתו עמו"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב המנונא בריה דרב יוסף",
+          "named": "name",
+          "quote": "רב המנונא בריה דרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "father_of_named",
+          "quote": "בריה דרב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבא",
+          "named": "name",
+          "quote": "דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "The recipients of practical instruction",
+          "named": "pronoun_only",
+          "quote": "ולאגמורן הלכה למעשה",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "narration",
+          "quote": "אמר רב המנונא בריה דרב יוסף זימנא חדא הוה קאימנא קמיה דרבא ואמר לי זיל אייתי לי תפילין ואשכחתינהו בין כר לכסת שלא כנגד ראשו והוה ידענא דיום טבילה הוה ולאגמורן הלכה למעשה הוא דעבד",
+          "note": "A recounts an incident and interprets its instructional purpose.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "A",
+          "speaker_basis": "unambiguous_pronoun",
+          "addressee_basis": "unambiguous_pronoun",
+          "kind": "said",
+          "quote": "ואמר לי זיל אייתי לי תפילין",
+          "note": "The antecedent for the speaker is דרבא; לי is the narrator named in אמר רב המנונא בריה דרב יוסף.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב המנונא בריה דרב יוסף",
+          "note": "",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "A",
+          "relation": "in_the_presence_of",
+          "b": "C",
+          "basis": "unambiguous_pronoun",
+          "quote": "הוה קאימנא קמיה דרבא",
+          "note": "The first-person subject is the narrator רב המנונא בריה דרב יוסף.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "C",
+          "relation": "other:intends_practical_instruction_for",
+          "b": "D",
+          "basis": "unambiguous_pronoun",
+          "quote": "ולאגמורן הלכה למעשה הוא דעבד",
+          "note": "הוא refers to רבא; the narrator attributes an instructional intention to his action.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רב המנונא בריה דרב יוסף reports that רבא asked him to fetch tefillin, which he found between a pillow and cushion away from the head. He understood the placement on a day of immersion as practical instruction.",
+      "unclear": [
+        "The plural recipients in ולאגמורן are not individually identified.",
+        "The passage does not explicitly call the narrator a student or identify his father beyond רב יוסף."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b587-p6",
+    "ref": "Shabbat 116b:7",
+    "corpus": "bavli",
+    "names": [
+      "The rabbis introducing the quoted teaching",
+      "רבי ישמעאל בנו של רבי יוחנן בן ברוקה",
+      "רבי יוחנן בן ברוקה",
+      "ברוקה",
+      "The sages opposing the limited flaying",
+      "רבה בר בר חנה",
+      "בר חנה",
+      "חנה",
+      "ר' יוחנן",
+      "רב יוסף",
+      "רבא",
+      "ה'",
+      "The unnamed people flaying the offering in the legal teaching"
+    ],
+    "mentions": [
+      "ת\"ר",
+      "רבי ישמעאל בנו של רבי יוחנן בן ברוקה",
+      "רבי יוחנן בן ברוקה",
+      "בן ברוקה",
+      "וחכ\"א",
+      "רבה בר בר חנה",
+      "בר בר חנה",
+      "בר חנה",
+      "רבה בר בר חנה א\"ר יוחנן",
+      "רב יוסף",
+      "רבא",
+      "כל פעל ה' למענהו",
+      "מפשיטין את הפסח עד החזה"
+    ],
+    "counts": {
+      "people": 13,
+      "speech": 9,
+      "relations": 5
+    },
+    "source": {
+      "passage": "גמ' ת\"ר ארבעה עשר שחל להיות בשבת מפשיטין את הפסח עד החזה דברי רבי ישמעאל בנו של רבי יוחנן בן ברוקה וחכ\"א מפשיטין את כולו בשלמא לרבי ישמעאל בנו של ר' יוחנן בן ברוקה דהא איתעביד ליה צורך גבוה אלא לרבנן מ\"ט אמר רבה בר בר חנה א\"ר יוחנן דאמר קרא (משלי טז, ד) כל פעל ה' למענהו והכא מאי למענהו איכא רב יוסף אמר שלא יסריח רבא אמר שלא יהו קדשי שמים מוטלין כנבלה",
+      "before": "מתני' מצילין תיק הספר עם הספר ותיק התפילין עם התפילין ואע\"פ שיש בתוכן מעות ולהיכן מצילין אותן למבוי שאינו מפולש בן בתירא אומר אף למפולש:",
+      "after": "מאי בינייהו איכא בינייהו דמנח אפתורא דדהבא אי נמי יומא דאסתנא ורבי ישמעאל בנו של רבי יוחנן בן ברוקה האי פעל ה' למענהו מאי עביד ליה שלא יוציא את האימורין קודם הפשטת העור מ\"ט אמר רב הונא בריה דרב נתן משום נימין"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "The rabbis introducing the quoted teaching",
+          "named": "group",
+          "quote": "ת\"ר",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רבי ישמעאל בנו של רבי יוחנן בן ברוקה",
+          "named": "name",
+          "quote": "רבי ישמעאל בנו של רבי יוחנן בן ברוקה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבי יוחנן בן ברוקה",
+          "named": "father_of_named",
+          "quote": "רבי יוחנן בן ברוקה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "ברוקה",
+          "named": "father_of_named",
+          "quote": "בן ברוקה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "E",
+          "label": "The sages opposing the limited flaying",
+          "named": "group",
+          "quote": "וחכ\"א",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "F",
+          "label": "רבה בר בר חנה",
+          "named": "name",
+          "quote": "רבה בר בר חנה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "G",
+          "label": "בר חנה",
+          "named": "father_of_named",
+          "quote": "בר בר חנה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "H",
+          "label": "חנה",
+          "named": "father_of_named",
+          "quote": "בר חנה",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "I",
+          "label": "ר' יוחנן",
+          "named": "name",
+          "quote": "רבה בר בר חנה א\"ר יוחנן",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "J",
+          "label": "רב יוסף",
+          "named": "name",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "K",
+          "label": "רבא",
+          "named": "name",
+          "quote": "רבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "L",
+          "label": "ה'",
+          "named": "name",
+          "quote": "כל פעל ה' למענהו",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "M",
+          "label": "The unnamed people flaying the offering in the legal teaching",
+          "named": "pronoun_only",
+          "quote": "מפשיטין את הפסח עד החזה",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "taught",
+          "quote": "ת\"ר ארבעה עשר שחל להיות בשבת מפשיטין את הפסח עד החזה דברי רבי ישמעאל בנו של רבי יוחנן בן ברוקה וחכ\"א מפשיטין את כולו",
+          "note": "A collective introduction to the two attributed positions; no audience is specified.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "B",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "מפשיטין את הפסח עד החזה דברי רבי ישמעאל בנו של רבי יוחנן בן ברוקה",
+          "note": "No addressee is specified.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "E",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "וחכ\"א מפשיטין את כולו",
+          "note": "No addressee is specified.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "unclear",
+          "addressee": "unclear",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "asked",
+          "quote": "בשלמא לרבי ישמעאל בנו של ר' יוחנן בן ברוקה דהא איתעביד ליה צורך גבוה אלא לרבנן מ\"ט",
+          "note": "An unattributed question about the positions, not an explicitly addressed question to the sages.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "F",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "אמר רבה בר בר חנה א\"ר יוחנן דאמר קרא (משלי טז, ד) כל פעל ה' למענהו",
+          "note": "רבה בר בר חנה transmits a saying attributed to ר' יוחנן; no listener is named.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "I",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "א\"ר יוחנן דאמר קרא (משלי טז, ד) כל פעל ה' למענהו",
+          "note": "An embedded attributed saying; no addressee is specified.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "unclear",
+          "addressee": "unclear",
+          "speaker_basis": "context",
+          "addressee_basis": "context",
+          "kind": "asked",
+          "quote": "והכא מאי למענהו איכא",
+          "note": "The question is unattributed.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "J",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "רב יוסף אמר שלא יסריח",
+          "note": "Answers the unattributed question without a named addressee.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "K",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "answered",
+          "quote": "רבא אמר שלא יהו קדשי שמים מוטלין כנבלה",
+          "note": "Answers the unattributed question without a named addressee.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "B",
+          "relation": "child_of",
+          "b": "C",
+          "basis": "text",
+          "quote": "רבי ישמעאל בנו של רבי יוחנן בן ברוקה",
+          "note": "",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "C",
+          "relation": "child_of",
+          "b": "D",
+          "basis": "text",
+          "quote": "רבי יוחנן בן ברוקה",
+          "note": "",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "F",
+          "relation": "child_of",
+          "b": "G",
+          "basis": "text",
+          "quote": "רבה בר בר חנה",
+          "note": "Preserves the literal patronymic; no other name is supplied for בר חנה.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "G",
+          "relation": "child_of",
+          "b": "H",
+          "basis": "text",
+          "quote": "בר חנה",
+          "note": "The inner patronymic as written; חנה's gender is not independently stated.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "F",
+          "relation": "other:transmits_saying_of",
+          "b": "I",
+          "basis": "text",
+          "quote": "אמר רבה בר בר חנה א\"ר יוחנן",
+          "note": "Transmission does not by itself establish a teacher-student relationship.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רבי ישמעאל בנו של רבי יוחנן בן ברוקה and the sages give different limits for flaying the Passover offering on the Sabbath. רבה בר בר חנה transmits ר' יוחנן's scriptural explanation, and רב יוסף and רבא offer explanations of the divine purpose involved.",
+      "unclear": [
+        "The introducing rabbis and the opposing sages may overlap, but the passage does not identify their members.",
+        "The later ר' יוחנן is not identified with רבי יוחנן בן ברוקה.",
+        "The literal בר בר חנה patronymic is recorded without supplying biographical identities.",
+        "The anonymous questions have no named speaker or addressee."
+      ]
+    },
+    "withheld": false
+  },
+  {
+    "id": "b596-p8",
+    "ref": "Bava Batra 143b:9",
+    "corpus": "bavli",
+    "names": [
+      "רב חביבא בריה דרב יוסף בריה דרבא",
+      "רב יוסף",
+      "רבא",
+      "The unnamed people who improve the property"
+    ],
+    "mentions": [
+      "רב חביבא בריה דרב יוסף בריה דרבא",
+      "רב יוסף",
+      "דרבא",
+      "ששבחו נכסים"
+    ],
+    "counts": {
+      "people": 4,
+      "speech": 2,
+      "relations": 3
+    },
+    "source": {
+      "passage": "גמ' אמר רב חביבא בריה דרב יוסף בריה דרבא משמיה דרבא לא שנו אלא ששבחו נכסים מחמת נכסים אבל שבחו נכסים מחמת עצמן השביחו לעצמן",
+      "before": "מתני' הניח בנים גדולים וקטנים השביחו גדולים את הנכסים השביחו לאמצע אם אמרו ראו מה שהניח אבא הרי אנו עושין ואוכלים השביחו לעצמן וכן האשה שהשביחה את הנכסים השביחה לאמצע אם אמרה ראו מה שהניח לי בעלי הרי אני עושה ואוכלת השביחה לעצמה:",
+      "after": "איני והא אמר ר' חנינא אפילו לא הניח להם אביהם אלא"
+    },
+    "reading": {
+      "people": [
+        {
+          "id": "A",
+          "label": "רב חביבא בריה דרב יוסף בריה דרבא",
+          "named": "name",
+          "quote": "רב חביבא בריה דרב יוסף בריה דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "B",
+          "label": "רב יוסף",
+          "named": "father_of_named",
+          "quote": "רב יוסף",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "C",
+          "label": "רבא",
+          "named": "name",
+          "quote": "דרבא",
+          "quoteLocation": "passage"
+        },
+        {
+          "id": "D",
+          "label": "The unnamed people who improve the property",
+          "named": "pronoun_only",
+          "quote": "ששבחו נכסים",
+          "quoteLocation": "passage"
+        }
+      ],
+      "speech": [
+        {
+          "speaker": "A",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "אמר רב חביבא בריה דרב יוסף בריה דרבא משמיה דרבא לא שנו אלא ששבחו נכסים מחמת נכסים אבל שבחו נכסים מחמת עצמן השביחו לעצמן",
+          "note": "A transmits a teaching in the name of רבא; no recipient is specified.",
+          "quoteLocation": "passage"
+        },
+        {
+          "speaker": "C",
+          "addressee": "none",
+          "speaker_basis": "text",
+          "addressee_basis": "context",
+          "kind": "quoted_teaching",
+          "quote": "משמיה דרבא לא שנו אלא ששבחו נכסים מחמת נכסים אבל שבחו נכסים מחמת עצמן השביחו לעצמן",
+          "note": "The embedded attribution, without a separate narrated scene or an original recipient. The repeated name רבא is grouped locally; its identity with the genealogical רבא is not independently established.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "relations": [
+        {
+          "a": "A",
+          "relation": "child_of",
+          "b": "B",
+          "basis": "text",
+          "quote": "רב חביבא בריה דרב יוסף",
+          "note": "The first patronymic identifies A as B's son.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "B",
+          "relation": "child_of",
+          "b": "C",
+          "basis": "text",
+          "quote": "רב יוסף בריה דרבא",
+          "note": "Reading the second patronymic as modifying the immediately preceding רב יוסף.",
+          "quoteLocation": "passage"
+        },
+        {
+          "a": "A",
+          "relation": "other:teaching_attributed_in_the_name_of",
+          "b": "C",
+          "basis": "text",
+          "quote": "אמר רב חביבא בריה דרב יוסף בריה דרבא משמיה דרבא",
+          "note": "Attribution alone does not establish direct instruction or personal contact; C preserves the repeated name רבא without an external identification.",
+          "quoteLocation": "passage"
+        }
+      ],
+      "story": "רב חביבא, named with the patronymics רב יוסף and רבא, reports in רבא's name that the earlier rule applies to improvement arising from the property itself. Improvement arising from the improvers' own efforts belongs to them.",
+      "unclear": [
+        "The people who improve the property are not named in the passage; the preceding context discusses older sons and also a wife, without those descriptions being repeated here.",
+        "The second בריה is read as describing רב יוסף; the text supplies no further genealogy.",
+        "The passage repeats רבא as a genealogical name and a teaching attribution without an explicit statement identifying the two occurrences as the same individual.",
+        "The route of transmission from רבא to רב חביבא is not given."
+      ]
+    },
+    "withheld": false
+  }
+]

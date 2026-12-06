@@ -1,0 +1,33 @@
+{
+  "title": "Rava and Rav Yosef: the next passage check",
+  "counts": {
+    "checked": 25,
+    "included": 14,
+    "excluded": 9,
+    "unresolved": 2
+  },
+  "groups": {
+    "relationships": 0,
+    "words": 8,
+    "views": 11,
+    "events": 2
+  },
+  "finding": "Fourteen passages connect the named people through arguments, reports, a sent question, or narrated actions. They do not establish fourteen meetings.",
+  "identity_holds": [
+    "Chullin 56b:4 names Yosef son of Yehoshua ben Levi.",
+    "Bava Batra 143b:9 names Yosef son of Rava and states a family tie."
+  ],
+  "review": "A separate read-only review checked all 25 passages and their saved context. Its findings corrected the family case, preserved the named-son uncertainty, and added the reported question and answer to words. The checks now reject changed source text, missing endpoint keys, invalid modes, duplicate source IDs, and a mismatch with the source commit.",
+  "limitations": [
+    "Provisional passage-level decisions. Historical identity matching is unfinished.",
+    "Exact-name selection misses name variants. This is not all passages about either person.",
+    "Group counts overlap. No group count should be read as a number of meetings.",
+    "No new site data or production changes.",
+    "DSS catalog search returned HTTP 401: legacy human authentication disabled. Publication remains pending."
+  ],
+  "reproduce": [
+    "python3 research/sage-network/results/rava-rav-yosef/build.py",
+    "python3 research/sage-network/results/rava-rav-yosef/validate.py"
+  ],
+  "next": "Resolve the two named sons against the existing identity research. Then connect supported local participants to historical profiles before site import."
+}

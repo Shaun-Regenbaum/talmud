@@ -1,0 +1,24 @@
+{
+  "scope": "All 25 passages and saved before/after context",
+  "findings": [
+    {
+      "id": "b596-p8",
+      "resolution": "Held for identity; explicit father\u2013son claim preserved in reason."
+    },
+    {
+      "id": "b403-p7",
+      "resolution": "Held for identity; shortened label is not a second person."
+    },
+    {
+      "id": "b354-p9",
+      "resolution": "Added words to views for reported question and answer."
+    }
+  ],
+  "validation_fixes": [
+    "Pinned reviewed input hashes",
+    "Exact endpoint keys",
+    "Mode enum",
+    "Source commit verified with git show",
+    "Duplicate source IDs rejected"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "status": "pending",
+  "reason": "DSS search returned HTTP 401: legacy human authentication disabled. No publication or revision is claimed.",
+  "files": [
+    {
+      "filename": "build.py",
+      "sha256": "32f1670566a8efc342f0382ee56587b6becaf2cb9178a485c05ed873788b7d8c",
+      "size": 7808
+    },
+    {
+      "filename": "checks.json",
+      "sha256": "e4dd81ede426aa24bbb382327a6ba5ad96557276236f351a1aedcb19dbbfb73e",
+      "size": 178
+    },
+    {
+      "filename": "input-hashes.json",
+      "sha256": "6c9cee9adfada5e6be79f6d7a398fcee279861cfe6b82655fa09887d8cb38de6",
+      "size": 2028
+    },
+    {
+      "filename": "report.json",
+      "sha256": "628070df7499aea9b2ec6e3be6920bbab12b35960205b329863002817052dc7b",
+      "size": 1715
+    },
+    {
+      "filename": "review-evidence.json",
+      "sha256": "729373343909d8b177060ed13ae38472617298322c88694239fb6375e2409c3d",
+      "size": 632
+    },
+    {
+      "filename": "review.json",
+      "sha256": "57998379d98676692bdea17ce7635adc07ebb3c671a5dbe4fb8b620fa86e78ee",
+      "size": 22357
+    },
+    {
+      "filename": "sources.json",
+      "sha256": "d0e6d8389a7c15e6a474b5597f3ffcfebf7e4d7109eedb939ded709d60a78446",
+      "size": 137831
+    },
+    {
+      "filename": "validate.py",
+      "sha256": "88e35c575f0f34d60f74385444c6666f3a9bc30514c38933040a14eb614deea1",
+      "size": 2868
+    }
+  ],
+  "graphs": [],
+  "otherOutputDirectoriesChecked": [
+    "/Users/shaunie/Documents/Talmud/usage/2026-10-06-abaye-rava-next",
+    "/tmp/talmud-story-import",
+    "packages/talmud/static/story-readings"
+  ],
+  "nextSteps": [
+    "Restore DSS access and search prior work before publication.",
+    "Resolve historical identities before site import.",
+    "Retain the separate account snapshots; account deltas are not task-specific charges."
+  ]
+}

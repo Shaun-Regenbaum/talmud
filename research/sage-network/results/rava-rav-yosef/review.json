@@ -1,0 +1,496 @@
+{
+  "version": 1,
+  "status": "provisional",
+  "graphReady": false,
+  "scope": "All 25 saved readings with exact labels רבא and רב יוסף. Variants and other passages are outside this check.",
+  "identityLimit": "Decisions concern the roles named in these passages. They do not resolve every occurrence to one historical person. Historical identity review is still required before graph import.",
+  "groupLimit": "Groups can overlap. Events include narrated actions through another person; they do not necessarily mean a meeting.",
+  "sourceCommit": "84157da8f0bc825f3c8b1a393b6a1c284df22e66",
+  "rows": [
+    {
+      "passageId": "b060-p9",
+      "ref": "Sanhedrin 112a:16",
+      "readingHash": "727c991443153e134b96b8892303fd509ff5856ce9c8de9b1fd6950089d25722",
+      "status": "included",
+      "groups": [
+        "views"
+      ],
+      "mode": "discussion",
+      "reason": "Rava challenges the implication of Rav Yosef’s question about women’s hair. This connects their arguments, without establishing a meeting.",
+      "quote": "בעי רב יוסף שיער נשים צדקניות מהו אמר רבא הא דרשעיות אסור (דברים יג, יז) תקבץ ושרפת כתיב מי שאינו מחוסר אלא קביצה ושריפה יצא זה שמחוסר תלישה וקביצה ושריפה",
+      "people": {
+        "רבא": [
+          "B"
+        ],
+        "רב יוסף": [
+          "A"
+        ]
+      }
+    },
+    {
+      "passageId": "b121-p8",
+      "ref": "Shabbat 60a:6",
+      "readingHash": "fc706aa2f9dc37c7912b5ba9905026fc2af98dbbc3ab81d9a9660ba080e78b99",
+      "status": "excluded",
+      "groups": [],
+      "mode": "discussion",
+      "reason": "Rav Adda explains a teaching before Rav Yosef. Rava answers an unattributed question. The text does not connect Rava’s answer to Rav Yosef himself.",
+      "quote": "אלא תרגמא רב אדא נרשאה קמיה דרב יוסף הואיל ואשה חולקת בה שערה בשבת למאי חזיא אמר רבא טס של זהב יש לה על ראשה בחול חולקת בה שערה בשבת מניחתה כנגד פדחתה:",
+      "people": {
+        "רבא": [
+          "C"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    },
+    {
+      "passageId": "b131-p4",
+      "ref": "Bava Metzia 77b:20",
+      "readingHash": "15027a7560c2f215bec8148043239a3b805cc9f80e11299142b571b744f6c340",
+      "status": "excluded",
+      "groups": [],
+      "mode": "reported",
+      "reason": "Rav Yosef occurs only as Rav Aha’s father. Rav Aha and Rav Ashi discuss a teaching reported in Rava’s name.",
+      "quote": "אמר ליה רב אחא בריה דרב יוסף לרב אשי והא אמרינן משמיה דרבא קני אמר ליה תתרגם שמעתיך במוכר שדהו",
+      "people": {
+        "רבא": [
+          "D"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    },
+    {
+      "passageId": "b151-p2",
+      "ref": "Yevamot 72b:13",
+      "readingHash": "85f96ff394e836d6b1d84c4f85cecf1204fdcfbcafb8329e59d3471d6e45fb17",
+      "status": "included",
+      "groups": [
+        "events"
+      ],
+      "mode": "narrated",
+      "reason": "Rava says he was sitting before Rav Yosef. He reports a difficulty he had, but does not say he voiced it to Rav Yosef. No lasting teacher–student tie is asserted.",
+      "quote": "אמר רבא הוה יתיבנא קמיה דרב יוסף וקשיא לי לא לישתמיט תנא וליתני הערל והטמא ולימא ר' עקיבא היא",
+      "people": {
+        "רבא": [
+          "A"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    },
+    {
+      "passageId": "b172-p7",
+      "ref": "Beitzah 28a:20",
+      "readingHash": "05d15875d63ff12eefa51012b15b0a0c27b9aa69122ec343ffbd63acb970b035",
+      "status": "excluded",
+      "groups": [],
+      "mode": "narrated",
+      "reason": "Rav Nehemya son of Rav Yosef stands before Rava. Rav Yosef is named only as his father.",
+      "quote": "אמר רב נחמיה בריה דרב יוסף הוה קאימנא קמיה דרבא והוה קא",
+      "people": {
+        "רבא": [
+          "C"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    },
+    {
+      "passageId": "b198-p7",
+      "ref": "Eruvin 82b:17",
+      "readingHash": "311043be5cd60f1b920d27f3b43583cd21af0fc4be6380ba5cf3b5a255a86ad0",
+      "status": "included",
+      "groups": [
+        "words",
+        "views"
+      ],
+      "mode": "reported",
+      "reason": "Rav Yosef asks Rava’s son about his father’s view and says he agrees with it. This is an indirect report through the son, not a conversation with Rava.",
+      "quote": "א\"ל רב יוסף לרב יוסף בריה דרבא אבוך כמאן ס\"ל כר' מאיר ס\"ל אנא נמי כר\"מ ס\"ל דאי כרבי יהודה קשיא הא דאמרי אינשי רווחא לבסימא שכיח:",
+      "people": {
+        "רבא": [
+          "C"
+        ],
+        "רב יוסף": [
+          "A"
+        ]
+      }
+    },
+    {
+      "passageId": "b218-p6",
+      "ref": "Shabbat 8a:7",
+      "readingHash": "3248eebc3bbc05f913abb90aea45bd16e9becf6040982895e82f6d2aaa10346b",
+      "status": "included",
+      "groups": [
+        "views"
+      ],
+      "mode": "discussion",
+      "reason": "Rava gives a different ruling from Rav Yosef about a hollow. Abaye addresses Rav Yosef; Rava’s statement does not establish a meeting.",
+      "quote": "א\"ל אביי לרב יוסף גומא מאי אמר ליה וכן בגומא רבא אמר בגומא לא מ\"ט תשמיש על ידי הדחק לא שמיה תשמיש",
+      "people": {
+        "רבא": [
+          "C"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    },
+    {
+      "passageId": "b245-p2",
+      "ref": "Yevamot 64b:21",
+      "readingHash": "0efc43358edba05c1816c0f096ed7626a41670a711fc39434c9399fba50d618a",
+      "status": "included",
+      "groups": [
+        "words"
+      ],
+      "mode": "reported",
+      "reason": "Rava’s son tells Rava about answers he received from Rav Yosef. Rav Yosef and Rava are connected through this report, not a direct exchange.",
+      "quote": "א\"ל רב יוסף בריה דרבא לרבא בעי מיניה מרב יוסף הלכה כרבי ואמר לי אין הלכה כרבן שמעון בן גמליאל ואמר לי אין אחוכי אחיך בי",
+      "people": {
+        "רבא": [
+          "B"
+        ],
+        "רב יוסף": [
+          "C"
+        ]
+      }
+    },
+    {
+      "passageId": "b284-p7",
+      "ref": "Sanhedrin 97b:3",
+      "readingHash": "3bcbff2b4d93663ffb3fb0048db55795bd3d89f5dc3aaf87839467f4373b9eb7",
+      "status": "excluded",
+      "groups": [],
+      "mode": "reported",
+      "reason": "The later statement belongs to Rav Aha son of Rava. Rava himself is named only as the father.",
+      "quote": "שלח ליה רב חנן בר תחליפא לרב יוסף מצאתי אדם אחד ובידו מגילה אחת כתובה אשורית ולשון קדש אמרתי לו זו מניין לך אמר לי לחיילות של רומי נשכרתי ובין גינזי רומי מצאתיה וכתוב בה לאחר ד' אלפים ומאתים ותשעים ואחד שנה לבריאתו של עולם העולם יתום מהן מלחמות תנינים מהן מלחמות גוג ומגוג ושאר ימות המשיח ואין הקב\"ה מחדש את עולמו אלא לאחר שבעת אלפים שנה רב אחא בריה דרבא אמר לאחר חמשת אלפים שנה איתמר",
+      "people": {
+        "רבא": [
+          "J"
+        ],
+        "רב יוסף": [
+          "C"
+        ]
+      }
+    },
+    {
+      "passageId": "b286-p2",
+      "ref": "Nedarim 55a:5",
+      "readingHash": "f5d7eec46f673afce49a5a5659b377ae6344814465e30e94e571768f2c2fce2e",
+      "status": "included",
+      "groups": [
+        "words",
+        "views"
+      ],
+      "mode": "message",
+      "reason": "Rava sends Rav Yosef a question about what counts as income. Rav Yosef gives an answer. Sending the question does not establish a meeting.",
+      "quote": "בר מר שמואל פקיד דליתנון תליסר אלפי זוזי לרבא מן עללתא דנהר פניא שלחה רבא לקמיה דרב יוסף עללתא היכי מיקריא אמר רב יוסף מתניתין היא ושוין בנודר מן התבואה שאין אסור אלא מחמשת המינין א\"ל אביי מי דמי תבואה לא משמע אלא מחמשת המינין עללתא כל מילי משמע",
+      "people": {
+        "רבא": [
+          "C"
+        ],
+        "רב יוסף": [
+          "D"
+        ]
+      }
+    },
+    {
+      "passageId": "b294-p2",
+      "ref": "Berakhot 25b:23",
+      "readingHash": "d0dbe838c20d400932fba3f09087f1f5d14de54d2bff8032bb7212510a7a5ebb",
+      "status": "included",
+      "groups": [
+        "words",
+        "views"
+      ],
+      "mode": "reported",
+      "reason": "Rava identifies a case with Rav Yosef’s unanswered question to Rav Huna. He refers to that earlier question; he is not shown speaking to Rav Yosef.",
+      "quote": "אמר רבא הלכתא פחות משלשה כלבוד דמי עשרה רשותא אחריתי היא משלשה עד עשרה היינו דבעא מיניה רב יוסף מרב הונא ולא פשט ליה אמר רב הלכה כר\"ש בן אלעזר וכן אמר באלי א\"ר יעקב ברה דבת שמואל הלכה כרבי שמעון בן אלעזר ורבא אמר אין הלכה כר\"ש בן אלעזר",
+      "people": {
+        "רבא": [
+          "A"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    },
+    {
+      "passageId": "b328-p7",
+      "ref": "Ketubot 63a:3",
+      "readingHash": "6cbd9ad293b942dad689f6832c244ca4c592b6601eac16a83c805d669e2e6da5",
+      "status": "included",
+      "groups": [
+        "events"
+      ],
+      "mode": "narrated",
+      "reason": "Rava sends his son to study before Rav Yosef. This is an action linking them through the son. The father and teacher are not described as meeting, and this does not make Rava the student.",
+      "quote": "רב יוסף בריה דרבא שדריה אבוהי לבי רב לקמיה דרב יוסף פסקו ליה שית שני כי הוה תלת שני מטא מעלי יומא דכפורי אמר איזיל ואיחזינהו לאינשי ביתי שמע אבוהי שקל מנא ונפק לאפיה אמר ליה זונתך נזכרת איכא דאמרי אמר ליה יונתך נזכרת איטרוד לא מר איפסיק ולא מר איפסיק:",
+      "people": {
+        "רבא": [
+          "B"
+        ],
+        "רב יוסף": [
+          "C"
+        ]
+      }
+    },
+    {
+      "passageId": "b344-p8",
+      "ref": "Shabbat 46a:8",
+      "readingHash": "217e660a42243240824fc62763d52572e90e99f5188c977ddf922a6c4f0f86cc",
+      "status": "included",
+      "groups": [
+        "words",
+        "views"
+      ],
+      "mode": "reported",
+      "reason": "Rava asks Rav Avya about a ruling attributed jointly to Rabbah and Rav Yosef. Rava discusses Rav Yosef’s ruling with someone else.",
+      "quote": "רב אויא איקלע לבי רבא הוה מאיסן בי כרעיה בטינא אתיבי אפוריא קמיה דרבא איקפד רבא בעא לצעוריה א\"ל מ\"ט רבה ורב יוסף דאמרי תרוייהו שרגא דנפטא נמי שרי לטלטוליה א\"ל הואיל וחזיא לכסויי בה מנא אלא מעתה כל צרורות שבחצר מטלטלין הואיל וחזיא לכסויי בהו מנא א\"ל הא איכא תורת כלי עליה הני ליכא תורת כלי עליה מי לא תניא",
+      "people": {
+        "רבא": [
+          "B"
+        ],
+        "רב יוסף": [
+          "D"
+        ]
+      }
+    },
+    {
+      "passageId": "b345-p2",
+      "ref": "Megillah 22a:16",
+      "readingHash": "c756d6e015d5db121c7887e4fd565501721ac03af60961a2147b8319d319c036",
+      "status": "excluded",
+      "groups": [],
+      "mode": "message",
+      "reason": "Rabbah son of Rava sends Rav Yosef a question. The sender is the son, not Rava.",
+      "quote": "שלח ליה רבה בריה דרבא לרב יוסף הלכתא מאי שלח ליה הלכתא דולג ואמצעי דולגן:",
+      "people": {
+        "רבא": [
+          "B"
+        ],
+        "רב יוסף": [
+          "C"
+        ]
+      }
+    },
+    {
+      "passageId": "b354-p9",
+      "ref": "Chullin 133a:5",
+      "readingHash": "7c74617c79dc448f621d443d8e3f97d98444b66e7d6ab8b95cfb72ba8193c6a5",
+      "status": "included",
+      "groups": [
+        "words",
+        "views"
+      ],
+      "mode": "reported",
+      "reason": "Rava reports that Rav Yosef tested a group including him, and that they answered. This supports a reported question and answer. It does not explicitly establish a lasting teacher–student tie or a physical meeting.",
+      "quote": "אמר רבא בדק לן רב יוסף האי כהנא דחטיף מתנתא חבובי קא מחבב מצוה או זלזולי קא מזלזל במצוה ופשטנא ליה (דברים יח, ג) ונתן ולא שיטול מעצמו",
+      "people": {
+        "רבא": [
+          "A"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    },
+    {
+      "passageId": "b361-p7",
+      "ref": "Moed Katan 24a:16",
+      "readingHash": "8534fcd8b90f2ad9b8645ae72eb6e7d3bd4b6ee49f58606345a28c9e9c53e138",
+      "status": "excluded",
+      "groups": [],
+      "mode": "narrated",
+      "reason": "Abaye visits Rav Yosef. Rava’s ruling appears before the story, but the text does not say Rav Yosef answers Rava or follows his ruling.",
+      "quote": "אמר רבא אבל מטייל באונקלי בתוך ביתו אביי אשכחיה לרב יוסף דפריס ליה סודרא ארישיה ואזיל ואתי בביתיה א\"ל לאו סבר לה מר אין אבילות בשבת א\"ל הכי א\"ר יוחנן דברים שבצינעא נוהג:",
+      "people": {
+        "רבא": [
+          "rava"
+        ],
+        "רב יוסף": [
+          "joseph"
+        ]
+      }
+    },
+    {
+      "passageId": "b403-p7",
+      "ref": "Chullin 56b:4",
+      "readingHash": "0058bf38a1ec5ad02b296782f1a1f632dad065db32ad42b3cca1ee589c40a3d7",
+      "status": "unresolved",
+      "groups": [],
+      "mode": "discussion",
+      "reason": "The questioner is explicitly Rav Yosef son of Rabbi Yehoshua ben Levi. The saved short label hides this distinction. Resolve his identity before assigning this discussion to the intended Rav Yosef profile.",
+      "quote": "בעא מיניה רב יוסף בריה דרבי יהושע בן לוי מריב\"ל הוריקה כבד כנגד בני מעיים מהו אמר ליה טרפה ולא יהא אלא ניטלה אמר רבא כיון שהוריקה כבד כנגד בני מעיים בידוע שנפלה לאור ונחמרו בני מעיים וטרפה:",
+      "people": {
+        "רבא": [
+          "E"
+        ],
+        "רב יוסף": [
+          "A"
+        ]
+      }
+    },
+    {
+      "passageId": "b406-p6",
+      "ref": "Ketubot 43a:12",
+      "readingHash": "dde19c523c339f6855e65d9c25cc456d874058b9d0f86c43d95c2c7d47107e7a",
+      "status": "included",
+      "groups": [
+        "views"
+      ],
+      "mode": "discussion",
+      "reason": "Rava challenges an explanation of Rav Yosef’s objection. He speaks about Rav Yosef, without addressing him directly.",
+      "quote": "אמר רבה בר עולא לא נצרכה אלא להעדפה אמר רבא גברא רבה כרב יוסף לא ידע דאיכא העדפה וקמותיב תיובתא",
+      "people": {
+        "רבא": [
+          "C"
+        ],
+        "רב יוסף": [
+          "D"
+        ]
+      }
+    },
+    {
+      "passageId": "b493-p0",
+      "ref": "Ketubot 98a:3",
+      "readingHash": "a458c1fc4b8a1e84c79580ca84adf79bdb0040ee50eac0fb369a69d3a0c7029a",
+      "status": "excluded",
+      "groups": [],
+      "mode": "message",
+      "reason": "Rabbah son of Rava sends the question to Rav Yosef. Rava is named only as the sender’s father.",
+      "quote": "שלח ליה רבה בריה דרבא לרב יוסף מוכרת שלא בב\"ד צריכה שבועה או אין צריכה שבועה ותבעי לך הכרזה",
+      "people": {
+        "רבא": [
+          "B"
+        ],
+        "רב יוסף": [
+          "C"
+        ]
+      }
+    },
+    {
+      "passageId": "b494-p9",
+      "ref": "Chullin 48a:4",
+      "readingHash": "061293d629a0baaf0bd88e107ec29cb2e78ba63eef9938c3c77d5ed30acd8c29",
+      "status": "excluded",
+      "groups": [],
+      "mode": "reported",
+      "reason": "Rav Nehemya son of Rav Yosef tests the lung. Rav Yosef appears only in that name; the teaching attributed to Rava does not connect the father to Rava.",
+      "quote": "רב נחמיה בריה דרב יוסף בדיק לה בפשורי אמר ליה מר זוטרא בריה דרב הונא בריה דרב פפי לרבינא הא דרב נחמיה בריה דרב יוסף אתון אהא מתניתו לה אנן אדרבא מתנינן לה דאמר רבא הני תרתי אוני דריאה דסריכן להדדי לית להו בדיקותא לאכשורי רב נחמיה בריה דרב יוסף בדיק לה בפשורי",
+      "people": {
+        "רבא": [
+          "G"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    },
+    {
+      "passageId": "b532-p1",
+      "ref": "Bava Kamma 66b:14",
+      "readingHash": "f97278da5a76ee42c9b4ee626e69d7643ec0c897af0e4cb58a120b8aae3c16d5",
+      "status": "included",
+      "groups": [
+        "words",
+        "views"
+      ],
+      "mode": "reported",
+      "reason": "Rava reports Rabbah’s longstanding question to Rav Yosef and Rav Yosef’s answer. Rabbah and Rava are separate people in this sentence. The reported exchange is not Rava’s own encounter.",
+      "quote": "אלא אמר רבא האי מילתא קשי בה רבה לרב יוסף עשרין ותרתין שנין ולא איפרקה עד דיתיב רב יוסף ברישא ופרקה שינוי השם כשינוי מעשה דמי",
+      "people": {
+        "רבא": [
+          "A"
+        ],
+        "רב יוסף": [
+          "C"
+        ]
+      }
+    },
+    {
+      "passageId": "b563-p6",
+      "ref": "Bava Batra 82b:13",
+      "readingHash": "90a6bcc1d4227b5a56ca1cd8693517aff697035655f5ee0e55acaca0da6ed075",
+      "status": "included",
+      "groups": [
+        "words",
+        "views"
+      ],
+      "mode": "reported",
+      "reason": "Rav Yosef and Rava report different versions of Shmuel’s ruling through different transmitters. This connects the reported views, without establishing direct contact between them.",
+      "quote": "וכמה יהא ביניהן רב יוסף אמר רב יהודה אמר שמואל מארבע אמות ועד שמונה רבא אמר רב נחמן אמר שמואל משמונה ועד שש עשרה א\"ל אביי לרב יוסף לא תפלוג עליה דרב נחמן דתנן מתניתין כוותיה",
+      "people": {
+        "רבא": [
+          "D"
+        ],
+        "רב יוסף": [
+          "A"
+        ]
+      }
+    },
+    {
+      "passageId": "b585-p1",
+      "ref": "Berakhot 24a:4",
+      "readingHash": "eba933926eca16a7c5fed20a44af1c5e01ed6232f3fe3a1ad0a392a05e5404db",
+      "status": "excluded",
+      "groups": [],
+      "mode": "narrated",
+      "reason": "Rav Hamnuna son of Rav Yosef describes standing before Rava. Rav Yosef is named only as his father.",
+      "quote": "אמר רב המנונא בריה דרב יוסף זימנא חדא הוה קאימנא קמיה דרבא ואמר לי זיל אייתי לי תפילין ואשכחתינהו בין כר לכסת שלא כנגד ראשו והוה ידענא דיום טבילה הוה ולאגמורן הלכה למעשה הוא דעבד",
+      "people": {
+        "רבא": [
+          "C"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    },
+    {
+      "passageId": "b587-p6",
+      "ref": "Shabbat 116b:7",
+      "readingHash": "d0218e45d4db381465d3196e1471ff3a3079ee2ae17c7ecf84329f633cea4226",
+      "status": "included",
+      "groups": [
+        "views"
+      ],
+      "mode": "discussion",
+      "reason": "Rav Yosef and Rava give different reasons for the same ruling. Their explanations are placed together; no direct address or meeting is stated.",
+      "quote": "גמ' ת\"ר ארבעה עשר שחל להיות בשבת מפשיטין את הפסח עד החזה דברי רבי ישמעאל בנו של רבי יוחנן בן ברוקה וחכ\"א מפשיטין את כולו בשלמא לרבי ישמעאל בנו של ר' יוחנן בן ברוקה דהא איתעביד ליה צורך גבוה אלא לרבנן מ\"ט אמר רבה בר בר חנה א\"ר יוחנן דאמר קרא (משלי טז, ד) כל פעל ה' למענהו והכא מאי למענהו איכא רב יוסף אמר שלא יסריח רבא אמר שלא יהו קדשי שמים מוטלין כנבלה",
+      "people": {
+        "רבא": [
+          "K"
+        ],
+        "רב יוסף": [
+          "J"
+        ]
+      }
+    },
+    {
+      "passageId": "b596-p8",
+      "ref": "Bava Batra 143b:9",
+      "readingHash": "41b0ea226dbdf25c2997d0fabe9b81d474f7c44d708103c740b1f2fe6f620f97",
+      "status": "unresolved",
+      "groups": [],
+      "mode": "reported",
+      "reason": "Rav Haviva is named as son of Rav Yosef son of Rava. This states a father–son tie between the local names Yosef and Rava. Resolve which Yosef is meant before assigning that family tie to the intended profile; transmission is not the relevant test here.",
+      "quote": "גמ' אמר רב חביבא בריה דרב יוסף בריה דרבא משמיה דרבא לא שנו אלא ששבחו נכסים מחמת נכסים אבל שבחו נכסים מחמת עצמן השביחו לעצמן",
+      "people": {
+        "רבא": [
+          "C"
+        ],
+        "רב יוסף": [
+          "B"
+        ]
+      }
+    }
+  ]
+}

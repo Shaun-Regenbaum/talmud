@@ -1,0 +1,20 @@
+# Compare the bearers of one name across passages
+
+Read PACK.md. Work only from the supplied source text. Write answer.json. Do not browse. This is a source-bound investigation, not an instruction to split a person into several people.
+
+Identify whether the target name refers to one or several people in these selected passages. The pack contains an inventory of omitted references; do not assign omitted passages. Distinct circles, regions or subjects alone do not prove distinct people. Conversely, the registry may be missing someone. A familiar name and a single supplied candidate do not force a match. Existing biographies, generation labels and classifications can be wrong. They are hypotheses, not independent proof. Do not reason circularly from a biography to identity and then treat that identity as confirming the biography.
+
+Keep family, encounters, intellectual engagement and quotations separate. A named father is not present merely because his child is speaking. Clear pronouns can identify participants. A failed action can still establish an encounter. A hypothetical person inside a question does not erase the actual question between sages. A conditional marriage is not an established family tie. Check modality from the source even if an earlier classification disagrees.
+
+Return exactly this shape:
+{"name":"target name","groups":[{"id":"g1","label":"plain identifying description","registrySlug":null,"status":"proposed","reason":"...","evidence":[{"passageId":"b000-p0","quote":"exact source substring","location":"passage"}]}],"assignments":[{"passageId":"b000-p0","personId":"A","groupIds":["g1"],"status":"supported","reason":"...","evidence":[{"passageId":"b000-p0","quote":"exact source substring","location":"passage"}]}],"findings":[{"kind":"possible_namesakes","groupIds":["g1","g2"],"reason":"...","evidence":[{"passageId":"b000-p0","quote":"exact source substring","location":"passage"}]}]}
+
+Every target local person in every selected passage must have exactly one assignment. Assignment status: supported or uncertain. An uncertain assignment may name multiple groups or no group. Supported requires exactly one group and positive textual evidence. Each assignment must cite its own passage. Group status: proposed only. Groups describe working identities, never confirmed historical people. registrySlug is null or a supplied slug; no invented registry IDs. A null slug may describe a potentially unlisted person or an unresolved existing identity; explain which. Do not invent a stable historical name or date for an unnamed person.
+
+Group evidence should include the strongest full names, explicit parentage, family links, named interlocutors and chronology constraints. Explain why a split is needed, not only why it is possible. Allow one group with unresolved outliers. An identity conflicting with a biography remains contested until the source or biography can be corrected. A numbered registry suffix requires evidence distinguishing the numbered bearers.
+
+Finding kinds: possible_namesakes, registry_conflict, generation_constraint, family_connection, uncertain_assignment, coverage_gap. A generation_constraint can support relative order or overlapping lifetimes; it cannot invent calendar dates or equal generations from an encounter. Family deductions must state every supporting step. Findings and groups require at least one exact quotation from a supplied passage/before/after field. Preserve contrary evidence and alternative readings.
+
+This output is for review. No app record is changed by a proposal. It is acceptable to conclude that the selected evidence does not establish a split.
+
+The source list includes full-name anchors and title variants sharing the first name. Do not assume these all denote the same person. These are candidates for comparison. Read every selected source in manageable chunks; a truncated tool response is not the full pack. Use a script to enumerate passage IDs and inspect bounded subsets until all selected passages have been read.
