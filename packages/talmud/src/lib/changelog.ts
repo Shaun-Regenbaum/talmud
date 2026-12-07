@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-07',
+    title: 'A sage’s full name opens the right sage',
+    body: 'On Kiddushin 13b the name רב אסי opened Rav, because only the word רב was linked. A name of two words or more now links as a whole, also where the printed page and Sefaria spell it differently. When the page’s list does not have the full name, the words stay unlinked.',
+  },
+  {
     date: '2026-12-03',
     title: 'A quieter shiur player with study notes',
     body: 'The demo player now keeps chapters and settings in a compact menu. The daf holds your place through explanations, and a few relevant story cards can open alongside the audio without replacing a card you chose.',
