@@ -1,0 +1,884 @@
+[
+ {
+  "segId": "Beitzah.2a.seg6",
+  "source": "Rashba",
+  "quote": "לאו משום דאיכא מידי דביום טוב אסור ושבת שרי",
+  "sentence": "Rashba says that the dispute is not because there is something permitted on שבת (Shabbat) but forbidden on יום טוב (a Festival)."
+ },
+ {
+  "segId": "Beitzah.2a.seg6",
+  "source": "Rashba",
+  "quote": "שבת דחמירא לא אתו לזלזולי ביה ביו\"ט אי שרית ביה מוקצה אתי לזלזולי ביה",
+  "sentence": "Rashba explains that because שבת (Shabbat) is more stringent, people would not treat it lightly, but if מוקצה (set-aside items) were permitted on יום טוב (a Festival), they might come to treat it lightly."
+ },
+ {
+  "segId": "Beitzah.2a.seg6",
+  "source": "Rashba",
+  "quote": "דקיימא לן דבית שמאי במקום בית הלל אינה משנה אוקמוה לבית הלל כר' יהודה",
+  "sentence": "Rashba says that since we hold that the opinion of בית שמאי (Beit Shammai) is not a Mishnah against בית הלל (Beit Hillel), they established that בית הלל (Beit Hillel) follows רבי יהודה (Rabbi Yehuda) to avoid a contradiction in הלכה (binding law)."
+ },
+ {
+  "segId": "Bava_Metzia.2a.seg0",
+  "source": "Rashi",
+  "quote": "דוקא אוחזין דשניהם מוחזקים בה ואין לזה כח בה יותר מזה",
+  "sentence": "Rashi says the mishna is specifically about when both are grasping the garment, so that each has a hold and neither has a stronger claim."
+ },
+ {
+  "segId": "Bava_Metzia.2a.seg0",
+  "source": "Tosafot",
+  "quote": "ויחלוקו - תימה דמאי שנא מההיא דארבא דאמר כל דאלים גבר",
+  "sentence": "Tosafot asks why the mishna rules that they divide the garment, unlike the case of the boat where the rule is that whoever is stronger prevails."
+ },
+ {
+  "segId": "Berakhot.10b.seg12",
+  "source": "Chidushei Agadot",
+  "quote": "וגנותי על העיר הזאת למעני ולמען וגו'. כצ\"ל",
+  "sentence": "Chidushei Agadot says that the correct reading of the verse in the Gemara is 'וגנותי על העיר הזאת למעני ולמען' (and I will protect this city for My sake and for the sake of David My servant)."
+ },
+ {
+  "segId": "Berakhot.10b.seg12",
+  "source": "Chidushei Agadot",
+  "quote": "ההוא קרא דכתיב בספר מלכים בתר קרא דזכר נא",
+  "sentence": "Chidushei Agadot notes that this verse appears in the Book of Kings after the verse 'זכר נא' (remember now)."
+ },
+ {
+  "segId": "Berakhot.10b.seg12",
+  "source": "Chidushei Agadot",
+  "quote": "וגנותי אל העיר הזאת להושיעה למעני וגו' מקמיה הוא דכתיב",
+  "sentence": "Chidushei Agadot explains that the verse 'וגנותי אל העיר הזאת להושיעה למעני' (and I will protect this city to save it for My sake) is written earlier, in the story of Sennacherib."
+ },
+ {
+  "segId": "Gittin.2a.seg1",
+  "source": "Rashi",
+  "quote": "רקם וחגר - תרגום של בין קדש ובין ברד",
+  "sentence": "Rashi explains that the names 'רקם (Rekem)' and 'חגר (Heger)' are the Aramaic translation of the biblical places 'קדש (Kadesh)' and 'ברד (Bared)'."
+ },
+ {
+  "segId": "Gittin.2a.seg1",
+  "source": "Rashi",
+  "quote": "אפילו מכפר לודים - שהיא מחוצה לארץ",
+  "sentence": "Rashi states that the village of 'כפר לודים (Kefar Ludim)' is outside of ארץ ישראל (Eretz Yisrael)."
+ },
+ {
+  "segId": "Gittin.2a.seg1",
+  "source": "Rashi",
+  "quote": "ללוד - שהיא סמוכה לה והיא מארץ ישראל",
+  "sentence": "Rashi says that 'לוד (Lod)' is close to the village of Ludim but is within ארץ ישראל (Eretz Yisrael)."
+ },
+ {
+  "segId": "Gittin.2a.seg1",
+  "source": "Tosafot",
+  "quote": "משמע דברקם דרין בה ישראל",
+  "sentence": "Tosafot infer from the mishna that Jews live in 'רקם (Rekem)', because otherwise the case of a גט (bill of divorce) from there would not be discussed."
+ },
+ {
+  "segId": "Gittin.2a.seg1",
+  "source": "Tosafot",
+  "quote": "מכפר לודים ללוד - אומר ר\"י שהזכיר לוד לאשמועינן",
+  "sentence": "Tosafot report that רבינו יצחק (Rabbeinu Yitzchak) explains the mishna mentions 'לוד (Lod)' to teach that even though 'כפר לודים (Kefar Ludim)' was named after the people of Lod, it is not considered part of Lod and still requires the declaration 'בפני נכתב ובפני נחתם (written and signed in my presence)'."
+ },
+ {
+  "segId": "Bava_Metzia.2a.seg7",
+  "source": "Rashi",
+  "quote": "תנא לישנא דעלמא נקט",
+  "sentence": "Rashi explains that the tanna employed colloquial language, so that without the additional phrase 'כולה שלי' (all of it is mine) one might think that 'מצאתיה' (I found it) means mere sight, which in common speech is called a found object from the time of seeing."
+ },
+ {
+  "segId": "Bava_Metzia.2a.seg7",
+  "source": "Tosafot",
+  "quote": "דבראיה בעלמא לא קני",
+  "sentence": "Tosafot states that one does not acquire a lost object through mere sight, and clarifies that the Gemara later (118a) which says 'הבטה בהפקר קני' (watching an ownerless item acquires it) refers to a case where one performed some minimal action, such as building a small fence."
+ },
+ {
+  "segId": "Bava_Metzia.2a.seg7",
+  "source": "Piskei Tosafot",
+  "quote": "הבטה בהפקר קנה במעשה כל דהו",
+  "sentence": "Piskei Tosafot rules that watching an ownerless item effects acquisition only when accompanied by some minimal action."
+ },
+ {
+  "segId": "Bava_Metzia.2a.seg7",
+  "source": "Shita Mekubetzet",
+  "quote": "אין ומצאת דאתא לידיה משמע",
+  "sentence": "Shita Mekubetzet notes that the verse's 'ומצאתה' (and you have found it) indicates the item came into his possession, and discusses the need for the mishna's extra phrase 'כולה שלי' (all of it is mine) to teach that mere sight does not effect acquisition."
+ },
+ {
+  "segId": "Niddah.2a.seg1",
+  "source": "Rashi",
+  "quote": "לא כדברי זה - שהחמיר יותר מדאי דודאי כולי האי ימים רבים לא מוקמי ליה כותלי בית הרחם",
+  "sentence": "Rashi explains that the Rabbis reject Hillel's view as overly stringent, because the walls of the uterus would not hold blood in for so many days."
+ },
+ {
+  "segId": "Niddah.2a.seg1",
+  "source": "Rashi",
+  "quote": "ולא כדברי זה - שמיקל יותר מדאי",
+  "sentence": "Rashi explains that the Rabbis also reject Shammai's view as overly lenient."
+ },
+ {
+  "segId": "Niddah.2a.seg1",
+  "source": "Rashi",
+  "quote": "אלא מעת לעת ממעטת על יד מפקידה לפקידה",
+  "sentence": "Rashi explains that the Rabbis rule that a twenty-four hour period can reduce the time from examination to examination, so that if many days passed between checks, only the previous day's items are impure."
+ },
+ {
+  "segId": "Niddah.2a.seg1",
+  "source": "Rashi",
+  "quote": "ומפקידה לפקידה ממעטת על יד מעת לעת",
+  "sentence": "Rashi explains that if the time between two examinations is less than twenty-four hours, that shorter period is used leniently to limit retroactive impurity."
+ },
+ {
+  "segId": "Niddah.2a.seg1",
+  "source": "Meiri",
+  "quote": "וחכ\"א לא כדברי זה שמחמיר יותר מדאי ולא כדברי זה שמיקל יותר מדאי אלא מעת לעת ממעטת על יד מפקידה לפקידה",
+  "sentence": "Meiri explains that the Rabbis rule that a twenty-four hour period reduces the time from examination to examination, and that the reasoning is explained later in the Gemara."
+ },
+ {
+  "segId": "Ketubot.2a.seg8",
+  "source": "Ritva",
+  "quote": "איכא דמקשה דהא גבי קטלנית אמרי' דמזלה גרם",
+  "sentence": "Ritva notes that some question why here the husband's מזל (fortune) is blamed, while regarding a קטלנית (deadly wife) her own מזל (fortune) is blamed, and he distinguishes that in the case of a קטלנית the issue is her remaining a widow, whereas here the issue is procreation, for which the husband is commanded."
+ },
+ {
+  "segId": "Ketubot.2a.seg8",
+  "source": "Rashba",
+  "quote": "דכיון שהגיע זמן חלה עליך חיוב מזונות",
+  "sentence": "Rashba states that since the designated time has arrived, the obligation of sustenance falls on the husband, and if the delay is not her fault, the misfortune is attributed to him, so he must provide her מזונות (sustenance)."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg2",
+  "source": "Rashi",
+  "quote": "וכן בגינה - מחייבין את שניהן לבנות במקום שנהגו לגדור באמצע",
+  "sentence": "Rashi explains that in a garden, both partners are obligated to build the wall in the middle where it is customary to build a partition."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg2",
+  "source": "Rashi",
+  "quote": "אבל בבקעה - שדה הלבן",
+  "sentence": "Rashi notes that a בקעה (field) refers to a שדה הלבן (white field, i.e., an unplanted field)."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg2",
+  "source": "Yad Ramah",
+  "quote": "וכן בגינה סתם כמקום שנהגו לגדור דמי ומחייבין אותו כדין החצר",
+  "sentence": "Yad Ramah states that a standard garden is treated like a place where it is customary to build a partition, and the court obligates the neighbor as in the case of a courtyard."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg2",
+  "source": "Meiri",
+  "quote": "אבל בסתם בקעה אין כופין אותו ובמקום שנהגו אף בבקעה כופין",
+  "sentence": "Meiri rules that in a standard field the court does not compel the neighbor, but in a place where it is customary to build a partition, the court compels even in a field."
+ },
+ {
+  "segId": "Gittin.2a.seg5",
+  "source": "Tosafot Rid",
+  "quote": "פי' בעבור זה הצריכוהו לומר בפני נכתב ובפני נחתם משום דכתיב וכתב לה לשמה",
+  "sentence": "The Tosafot Rid explains that the requirement to say 'בפני נכתב ובפני נחתם (it was written in my presence and signed in my presence)' was instituted because the verse 'וכתב לה' (he shall write for her) implies לשמה (for her sake), and people abroad are not expert in this."
+ },
+ {
+  "segId": "Gittin.2a.seg5",
+  "source": "Rashba",
+  "quote": "ונראה כמו שפירש ר\"י ז\"ל: דמסתמא לשמה קא מסהיד",
+  "sentence": "The Rashba endorses the explanation of ר\"י (Rabbi Yitzchak) that the agent testifies by implication that the גט (bill of divorce) was written לשמה (for her sake)."
+ },
+ {
+  "segId": "Gittin.2a.seg5",
+  "source": "Chiddushei Ramban",
+  "quote": "והיינו דאמרינן בגמרא סתם סופרי דייני מיגמר גמירי ורבנן הוא דאצרוך",
+  "sentence": "The Chiddushei Ramban explains that the Gemara's statement 'סתם סופרי דייני מיגמר גמירי (ordinary scribes of the courts are learned)' means that the Rabbis required the declaration only due to the concern that one might find a namesake and take his גט (bill of divorce)."
+ },
+ {
+  "segId": "Berakhot.10b.seg16",
+  "source": "Chidushei Agadot",
+  "quote": "מאי קיר שקירוה וכו'",
+  "sentence": "Chidushei Agadot asks what the phrase 'קיר (wall)' that they 'קירוה (roofed over)' adds, since the Gemara already said the upper story was uncovered and they roofed it."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg0",
+  "source": "Rashi",
+  "quote": "השותפין - שיש להן חצר בשותפות",
+  "sentence": "Rashi explains that the partners own a courtyard in partnership, with both their houses opening into it."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg0",
+  "source": "Rashi",
+  "quote": "באמצע - זה נותן מחלקו חצי מקום עובי הכותל וכן זה",
+  "sentence": "Rashi says that each partner gives from his share half the space for the wall's thickness."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg0",
+  "source": "Tosafot",
+  "quote": "מתני' השותפין. כולה נזיקין חדא מסכתא היא",
+  "sentence": "Tosafot states that the entire order of נזיקין (torts) is one tractate."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg0",
+  "source": "Meiri",
+  "quote": "השותפין שרצו לעשות מחיצה בחצר בונין את הכותל באמצע",
+  "sentence": "Meiri explains that the mishna deals with partners who agreed to divide the courtyard and then build the wall in the middle."
+ },
+ {
+  "segId": "Nedarim.2a.seg2",
+  "source": "Rashi",
+  "quote": "מודר אני ממך - כלומר הרי עלי כנדר מה שאני נהנה ממך",
+  "sentence": "Rashi explains that 'מודר אני ממך (I am avowed from you)' means the speaker treats benefit from the other as if it were a vow upon himself."
+ },
+ {
+  "segId": "Nedarim.2a.seg2",
+  "source": "Tosafot",
+  "quote": "שאני אוכל לך - יש דגורסין ביו\"ד שאיני אוכל לך",
+  "sentence": "Tosafot notes that some read 'שאיני אוכל לך (that I will not eat of yours)' with a yod, but questions this because vows only take effect on something with substance."
+ },
+ {
+  "segId": "Nedarim.2a.seg2",
+  "source": "Ritva",
+  "quote": "ולמאן דאמר ידים שאין מוכיחות הויין ידים",
+  "sentence": "Ritva discusses the view that non-indicative expressions are considered valid intimations, contrasting it with the opinion that they are not."
+ },
+ {
+  "segId": "Nedarim.2a.seg2",
+  "source": "Ran",
+  "quote": "האומר לחבירו מודרני ממך וכו' - מפרש בגמרא דהיינו ידות",
+  "sentence": "Ran states that the Gemara explains these phrases are 'ידות (intimations of vows).'"
+ },
+ {
+  "segId": "Yoma.9a.seg1",
+  "source": "Rashi",
+  "quote": "המוציא מחבירו עליו הראייה - מכי אפרשיה ואפקעיה משום טבל אין בו אלא ספק גזל לויים ועניים",
+  "sentence": "Rashi explains that the principle 'המוציא מחבירו עליו הראייה (the burden of proof rests upon the claimant)' applies because once the baker separates the tithe and removes it from the status of טבל (untithed produce), there is only a ספק (doubt) of robbing the Levites and the poor."
+ },
+ {
+  "segId": "Yoma.9a.seg1",
+  "source": "Rashi",
+  "quote": "נפרשו ונסקו - שהרי יש בו איסור לא תוכל לאכול בשעריך",
+  "sentence": "Rashi says that regarding second tithe, the bakers should separate it and take it up to Jerusalem because there is an איסור (prohibition) of 'לא תוכל לאכול בשעריך' (you may not eat it within your gates)."
+ },
+ {
+  "segId": "Yoma.9a.seg1",
+  "source": "Tosafot",
+  "quote": "מעשר ראשון ומעשר עני נמי לא המוציא מחבירו עליו הראיה - ולאו דווקא נחתום אלא אפילו כל אדם נמי מפרישן והן שלו",
+  "sentence": "Tosafot states that the principle is not specific to a baker (נחתום), but even any person (כל אדם) separates them and they remain his own."
+ },
+ {
+  "segId": "Yoma.9a.seg1",
+  "source": "Tosafot",
+  "quote": "כיון דדבר מועט הוא שאינו אלא חלק אחד מק' ועוד דמיה מועטין",
+  "sentence": "Tosafot explains that regarding תרומת מעשר (the priestly portion from the first tithe), the Sages did not allow the baker to sell it because it is a small amount, only one part in a hundred, and its value is minimal."
+ },
+ {
+  "segId": "Yoma.9a.seg1",
+  "source": "Piskei Tosafot",
+  "quote": "הלוקח פירות מעם הארץ נותן תרומה ומעשר לכהן ומעשר שני אוכל בירושלים מעשר ראשון ועני המע\"ה",
+  "sentence": "Piskei Tosafot rules that one who buys produce from an עם הארץ (unlearned person) gives תרומה ומעשר (the priestly portion and tithe) to the כהן (priest), eats second tithe in Jerusalem, and regarding first tithe and poor man's tithe, the burden of proof rests upon the claimant."
+ },
+ {
+  "segId": "Sukkah.2a.seg8",
+  "source": "Rashi",
+  "quote": "וסוכה תהיה לצל - משמע אין סכך אלא העשוי לצל",
+  "sentence": "Rashi explains that the verse 'וסוכה תהיה לצל' (and a sukkah will be for shade) implies that סכך (roofing) is only valid when it is made for shade."
+ },
+ {
+  "segId": "Sukkah.2a.seg8",
+  "source": "Rashi",
+  "quote": "אלא בצל דפנות - שהצללין מגיעין זה לזה מתוך גובהן של דפנות",
+  "sentence": "Rashi says that in a sukkah higher than twenty cubits, the shade comes only from the walls, as their shadows reach each other due to the walls' height."
+ },
+ {
+  "segId": "Sukkah.2a.seg8",
+  "source": "Rabbeinu Chananel",
+  "quote": "ור' זירא סוכה לימות המשיח היא",
+  "sentence": "Rabbeinu Chananel says that Rabbi Zeira holds that the verse about a sukkah for shade refers to the messianic era, not to the mitzvah sukkah."
+ },
+ {
+  "segId": "Taanit.3a.seg6",
+  "source": "Rashi",
+  "quote": "עשר נטיעות – המפוזרות בתוך בית סאה חורשין כל בית סאה ערב שביעית עד ר\"ה",
+  "sentence": "Rashi explains that ten saplings scattered within a בית סאה (beit se'a) permit plowing the entire area before the Sabbatical Year until ראש השנה (Rosh Hashanah)."
+ },
+ {
+  "segId": "Taanit.3a.seg6",
+  "source": "Rashi",
+  "quote": "וניסוך המים – כל שבעה",
+  "sentence": "Rashi states that the water libation is performed all seven days of the festival."
+ },
+ {
+  "segId": "Taanit.3a.seg6",
+  "source": "Tosafot",
+  "quote": "עשר נטיעות. פירש\"י נטיעות מפוזרות בבית סאה חורש כל בית סאה בשבילן",
+  "sentence": "Tosafot cites Rashi's explanation that ten saplings scattered in a בית סאה (beit se'a) allow plowing the entire area for their sake."
+ },
+ {
+  "segId": "Taanit.3a.seg6",
+  "source": "Tosafot",
+  "quote": "ערבה. שמקיפין את המזבח וניסוך המים הלכה למשה מסיני כולהו",
+  "sentence": "Tosafot says that the willow ceremony around the altar and the water libation are both a הלכה למשה מסיני (halakha transmitted to Moses from Sinai)."
+ },
+ {
+  "segId": "Taanit.3a.seg6",
+  "source": "Meiri",
+  "quote": "נטיעות שהם רכות וצריכות תקון התירו חכמים לחרוש בהם בתוספות שביעית בכדי יניקתן",
+  "sentence": "Meiri explains that the Sages permitted plowing for tender saplings during the附加 (additional) period of the Sabbatical Year to the extent of their nourishment."
+ },
+ {
+  "segId": "Shabbat.21b.seg9",
+  "source": "Rashi",
+  "quote": "מאי חנוכה - על איזה נס קבעוה",
+  "sentence": "Rashi explains that the Gemara's question 'מאי חנוכה (What is Hanukkah?)' asks for which miracle the holiday was established."
+ },
+ {
+  "segId": "Shabbat.21b.seg9",
+  "source": "Rashi",
+  "quote": "ה\"ג ועשאום ימים טובים בהלל והודאה",
+  "sentence": "Rashi states that the correct version of the baraita is 'and made them holidays with Hallel and thanksgiving,' meaning work is not forbidden on Hanukkah."
+ },
+ {
+  "segId": "Shabbat.21b.seg9",
+  "source": "Tosafot",
+  "quote": "שהיה מונח בחותמו של כ\"ג - אם כבר גזרו על הנכרים להיות כזבים",
+  "sentence": "Tosafot notes that if the decree making gentiles like זבים (zavim) had already been enacted, the oil must have been sealed in the ground to avoid impurity from lifting."
+ },
+ {
+  "segId": "Shabbat.21b.seg9",
+  "source": "Chidushei Agadot",
+  "quote": "מאי חנוכה כו'. ופירוש הר\"ן כלומר חנו בכ\"ה",
+  "sentence": "Chidushei Agadot cites the Ran's explanation that 'חנוכה' means 'חנו בכ\"ה (they rested on the 25th),' but questions this because work is permitted on Hanukkah."
+ },
+ {
+  "segId": "Shabbat.21b.seg9",
+  "source": "Meiri",
+  "quote": "נר חנוכה אע\"פ שאדם יכול להניחה ברה\"ר אם הזיק חייב לשלם",
+  "sentence": "Meiri rules that even though one may place a Hanukkah lamp in the public domain, if it causes damage the owner is liable to pay."
+ },
+ {
+  "segId": "Bava_Kamma.2a.seg9",
+  "source": "Rabbeinu Chananel",
+  "quote": "גבי טומאות תנן אבות טומאות כו' תולדותיהן לאו כיוצא בהן הכא מאי",
+  "sentence": "Rabbeinu Chananel (רבינו חננאל) raises a question: regarding טומאות (ritual impurities), we learn that the primary categories are listed, but their subcategories are not similar to them; here, in damages, what is the case?"
+ },
+ {
+  "segId": "Bava_Kamma.2a.seg9",
+  "source": "Tosafot Rid",
+  "quote": "אבות הטומאות השרץ ושכבת זרע וטמא מת ומצורע בימי סיפורו ומי חטאת שאין בהן כדי הזייה",
+  "sentence": "Tosafot Rid (תוספות רי\"ד) lists the primary categories of טומאה (ritual impurity) as the שרץ (creeping animal), שכבת זרע (semen), טמא מת (one impure from a corpse), a מצורע (leper) during his counting days, and מי חטאת (purification water) that lacks enough for sprinkling."
+ },
+ {
+  "segId": "Bava_Kamma.2a.seg9",
+  "source": "Tosafot Rid",
+  "quote": "הרי אלו מטמאין אדם וכלי במגע וכלי חרס באויר ואינן מטמאין במשא",
+  "sentence": "Tosafot Rid (תוספות רי\"ד) states that these primary categories of טומאה (ritual impurity) render a person and vessels impure through contact and earthenware vessels through airspace, but do not render impure through carrying."
+ },
+ {
+  "segId": "Bava_Kamma.2a.seg9",
+  "source": "Tosafot Rid",
+  "quote": "שום טמא מת לא יטמא במשא",
+  "sentence": "Tosafot Rid (תוספות רי\"ד) asserts that no one impure from a corpse can render impure through carrying."
+ },
+ {
+  "segId": "Berakhot.2a.seg4",
+  "source": "Rashi",
+  "quote": "הקטר חלבים ואברים – של קרבנות שנזרק דמן ביום",
+  "sentence": "Rashi explains that the burning of fats and limbs refers to sacrifices whose blood was sprinkled during the day."
+ },
+ {
+  "segId": "Berakhot.2a.seg4",
+  "source": "Rashi",
+  "quote": "אם כן למה אמרו חכמים עד חצות – בקריאת שמע ובאכילת קדשים",
+  "sentence": "Rashi states that the question 'If so, why did the Sages say until midnight' refers to both קריאת שמע (Shema) and eating קדשים (sacred offerings)."
+ },
+ {
+  "segId": "Berakhot.2a.seg4",
+  "source": "Meiri",
+  "quote": "הקטר חלבים בקרבנות שבשרן נאכל לבעלים או לכהנים",
+  "sentence": "Meiri says that the burning of fats applies to offerings whose flesh is eaten by the owners or priests."
+ },
+ {
+  "segId": "Berakhot.2a.seg4",
+  "source": "Meiri",
+  "quote": "אם כן למה אמרו חכמים עד חצות, ר\"ל בק\"ש ובקרבנות הנאכלים ליום ולילה",
+  "sentence": "Meiri explains that the question 'If so, why did the Sages say until midnight' refers to קריאת שמע (Shema) and offerings eaten for a day and a night."
+ },
+ {
+  "segId": "Sukkah.2a.seg5",
+  "source": "Rashi",
+  "quote": "ואיבעית אימא בדאורייתא נמי - שייך למימר תקנתא",
+  "sentence": "Rashi explains that even in a Torah law context, the concept of a remedy (תקנתא) can apply."
+ },
+ {
+  "segId": "Sukkah.2a.seg5",
+  "source": "Rashi",
+  "quote": "סוכה דנפישי מילתה - ואין דומין תקנותיהן זו לזו",
+  "sentence": "Rashi says that regarding a סוכה (sukka), whose matters are numerous, the remedies are not similar to each other."
+ },
+ {
+  "segId": "Sukkah.2a.seg5",
+  "source": "Rashi",
+  "quote": "מבוי לא נפיש מיליה - באותה משנה",
+  "sentence": "Rashi states that a מבוי (alleyway) does not have many matters in that mishna."
+ },
+ {
+  "segId": "Sukkah.2a.seg5",
+  "source": "Meiri",
+  "quote": "עד עשרים אמה אדם יודע שהוא דר בסוכה",
+  "sentence": "The מאירי (Meiri) writes that up to twenty cubits a person knows he is dwelling in a סוכה (sukka)."
+ },
+ {
+  "segId": "Sanhedrin.2a.seg1",
+  "source": "Rashi",
+  "quote": "האונס ומפתה - נערה בתולה חמשים כסף:",
+  "sentence": "Rashi explains that the cases of one who rapes or seduces refer to a virgin girl for whom the penalty is fifty silver shekels."
+ },
+ {
+  "segId": "Sanhedrin.2a.seg1",
+  "source": "Rashi",
+  "quote": "מוציא שם רע - לא מצאתי לבתך בתולים וגו' וענשו אותו מאה כסף",
+  "sentence": "Rashi explains that the defamer is one who says 'I did not find your daughter's virginity' and is penalized one hundred silver shekels."
+ },
+ {
+  "segId": "Sanhedrin.2a.seg1",
+  "source": "Meiri",
+  "quote": "וכן אונס ומפתה נערה בתולה שבא האב לתבוע ממנו חמשים של קנס",
+  "sentence": "Meiri states that the father comes to claim the fifty-shekel fine for rape or seduction of a virgin."
+ },
+ {
+  "segId": "Sanhedrin.2a.seg1",
+  "source": "Meiri",
+  "quote": "וחכמים אומרים בעשרים ושלשה מפני שיש בו צד דיני נפשות",
+  "sentence": "Meiri reports that the Rabbis require twenty-three judges because the case has an aspect of capital law."
+ },
+ {
+  "segId": "Ketubot.12a.seg1",
+  "source": "Rashi",
+  "quote": "וניחוש שמא תחתיו זינתה - אמתניתין פריך",
+  "sentence": "Rashi explains that the question 'וניחוש שמא תחתיו זינתה' is directed at the mishna, which states that the second husband cannot claim טענת בתולים (a claim of virginity)."
+ },
+ {
+  "segId": "Ketubot.12a.seg1",
+  "source": "Rashi",
+  "quote": "כשקידש ובעל לאלתר גרסינן",
+  "sentence": "Rashi states that the correct text reads 'כשקידש ובעל לאלתר' (when he betrothed and engaged in intercourse immediately), not 'כשקידש לאלתר ובעל לאלתר'."
+ },
+ {
+  "segId": "Ketubot.12a.seg1",
+  "source": "Tosafot",
+  "quote": "ונראה לר\"י דלרב אשי פריך",
+  "sentence": "Tosafot, citing ר\"י (Rabbi Yitzchak), says that the question 'וניחוש שמא תחתיו זינתה' is directed at רב אשי (Rav Ashi)."
+ },
+ {
+  "segId": "Ketubot.12a.seg1",
+  "source": "Rashba",
+  "quote": "ואינו מחוור דאם כן תיקשי לך נמי מתניתין דקתני האוכל אצל חמיו ביהודה",
+  "sentence": "Rashba rejects Rashi's explanation, arguing that if it were correct, the same difficulty would arise from the mishna about one who eats at his father-in-law's in Judea."
+ },
+ {
+  "segId": "Ketubot.12a.seg1",
+  "source": "Chiddushei Ramban",
+  "quote": "ועיקר הפירוש דהא דאמרינן וליחש שמא תחתיו זינתה לאו לאסרה עליו קאמרי' אלא להפסידה כתובתה",
+  "sentence": "Chiddushei Ramban states that the main interpretation is that the question 'וניחוש שמא תחתיו זינתה' is not about forbidding her to him, but about causing her to lose her כתובה (marriage contract)."
+ },
+ {
+  "segId": "Sanhedrin.2a.seg2",
+  "source": "Rashi",
+  "quote": "דאם אמת היה שזינתה תחתיו היא בסקילה",
+  "sentence": "Rashi explains that the case of מוציא שם רע (a defamer) involves capital law because if the wife truly committed adultery she would be liable to stoning."
+ },
+ {
+  "segId": "Bava_Kamma.2a.seg2",
+  "source": "Meiri",
+  "quote": "לא ראי השור כראי המבעה וסמך בזה שור למבעה שלא כסדר שהוזכר תחלה",
+  "sentence": "The Meiri explains that the mishna pairs 'שור (Ox)' with 'מבעה (Maveh)' out of the original order to set up the subsequent comparisons."
+ },
+ {
+  "segId": "Bava_Kamma.2a.seg2",
+  "source": "Meiri",
+  "quote": "לא ענין השור כענין המבעה כדי ללמוד אחד מחברו",
+  "sentence": "The Meiri says the phrase 'לא הרי השור כראי המבעה' means the nature of 'שור (Ox)' is not like that of 'מבעה (Maveh)', so one cannot be derived from the other."
+ },
+ {
+  "segId": "Bava_Kamma.2a.seg2",
+  "source": "Rashba",
+  "quote": "לא חש לומר לא ראי האש כראי השור והמבעה לפי שקצר בלשון",
+  "sentence": "The Rashba explains that the mishna omitted the phrase 'not the fire like the ox and the maveh' because it abbreviated the language."
+ },
+ {
+  "segId": "Kiddushin.2a.seg0",
+  "source": "Rashi",
+  "quote": "האשה נקנית - לבעלה:",
+  "sentence": "Rashi explains that 'the woman is acquired' means she is acquired for her husband."
+ },
+ {
+  "segId": "Kiddushin.2a.seg0",
+  "source": "Rashi",
+  "quote": "בכסף ובשטר - מפרש בברייתא בגמ'",
+  "sentence": "Rashi notes that the methods of acquisition through money and document are explained in the Braisa in the Gemara."
+ },
+ {
+  "segId": "Kiddushin.2a.seg0",
+  "source": "Tosafot",
+  "quote": "האשה נקנית - הכא תני בה\"א",
+  "sentence": "Tosafot observes that here the Mishnah teaches 'האשה' with a ה, as in many other places regarding איש or אשה."
+ },
+ {
+  "segId": "Kiddushin.2a.seg0",
+  "source": "Tosafot",
+  "quote": "ב\"ש אומרים בדינר - במס' עדויות",
+  "sentence": "Tosafot notes that the dispute between Beit Shammai and Beit Hillel is taught in Eduyot among the leniencies of Beit Shammai and stringencies of Beit Hillel."
+ },
+ {
+  "segId": "Kiddushin.2a.seg0",
+  "source": "Meiri",
+  "quote": "האשה נקנית בשלש דרכים וקונה את עצמה בשתי דרכים",
+  "sentence": "Meiri explains that the Mishnah states a woman is acquired in three ways and acquires herself in two ways."
+ },
+ {
+  "segId": "Shabbat.55b.seg4",
+  "source": "Rashi",
+  "quote": "אלא לאו ר\"ש בן אלעזר - דאמר משה ואהרן בחטאם מתו ומודה בהני",
+  "sentence": "Rashi explains that the baraita must be from רבי שמעון בן אלעזר (Rabbi Shimon ben Elazar), who holds that even Moses and Aaron died due to their sin, and he agrees regarding those four who died without sin."
+ },
+ {
+  "segId": "Shabbat.55b.seg4",
+  "source": "Tosafot",
+  "quote": "וש\"מ יש מיתה בלא חטא ויש יסורים בלא עון",
+  "sentence": "Tosafot states that we learn from this that there is death without sin and suffering without iniquity."
+ },
+ {
+  "segId": "Shabbat.55b.seg4",
+  "source": "Tosafot",
+  "quote": "ואע\"ג דבמאי דקאמר אין יסורין בלא עון לא איתותב",
+  "sentence": "Tosafot notes that even though the statement 'there is no suffering without iniquity' was not refuted, the refutation applies to the claim about death without sin."
+ },
+ {
+  "segId": "Niddah.2a.seg0",
+  "source": "Rashi",
+  "quote": "אם ראתה דם די לנו אם תטמא תרומה וטהרות שתגע בהן משעת ראייה ואילך",
+  "sentence": "Rashi explains that according to שמאי (Shammai), if a woman sees blood, it is sufficient to deem impure only the תרומה (priestly portion) and טהרות (pure items) she touches from the time of seeing onward."
+ },
+ {
+  "segId": "Niddah.2a.seg0",
+  "source": "Rashi",
+  "quote": "מפקידה לפקידה - בדקה עצמה באחד בשבת ומצאתה טהורה וליום רביעי בדקה ומצאתה טמאה",
+  "sentence": "Rashi explains that 'מפקידה לפקידה (from examination to examination)' refers to a case where she examined herself on Sunday and found herself pure, and on Wednesday examined and found herself impure."
+ },
+ {
+  "segId": "Niddah.2a.seg0",
+  "source": "Rashi",
+  "quote": "ואפי' לימים הרבה - בין בדיקה ראשונה לשניה מטמאינן כל הטהרות",
+  "sentence": "Rashi says that 'ואפי' לימים הרבה (and even for many days)' means we deem impure all טהרות (pure items) she handled between the first and second examinations."
+ },
+ {
+  "segId": "Niddah.2a.seg0",
+  "source": "Tosafot HaRosh",
+  "quote": "כל לאו דוקא דמודה שמאי בשוטה",
+  "sentence": "Tosafot HaRosh says that the word 'כל (all)' is not precise, because שמאי (Shammai) concedes regarding a שוטה (foolish woman) that her time is not sufficient."
+ },
+ {
+  "segId": "Niddah.2a.seg0",
+  "source": "Chiddushei Ramban",
+  "quote": "פי' לשון דיין בכל מקום לומר דיין בכך",
+  "sentence": "Chiddushei Ramban explains that the term 'דיין (sufficient)' everywhere means that it is enough, even though there is room for further stringency."
+ },
+ {
+  "segId": "Yoma.9a.seg2",
+  "source": "Rashi",
+  "quote": "חובטין אותן - (מן) הנחתומין כל י\"ב חודש משנה לשנה הממונים מתחדשין ומכבידין למצוא עלילות לגבות ממון כשהן מתחדשין",
+  "sentence": "Rashi explains that the officers beat the bakers throughout the twelve months, and each year new appointees are appointed who oppress them by finding pretexts to collect money when they are renewed."
+ },
+ {
+  "segId": "Yoma.9a.seg2",
+  "source": "Rashi",
+  "quote": "לא אטרחונהו - וסמכו לומר שרוב עמי הארץ מעשרין הן",
+  "sentence": "Rashi says that the Sages did not burden them because they relied on the presumption that most עמי הארץ (ignorant people) tithe their produce."
+ },
+ {
+  "segId": "Yoma.9a.seg2",
+  "source": "Rashi",
+  "quote": "פורסי - פקידי המלך",
+  "sentence": "Rashi explains that פורסי (pursei) are the king's appointees."
+ },
+ {
+  "segId": "Yoma.9a.seg2",
+  "source": "Tosafot Yeshanim",
+  "quote": "ולא אטרחינהו רבנן. וא\"ת הא דאמרינן בהזהב (דף נז.) הקדש שוה מנה שחיללו על שוה פרוטה מחולל והוא הדין למעשר שני",
+  "sentence": "Tosafot Yeshanim raises a difficulty: since the Gemara in Bava Metzia says that consecrated property worth a maneh can be redeemed for a perutah, and the same applies to מעשר שני (second tithe), why did the Sages not require the bakers to redeem the tithe cheaply rather than burden them?"
+ },
+ {
+  "segId": "Beitzah.2a.seg8",
+  "source": "Rashi",
+  "quote": "בשיטת משנה זו לפי שמוחלפת שיטתה",
+  "sentence": "Rashi explains that the mishna in Shabbat is reversed from its correct version."
+ },
+ {
+  "segId": "Beitzah.2a.seg8",
+  "source": "Rashba",
+  "quote": "שכך קבל מרבו",
+  "sentence": "Rashba states that Rav Nachman received this interpretation from his teacher."
+ },
+ {
+  "segId": "Beitzah.2a.seg8",
+  "source": "Shita Mekubetzet",
+  "quote": "דמפכינן ליה דבית הלל אומרים מגביהין מעל השלחן",
+  "sentence": "Shita Mekubetzet says that the mishna in Shabbat is reversed so that Beit Hillel say one may lift bones and shells from the table."
+ },
+ {
+  "segId": "Taanit.3a.seg9",
+  "source": "Rashi",
+  "quote": "האמר משעת הנחתו – דהיינו בשביעי והכא קתני יו\"ט האחרון של חג דהיינו בשמיני",
+  "sentence": "Rashi explains that the phrase 'משעת הנחתו (from the time one puts down the lulav)' refers to the seventh day of Sukkot, while the baraita mentions 'יו\"ט האחרון של חג (the concluding Festival day of the festival)', which is the eighth day."
+ },
+ {
+  "segId": "Makkot.2a.seg6",
+  "source": "Rashi",
+  "quote": "המחלל אינו מתחלל - כהן הנושא את הגרושה שמחלל את זרעו אין הוא עצמו מתחלל מן הכהונה",
+  "sentence": "Rashi explains that a priest who marries a divorcee disqualifies his offspring but does not himself become disqualified from the priesthood."
+ },
+ {
+  "segId": "Makkot.2a.seg6",
+  "source": "Meiri",
+  "quote": "הכהן עצמו שעשה עבירה אפילו דרך נשואין אינו מתחלל שנאמר ולא יחלל זרעו",
+  "sentence": "Meiri says that the priest himself who commits a transgression, even through marriage, is not disqualified, as it is stated 'and he shall not profane his offspring.'"
+ },
+ {
+  "segId": "Kiddushin.2a.seg1",
+  "source": "Rashi",
+  "quote": "היבמה נקנית - ליבם",
+  "sentence": "Rashi explains that the יבמה (yevamah) is acquired specifically for the יבם (yavam)."
+ },
+ {
+  "segId": "Kiddushin.2a.seg1",
+  "source": "Rashi",
+  "quote": "בביאה - להיות כאשתו לכל דבר",
+  "sentence": "Rashi states that the acquisition through ביאה (intercourse) makes her like his wife for all matters."
+ },
+ {
+  "segId": "Kiddushin.2a.seg1",
+  "source": "Tosafot",
+  "quote": "תימה דלא תני מניינא כדלעיל",
+  "sentence": "Tosafot questions why the Mishnah did not teach a list of ways for the יבמה (yevamah) as it did for the woman."
+ },
+ {
+  "segId": "Kiddushin.2a.seg1",
+  "source": "Tosafot",
+  "quote": "וי\"ל דבחדא מילתא אין לשנות מניינא",
+  "sentence": "Tosafot answers that for a single item, one does not repeat the list form."
+ },
+ {
+  "segId": "Avodah_Zarah.2a.seg5",
+  "source": "Rashi",
+  "quote": "עבודת כוכבים תבוא ותעיד על עובדיה לחייבם",
+  "sentence": "Rashi says that the objects of idol worship will come and testify against their worshippers to condemn them."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg4",
+  "source": "Rashi",
+  "quote": "ועושין חזית מכאן ומכאן - להודיע ששניהם עשאוהו",
+  "sentence": "Rashi explains that the border marks on both sides indicate that both partners built the wall."
+ },
+ {
+  "segId": "Bava_Batra.2a.seg4",
+  "source": "Yad Ramah",
+  "quote": "האי אם עשו דקתני אבנין הכותל קאי",
+  "sentence": "Yad Ramah states that the phrase 'if they made' in the mishna refers to building the wall in the future, not to a past action."
+ },
+ {
+  "segId": "Nedarim.2a.seg3",
+  "source": "Rashi",
+  "quote": "מנודה אני לך - כלומר כמנודה שאסור לההנותו כך אהא אסור ליהנות ממך",
+  "sentence": "Rashi explains that the phrase 'מנודה אני לך (I am ostracized from you)' means that just as an ostracized person is forbidden to benefit others, so the speaker forbids himself from benefiting from the listener."
+ },
+ {
+  "segId": "Nedarim.2a.seg3",
+  "source": "Rashi",
+  "quote": "ר׳ עקיבא היה חוכך בזה להחמיר - כאדם שמתחכך אילך ואילך כך איהו לא בריר ליה שיהא ודאי אסור",
+  "sentence": "Rashi says that Rabbi Akiva was uncertain about this case, like a person who rubs back and forth, and he did not clarify that it is definitely forbidden."
+ },
+ {
+  "segId": "Nedarim.2a.seg3",
+  "source": "Ran",
+  "quote": "חוכך כאדם שהוא מסופק בדבר ומתחכך בעצמו מפני שאינו יכול לבררו",
+  "sentence": "Ran explains that 'חוכך (was uncertain)' means like a person who is doubtful about a matter and rubs himself because he cannot clarify it."
+ },
+ {
+  "segId": "Nedarim.2a.seg3",
+  "source": "Ritva",
+  "quote": "פי' חוכך מלשון נתחכך בכותל או מטעים לחכו ועניינו שהיה מסתפק בדבר להחמיר",
+  "sentence": "Ritva explains that 'חוכך (was uncertain)' is from the language of rubbing against a wall or tasting with the palate, and its meaning is that he was doubtful about the matter and inclined to be stringent."
+ },
+ {
+  "segId": "Makkot.2a.seg5",
+  "source": "Rashi",
+  "quote": "ואם תעשהו חלל והוא כהן פסלת את זרעו לעולם",
+  "sentence": "Rashi explains that if you make the witness a חלל (disqualified priest) and he is a priest, you disqualify his offspring forever."
+ },
+ {
+  "segId": "Makkot.2a.seg5",
+  "source": "Rashi",
+  "quote": "בעינן כאשר זמם - והוא זמם לפסול את הנדון ואת זרעו",
+  "sentence": "Rashi says we require 'as he conspired' and he conspired to disqualify the accused and his offspring."
+ },
+ {
+  "segId": "Makkot.2a.seg5",
+  "source": "Tosafot",
+  "quote": "קשיא היכא שמעידין שהוא מצרי שני דאינן באין לפסול זרעו כי אם לפסלו",
+  "sentence": "Tosafot raise a difficulty: when witnesses testify that he is a second-generation Egyptian, they only come to disqualify him, not his offspring."
+ },
+ {
+  "segId": "Makkot.2a.seg5",
+  "source": "Chidushei Halachot",
+  "quote": "ומאי קושיא דאימא דקושטא דהכי הוא דנפסל",
+  "sentence": "Chidushei Halachot asks what the difficulty is, suggesting that perhaps the truth is that he is disqualified."
+ },
+ {
+  "segId": "Kiddushin.2a.seg2",
+  "source": "Rashi",
+  "quote": "משום דקבעי למיתני כסף",
+  "sentence": "Rashi explains that the mishna uses the language of acquisition because it needs to teach about money."
+ },
+ {
+  "segId": "Kiddushin.2a.seg2",
+  "source": "Tosafot",
+  "quote": "אי נמי בשטר נמי אשכחן לשון קניין",
+  "sentence": "Tosafot notes that the language of acquisition is also found with a contract, as in the verse 'ואקח את ספר המקנה' (I took the book of acquisition)."
+ },
+ {
+  "segId": "Kiddushin.2a.seg2",
+  "source": "Rashba",
+  "quote": "דעיקר קיחה שבכסף קנין הוא",
+  "sentence": "Rashba states that the primary taking involved in money is acquisition."
+ },
+ {
+  "segId": "Kiddushin.2a.seg2",
+  "source": "Chidushei Halachot",
+  "quote": "מיהו לא מצי למימר משום דקא בעי למתני שטר",
+  "sentence": "Chidushei Halachot argues that one cannot say the mishna used acquisition language because it needed to teach about a contract, since the verbal analogy of 'קיחה קיחה' (taking) was not accepted for a contract."
+ },
+ {
+  "segId": "Berakhot.2a.seg8",
+  "source": "Rashi",
+  "quote": "הא דתנא ערבין ברישא יליף מברייתו של עולם",
+  "sentence": "Rashi explains that the reason the mishna teaches evening first is derived from the order of creation."
+ },
+ {
+  "segId": "Berakhot.2a.seg8",
+  "source": "Rashba",
+  "quote": "אקושיין דליתני שחרית ברישא קא מהדר לתרוצי",
+  "sentence": "Rashba says that the answer 'יליף מבריתו של עולם' (derives from the creation of the world) responds to the question of why the mishna did not teach morning first."
+ },
+ {
+  "segId": "Berakhot.2a.seg8",
+  "source": "Shita Mekubetzet",
+  "quote": "תשובה היא למאי דאמרינן ליתני שחרין ברישא",
+  "sentence": "Shita Mekubetzet says that the statement 'יליף מברייתו של עולם' (derives from the creation of the world) is an answer to what was said: 'let the mishna teach morning first'."
+ },
+ {
+  "segId": "Yoma.9a.seg5",
+  "source": "Ritva",
+  "quote": "ואע״ג דאמר רבי שמואל בר נחמני אמר רבי יונתן כל האומר בני עלי חטאו אינו אלא טועה",
+  "sentence": "Ritva explains that although Rabbi Shmuel bar Nachmani said that anyone who says the sons of Eli sinned is mistaken, the verse still calls it גלוי עריות (forbidden sexual relations)."
+ },
+ {
+  "segId": "Yoma.9a.seg5",
+  "source": "Ritva",
+  "quote": "ר׳ יוחנן בן תורתא אמרו בירושלמי שנקרא כן על שם שמכר פרתו לגוי",
+  "sentence": "Ritva cites the ירושלמי (Jerusalem Talmud) that Rabbi Yochanan ben Torta was so named because he sold his cow to a gentile."
+ },
+ {
+  "segId": "Yoma.9a.seg5",
+  "source": "Chidushei Agadot",
+  "quote": "כל האומר בנו עלו חטאו אינו אלא טועה מתוך ששהו את קיניהן",
+  "sentence": "Chidushei Agadot says that anyone who says the sons of Eli sinned is mistaken, because they merely delayed the קיניהן (bird offerings)."
+ },
+ {
+  "segId": "Shabbat.55b.seg18",
+  "source": "Tosafot",
+  "quote": "מתוך שהיה לו לפנחס למחות - פליג אר' יונתן דאמר שניהם לא חטאו",
+  "sentence": "Tosafot says that the Gemara's statement 'since Pinehas should have protested' disagrees with רבי יונתן (Rabbi Yonatan), who said that both sons of Eli did not sin."
+ },
+ {
+  "segId": "Chullin.2a.seg3",
+  "source": "Rashi",
+  "quote": "התם כדקתני טעמא - דעקר להכל דרישא",
+  "sentence": "Rashi explains that the Gemara's answer 'there, as it teaches the reason' means that the mishna in תמורה (Temurah) uproots the implication of the word 'הכל' (everyone) in its first clause, so that it is not understood as לכתחילה (the ideal standard)."
+ },
+ {
+  "segId": "Chullin.2a.seg3",
+  "source": "Tosafot",
+  "quote": "התם כדקתני טעמא - פירש בקונטרס דעקר ליה להכל דרישא",
+  "sentence": "Tosafot object that Rashi's interpretation of 'התם כדקתני טעמא' (there, as it teaches the reason) as uprooting the word 'הכל' (everyone) is not supported by the language of the Gemara."
+ },
+ {
+  "segId": "Chullin.2a.seg3",
+  "source": "Tosafot",
+  "quote": "וסופג את הארבעים - וא\"ת הוה ליה למימר וסופג שמונים",
+  "sentence": "Tosafot raise a difficulty: the mishna should have said 'and he incurs eighty lashes' because there are two negative commandments, 'לא יחליפנו' (he shall not exchange it) and 'לא ימיר' (he shall not substitute)."
+ },
+ {
+  "segId": "Chullin.2a.seg3",
+  "source": "Rashba",
+  "quote": "פירש רש\"י ז\"ל התם עקר ליה להכל דרישא",
+  "sentence": "Rashba reports Rashi's explanation that the Gemara's answer means the mishna in תמורה (Temurah) uproots the word 'הכל' (everyone) from its first clause."
+ },
+ {
+  "segId": "Chullin.2a.seg3",
+  "source": "Chiddushei Ramban",
+  "quote": "פירש\"י ז\"ל דעקר ליה להכל דרישא",
+  "sentence": "Chiddushei Ramban cites Rashi's explanation that the Gemara's answer means the mishna uproots the word 'הכל' (everyone) from its first clause, but finds this interpretation unconvincing."
+ },
+ {
+  "segId": "Sanhedrin.2a.seg7",
+  "source": "Rashi",
+  "quote": "ואדם כיוצא בהן - כקרקעות דבעי נמי תשע וכהן לשומו",
+  "sentence": "Rashi explains that the valuation of a person for a vow requires nine judges and a priest, just like land."
+ },
+ {
+  "segId": "Sanhedrin.2a.seg7",
+  "source": "Rashi",
+  "quote": "והקרקעות - של הקדש צריך ט' והעשירי כהן לשומן",
+  "sentence": "Rashi states that consecrated land requires nine judges and a tenth who is a priest for its valuation."
+ },
+ {
+  "segId": "Sanhedrin.2a.seg7",
+  "source": "Rashi",
+  "quote": "ואדם - הבא לפדות עצמו מיד הקדש צריך עשרה לשומו",
+  "sentence": "Rashi says that a person redeeming himself from consecrated property requires ten judges for his valuation."
+ },
+ {
+  "segId": "Sanhedrin.2a.seg7",
+  "source": "Maharam",
+  "quote": "דשאני פקדון דאיהו בעין ומיד שכופר בו נעשה כאילו עתה גוזלו מיד בעלים",
+  "sentence": "Maharam explains that a deposit is different because it is still in existence, so when one denies it, it is as if he is robbing the owner at that moment."
+ },
+ {
+  "segId": "Kiddushin.2a.seg3",
+  "source": "Rashi",
+  "quote": "וכסף מנלן - לאו הכא קא בעי לה אלא לקמן",
+  "sentence": "Rashi explains that the question 'from where do we derive money' is not asked here but later on Kiddushin 3b."
+ },
+ {
+  "segId": "Kiddushin.2a.seg3",
+  "source": "Tosafot",
+  "quote": "וכסף מנלן גמר קיחה קיחה משדה עפרון",
+  "sentence": "Tosafot state that the derivation of money for betrothal is learned via a verbal analogy of 'taking' from the field of Ephron."
+ },
+ {
+  "segId": "Kiddushin.2a.seg3",
+  "source": "Meiri",
+  "quote": "וכסף מנלן הזהר מלפרש מנלן דאשה מתקדשת בו שזו לקמיה קא בעי לה",
+  "sentence": "Meiri warns not to interpret 'from where do we derive money' as asking about the source for a woman being betrothed with it, since that question is asked later."
+ },
+ {
+  "segId": "Avodah_Zarah.2a.seg4",
+  "source": "Rashi",
+  "quote": "ישמעו - עובדי כוכבים את העדות שמצות מעידות ויאמרו אמת דין הוא שראוין ישראל להצטדק",
+  "sentence": "Rashi explains that the nations will hear the testimony that the מצות (commandments) bear, and they will say it is just that Israel is vindicated."
+ },
+ {
+  "segId": "Avodah_Zarah.2a.seg4",
+  "source": "Chidushei Agadot",
+  "quote": "בכל מעשה ידי אדם נברא דבר רוחני לפי המעשה",
+  "sentence": "Chidushei Agadot says that in every human action a spiritual entity is created corresponding to that action."
+ },
+ {
+  "segId": "Avodah_Zarah.2a.seg4",
+  "source": "Meiri",
+  "quote": "כל מצות שישראל עושין בעולם הזה באות ומעידות להם לעולם הבא",
+  "sentence": "Meiri states that all the מצות (commandments) that Israel performs in this world come and testify for them in the World-to-Come."
+ }
+]

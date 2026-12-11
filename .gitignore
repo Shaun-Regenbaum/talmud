@@ -36,3 +36,6 @@ Thumbs.db
 *.swo
 __pycache__/
 *.local.test.ts
+
+# Benchmark items built from other people's texts (Kollel Iyun HaDaf, Beit Yosef benchmark): kept local
+packages/talmud/evals/bench/private/
