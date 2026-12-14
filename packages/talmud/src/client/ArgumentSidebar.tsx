@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
 import { PersonConnections } from './PersonConnections';
 import { PersonEra } from './PersonEra';
 import { PersonStatus } from './PersonStatus';
@@ -3795,7 +3796,7 @@ function RishonimSources(props: SpecialBlockProps): JSX.Element {
                   'line-height': 1.65,
                   color: '#222',
                 }}
-                innerHTML={c.textHe}
+                innerHTML={sanitizeHtml(c.textHe)}
               />
             </Show>
             {/* Hebrew mode shows the Hebrew commentary alone; the English
@@ -3808,7 +3809,7 @@ function RishonimSources(props: SpecialBlockProps): JSX.Element {
                   'line-height': 1.55,
                   color: '#5b5f66',
                 }}
-                innerHTML={c.textEn}
+                innerHTML={sanitizeHtml(c.textEn)}
               />
             </Show>
           </details>

@@ -1,4 +1,5 @@
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
+import { securityHeaders } from '@corpus/core/http/security-headers';
 import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
 import {
@@ -75,6 +76,10 @@ interface Env extends TanachEnv, Omit<StagingEnv, 'CACHE'> {
 }
 
 const app = new Hono<{ Bindings: Env }>();
+
+// First, so it wraps every route below: the browser-hardening response headers.
+// Files the asset pipeline serves on its own get theirs from static/_headers.
+app.use('*', securityHeaders());
 
 app.get('/api/billing', async (c) => {
   if (!c.env.BILLING_DB || !c.env.BILLING_APP)

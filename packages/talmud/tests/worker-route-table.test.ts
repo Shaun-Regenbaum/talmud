@@ -18,6 +18,7 @@ import { app } from '../src/worker/index';
 // and say so in the pull request. If a diff shows up here that you did not mean
 // to make, the move changed behaviour — fix the move, not the list.
 const EXPECTED_ROUTES = [
+  'ALL /*',
   'GET /api/billing',
   'ALL /*',
   'ALL /api/study-event',

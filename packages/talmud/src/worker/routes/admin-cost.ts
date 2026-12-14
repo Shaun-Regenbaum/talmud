@@ -294,6 +294,10 @@ export function registerAdminCostRoutes(app: Hono<{ Bindings: Bindings }>): void
    *   ?concurrent=1   fire them all at once (replicates the backfill's burst)
    */
   app.get('/api/admin/hb-probe', async (c) => {
+    // Each page listed is an uncached request from this worker to HebrewBooks,
+    // and the caller chooses how many. Studio secret only, so the worker cannot
+    // be pointed at their site by a stranger.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     const tractate = c.req.query('tractate') ?? 'Berakhot';
     const pages = (c.req.query('pages') ?? '2a,5a,10a,15b,20a')
       .split(',')

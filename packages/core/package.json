@@ -20,7 +20,8 @@
     "./run/*": "./src/run/*.ts",
     "./telemetry/*": "./src/telemetry/*.ts",
     "./mcp/*": "./src/mcp/*.ts",
-    "./text/*": "./src/text/*.ts"
+    "./text/*": "./src/text/*.ts",
+    "./http/*": "./src/http/*.ts"
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.1.1",

@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
 import { AiStatusBanner } from '@corpus/ui/AiStatusBanner';
 import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
 import { BidiText } from '@corpus/ui/BidiText';
@@ -1596,7 +1597,11 @@ export function App(): JSX.Element {
                         <SourceCard title={loc().lang === 'he' ? cm.heName : cm.en}>
                           <For each={useEn ? cm.enText : cm.he}>
                             {(seg) => (
-                              <p class="comm-text" dir={useEn ? 'ltr' : 'rtl'} innerHTML={seg} />
+                              <p
+                                class="comm-text"
+                                dir={useEn ? 'ltr' : 'rtl'}
+                                innerHTML={sanitizeHtml(seg)}
+                              />
                             )}
                           </For>
                         </SourceCard>

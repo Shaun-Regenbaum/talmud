@@ -111,18 +111,61 @@ describe('rateLimitMiddleware', () => {
     expect([browser.status, mcp.status, trusted.status]).toEqual([200, 200, 200]);
   });
 
-  it('never limits a real browser, even one that does not send sec-fetch-site', async () => {
+  // An in-app browser that does not send sec-fetch-site. A script can send the
+  // same User-Agent, so this is also what a caller faking a browser looks like.
+  const browserLike = {
+    'cf-connecting-ip': '1.2.3.4',
+    'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7) Twitter for iPhone',
+  };
+
+  it('never limits the reads of a real browser, even one that does not send sec-fetch-site', async () => {
     const res = await build().request(
       '/api/x',
-      {
-        headers: {
-          'cf-connecting-ip': '1.2.3.4',
-          'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7) Twitter for iPhone',
-        },
-      },
-      { API_LIMITER: deny, MODE: 'enforce' },
+      { headers: browserLike },
+      { API_LIMITER: deny, GEN: deny, MODE: 'enforce' },
     );
     expect(res.status).toBe(200);
+  });
+
+  it('does not let a browser User-Agent skip the generation limit', async () => {
+    const res = await build().request(
+      '/api/x?generate=1',
+      { headers: browserLike },
+      { API_LIMITER: allow, GEN: deny, MODE: 'enforce' },
+    );
+    expect(res.status).toBe(429);
+    expect(((await res.json()) as { bucket: string }).bucket).toBe('generation');
+  });
+
+  it('counts a browser User-Agent against the generation bucket only, not the read bucket', async () => {
+    const keys: string[] = [];
+    const record = (ok: boolean): LimiterBinding => ({
+      limit: async ({ key }) => {
+        keys.push(key);
+        return { success: ok };
+      },
+    });
+    // The read bucket would refuse, but a browser's reads are never counted, so
+    // only the generation bucket is asked, and it allows the request.
+    const res = await build().request(
+      '/api/x?generate=1',
+      { headers: browserLike },
+      { API_LIMITER: record(false), GEN: record(true), MODE: 'enforce' },
+    );
+    expect(res.status).toBe(200);
+    expect(keys).toEqual(['gen:1.2.3.4']);
+  });
+
+  it('in report mode lets a browser-like generation request through and records it', async () => {
+    const rows: unknown[] = [];
+    const res = await build().request(
+      '/api/x?generate=1',
+      { headers: browserLike },
+      { API_LIMITER: allow, GEN: deny, SINK: { writeDataPoint: (e) => rows.push(e) } },
+    );
+    expect(res.status).toBe(200);
+    expect(rows).toHaveLength(1);
+    expect((rows[0] as { blobs: string[] }).blobs[5]).toBe('generation');
   });
 
   it('keeps serving if the limiter itself fails', async () => {

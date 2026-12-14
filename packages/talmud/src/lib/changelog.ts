@@ -20,6 +20,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-14',
+    title: 'Safer commentary text and a tighter site',
+    body: 'Commentaries and their translations are now cleaned before they are shown, so they can carry formatting and nothing else. Tools meant for the site owner now ask for the owner’s key, and the site keeps less about each visitor’s browser.',
+    pr: 948,
+  },
+  {
     date: '2026-12-07',
     title: 'A sage’s full name opens the right sage',
     body: 'On Kiddushin 13b the name רב אסי opened Rav, because only the word רב was linked. A name of two words or more now links as a whole, also where the printed page and Sefaria spell it differently. When the page’s list does not have the full name, the words stay unlinked.',

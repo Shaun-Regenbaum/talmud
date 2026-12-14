@@ -208,24 +208,35 @@ describe('GET /api/region/:tractate/:page', () => {
   });
 });
 
+// The log holds what visitors' browsers reported, so reading it needs the
+// studio secret (tests/security-gates.test.ts pins the refusal without it).
 describe('GET /api/log/recent', () => {
   const KEY = 'client-logs:recent';
+  const STUDIO_SECRET = 'test-studio-secret';
+  const getAsOwner = (env: Partial<Bindings>) =>
+    worker.fetch(
+      new Request('https://talmud.dev/api/log/recent', {
+        headers: { host: 'talmud.dev', 'x-studio-secret': STUDIO_SECRET },
+      }),
+      { ...env, STUDIO_SECRET } as Bindings,
+      ctx,
+    );
 
   it('serves the buffer', async () => {
-    const res = await get('https://talmud.dev/api/log/recent', {
+    const res = await getAsOwner({
       CACHE: fakeKV({ [KEY]: '[{"ts":"2026-01-01T00:00:00Z"}]' }),
     });
     expect(await res.json()).toEqual({ logs: [{ ts: '2026-01-01T00:00:00Z' }] });
   });
 
   it('serves an empty list when nothing has been logged', async () => {
-    const res = await get('https://talmud.dev/api/log/recent', { CACHE: fakeKV() });
+    const res = await getAsOwner({ CACHE: fakeKV() });
     expect(await res.json()).toEqual({ logs: [] });
   });
 
   it('serves an empty list when the buffer is junk', async () => {
     silenceWarnings();
-    const res = await get('https://talmud.dev/api/log/recent', {
+    const res = await getAsOwner({
       CACHE: fakeKV({ [KEY]: '{"not":"a list"}' }),
     });
     expect(res.status).toBe(200);

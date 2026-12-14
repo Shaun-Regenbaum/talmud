@@ -1134,6 +1134,7 @@ export const ES: Record<string, string> = {
   'settings.probing': 'probando…',
   'settings.probePing': 'probar conexión (ping)',
   'settings.probe': 'probar',
+  'settings.probeOwnerOnly': 'Solo el propietario del sitio puede hacer esta prueba.',
   'settings.remove': 'quitar',
   'settings.moveUp': 'Subir',
   'settings.moveDown': 'Bajar',

@@ -54,7 +54,23 @@ Then a cold `POST /api/run` or `POST /api/daf-generate/:tractate/:page` runs for
 
 ## What needs the shared secret
 
-Routes that spend money on someone else's behalf or change stored content check `x-studio-secret` (or `Authorization: Bearer`) against `STUDIO_SECRET`, in `isTrustedRequest` in `packages/talmud/src/worker/request-guards.ts`. Without the secret set, they return 403. That covers the `/api/admin/*` mutations (rewarm, cache eviction, registry edits) and the privileged knobs on `POST /api/run` (`ad_hoc`, `model_override`, `bypass_cache`). Ordinary reads, `POST /api/run` for a registered producer, and `POST /api/daf-generate` are public, because the reader itself calls them.
+Routes that spend money on someone else's behalf or change stored content check `x-studio-secret` (or `Authorization: Bearer`) against `STUDIO_SECRET`, in `isTrustedRequest` in `packages/talmud/src/worker/request-guards.ts`. Without the secret set, they return 403. That covers:
+
+- saving or deleting a mark or enrichment definition (`PUT` and `DELETE` on `/api/marks/:id` and `/api/enrichments/:id`). A saved definition replaces the built-in one for every reader and carries its own prompt and model;
+- the `/api/admin/*` mutations (rewarm, cache eviction and the cache cleanup scan, the rabbi compile steps);
+- every `/api/admin/*` route that starts a model call: the gateway probe (`ai-gateway-test?run=1`), `translate-bio`, `rabbi-relationships`, `rabbi-family`, `rabbi-orientation`, the Revach AI pass (`revach-check?ai=1`), and the generate-or-refresh half of `enrich-rabbi`, `rabbi-enrich-unified`, `rabbi-wikidata` and `rabbi-wiki-bio` (their saved copies stay readable by anyone);
+- the HebrewBooks probe (`hb-probe`) and reading the client log back (`GET /api/log/recent`);
+- the privileged knobs on `POST /api/run` (`ad_hoc`, `model_override`, `bypass_cache`).
+
+Ordinary reads, `POST /api/run` for a registered producer, and `POST /api/daf-generate` are public, because the reader itself calls them.
+
+The `build-rabbi-*`, `enrich-rabbis` and `scrape-wikipedia-rabbis` scripts call some of those routes. They send the secret when `STUDIO_SECRET` is set in the environment:
+
+```bash
+STUDIO_SECRET=... node packages/talmud/scripts/build-rabbi-family.mjs --url http://localhost:5173
+```
+
+In the browser, owner-only buttons (rewarm, the model probe on the settings page) read it from `localStorage.talmud_studio_secret`.
 
 ## UI-only work without the dev server
 

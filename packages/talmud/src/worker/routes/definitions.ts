@@ -14,6 +14,7 @@
 import type { Hono } from 'hono';
 import { CODE_ENRICHMENTS, CODE_MARKS, findCodeEnrichment, findCodeMark } from '../code-marks';
 import { readJsonBody } from '../http-helpers';
+import { isTrustedRequest } from '../request-guards';
 import { isStagingOnlyId, stagingOnlyHidden } from '../staging-only';
 import {
   deleteEnrichment,
@@ -61,7 +62,12 @@ export function registerMarkDefRoutes(app: Hono<{ Bindings: Bindings }>): void {
     if (code) return c.json({ mark: code });
     return c.json({ error: 'not found' }, 404);
   });
+  // Saving or deleting a definition needs the studio secret. A saved definition
+  // replaces the built-in one with the same id for every reader, and it carries
+  // its own prompt and model, so an open write here would let anyone run any
+  // prompt on any model through the public POST /api/run.
   app.put('/api/marks/:id', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     const parsed = await readJsonBody(c);
     if (!parsed.ok) return parsed.response;
     const body = parsed.value;
@@ -71,6 +77,7 @@ export function registerMarkDefRoutes(app: Hono<{ Bindings: Bindings }>): void {
     return c.json({ mark: saved });
   });
   app.delete('/api/marks/:id', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     await deleteMark(c.env, c.req.param('id'));
     return c.json({ ok: true });
   });
@@ -122,7 +129,9 @@ export function registerEnrichmentDefRoutes(app: Hono<{ Bindings: Bindings }>): 
     if (code) return c.json({ enrichment: code });
     return c.json({ error: 'not found' }, 404);
   });
+  // Studio secret required, for the same reason as the mark writes above.
   app.put('/api/enrichments/:id', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     const parsed = await readJsonBody(c);
     if (!parsed.ok) return parsed.response;
     const body = parsed.value;
@@ -132,6 +141,7 @@ export function registerEnrichmentDefRoutes(app: Hono<{ Bindings: Bindings }>): 
     return c.json({ enrichment: saved });
   });
   app.delete('/api/enrichments/:id', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     await deleteEnrichment(c.env, c.req.param('id'));
     return c.json({ ok: true });
   });

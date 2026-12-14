@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
 import { Button } from '@corpus/ui/Button';
 import { LangToggle } from '@corpus/ui/LangToggle';
 import { PageNavigation } from '@corpus/ui/PageNavigation';
@@ -239,14 +240,14 @@ export function AlignPage(): JSX.Element {
                 <div class="align-verse" classList={{ hot: hl().has(v.n) }} data-verse={v.n}>
                   <span class="align-vn">{v.n}</span>
                   {/* innerHTML: Sefaria verse text carries legitimate markup
-                      (nikud spans, emphasis, footnotes). This is the SAME trusted
-                      source the reader renders the same way (App.tsx scroll/comm). */}
+                      (nikud spans, emphasis, footnotes), so it is shown as HTML,
+                      after sanitizeHtml has removed everything but formatting. */}
                   <div class="align-vtext">
                     <Show when={lang() !== 'en'}>
-                      <div class="align-vhe" dir="rtl" innerHTML={v.he} />
+                      <div class="align-vhe" dir="rtl" innerHTML={sanitizeHtml(v.he)} />
                     </Show>
                     <Show when={lang() !== 'he'}>
-                      <div class="align-ven" innerHTML={v.en} />
+                      <div class="align-ven" innerHTML={sanitizeHtml(v.en)} />
                     </Show>
                   </div>
                 </div>

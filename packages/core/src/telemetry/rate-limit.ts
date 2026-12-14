@@ -1,10 +1,15 @@
 /**
  * A per-caller speed limit for direct API clients (curl, scripts, agents).
  *
- * The browser app and the MCP bridge are not limited, nor is anything with a
- * browser User-Agent: only requests that classify as the `api` surface from a
- * non-browser client are counted. Two buckets: ordinary reads, and a
- * tighter one for anything that can start paid AI work.
+ * The browser app and the MCP bridge are not limited: only requests that
+ * classify as the `api` surface are counted. Two buckets: ordinary reads, and a
+ * tighter one for anything that can start paid AI work. A browser User-Agent
+ * skips the read bucket (see below) but not the paid one.
+ *
+ * None of this is a security boundary. The headers that mark a request as the
+ * app or the MCP bridge can be set by any client, so a caller who wants to
+ * avoid the limit can. What actually caps spend is the daily budget in
+ * ../llm/budget. This limit is for honest clients that loop by mistake.
  *
  * It runs in one of three modes, set by an environment variable:
  *   off      do nothing
@@ -63,15 +68,20 @@ export function rateLimitMiddleware<B extends object>(
     if (classifySurface(h) !== 'api' || o.isExempt?.(c)) return next();
     // A real browser is a reader, not a script. Some phone in-app browsers (a link
     // opened inside Twitter, say) do not send the header that marks our own site, so
-    // they land on the api surface. Never limit them. A script can fake the family,
-    // but then it is only getting the same limit-free reads a browser gets.
-    if (uaFamily(h.get('user-agent')) === 'browser') return next();
+    // they land on the api surface. Never limit their reads. A script can fake the
+    // family, but then it is only getting the same limit-free reads a browser gets.
+    // That reasoning stops at reads: a request that starts paid AI work is counted
+    // against the generation bucket whatever User-Agent it carries, because a
+    // User-Agent is one line any script can set.
+    const browserUa = uaFamily(h.get('user-agent')) === 'browser';
+    const generation = o.isGeneration(c);
+    if (browserUa && !generation) return next();
 
     const key = h.get('cf-connecting-ip') ?? 'unknown';
     let over: 'api' | 'generation' | null = null;
     try {
-      if (!(await limiter.limit({ key })).success) over = 'api';
-      else if (o.isGeneration(c)) {
+      if (!browserUa && !(await limiter.limit({ key })).success) over = 'api';
+      else if (generation) {
         const gen = o.getGenerationLimiter(c.env);
         if (gen && !(await gen.limit({ key: `gen:${key}` })).success) over = 'generation';
       }

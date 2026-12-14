@@ -10,6 +10,7 @@ import {
 import { releaseResponse, stagingGalleryRequest, withStaging } from '@corpus/core/cache/staging';
 import { continuationLink, type FlowEdge } from '@corpus/core/context/link';
 import { coordLabel } from '@corpus/core/context/types';
+import { securityHeaders } from '@corpus/core/http/security-headers';
 import { wrapEnv } from '@corpus/core/llm/ai-gateway';
 import { aiUnavailableMessage, classifyAiUnavailable } from '@corpus/core/llm/ai-status';
 import { type BudgetScope, checkBudget, isBudgetPaused } from '@corpus/core/llm/budget';
@@ -264,6 +265,7 @@ import { type Movement, RABBI_PLACES, type RabbiPlacesEntry, resolveRabbi } from
 import { classificationFromProfile } from './rabbi-profile';
 import { recordRecentJobError } from './recent-errors';
 import {
+  isGenerationRequest,
   isTrustedRequest,
   pausedAiFields,
   pauseErrorMessage,
@@ -388,6 +390,10 @@ async function fetchPasukHebrewForPrompt(env: Bindings, ref: string): Promise<st
 // so that list is part of the worker's behaviour.
 export const app = new Hono<{ Bindings: Bindings }>();
 
+// First, so it wraps every route below: the browser-hardening response headers.
+// Files the asset pipeline serves on its own get theirs from static/_headers.
+app.use('*', securityHeaders());
+
 app.get('/api/billing', async (c) => {
   if (!c.env.BILLING_DB || !c.env.BILLING_APP)
     return c.json({ error: 'Billing ledger unavailable' }, 503);
@@ -454,11 +460,7 @@ app.use(
     getGenerationLimiter: (env) => env.API_GEN_LIMITER,
     getMode: (env) => env.API_RATE_LIMIT_MODE,
     getSink: (env) => env.SURFACE,
-    isGeneration: (c) => {
-      const url = new URL(c.req.url);
-      if (url.searchParams.get('generate')) return true;
-      return c.req.method === 'POST' && /^\/api\/(run|daf-generate)(\/|$)/.test(url.pathname);
-    },
+    isGeneration: (c) => isGenerationRequest(c.req.method, c.req.url),
     isExempt: (c) => isTrustedRequest(c),
   }),
 );
@@ -6006,6 +6008,12 @@ registerAdminCostRoutes(app);
 // (LLM-free); pass ?ai=1 to also run the cached AI fallback (one LLM call + KV
 // write on a cold daf). Needs the daf's `argument` mark + dafyomi warm.
 app.get('/api/admin/revach-check/:tractate/:page', async (c) => {
+  // ?ai=1 is a paid model call started by the caller, so it needs the studio
+  // secret. The plain read below stays open.
+  const withAi = c.req.query('ai') === '1';
+  if (withAi && !isTrustedRequest(c)) {
+    return c.json({ error: 'studio auth required (?ai=1)' }, 403);
+  }
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
   const sections = (await readMarkInstances(c.env, 'argument', tractate, page))
@@ -6019,7 +6027,7 @@ app.get('/api/admin/revach-check/:tractate/:page', async (c) => {
   const items = await collectContext(c.env, tractate, page, { sections });
   // Deterministic by default (LLM-free); pass ?ai=1 to also run the cached AI
   // fallback (may make one LLM call + write KV on a cold daf).
-  if (c.req.query('ai') === '1') await placeRevachWithAi(c.env, tractate, page, items);
+  if (withAi) await placeRevachWithAi(c.env, tractate, page, items);
   const sectionTitleForSeg = (seg: number) =>
     sections.find((s) => seg >= s.startSegIdx && seg <= s.endSegIdx)?.title ?? null;
   const revach = items
