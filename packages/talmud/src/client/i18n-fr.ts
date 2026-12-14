@@ -1160,6 +1160,7 @@ export const FR: Record<string, string> = {
   'settings.probing': 'test en cours…',
   'settings.probePing': 'tester (ping)',
   'settings.probe': 'tester',
+  'settings.probeOwnerOnly': 'Seul le propriétaire du site peut lancer ce test.',
   'settings.remove': 'retirer',
   'settings.moveUp': 'Monter',
   'settings.moveDown': 'Descendre',

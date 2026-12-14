@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
 import { createEffect, createSignal, For, type JSX, Show } from 'solid-js';
 import { t } from './i18n';
 
@@ -296,7 +297,7 @@ export function CommentaryPicker(props: CommentaryPickerProps): JSX.Element {
                           color: '#333',
                           'margin-bottom': '0.45rem',
                         }}
-                        innerHTML={comment.textHe}
+                        innerHTML={sanitizeHtml(comment.textHe)}
                       />
                     </Show>
                     <Show when={englishPair()}>
@@ -308,7 +309,7 @@ export function CommentaryPicker(props: CommentaryPickerProps): JSX.Element {
                               color: '#555',
                               'line-height': 1.5,
                             }}
-                            innerHTML={pair().text}
+                            innerHTML={sanitizeHtml(pair().text)}
                           />
                           <Show when={pair().kind === 'kimi'}>
                             <div

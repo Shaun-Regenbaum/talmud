@@ -948,7 +948,8 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     },
     '/api/log/recent': {
       get: {
-        summary: 'Recent client-side log records (last ~500).',
+        summary:
+          'Recent client-side log records (last ~500). Needs the x-studio-secret header; answers 403 without it.',
         responses: { '200': { description: '{ logs: [...] }' } },
       },
     },

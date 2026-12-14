@@ -1017,6 +1017,9 @@ export function registerRabbiAdminRoutes(app: Hono<{ Bindings: Bindings }>): voi
       const hit = await kvGetJSONAs<object>(cache, cacheKey, compiledBlobShape);
       if (hit) return c.json({ ...hit, _cached: true });
     }
+    // The saved copy above is open to read. Making a new one (a miss, or
+    // ?refresh=1) is a paid model call, so it needs the studio secret.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
 
     if (!c.env.AI) return c.json({ error: 'AI binding not available' }, 503);
 
@@ -1075,6 +1078,8 @@ export function registerRabbiAdminRoutes(app: Hono<{ Bindings: Bindings }>): voi
     }
   });
   app.get('/api/admin/rabbi-relationships/:slug', async (c) => {
+    // Nothing is saved here: every call is a paid model call. Studio secret only.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     if (!c.env.AI) return c.json({ error: 'AI binding not available' }, 503);
     const rr = getRabbiEntryOr404(c, RABBI_PLACES.rabbis);
     if (!rr.ok) return rr.response;
@@ -1154,6 +1159,8 @@ export function registerRabbiAdminRoutes(app: Hono<{ Bindings: Bindings }>): voi
     });
   });
   app.get('/api/admin/rabbi-family/:slug', async (c) => {
+    // Nothing is saved here: every call is a paid model call. Studio secret only.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     if (!c.env.AI) return c.json({ error: 'AI binding not available' }, 503);
     const rr = getRabbiEntryOr404(c, RABBI_PLACES.rabbis);
     if (!rr.ok) return rr.response;
@@ -1226,6 +1233,8 @@ export function registerRabbiAdminRoutes(app: Hono<{ Bindings: Bindings }>): voi
     });
   });
   app.get('/api/admin/rabbi-orientation/:slug', async (c) => {
+    // Nothing is saved here: every call is a paid model call. Studio secret only.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     if (!c.env.AI) return c.json({ error: 'AI binding not available' }, 503);
     const rr = getRabbiEntryOr404(c, RABBI_PLACES.rabbis);
     if (!rr.ok) return rr.response;
@@ -1307,6 +1316,8 @@ export function registerRabbiAdminRoutes(app: Hono<{ Bindings: Bindings }>): voi
       const hit = await kvGetJSONAs<EnrichedRabbiRecord>(cache, cacheKey, enrichedRabbiShape);
       if (hit) return c.json({ slug, record: hit, _cached: true });
     }
+    // Saved copy is open to read; a miss or ?refresh=1 is a paid model call.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
 
     const result = await enrichRabbiUnified(slug, entry, c.env, cache);
     if (!result.ok) {
@@ -1337,6 +1348,9 @@ export function registerRabbiAdminRoutes(app: Hono<{ Bindings: Bindings }>): voi
       const hit = await kvGetJSONAs<object>(cache, cacheKey, compiledBlobShape);
       if (hit) return c.json({ slug, record: hit, _cached: true });
     }
+    // Saved copy is open to read. A miss or ?refresh=1 fetches from Wikimedia
+    // and overwrites the saved copy, so it needs the studio secret.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
 
     const enriched = await readEnriched(cache, slug);
     if (!enriched) return c.json({ error: 'run unified stage first', slug }, 412);
@@ -1371,6 +1385,9 @@ export function registerRabbiAdminRoutes(app: Hono<{ Bindings: Bindings }>): voi
       const hit = await kvGetJSONAs<object>(cache, cacheKey, compiledBlobShape);
       if (hit) return c.json({ slug, record: hit, _cached: true });
     }
+    // Saved copy is open to read. A miss or ?refresh=1 fetches from Wikimedia
+    // and overwrites the saved copy, so it needs the studio secret.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
 
     const enriched = await readEnriched(cache, slug);
     if (!enriched) return c.json({ error: 'run unified stage first', slug }, 412);

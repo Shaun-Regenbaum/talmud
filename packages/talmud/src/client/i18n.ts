@@ -2284,6 +2284,10 @@ const CATALOG = {
   'settings.probing': { en: 'probing…', he: 'בודק…' },
   'settings.probePing': { en: 'probe (ping)', he: 'בדיקה (פינג)' },
   'settings.probe': { en: 'probe', he: 'בדיקה' },
+  'settings.probeOwnerOnly': {
+    en: 'Only the site owner can run this check.',
+    he: 'רק בעל האתר יכול להריץ בדיקה זו.',
+  },
   'settings.remove': { en: 'remove', he: 'הסרה' },
   'settings.moveUp': { en: 'Move up', he: 'הזזה למעלה' },
   'settings.moveDown': { en: 'Move down', he: 'הזזה למטה' },

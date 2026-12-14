@@ -519,13 +519,23 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       return c.json({ error: 'bad JSON body' }, 400);
     }
     if (typeof body.ts !== 'number') return c.json({ error: 'ts (number) required' }, 400);
-    const dismissed =
-      parseJSONAs<number[]>(
-        await cache.get(REPORTS_DISMISSED_KEY),
-        dismissedShape,
-        REPORTS_DISMISSED_KEY,
-      ) ?? [];
-    const set = new Set(dismissed);
+    // This route is open on purpose (ticking a report off is reversible triage),
+    // so it only ever accepts the id of a report that exists. Without that, any
+    // caller could grow the stored list without limit by sending made-up ids.
+    const [repRaw, disRaw] = await Promise.all([
+      cache.get('reports:v1:recent'),
+      cache.get(REPORTS_DISMISSED_KEY),
+    ]);
+    const known = new Set(
+      (parseJSONAs<BugReport[]>(repRaw, opaqueListShape, 'reports:v1:recent') ?? [])
+        .map((r) => (r as { ts?: unknown } | null)?.ts)
+        .filter((ts): ts is number => typeof ts === 'number'),
+    );
+    if (!known.has(body.ts)) return c.json({ error: 'no report with that ts' }, 404);
+    const dismissed = parseJSONAs<number[]>(disRaw, dismissedShape, REPORTS_DISMISSED_KEY) ?? [];
+    // Ids of reports that have since rolled out of the buffer are dropped here,
+    // so the list can never hold more than the buffer does.
+    const set = new Set(dismissed.filter((ts) => known.has(ts)));
     if (body.done === false) set.delete(body.ts);
     else set.add(body.ts);
     // Match the reports ring buffer's own 365-day TTL so a done report can't

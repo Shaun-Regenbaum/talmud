@@ -35,6 +35,23 @@ export function isTrustedRequest(c: {
   return presented.length > 0 && timingSafeEqualStr(presented, secret);
 }
 
+/** POST routes that can start paid AI work for a caller without the secret:
+ *  a producer run, a whole-daf generation or warm, a translation, a typed
+ *  question, the context matcher. */
+const GENERATION_POST =
+  /^\/api\/(run|daf-generate|warm-daf|translate|commentary-translate|hebraize|bilingual|qa\/ask|context\/match)(\/|$)/;
+
+/**
+ * True when a request can start paid AI work, so the rate limit counts it
+ * against the tighter generation bucket (see @corpus/core/telemetry/rate-limit).
+ * A read with `?generate=` set counts too.
+ */
+export function isGenerationRequest(method: string, url: string): boolean {
+  const u = new URL(url);
+  if (u.searchParams.get('generate')) return true;
+  return method === 'POST' && GENERATION_POST.test(u.pathname);
+}
+
 /** Seconds until a pause lifts, for a Retry-After-style hint. */
 export function pauseRetryAfterSec(until?: number): number {
   if (!until) return 3600;

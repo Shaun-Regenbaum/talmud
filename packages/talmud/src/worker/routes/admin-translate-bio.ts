@@ -11,6 +11,7 @@ import type { Hono } from 'hono';
 import { readJsonBody } from '../http-helpers';
 import { extractJsonPayload } from '../llm-helpers';
 import { TRANSLATE_BIO_JSON_SCHEMA } from '../output-schemas';
+import { isTrustedRequest } from '../request-guards';
 import type { Bindings } from '../types';
 
 // --- Admin: Hebrew-Wikipedia bio → English summary ----------------------
@@ -56,6 +57,8 @@ function validateTranslatedBio(x: unknown): x is TranslatedBio {
 
 export function registerAdminTranslateBioRoutes(app: Hono<{ Bindings: Bindings }>): void {
   app.post('/api/admin/translate-bio', async (c) => {
+    // A paid model call on text the caller supplies: studio secret only.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     if (!c.env.AI) return c.json({ error: 'AI binding not available' }, 503);
     const parsed = await readJsonBody<{ hebrewBio?: string; nameHe?: string; nameEn?: string }>(c, {
       error: 'invalid JSON body',
