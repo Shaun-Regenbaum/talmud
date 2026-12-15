@@ -1,5 +1,6 @@
 import { startStudy } from '@corpus/ui/studyMetrics';
 import { createEffect, createSignal, Match, Show, Switch } from 'solid-js';
+import { isStagingOrLocalHost } from '../lib/stagingOnly';
 import { AboutPage } from './AboutPage';
 import { AiPausedBanner } from './AiPausedBanner';
 import { AlignPage } from './AlignPage';
@@ -22,6 +23,7 @@ import { TopBar } from './TopBar';
 import { TutorialPage } from './TutorialPage';
 import { UsagePage } from './UsagePage';
 import { tabFromHash } from './usageTabs';
+import { YerushalmiPage } from './YerushalmiPage';
 
 const KNOWN_ROUTES = new Set([
   'daf',
@@ -78,6 +80,9 @@ function currentRoute() {
     window.location.hash = 'argument';
     return 'argument';
   }
+  if (raw === 'yerushalmi' || raw.startsWith('yerushalmi/')) {
+    return isStagingOrLocalHost(window.location.hostname) ? 'yerushalmi' : 'notfound';
+  }
   if (tabFromHash(window.location.hash)) return 'usage';
   if (raw === 'stories' || raw.startsWith('stories/')) return 'stories';
   if (raw.startsWith('source-person/')) return 'source-person';
@@ -122,6 +127,9 @@ export default function App() {
         <TopBar />
       </Show>
       <Switch fallback={<NotFoundPage />}>
+        <Match when={route() === 'yerushalmi'}>
+          <YerushalmiPage />
+        </Match>
         <Match when={route() === 'daf'}>
           <DafViewer />
         </Match>
