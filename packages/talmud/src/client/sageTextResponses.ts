@@ -32,6 +32,37 @@ function link(value: unknown): value is SageLink {
   );
 }
 
+function texts(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((v) => typeof v === 'string');
+}
+
+function history(value: unknown): boolean {
+  return (
+    record(value) &&
+    typeof value.state === 'string' &&
+    ['which_one', 'one_model', 'ruled_out', 'unplaced', 'not_on_list'].includes(value.state) &&
+    nullableText(value.placedAs) &&
+    nullableText(value.why) &&
+    texts(value.alsoPossible) &&
+    texts(value.recordIds) &&
+    texts(value.releaseIds) &&
+    (value.otherReasons === undefined ||
+      (Array.isArray(value.otherReasons) &&
+        value.otherReasons.every(
+          (r) => record(r) && typeof r.sage === 'string' && typeof r.why === 'string',
+        ))) &&
+    (value.answers === undefined ||
+      (Array.isArray(value.answers) &&
+        value.answers.every(
+          (a) =>
+            record(a) &&
+            typeof a.by === 'string' &&
+            typeof a.sage === 'string' &&
+            typeof a.reason === 'string',
+        )))
+  );
+}
+
 function maybe(value: unknown): value is SageMaybe {
   return (
     record(value) &&
@@ -41,7 +72,11 @@ function maybe(value: unknown): value is SageMaybe {
     nullableText(value.placedAs) &&
     nullableText(value.why) &&
     Array.isArray(value.alsoPossible) &&
-    value.alsoPossible.every((slug) => typeof slug === 'string')
+    value.alsoPossible.every((slug) => typeof slug === 'string') &&
+    (value.refs === undefined || texts(value.refs)) &&
+    (value.caseId === undefined || typeof value.caseId === 'string') &&
+    (value.conflicted === undefined || typeof value.conflicted === 'boolean') &&
+    (value.history === undefined || (Array.isArray(value.history) && value.history.every(history)))
   );
 }
 

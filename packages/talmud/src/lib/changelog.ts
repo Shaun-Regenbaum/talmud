@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    title: 'Read uncertain sage names at their exact source',
+    body: 'Repeated saved answers now appear together under one name case. Open the case to compare the answers, including disagreements, and follow links to the segments containing the name. Missing locations and partial lists are marked.',
+  },
+  {
+    date: '2026-12-15',
     title: 'Read Yerushalmi in the familiar daf layout on staging',
     body: 'Yerushalmi Berakhot now uses the same page layout, zoom, and translation popup as Bavli, with Vilna page navigation and Penei Moshe and Mareh HaPanim around the main text. The preview remains staging-only.',
   },

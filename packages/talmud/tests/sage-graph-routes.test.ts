@@ -7,6 +7,7 @@ import type { SageNetwork } from '../src/lib/sage-graph/network';
 import type { SageOverview } from '../src/lib/sage-graph/overview';
 import { sageGraph } from '../src/worker/sage-graph';
 import fixture from './fixtures/sage-links-abaye-real.json';
+import maybeFixture from './fixtures/sage-maybe-assi-real.json';
 import storeFixture from './fixtures/source-reading-stores.json';
 
 function database() {
@@ -239,6 +240,60 @@ for (const [route, field] of [
   it(`keeps a successful empty /${route} response when both stores are explicitly skipped`, async () => {
     const response = await get(`/${route}/abaye?bavliRevision=none&otherRevision=none`);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ slug: 'abaye', [field]: [] });
+    expect(await response.json()).toEqual({
+      slug: 'abaye',
+      [field]: [],
+      ...(route === 'sage-maybe' ? { truncated: false } : {}),
+    });
   });
 }
+
+it('serves the captured ten name cases with all 37 placement records and checked refs', async () => {
+  const id = 'source-readings-bavli-assi-capture';
+  bavli
+    .prepare(
+      "INSERT INTO sage_graph_revisions(id,manifest_json,state) SELECT ?,manifest_json,'loading' FROM sage_graph_revisions LIMIT 1",
+    )
+    .run(id);
+  for (const row of [
+    ...maybeFixture.placements,
+    ...maybeFixture.people,
+    ...maybeFixture.readings,
+  ]) {
+    const payload = JSON.parse(row.payload_json);
+    const kind = row.record_id.split(':')[0];
+    const version = bavli
+      .prepare(`INSERT INTO sage_graph_record_versions
+      (version_sha256,record_id,kind,ref,subject_id,authority,payload_sha256,payload_json)
+      VALUES (?,?,?,?,?,'screening',?,?)`)
+      .run(
+        row.payload_sha256,
+        row.record_id,
+        kind,
+        row.ref,
+        payload.sage ?? null,
+        row.payload_sha256,
+        row.payload_json,
+      );
+    bavli
+      .prepare(
+        'INSERT INTO sage_graph_revision_members(revision_id,record_id,version_id) VALUES (?,?,?)',
+      )
+      .run(id, row.record_id, version.lastInsertRowid);
+  }
+  bavli.prepare("UPDATE sage_graph_revisions SET state='verified' WHERE id=?").run(id);
+  const response = await get(`/sage-maybe/rabbi-assi-2?bavliRevision=${id}&otherRevision=none`);
+  expect(response.status).toBe(200);
+  const body = (await response.json()) as {
+    slug: string;
+    maybe: import('../src/lib/sage-graph/sage-maybe').SageMaybe[];
+    truncated: boolean;
+  };
+  expect(body.slug).toBe('rabbi-assi');
+  expect(body.truncated).toBe(false);
+  expect(body.maybe).toHaveLength(10);
+  expect(body.maybe.some((c) => c.ref === 'Shabbat 12b:7')).toBe(true);
+  expect(
+    new Set(body.maybe.flatMap((c) => c.history?.flatMap((h) => h.recordIds) ?? [])).size,
+  ).toBe(37);
+});
