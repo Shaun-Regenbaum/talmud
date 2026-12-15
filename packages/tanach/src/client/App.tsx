@@ -60,6 +60,7 @@ import { Inspector } from './Inspector.tsx';
 import { checkedWordCount, t, wordKindLabel } from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
+import { RelatedWord } from './RelatedWord.tsx';
 
 const SECTION_HE: Record<Section, string> = {
   Torah: 'תורה',
@@ -72,8 +73,12 @@ function WordSources(props: { sources: WordSource[] }) {
     <For each={props.sources}>
       {(src) => (
         <div class="lens-src">
-          <div class="lens-src-ref">{src.ref}</div>
-          <div class="lens-src-says">{src.says}</div>
+          <div class="lens-src-ref" dir="ltr">
+            {src.ref}
+          </div>
+          <div class="lens-src-says" dir="ltr" lang="en">
+            <BidiText text={src.says} />
+          </div>
           <div class="lens-src-quote" dir="rtl">
             {src.quote}
           </div>
@@ -1446,8 +1451,8 @@ export function App(): JSX.Element {
                         <span class="lens-he" dir="rtl">
                           {m().h}
                         </span>
-                        <span class="lens-gloss" dir={m().e ? 'ltr' : undefined}>
-                          {wordMeaning(m())}
+                        <span class="lens-gloss" dir={m().e ? 'ltr' : undefined} lang="en">
+                          <BidiText text={wordMeaning(m())} />
                         </span>
                       </div>
                       <div class="lens-count">
@@ -1464,8 +1469,12 @@ export function App(): JSX.Element {
                             <Show
                               when={(m().k === 'common-root' || m().k === 'variant') && m().rel}
                             >
-                              {' · '}
-                              <bdi>{m().rel}</bdi>
+                              {(related) => (
+                                <>
+                                  {' · '}
+                                  <RelatedWord text={related()} />
+                                </>
+                              )}
                             </Show>
                           </div>
                         )}
@@ -1505,9 +1514,15 @@ export function App(): JSX.Element {
               <Show when={entry()}>
                 {(detail) => (
                   <div class="lens-note" dir="ltr" lang="en">
-                    <p class="lens-body">{detail().summary}</p>
+                    <p class="lens-body">
+                      <BidiText text={detail().summary} />
+                    </p>
                     <Show when={detail().dispute}>
-                      {(dispute) => <p class="lens-body">{dispute()}</p>}
+                      {(dispute) => (
+                        <p class="lens-body">
+                          <BidiText text={dispute()} />
+                        </p>
+                      )}
                     </Show>
                     <WordSources sources={detail().sources} />
                   </div>
