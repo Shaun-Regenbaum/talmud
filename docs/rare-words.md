@@ -24,11 +24,12 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-14 | 4,854 | 98.4% | not measured | 134 wrong | 30% / 46% / 24% | not measured | 0 |
 | 2026-12-15 | 4,320 | 98.9% | 97.1% | all right | 50% / 47% / 2% | 95% | 0 |
 | 2026-12-15 (checked meanings) | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 112 |
+| 2026-12-15 16:08 UTC | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 320 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
 
-The 112 checked entries cover 479 of 11,856 rare-word marks (4.0%). Of the 11,723 marks on the intended word, 476 have an entry (4.1%). All 324 quotes matched their cited passages. Every checked meaning fit in twelve words. The export contained 113 approved entries. The reader skipped Shibah, the name of Isaac’s well in Genesis 26:33, because names are outside the rare-word list.
+The 320 checked entries cover 1,402 of 11,856 rare-word marks (11.8%). Of the 11,723 marks on the intended word, 1,392 have an entry (11.9%). All 913 quotes matched their cited passages. The longest checked meaning has ten words. The 16:06 UTC export contained 321 approved entries, adding 208 checked meanings to the reader. The reader skipped Shibah, the name of Isaac’s well in Genesis 26:33, because names are outside the rare-word list. Placement, counts, notes and agreement with STEPBible stayed the same.
 
 Of the 4,320 listed words, STEPBible also calls 4,196 rare (97.1%). It counts more than ten uses for 55, calls 22 names and has no match for 47.
 
