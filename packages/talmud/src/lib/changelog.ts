@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    title: 'Read Yerushalmi in the familiar daf layout on staging',
+    body: 'Yerushalmi Berakhot now uses the same page layout, zoom, and translation popup as Bavli, with Vilna page navigation and Penei Moshe and Mareh HaPanim around the main text. The preview remains staging-only.',
+  },
+  {
+    date: '2026-12-15',
     title: 'Keep the two Assi sages distinct',
     body: 'Two entries for Rabbi Assi, the student of Rabbi Yochanan, now lead to one person with the same generation. The earlier Rav Assi stays separate. A shared name no longer chooses him just because his ID matches, and the Ami–Asi pair is no longer offered as one person.',
   },

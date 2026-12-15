@@ -24,6 +24,8 @@ export interface TranslationPopupProps {
   word: string;
   tractate: string;
   page: string;
+  corpus?: 'yerushalmi';
+  sourceRef?: string;
   anchor: Rect;
   onClose: () => void;
   /** ~30 words of daf text immediately before the click, used by the server
@@ -77,7 +79,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   // Key by target language too — an English and a Hebrew gloss of the same word
   // are distinct cached answers (mirrors the server's per-lang cache key).
   const cacheKey = () =>
-    `${lang()}:${props.tractate}:${props.page}:${props.word}:${ctxHash(`${props.hebrewBefore ?? ''}|${props.hebrewAfter ?? ''}`)}`;
+    `${props.corpus ? `${props.corpus}:${props.sourceRef}:` : ''}${lang()}:${props.tractate}:${props.page}:${props.word}:${ctxHash(`${props.hebrewBefore ?? ''}|${props.hebrewAfter ?? ''}`)}`;
 
   const requestBody = createMemo(() =>
     JSON.stringify({
@@ -87,6 +89,8 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       hebrewBefore: props.hebrewBefore,
       hebrewAfter: props.hebrewAfter,
       segIdx: props.segIdx,
+      corpus: props.corpus,
+      sourceRef: props.sourceRef,
       lang: lang(),
     }),
   );
@@ -103,7 +107,8 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       const key = cacheKey();
       const finish = startStudy('translation');
       onCleanup(() => finish('left'));
-      const cached = phraseGloss(props.word)?.gloss[lang()] ?? localCache.get(key);
+      const cached =
+        (props.corpus ? undefined : phraseGloss(props.word)?.gloss[lang()]) ?? localCache.get(key);
       if (cached !== undefined) {
         finish(cached ? 'ready' : 'empty');
         setTranslation(cached);
