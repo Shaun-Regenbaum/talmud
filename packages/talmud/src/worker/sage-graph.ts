@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import hierarchyData from '../lib/data/rabbi-hierarchy.json';
-import { canonicalSlug } from '../lib/rabbi/identity';
+import { canonicalSlug, DUPLICATE_SLUGS } from '../lib/rabbi/identity';
 import {
   CHECKED_KINDS,
   type CheckedPassage,
@@ -31,7 +31,13 @@ import {
 } from '../lib/sage-graph/possible-era';
 import { shareReviewedRelationships } from '../lib/sage-graph/reviewed-relationships';
 import { type SageLinkRow, summarizeSageLinks } from '../lib/sage-graph/sage-links';
-import { type SageMaybeRow, summarizeSageMaybe } from '../lib/sage-graph/sage-maybe';
+import {
+  MAX_MAYBE,
+  type SageMaybeRow,
+  sageMaybeNameRefs,
+  sageMaybePlacementRow,
+  summarizeSageMaybe,
+} from '../lib/sage-graph/sage-maybe';
 import {
   applyReadingCoverage,
   type OwnedReadingUnit,
@@ -436,7 +442,7 @@ sageGraph.get('/sage-maybe/:slug', async (c) => {
   const cache =
     typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
   const key = new Request(
-    `https://cache.invalid/sage-maybe-v1/${encodeURIComponent(slug)}/${stores.stores.map((s) => s.revision).join(',')}`,
+    `https://cache.invalid/sage-maybe-v2/${encodeURIComponent(slug)}/${stores.stores.map((s) => s.revision).join(',')}`,
   );
   const kept = await cache?.match(key);
   if (kept) {
@@ -445,38 +451,93 @@ sageGraph.get('/sage-maybe/:slug', async (c) => {
     });
   }
   const rows: SageMaybeRow[] = [];
+  let truncated = false;
+  const aliases = [slug, ...Object.keys(DUPLICATE_SLUGS).filter((s) => canonicalSlug(s) === slug)];
+  const placementLimit = 1000;
+  const historyLimit = 4000;
   for (const store of stores.stores) {
     try {
+      type RecordRow = { record_id: string; payload_json: string };
+      // Include assignments to this sage: another release may have rejected the same identity.
       const found = await store.db
         .prepare(
-          `SELECT ref, subject_id AS placed, json_extract(payload_json,'$.status') AS status, json_extract(payload_json,'$.label') AS label, json_extract(payload_json,'$.agreement') AS agreement, (SELECT json_extract(value,'$.why') FROM json_each(payload_json,'$.others') WHERE json_extract(value,'$.sage')=?1) AS why, (SELECT json_group_array(json_extract(value,'$.sage')) FROM json_each(payload_json,'$.others')) AS options FROM sage_graph_all_records WHERE revision_id=?2 AND kind='machine_name_placement' AND json_extract(payload_json,'$.form')='named' AND EXISTS (SELECT 1 FROM json_each(payload_json,'$.others') WHERE json_extract(value,'$.sage')=?1) LIMIT 1000`,
+          `SELECT record_id, payload_json FROM sage_graph_all_records
+         WHERE revision_id=?1 AND kind='machine_name_placement'
+         AND json_extract(payload_json,'$.form')='named'
+         AND (subject_id IN (SELECT value FROM json_each(?2)) OR EXISTS
+           (SELECT 1 FROM json_each(payload_json,'$.others')
+            WHERE json_extract(value,'$.sage') IN (SELECT value FROM json_each(?2))))
+         ORDER BY record_id LIMIT ${placementLimit + 1}`,
         )
-        .bind(slug, store.revision)
-        .all<{
-          ref: string;
-          placed: string | null;
-          status: string;
-          label: string;
-          agreement: string;
-          why: string | null;
-          options: string;
-        }>();
-      for (const r of found.results) {
-        let options: string[] = [];
-        try {
-          options = (JSON.parse(r.options) as unknown[]).filter(
-            (o): o is string => typeof o === 'string',
-          );
-        } catch {
-          continue;
-        }
-        rows.push({ ...r, options });
+        .bind(store.revision, JSON.stringify(aliases))
+        .all<RecordRow>();
+      truncated ||= found.results.length > placementLimit;
+      const seeds = found.results
+        .slice(0, placementLimit)
+        .map((r) => sageMaybePlacementRow(slug, store.name, r));
+      const readingIds = [...new Set(seeds.map((r) => r.readingPassageId).filter(Boolean))];
+      const records = new Map(found.results.slice(0, placementLimit).map((r) => [r.record_id, r]));
+      if (readingIds.length) {
+        // One bounded scan, not a correlated JSON join per placement. A JSON ID list uses one bind.
+        const history = await store.db
+          .prepare(
+            `SELECT record_id, payload_json FROM sage_graph_all_records
+           WHERE revision_id=?1 AND kind='machine_name_placement'
+           AND json_extract(payload_json,'$.form')='named'
+           AND json_array(json_extract(payload_json,'$.readingPassageId'), json_extract(payload_json,'$.person')) IN (SELECT value FROM json_each(?2))
+           ORDER BY record_id LIMIT ${historyLimit + 1}`,
+          )
+          .bind(store.revision, JSON.stringify(seeds.map((r) => [r.readingPassageId, r.person])))
+          .all<RecordRow>();
+        truncated ||= history.results.length > historyLimit;
+        for (const row of history.results.slice(0, historyLimit)) records.set(row.record_id, row);
+      }
+      const seedPeople = new Set(seeds.map((r) => JSON.stringify([r.readingPassageId, r.person])));
+      const placements = [...records.values()]
+        .map((r) => sageMaybePlacementRow(slug, store.name, r))
+        .filter((r) => seedPeople.has(JSON.stringify([r.readingPassageId, r.person])));
+      const ids = [
+        ...new Set(
+          placements.flatMap((r) => [
+            `checked_person:${r.readingPassageId}/${r.person}`,
+            `checked_reading:${r.readingPassageId}`,
+          ]),
+        ),
+      ].sort();
+      const anchors = new Map<string, unknown>();
+      // Indexed record-ID lookups, below D1's 100-bind limit, with no large person/reading join.
+      for (let i = 0; i < ids.length; i += 80) {
+        const batch = ids.slice(i, i + 80);
+        const result = await store.db
+          .prepare(
+            `SELECT record_id, payload_json FROM sage_graph_all_records
+           WHERE revision_id=? AND record_id IN (${batch.map(() => '?').join(',')})
+           ORDER BY record_id LIMIT 81`,
+          )
+          .bind(store.revision, ...batch)
+          .all<RecordRow>();
+        truncated ||= result.results.length > 80;
+        for (const row of result.results.slice(0, 80))
+          anchors.set(row.record_id, JSON.parse(row.payload_json));
+      }
+      for (const row of placements) {
+        row.refs = sageMaybeNameRefs(
+          anchors.get(`checked_person:${row.readingPassageId}/${row.person}`),
+          anchors.get(`checked_reading:${row.readingPassageId}`),
+        );
+        rows.push(row);
       }
     } catch {
+      c.header('Cache-Control', 'no-store');
       return c.json({ error: 'Source reading store is unavailable' }, 503);
     }
   }
-  const body = JSON.stringify({ slug, maybe: summarizeSageMaybe(slug, rows) });
+  const cases = summarizeSageMaybe(slug, rows, MAX_MAYBE + 1);
+  const body = JSON.stringify({
+    slug,
+    maybe: cases.slice(0, MAX_MAYBE),
+    truncated: truncated || cases.length > MAX_MAYBE,
+  });
   if (cache) {
     try {
       c.executionCtx.waitUntil(

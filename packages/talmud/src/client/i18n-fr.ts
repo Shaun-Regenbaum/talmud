@@ -612,6 +612,15 @@ export const FR: Record<string, string> = {
   'sages.seen.passage': ' · 1 passage',
   'sages.seen.more': 'Afficher {count} de plus',
   'sages.seen.passages': ' · {count} passages',
+  'sages.maybe.unplaced': 'L’identité de « {name} » est restée indéterminée.',
+  'sages.maybe.not_on_list': '« {name} » ne correspondait à aucune personne de notre liste.',
+  'sages.maybe.truncated':
+    'Cette liste est partielle. D’autres cas ou réponses peuvent être enregistrés.',
+  'sages.maybe.conflicted':
+    'Les lectures enregistrées ne s’accordent pas sur l’identité de « {name} ».',
+  'sages.maybe.noExactRef': 'L’emplacement exact du nom n’a pas pu être vérifié.',
+  'sages.maybe.history': 'Afficher les réponses enregistrées ({count})',
+  'sages.maybe.savedRecords': 'Enregistrements ({count})',
   'sages.maybe.title': 'Noms qui pourraient désigner ce sage',
   'sages.maybe.error': 'Ces noms n’ont pas pu être chargés.',
   'sages.maybe.note':

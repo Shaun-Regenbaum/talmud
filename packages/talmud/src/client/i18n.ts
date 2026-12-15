@@ -1385,6 +1385,28 @@ const CATALOG = {
   'sages.seen.passage': { en: ' · 1 passage', he: ' · מקור אחד' },
   'sages.seen.more': { en: 'Show {count} more', he: 'הציגו עוד {count}' },
   'sages.seen.passages': { en: ' · {count} passages', he: ' · {count} מקורות' },
+  'sages.maybe.unplaced': {
+    en: 'The identity of “{name}” was left unresolved.',
+    he: 'זהותו של “{name}” נשארה לא פתורה.',
+  },
+  'sages.maybe.not_on_list': {
+    en: '“{name}” was judged not to match a person on our list.',
+    he: 'נקבע כי “{name}” אינו תואם אדם ברשימה שלנו.',
+  },
+  'sages.maybe.truncated': {
+    en: 'This is a partial list. More saved cases or answers may exist.',
+    he: 'זו רשימה חלקית. ייתכנו מקרים או תשובות שמורים נוספים.',
+  },
+  'sages.maybe.conflicted': {
+    en: 'Saved readings differ about who “{name}” is.',
+    he: 'הקריאות השמורות חלוקות בשאלה מיהו “{name}”.',
+  },
+  'sages.maybe.noExactRef': {
+    en: 'The exact name location could not be verified.',
+    he: 'לא ניתן לאמת את המיקום המדויק של השם.',
+  },
+  'sages.maybe.history': { en: 'Show {count} saved answers', he: 'הציגו {count} תשובות שמורות' },
+  'sages.maybe.savedRecords': { en: 'Saved records ({count})', he: 'רשומות שמורות ({count})' },
   'sages.maybe.title': { en: 'Names that might be this sage', he: 'שמות שאולי הם החכם הזה' },
   'sages.maybe.error': {
     en: 'These names could not be loaded.',
