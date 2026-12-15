@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-15',
+    title: 'Keep rare-word underlines on the printed words',
+    body: 'Tanach rare words now use their place in the displayed verse. Words split by a dash and written/read forms printed together keep their underlines. Existing notes stay on the same words.',
+  },
+  {
+    date: '2026-12-15',
     title: 'Read checked meanings for 73 more Tanach words',
     body: 'Another 73 rare words now have checked meanings and quotes from the commentators. That brings the total to 480 words.',
   },

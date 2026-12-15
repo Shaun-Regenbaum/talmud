@@ -56,7 +56,9 @@ import {
   measurePlaces,
   parseTahot,
   rawTallies,
+  stripFootnotes,
 } from './words-measure.mjs';
+import { checkPositions, MAX_DROPPED, placementFailures } from './words-placement.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -94,7 +96,19 @@ export async function runCheck({ oshbDir, lexiconDir, sefariaDir, tahotDir, word
   const tallies = rawTallies(books);
 
   const placement = measurePlacement({ books, bookFiles, sefaria, markVerseHtml });
+  const positions = { checked: 0, errors: [] };
+  for (const [book, file] of Object.entries(bookFiles)) {
+    for (const [ref, marks] of Object.entries(file.words)) {
+      const [chapter, verse] = ref.split(':').map(Number);
+      const html = stripFootnotes(sefaria[book]?.[chapter - 1]?.[verse - 1] ?? '');
+      positions.checked += marks.length;
+      positions.errors.push(
+        ...checkPositions(html, marks).map((error) => ({ ref: `${book} ${ref}`, ...error })),
+      );
+    }
+  }
   const report = {
+    positions,
     rules: { RARE_MAX, ARAMAIC_RARE_MAX },
     placement,
     counts: measureCounts({ index, counts, tallies }),
@@ -144,6 +158,11 @@ export function toMarkdown(r) {
   );
 
   say('## Do the underlines land on the right word', '');
+  if (r.positions)
+    say(
+      `${num(r.positions.checked)} position addresses checked; ${num(r.positions.errors.length)} errors. Dropped-mark limit: ${MAX_DROPPED}.`,
+      '',
+    );
   table(
     ['What happens to an underline', 'How many'],
     [
@@ -541,7 +560,12 @@ async function main() {
   writeFileSync(`${base}.md`, md);
   console.log(md);
   console.log(`Wrote ${base}.json and ${base}.md`);
-  if (report.entries.missingQuotes.length) process.exitCode = 1;
+  const failures = placementFailures(report);
+  if (report.entries.missingQuotes.length) failures.push('Missing entry quotes');
+  if (failures.length) {
+    console.error(`Check failed: ${failures.join('; ')}`);
+    process.exitCode = 1;
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
