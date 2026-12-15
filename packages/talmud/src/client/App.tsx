@@ -123,7 +123,7 @@ export default function App() {
       {/* The daf page folds the EN/HE toggle into its own header; the floating
         bar covers the other routes. #tutorial is fully self-contained (and its
         Help button would be a no-op there), so it owns the whole viewport. */}
-      <Show when={route() !== 'daf' && route() !== 'tutorial'}>
+      <Show when={route() !== 'daf' && route() !== 'tutorial' && route() !== 'yerushalmi'}>
         <TopBar />
       </Show>
       <Switch fallback={<NotFoundPage />}>

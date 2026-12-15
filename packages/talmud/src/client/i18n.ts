@@ -132,6 +132,22 @@ export function toggleLang(): void {
 type Entry = { en: string; he: string };
 
 const CATALOG = {
+  'yerushalmi.tractate': { en: 'Tractate', he: 'מסכת' },
+  'yerushalmi.daf': { en: 'Daf', he: 'דף' },
+  'yerushalmi.previousPage': { en: 'Previous page', he: 'העמוד הקודם' },
+  'yerushalmi.nextPage': { en: 'Next page', he: 'העמוד הבא' },
+  'yerushalmi.commentaryUnavailable': {
+    en: 'Some commentary could not be loaded. Try again to restore it.',
+    he: 'חלק מהפירושים לא נטענו. נסו שוב כדי להציג אותם.',
+  },
+  'yerushalmi.layoutNote': {
+    en: 'Vilna page boundaries, displayed with the same layout engine as Bavli. This is not a facsimile of a printed edition.',
+    he: 'גבולות העמודים לפי דפוס וילנה, בתצוגת הדף של הבבלי. זה אינו צילום של מהדורה מודפסת.',
+  },
+  'yerushalmi.commentaryBoundary': {
+    en: 'Commentaries follow source segments. A comment on a segment that crosses a page boundary may appear on both pages.',
+    he: 'הפירושים מוצמדים לקטעי המקור. פירוש על קטע שחוצה גבול עמוד עשוי להופיע בשני העמודים.',
+  },
   'yerushalmi.title': { en: 'Yerushalmi', he: 'תלמוד ירושלמי' },
   'yerushalmi.bavli': { en: 'Back to Bavli', he: 'חזרה לבבלי' },
   'yerushalmi.pilot': {

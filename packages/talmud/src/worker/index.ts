@@ -360,6 +360,7 @@ import {
   wholeDafEnrichmentIds,
 } from './workflow-warm';
 import { yerushalmiRoutes } from './yerushalmi';
+import { yerushalmiDafRoutes } from './yerushalmi-daf';
 import { runYomiWarmCron } from './yomi-cron';
 import { yomiRedirectUrl } from './yomi-redirect';
 
@@ -926,6 +927,7 @@ async function computeDafBridge(env: Bindings, tractate: string, page: string): 
 // means the tractate has no index or the page has no indexed mention.
 app.route('/api/sage-graph', sageGraph);
 app.route('/api/yerushalmi', yerushalmiRoutes);
+app.route('/api/yerushalmi-daf', yerushalmiDafRoutes);
 
 app.get('/api/sage-index/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');

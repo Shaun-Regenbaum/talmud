@@ -5,6 +5,16 @@
  */
 
 export const FR: Record<string, string> = {
+  'yerushalmi.tractate': 'Traité',
+  'yerushalmi.daf': 'Daf',
+  'yerushalmi.previousPage': 'Page précédente',
+  'yerushalmi.nextPage': 'Page suivante',
+  'yerushalmi.commentaryUnavailable':
+    'Certains commentaires n’ont pas pu être chargés. Réessayez pour les afficher.',
+  'yerushalmi.layoutNote':
+    'Limites des pages de Vilna, affichées avec le même moteur de mise en page que le Bavli. Ce n’est pas un fac-similé d’une édition imprimée.',
+  'yerushalmi.commentaryBoundary':
+    'Les commentaires suivent les segments sources. Un commentaire peut apparaître sur deux pages si son segment chevauche leur limite.',
   'yerushalmi.title': 'Talmud de Jérusalem',
   'yerushalmi.bavli': 'Retour au Bavli',
   'yerushalmi.pilot': 'Berakhot · aperçu de test · texte source uniquement',

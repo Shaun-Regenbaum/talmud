@@ -1,5 +1,15 @@
 /** Spanish interface strings for the Talmud reader. */
 export const ES: Record<string, string> = {
+  'yerushalmi.tractate': 'Tratado',
+  'yerushalmi.daf': 'Daf',
+  'yerushalmi.previousPage': 'Página anterior',
+  'yerushalmi.nextPage': 'Página siguiente',
+  'yerushalmi.commentaryUnavailable':
+    'No se pudieron cargar algunos comentarios. Reintenta para mostrarlos.',
+  'yerushalmi.layoutNote':
+    'Límites de las páginas de Vilna, con el mismo motor de diseño que el Bavli. No es un facsímil de una edición impresa.',
+  'yerushalmi.commentaryBoundary':
+    'Los comentarios siguen los segmentos de la fuente. Un comentario puede aparecer en ambas páginas si su segmento cruza el límite.',
   'yerushalmi.title': 'Talmud de Jerusalén',
   'yerushalmi.bavli': 'Volver al Bavli',
   'yerushalmi.pilot': 'Berakhot · vista de prueba · solo texto fuente',
