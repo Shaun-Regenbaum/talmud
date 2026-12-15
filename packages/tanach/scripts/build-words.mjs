@@ -25,9 +25,11 @@
  * Nothing here calls an AI. Run scripts/check-words.mjs afterwards to measure
  * the result. Restore checked entries with build-word-entries.mjs before checking.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { remapBookMarks } from './words-align.mjs';
 import {
   ARAMAIC_RARE_MAX,
@@ -40,6 +42,7 @@ import {
   RARE_MAX,
   renumberForReader,
 } from './words-lib.mjs';
+import { stripFootnotes } from './words-measure.mjs';
 
 function main() {
   const [oshbDir, lexArg, sefariaDir] = process.argv.slice(2);
@@ -62,15 +65,33 @@ function main() {
   const { index, bookFiles, stats } = buildConcordance({ books, strong, lexIndex });
 
   const alignment = { changes: [], unresolved: [] };
+  const capture = {
+    source:
+      'Sefaria Miqra according to the Masorah. Exact saved Hebrew verse HTML, footnotes removed as in the reader.',
+    books: {},
+    sha256: {},
+  };
   if (sefariaDir) {
     for (const [name, file] of Object.entries(bookFiles)) {
-      const { text } = JSON.parse(readFileSync(join(sefariaDir, `${name}.he.json`), 'utf8'));
+      const raw = readFileSync(join(sefariaDir, `${name}.he.json`), 'utf8');
+      const { text } = JSON.parse(raw);
+      capture.sha256[name] = createHash('sha256').update(raw).digest('hex');
+      capture.books[name] = Object.fromEntries(
+        Object.keys(file.words).map((ref) => {
+          const [c, v] = ref.split(':').map(Number);
+          return [ref, stripFootnotes(text[c - 1][v - 1])];
+        }),
+      );
       const result = remapBookMarks(books[name], text, file);
       alignment.changes.push(...result.changes);
       alignment.unresolved.push(...result.unresolved);
     }
     console.log(
-      `Remapped ${alignment.changes.length} marks; left ${alignment.unresolved.length} uncertain marks unchanged.`,
+      `Remapped ${alignment.changes.length} marks; left ${alignment.unresolved.length} marks without a safe position.`,
+    );
+    writeFileSync(
+      new URL('../tests/fixtures/words-reader-verses.json.gz', import.meta.url),
+      gzipSync(JSON.stringify(capture), { level: 9 }),
     );
     const report = process.env.WORDS_ALIGNMENT_REPORT;
     if (report) writeFileSync(report, JSON.stringify(alignment, null, 2));

@@ -26,12 +26,14 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-15 (checked meanings) | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 112 |
 | 2026-12-15 16:08 UTC | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 320 |
 | 2026-12-15 16:39 UTC (missing underlines) | 4,320 | 99.5% | 97.1% | all right | not regraded | not regraded | 407 |
+| 2026-12-15 17:36 UTC (word positions) | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 436 |
 | 2026-12-15 18:32 UTC | 4,320 | 99.5% | 97.1% | all right | not regraded | not regraded | 480 |
+| 2026-12-15 19:25 UTC (staging sync) | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 487 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
 
-The 480 checked entries cover 1,983 of 11,856 rare-word marks (16.7%). Of the 11,801 marks on the intended word, 1,979 have an entry (16.8%). All 1,341 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 482 approved entries, adding 73 checked meanings to the 407 already on staging. The reader skipped two keys outside the rare-word list: 6485 and 7656. The first lacks the letter needed to distinguish its dictionary entry. The second is Shibah, the name of Isaac’s well in Genesis 26:33. All 407 earlier entries stayed unchanged. Underlines, counts, notes and agreement with STEPBible stayed the same.
+The 487 checked entries cover 1,992 of 11,856 rare-word marks (16.8%). All of these marks land on the intended word. All 1,362 quotes matched their cited passages. The export contained 489 approved entries. The reader skipped two keys outside the rare-word list: 6485 and 7656. The first lacks the letter needed to distinguish its dictionary entry. The second is Shibah, the name of Isaac’s well in Genesis 26:33. All 480 entries already on staging stayed unchanged. The fresh export adds seven checked meanings. Counts, places and agreement with STEPBible stayed the same.
 
 Of the 4,320 listed words, STEPBible also calls 4,196 rare (97.1%). It counts more than ten uses for 55, calls 22 names and has no match for 47.
 
@@ -73,7 +75,23 @@ planted ones and does not fail the meanings every reader and the dictionary agre
 
 ## What to fix next
 
-Keep adding checked meanings, starting with the Torah. The placement check now finds 55 missing underlines across 43 dictionary words, down from 132 across 116. Three words lose every underline, down from thirteen. No underline lands on the wrong word. The build restored 77 missing marks and fixed the repeated word in Ezekiel 43:11. All 7,050 reachable notes stayed on exactly the same text. Of the 55 still missing, 31 forms are not printed, 12 face a word division or an unmatched neighboring word, and 12 need consonant changes beyond adding or dropping vav or yod. These remain unchanged. The two tagged Bibles disagree about 77 listed words. The notes flagged in the re-read also need attention.
+Keep adding checked meanings, starting with the Torah. Position addresses now place
+11,855 of 11,856 source marks on the intended word, with none on a wrong word.
+The 54 restored marks include written/read forms that share one printed word, so
+they do not all add a separate visible underline. All 7,050 reachable notes remain
+on exactly the same text. Counts and places are unchanged. The placement change
+kept all 407 checked entries. After syncing with staging, all 480 entries from
+staging remain unchanged. The fresh export adds seven checked meanings, bringing
+the total to 487. All 1,362 quotes match their passages.
+
+Only Isaiah 27:2 remains missing. Its source word חמד and printed word חמר have
+different dictionary meanings. We do not put one word's card on the other.
+A changed verse fingerprint, wrong position or a second missing mark now fails
+`check-words.mjs`. Tests also check all committed positions against saved verse text.
+The two tagged Bibles still disagree about 77 listed words. The notes flagged in
+the re-read also need attention.
+
+Screenshots of position placement: [Daniel 1:8](images/rare-word-placement-daniel-1-8.png) and [Ruth 3:14](images/rare-word-placement-ruth-3-14.png).
 
 Screenshots of restored underlines: [Exodus 26:24](images/rare-word-exodus-26-24.png) and [I Kings 6:4](images/rare-word-1-kings-6-4.png).
 

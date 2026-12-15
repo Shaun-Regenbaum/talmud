@@ -5,7 +5,7 @@ import { remapVerseMarks } from '../scripts/words-align.mjs';
 import { parseOshbBook } from '../scripts/words-lib.mjs';
 // @ts-expect-error plain .mjs script, no types
 import { checkVerse, locateSpans, stripFootnotes } from '../scripts/words-measure.mjs';
-import { markVerseHtml, splitVerseHtml, type WordMark } from '../src/lib/wordLens';
+import { markVerseHtml, type WordMark } from '../src/lib/wordLens';
 import sample from './fixtures/words-alignment.json';
 
 function load(book: string, ref: string) {
@@ -17,7 +17,7 @@ function load(book: string, ref: string) {
     marks: WordMark[];
     changes: { from: WordMark; to: WordMark }[];
     unresolved: { mark: WordMark; reason: string }[];
-  } = remapVerseMarks(words, html, old);
+  } = remapVerseMarks(words, html, old, `${book} ${ref}`);
   return { ...result, old, html, words, notes: row.notes };
 }
 
@@ -34,9 +34,13 @@ describe('placing rare words in the displayed edition', () => {
     expect(changes[0].to[0]).toBe(to);
     expect(changes[0].to[5]).toEqual([from, 1]);
     expect(
-      checkVerse({ html, marks, oshbWords: words, markVerseHtml }).results.every(
-        (r: { status: string }) => r.status === 'landed',
-      ),
+      checkVerse({
+        html,
+        marks,
+        oshbWords: words,
+        markVerseHtml,
+        ref: `${book} ${ref}`,
+      }).results.every((r: { status: string }) => r.status === 'landed'),
     ).toBe(true);
   });
 
@@ -62,7 +66,7 @@ describe('placing rare words in the displayed edition', () => {
 
   it('counts earlier copies of the displayed spelling in Song of Songs 4:9', () => {
     const { changes } = load('Song of Songs', '4:9');
-    expect(changes.map((c) => c.to)).toContainEqual([
+    expect(changes.map((c) => c.to.slice(0, 6))).toContainEqual([
       'לבבתני',
       2,
       '3823 a',
@@ -74,7 +78,14 @@ describe('placing rare words in the displayed edition', () => {
 
   it('puts the last צורתו on the third displayed copy in Ezekiel 43:11', () => {
     const { changes, old, marks, html, words } = load('Ezekiel', '43:11');
-    expect(changes.map((c) => c.to)).toContainEqual(['צורתו', 3, '6699', 2, null, ['צורתו', 2]]);
+    expect(changes.map((c) => c.to.slice(0, 6))).toContainEqual([
+      'צורתו',
+      3,
+      '6699',
+      2,
+      null,
+      ['צורתו', 2],
+    ]);
     const check = (list: WordMark[]) =>
       checkVerse({ html, marks: list, oshbWords: words, markVerseHtml }).results;
     expect(check(old).filter((r: { status: string }) => r.status === 'misplaced')).toHaveLength(1);
@@ -83,32 +94,33 @@ describe('placing rare words in the displayed edition', () => {
     );
   });
 
-  it('leaves a word split by maqaf unchanged instead of underlining half of it', () => {
-    const { old, marks, html, unresolved } = load('Daniel', '1:8');
-    const letters = splitVerseHtml(html).words.map((w) => w.letters);
-    expect(letters).toContain('בפת');
-    expect(letters).toContain('בג');
-    expect(letters).not.toContain('בפתבג');
-    expect(marks).toEqual(old);
-    expect(unresolved.some((r) => r.mark[0] === 'בפתבג')).toBe(true);
+  it('underlines both parts of the food word split by maqaf', () => {
+    const { marks, html, unresolved } = load('Daniel', '1:8');
+    const mark = marks.find((m) => m[2] === '6598')!;
+    expect(mark[6]?.w).toEqual(['בפת', 'בג']);
+    expect(markVerseHtml(html, marks).match(/data-lemma="6598"/g)).toHaveLength(2);
+    expect(unresolved).toEqual([]);
   });
 
-  it('refuses a dalet/resh change even with exact neighbors in Isaiah 27:2', () => {
-    const { old, marks, unresolved } = load('Isaiah', '27:2');
-    expect(marks).toEqual(old);
+  it('refuses the different dictionary word in Isaiah 27:2', () => {
+    const { marks, unresolved } = load('Isaiah', '27:2');
+    expect(marks.find((m) => m[0] === 'חמד')?.[6]?.p).toBe(-1);
     expect(unresolved.some((r) => r.mark[0] === 'חמד')).toBe(true);
   });
 
-  it('does not give a missing read form its written form’s underline', () => {
-    const { old, marks } = load('Genesis', '49:11');
-    expect(marks).toEqual(old);
-    expect(marks.filter((m) => m[4] === 'q').every((m) => !m[5])).toBe(true);
+  it('shares the printed word for a written/read pair without choosing one label', () => {
+    const { marks, html } = load('Genesis', '49:11');
+    const pair = marks.filter((m) => m[2] === '5895');
+    expect(pair.map((m) => m[6]?.p)).toEqual([2, 2]);
+    const spans = locateSpans(html, markVerseHtml(html, pair)).spans;
+    expect(spans).toHaveLength(1);
+    expect(spans[0].kq).toBeNull();
   });
 
-  it('refuses a vav change when the neighboring words do not line up', () => {
-    const { old, marks, unresolved } = load('Psalms', '149:7');
-    expect(marks).toEqual(old);
-    expect(unresolved.some((r) => r.mark[0] === 'תוכחת')).toBe(true);
+  it('uses the reviewed position beside a joined neighboring word', () => {
+    const { marks, unresolved } = load('Psalms', '149:7');
+    expect(marks.find((m) => m[2] === '8433 a')?.[6]?.w).toEqual(['תוכחות']);
+    expect(unresolved).toEqual([]);
   });
 
   it('keeps every real note on exactly the same part of each captured verse', () => {

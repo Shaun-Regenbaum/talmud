@@ -5,7 +5,7 @@
  * so the tests can run them on a few verses. Nothing here reads a file, calls
  * the network or calls an AI.
  */
-import { wordMeaning } from '../src/lib/wordLens.ts';
+import { verseFingerprint, wordMeaning } from '../src/lib/wordLens.ts';
 import {
   chooseHeading,
   consonants,
@@ -25,6 +25,7 @@ import {
   strongId,
   usesInVerse,
 } from './words-lib.mjs';
+import { reviewedPlacements } from './words-reviewed.mjs';
 
 // ---------------------------------------------------------------------------
 // The verse as the reader sees it
@@ -94,6 +95,11 @@ export function readerWords(html) {
         if (cls === 'mam-kq') pair = ++pairs;
       }
       i = end + 1;
+      continue;
+    }
+    if (ch === '{' && /^\{[ספ]\}/.test(html.slice(i))) {
+      close();
+      i += 3;
       continue;
     }
     if (ch === '&') {
@@ -269,10 +275,13 @@ function inOshbOrder(words) {
  *   stale        the mark does not match any OSHB word (the files are out of
  *                step with the source)
  */
-export function checkVerse({ html, marks, oshbWords, markVerseHtml }) {
+export function checkVerse({ html, marks, oshbWords, markVerseHtml, ref }) {
   const marked = markVerseHtml(html, marks);
   const { spans, intact } = locateSpans(html, marked);
-  const reader = inOshbOrder(readerWords(html));
+  const printed = readerWords(html);
+  const reader = inOshbOrder(printed);
+  const reviewed = reviewedPlacements(ref, oshbWords, printed, false);
+  const hash = verseFingerprint(printed);
   const lined = alignWords(
     oshbWords.map((w) => w.cons),
     reader.map((w) => w.letters),
@@ -311,7 +320,7 @@ export function checkVerse({ html, marks, oshbWords, markVerseHtml }) {
   const text = (w) => (w ? plain(html.slice(w.start, w.end)) : null);
   const results = [];
   for (const mark of marks ?? []) {
-    const [letters, k, lemma, , role, source] = mark;
+    const [letters, k, lemma, , role, source, position] = mark;
     const [sourceLetters, sourceK] = source ?? [letters, k];
     const row = { letters, k, lemma, role: role ?? null };
     let seen = 0;
@@ -327,8 +336,23 @@ export function checkVerse({ html, marks, oshbWords, markVerseHtml }) {
       continue;
     }
     const want = lined[at];
-    const span = spans.find((s) => s.letters === letters && s.k === k);
-    if (!span) {
+    const decision = reviewed.get(at);
+    const expected = decision
+      ? decision.w.map((_, offset) => printed[decision.p + offset])
+      : want.b >= 0
+        ? [reader[want.b]]
+        : null;
+    const found =
+      position && position.h === hash
+        ? position.w.map((_, offset) => {
+            const word = printed[position.p + offset];
+            return spans.find(
+              (s) => s.lemma === lemma && word && word.start < s.end && word.end > s.start,
+            );
+          })
+        : [spans.find((s) => s.letters === letters && s.k === k && s.lemma === lemma)];
+    const span = found[0];
+    if (!span || found.some((s) => !s)) {
       results.push({
         ...row,
         status: 'dropped',
@@ -339,8 +363,13 @@ export function checkVerse({ html, marks, oshbWords, markVerseHtml }) {
     }
     const got = reader.findIndex((w) => w.start < span.end && w.end > span.start);
     let status;
-    if (want.b >= 0) status = got === want.b ? 'landed' : 'misplaced';
-    else if (got >= 0 && owner.has(got) && owner.get(got) !== at) status = 'misplaced';
+    if (expected) {
+      status =
+        expected.length === found.length &&
+        expected.every((w, i) => w && w.start < found[i].end && w.end > found[i].start)
+          ? 'landed'
+          : 'misplaced';
+    } else if (got >= 0 && owner.has(got) && owner.get(got) !== at) status = 'misplaced';
     else status = 'unconfirmed';
     const res = { ...row, status, readerRole: got >= 0 ? reader[got].role : null };
     if (status !== 'landed') {
@@ -405,6 +434,7 @@ export function measurePlacement({ books, bookFiles, sefaria, markVerseHtml }) {
       const html = stripFootnotes(typeof raw === 'string' ? raw : '');
       const { results, flags } = checkVerse({
         html,
+        ref: `${book} ${ref}`,
         marks: marks ?? [],
         oshbWords: verse.words,
         markVerseHtml,
