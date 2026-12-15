@@ -132,6 +132,52 @@ export function toggleLang(): void {
 type Entry = { en: string; he: string };
 
 const CATALOG = {
+  'yerushalmi.title': { en: 'Yerushalmi', he: 'תלמוד ירושלמי' },
+  'yerushalmi.bavli': { en: 'Back to Bavli', he: 'חזרה לבבלי' },
+  'yerushalmi.pilot': {
+    en: 'Berakhot · staging preview · source text only',
+    he: 'ברכות · תצוגה מקדימה · טקסט המקור בלבד',
+  },
+  'yerushalmi.berakhot': { en: 'Berakhot', he: 'ברכות' },
+  'yerushalmi.chapter': { en: 'Chapter', he: 'פרק' },
+  'yerushalmi.halakhah': { en: 'Halakhah', he: 'הלכה' },
+  'yerushalmi.display': { en: 'Text', he: 'טקסט' },
+  'yerushalmi.both': { en: 'Hebrew + English', he: 'עברית ואנגלית' },
+  'yerushalmi.hebrew': { en: 'Hebrew', he: 'עברית' },
+  'yerushalmi.english': { en: 'English', he: 'אנגלית' },
+  'yerushalmi.navigation': { en: 'Browse Yerushalmi', he: 'ניווט בירושלמי' },
+  'yerushalmi.previous': { en: 'Previous halakhah', he: 'ההלכה הקודמת' },
+  'yerushalmi.next': { en: 'Next halakhah', he: 'ההלכה הבאה' },
+  'yerushalmi.loading': { en: 'Loading source text…', he: 'טוען את טקסט המקור…' },
+  'yerushalmi.failed': {
+    en: 'The source text could not be loaded. Please try again.',
+    he: 'לא ניתן לטעון את טקסט המקור. נסו שוב.',
+  },
+  'yerushalmi.retry': { en: 'Try again', he: 'נסו שוב' },
+  'yerushalmi.invalid': {
+    en: 'This passage does not exist in the Berakhot preview.',
+    he: 'הקטע הזה אינו קיים בתצוגה המקדימה של ברכות.',
+  },
+  'yerushalmi.start': { en: 'Open the beginning', he: 'פתיחת תחילת המסכת' },
+  'yerushalmi.missingSegment': {
+    en: 'The linked segment is not in this halakhah.',
+    he: 'הקטע שבקישור אינו נמצא בהלכה הזאת.',
+  },
+  'yerushalmi.segmentLink': { en: 'Link to segment {number}', he: 'קישור לקטע {number}' },
+  'yerushalmi.missingHebrew': {
+    en: 'Hebrew text is unavailable for this segment.',
+    he: 'טקסט בעברית אינו זמין לקטע הזה.',
+  },
+  'yerushalmi.missingEnglish': {
+    en: 'English translation is unavailable for this segment.',
+    he: 'תרגום לאנגלית אינו זמין לקטע הזה.',
+  },
+  'yerushalmi.sources': { en: 'Editions and sources', he: 'מהדורות ומקורות' },
+  'yerushalmi.openSource': { en: 'Read this passage on Sefaria', he: 'קריאת הקטע בספריא' },
+  'yerushalmi.sourceNote': {
+    en: 'Text supplied by Sefaria. Formatting is cleaned for display; the edition’s notes remain with the translation.',
+    he: 'הטקסט מובא מספריא. העיצוב מותאם לתצוגה; הערות המהדורה מופיעות לצד התרגום.',
+  },
   'shiur.studyNotes': { en: 'Occasional study notes', he: 'הערות לימוד מדי פעם' },
   'shiur.openStudyNote': { en: 'Open study note', he: 'פתח הערת לימוד' },
   'shiur.details': { en: 'Player details', he: 'פרטי הנגן' },
