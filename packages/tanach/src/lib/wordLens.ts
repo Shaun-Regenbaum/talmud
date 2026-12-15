@@ -5,17 +5,20 @@
  * Scriptures Hebrew Bible. Each book file lists, per verse, the words whose
  * dictionary form is rare: [letters, which occurrence in the verse, lemma key,
  * uses in this exact spelling]. We find those words in the verse text by their
- * letters, not by position, so a spelling or maqaf difference between the two
- * texts almost always drops an underline rather than moving it.
- * scripts/check-words.mjs measures how often each happens.
+ * letters, not by position. The build can align the source with the displayed
+ * edition and save that spelling and copy number when the match is certain.
+ * Unknown differences still drop an underline. scripts/check-words.mjs checks
+ * each mark against its original source word.
  */
 
 /**
  * [letters, nth occurrence of those letters in the verse, lemma key, uses of
  * this spelling], plus a fifth element where the text has a written form
  * (ketiv) and a read form (qere): 'k' for the written one, 'q' for the read one.
+ * A remapped mark keeps its OSHB letters and copy number in the sixth element.
+ * The first two fields always address the displayed text, just as notes do.
  */
-export type WordMark = [string, number, string, number, ('k' | 'q')?];
+export type WordMark = [string, number, string, number, ('k' | 'q' | null)?, [string, number]?];
 
 export interface BookWords {
   book: string;
@@ -125,29 +128,17 @@ interface Piece {
   after: string;
 }
 
-/**
- * Wrap each marked word in a verse's HTML in a span the reader can tap.
- * Only text outside tags is touched. Returns the HTML unchanged when there
- * are no marks.
- */
-export function markVerseHtml(
-  html: string,
-  marks: WordMark[] | undefined,
-  notes?: WordNote[],
-): string {
-  if ((!marks || marks.length === 0) && (!notes || notes.length === 0)) return html;
-  const want = new Map<string, { lemma: string; form: string }>();
-  for (const [cons, k, lemma, , form] of marks ?? []) {
-    want.set(`${cons}#${k}`, { lemma, form: form ?? '' });
-  }
-  // A word with a note is underlined even when it is not rare.
-  const noted = new Set<string>();
-  for (const n of notes ?? []) {
-    const key = `${n.letters}#${n.k}`;
-    noted.add(key);
-    if (!want.has(key)) want.set(key, { lemma: '', form: '' });
-  }
+export interface VerseWord {
+  letters: string;
+  k: number;
+  first: number;
+  last: number;
+}
+
+/** The same word boundaries for the reader, notes and offline concordance build. */
+export function splitVerseHtml(html: string): { pieces: Piece[]; words: VerseWord[] } {
   const pieces: Piece[] = [];
+  const words: VerseWord[] = [];
   for (const part of html.split(/(<[^>]*>)/)) {
     if (part.startsWith('<')) {
       pieces.push({ text: part, letters: '', before: '', after: '' });
@@ -183,6 +174,36 @@ export function markVerseHtml(
     }
     const k = (seen.get(cons) ?? 0) + 1;
     seen.set(cons, k);
+    words.push({ letters: cons, k, first: i, last: end });
+    i = end + 1;
+  }
+  return { pieces, words };
+}
+
+/**
+ * Wrap each marked word in a verse's HTML in a span the reader can tap.
+ * Only text outside tags is touched. Returns the HTML unchanged when there
+ * are no marks.
+ */
+export function markVerseHtml(
+  html: string,
+  marks: WordMark[] | undefined,
+  notes?: WordNote[],
+): string {
+  if ((!marks || marks.length === 0) && (!notes || notes.length === 0)) return html;
+  const want = new Map<string, { lemma: string; form: string }>();
+  for (const [cons, k, lemma, , form] of marks ?? []) {
+    want.set(`${cons}#${k}`, { lemma, form: form ?? '' });
+  }
+  // A word with a note is underlined even when it is not rare.
+  const noted = new Set<string>();
+  for (const n of notes ?? []) {
+    const key = `${n.letters}#${n.k}`;
+    noted.add(key);
+    if (!want.has(key)) want.set(key, { lemma: '', form: '' });
+  }
+  const { pieces, words } = splitVerseHtml(html);
+  for (const { letters: cons, k, first: i, last: end } of words) {
     const key = `${cons}#${k}`;
     const hit = want.get(key);
     const range = hit ? balancedRange(pieces, i, end) : null;
@@ -193,7 +214,6 @@ export function markVerseHtml(
         `<span class="${cls}" data-lemma="${hit.lemma}" data-w="${cons}" data-k="${k}"${form}>`;
       pieces[range[1]].after = '</span>';
     }
-    i = end + 1;
   }
   return pieces.map((p) => p.before + p.text + p.after).join('');
 }

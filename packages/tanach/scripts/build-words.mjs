@@ -13,7 +13,7 @@
  * and static/words/<Book>.json, one file per book, in the Sefaria book names
  * the app uses.
  *
- *   node scripts/build-words.mjs <oshb-dir> <lexicon-dir>
+ *   node scripts/build-words.mjs <oshb-dir> <lexicon-dir> [<sefaria-dir>]
  *
  * The rules live in words-lib.mjs. In short:
  *   - A word is rare at RARE_MAX uses or fewer in the whole Tanach; an Aramaic
@@ -28,6 +28,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { remapBookMarks } from './words-align.mjs';
 import {
   ARAMAIC_RARE_MAX,
   annotateBooks,
@@ -41,9 +42,9 @@ import {
 } from './words-lib.mjs';
 
 function main() {
-  const [oshbDir, lexArg] = process.argv.slice(2);
+  const [oshbDir, lexArg, sefariaDir] = process.argv.slice(2);
   if (!oshbDir || !lexArg) {
-    console.error('usage: build-words.mjs <oshb-dir> <lexicon-dir>');
+    console.error('usage: build-words.mjs <oshb-dir> <lexicon-dir> [<sefaria-dir>]');
     process.exit(1);
   }
   // The second argument used to be the path of HebrewStrong.xml; accept that too.
@@ -59,6 +60,21 @@ function main() {
   }
   annotateBooks(books, lexIndex, strong);
   const { index, bookFiles, stats } = buildConcordance({ books, strong, lexIndex });
+
+  const alignment = { changes: [], unresolved: [] };
+  if (sefariaDir) {
+    for (const [name, file] of Object.entries(bookFiles)) {
+      const { text } = JSON.parse(readFileSync(join(sefariaDir, `${name}.he.json`), 'utf8'));
+      const result = remapBookMarks(books[name], text, file);
+      alignment.changes.push(...result.changes);
+      alignment.unresolved.push(...result.unresolved);
+    }
+    console.log(
+      `Remapped ${alignment.changes.length} marks; left ${alignment.unresolved.length} uncertain marks unchanged.`,
+    );
+    const report = process.env.WORDS_ALIGNMENT_REPORT;
+    if (report) writeFileSync(report, JSON.stringify(alignment, null, 2));
+  }
 
   const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'static', 'words');
   mkdirSync(outDir, { recursive: true });

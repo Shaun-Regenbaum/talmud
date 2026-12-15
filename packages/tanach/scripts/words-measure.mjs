@@ -311,12 +311,13 @@ export function checkVerse({ html, marks, oshbWords, markVerseHtml }) {
   const text = (w) => (w ? plain(html.slice(w.start, w.end)) : null);
   const results = [];
   for (const mark of marks ?? []) {
-    const [letters, k, lemma, , role] = mark;
+    const [letters, k, lemma, , role, source] = mark;
+    const [sourceLetters, sourceK] = source ?? [letters, k];
     const row = { letters, k, lemma, role: role ?? null };
     let seen = 0;
     let at = -1;
     for (let i = 0; i < oshbWords.length; i++) {
-      if (oshbWords[i].cons === letters && ++seen === k) {
+      if (oshbWords[i].cons === sourceLetters && ++seen === sourceK) {
         at = i;
         break;
       }
@@ -728,7 +729,8 @@ export function measureAramaic({ books, index, bookFiles, tallies }) {
       };
       byChapter.set(verse.ch, row);
       row.words += verse.words.length;
-      for (const [letters, k] of bookFiles[book]?.words[`${verse.ch}:${verse.v}`] ?? []) {
+      for (const mark of bookFiles[book]?.words[`${verse.ch}:${verse.v}`] ?? []) {
+        const [letters, k] = mark[5] ?? mark;
         let seen = 0;
         const word = verse.words.find((w) => w.cons === letters && ++seen === k);
         row.marks++;
@@ -1087,7 +1089,9 @@ export function compareTahot({ books, index, counts, tahot, bookFiles }) {
         }
       }
       const underlined = new Set();
-      for (const [letters, k, lemma] of bookFiles[book]?.words[`${verse.ch}:${verse.v}`] ?? []) {
+      for (const mark of bookFiles[book]?.words[`${verse.ch}:${verse.v}`] ?? []) {
+        const [letters, k] = mark[5] ?? mark;
+        const lemma = mark[2];
         let seen = 0;
         const word = verse.words.find((w) => w.cons === letters && ++seen === k);
         if (word && word.key === lemma) underlined.add(word);

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    title: 'Find more rare words underlined in Tanach',
+    body: 'Rare words now keep their underlines when the displayed text adds or drops a vav or yod. A repeated word in Ezekiel now points to the right copy. Existing word notes stay in place.',
+  },
+  {
+    date: '2026-12-15',
     title: 'Read Hebrew words beside their English meanings',
     body: 'Tanach word cards keep a Hebrew word and its English explanation in reading order, even when the explanation wraps onto a second line.',
   },

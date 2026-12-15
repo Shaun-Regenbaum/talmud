@@ -72,10 +72,24 @@ What does not exist yet: a way to write a human correction directly into the cac
 From `packages/tanach`, run these steps in order. The first builds the list and replaces the index. The second restores the checked meanings from one approved export. Run just the second step when only the export changes.
 
 ```sh
-node scripts/build-words.mjs <oshb-dir> <lexicon-dir>
+node scripts/build-words.mjs <oshb-dir> <lexicon-dir> [<sefaria-dir>]
 node scripts/build-word-entries.mjs <entries.json>
 node scripts/check-words.mjs <oshb-dir> <lexicon-dir> <sefaria-dir> <out> <tahot-dir>
 ```
+
+Pass the Sefaria folder to place marks in the edition the reader shows. It contains
+`<Book>.he.json`, with `text[chapter-1][verse-1]`. Without it, the build produces the
+original OSHB addresses. Use the same folder for the build and the check. Both commands
+need Node 22.18 or newer to load the reader's word splitter.
+
+The build only changes an address when every best alignment agrees and exact words
+bound the matched run on both sides. A verse boundary can stand for one side. Different
+spellings must differ only by added or dropped vav or yod. Written and read forms keep
+their labels. A read form that is not printed cannot take its written form's underline.
+A word divided into several displayed words is left unchanged. So is an uncertain
+match or a collision with another mark. The build prints how many marks it changed
+and how many it could not align with certainty. Set `WORDS_ALIGNMENT_REPORT=<path>`
+to save both full lists as JSON. Uncertain marks can still land by their old address.
 
 The sources are not committed. The rules live in `scripts/words-lib.mjs`:
 
@@ -109,6 +123,13 @@ So a word's count always equals the number of places listed under it.
 For words without a checked entry, the popup favors the `LexicalIndex.xml` meaning because Strong's has one entry per number, so `3724 a` (ransom) and `3724 b` (pitch) both showed "cover". The heading `h` comes from the same entry for the same reason: `859 b`, the old feminine "you" (אתי, seven uses), was headed by the masculine אַתָּה of the number. A reader benchmark in December 2026 (303 rare words, three model readers, not finished when this was written) also judged it right about twice as often: on 141 words read by two readers, the Strong's meaning was right for about 32%, close for 45% and wrong for 22%; the `LexicalIndex.xml` meaning right for 62%, close for 35% and wrong for 2 to 3%.
 
 Each `<Book>.json` lists the marks per verse: `[letters, which copy of those letters in the verse, key, uses of this spelling]`, plus `'k'` or `'q'` as a fifth element for a written or a read form. `src/lib/wordLens.ts` finds the word in Sefaria's text by its letters.
+
+For a remapped mark, the first two fields address the displayed text. A sixth field,
+`[original OSHB letters, original copy number]`, preserves its source address for the
+checker. The fifth field is `null` when the word has no written/read label. The fourth
+field still counts the original OSHB spelling. Dictionary keys, counts and places do
+not change. Notes continue to use their existing displayed letters and copy number.
+The build and reader share `splitVerseHtml`; the checker finds words independently.
 
 On tapping a word with `e`, the card loads `entries/<bucket>.json`. Divide the dictionary number by 200 and round down to find the bucket. For example, `3724 b` belongs in `18.json`. Look up the full key inside the file. It holds the summary, quoted sources, certainty and checks, plus any dispute or senses in the export. The `checks` object records just two numbers, the reader count (`readers`) and the check strength (`strength`). An existing note on this occurrence comes first. The summary and source explanations use the original English in both interfaces, as word notes do.
 
