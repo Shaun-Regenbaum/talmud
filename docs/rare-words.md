@@ -26,11 +26,12 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-15 (checked meanings) | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 112 |
 | 2026-12-15 16:08 UTC | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 320 |
 | 2026-12-15 16:39 UTC (missing underlines) | 4,320 | 99.5% | 97.1% | all right | not regraded | not regraded | 407 |
+| 2026-12-15 18:32 UTC | 4,320 | 99.5% | 97.1% | all right | not regraded | not regraded | 480 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
 
-The 407 checked entries cover 1,751 of 11,856 rare-word marks (14.8%). Of the 11,801 marks on the intended word, 1,747 have an entry (14.8%). All 1,144 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 409 approved entries, adding 87 checked meanings to the 320 already on staging. The reader skipped two keys outside the rare-word list: 6485 and 7656. The latter is Shibah, the name of Isaac’s well in Genesis 26:33. All 320 earlier entries stayed unchanged. Counts, note positions and agreement with STEPBible stayed the same.
+The 480 checked entries cover 1,983 of 11,856 rare-word marks (16.7%). Of the 11,801 marks on the intended word, 1,979 have an entry (16.8%). All 1,341 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 482 approved entries, adding 73 checked meanings to the 407 already on staging. The reader skipped two keys outside the rare-word list: 6485 and 7656. The first lacks the letter needed to distinguish its dictionary entry. The second is Shibah, the name of Isaac’s well in Genesis 26:33. All 407 earlier entries stayed unchanged. Underlines, counts, notes and agreement with STEPBible stayed the same.
 
 Of the 4,320 listed words, STEPBible also calls 4,196 rare (97.1%). It counts more than ten uses for 55, calls 22 names and has no match for 47.
 
