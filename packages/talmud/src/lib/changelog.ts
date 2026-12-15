@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-15',
+    title: 'Read more checked meanings for rare Tanach words',
+    body: 'Another 208 rare words now have checked meanings and quotes from the commentators. That brings the total to 320 words.',
+  },
+  {
+    date: '2026-12-15',
     title: 'Read Hebrew words beside their English meanings',
     body: 'Tanach word cards keep a Hebrew word and its English explanation in reading order, even when the explanation wraps onto a second line.',
   },
