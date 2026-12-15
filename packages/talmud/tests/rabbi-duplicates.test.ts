@@ -12,6 +12,7 @@ import hierarchy from '../src/lib/data/rabbi-hierarchy.json';
 import {
   canonicalSlug,
   DUPLICATE_SLUGS,
+  generationOf,
   isRabbinicHebrewName,
   rabbiCandidateSummaries,
   rabbiCandidates,
@@ -43,6 +44,21 @@ describe('rabbi-duplicates.json', () => {
 });
 
 describe('rabbiCandidates folds duplicates', () => {
+  it('joins the two Israeli Assi records without merging the earlier Babylonian sage', () => {
+    expect(canonicalSlug('rabbi-assi-2')).toBe('rabbi-assi');
+    expect(canonicalSlug('rav-assi')).toBe('rav-assi');
+    expect(resolveRabbiByHe('רבי אסי')?.slug).toBe('rabbi-assi');
+    expect(resolveRabbiByName('Rabbi Assi')?.slug).toBe('rabbi-assi');
+    expect(resolveRabbiByHe('רבי אסי')?.entry.generation).toBe('amora-ey-3');
+    expect(generationOf('rabbi-assi')).toBe('amora-ey-3');
+    expect(generationOf('rabbi-assi-2')).toBe('amora-ey-3');
+    expect(generationOf('rav-assi')).toBe('amora-bavel-1');
+    const candidates = rabbiCandidates('Rav Assi', 'רב אסי');
+    expect(candidates).toContain('rav-assi');
+    expect(candidates).toContain('rabbi-assi');
+    expect(candidates).not.toContain('rabbi-assi-2');
+    expect(rabbiCandidates('Rabbi Assi', 'רבי אסי')).toEqual(['rabbi-assi']);
+  });
   it('resolves the reviewed Shimon spellings to one record per person', () => {
     expect(canonicalSlug('rabbi-shimon-b-lakish-2')).toBe('rabbi-shimon-b-lakish');
     expect(canonicalSlug('rabbi-shimon-bar-abba')).toBe('rabbi-shimon-b-abba');

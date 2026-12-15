@@ -24,6 +24,7 @@
 
 import type { ContentLang } from '@corpus/core/cache/lang';
 import profileData from '../lib/data/rabbi-profile.json';
+import { isNonSageTopic } from '../lib/nonSageTopics';
 import { canonicalSlug } from './rabbi-graph';
 
 export type RabbiCategory = 'aggadist' | 'halachist' | 'exegetist';
@@ -66,7 +67,32 @@ export const LIFT_MIN = 1.5;
 export const FLOOR = { aggada: 0.12, midrash: 0.22 };
 
 export function sageProfile(slug: string): SageProfile | null {
-  return DOC.sages[canonicalSlug(slug)] ?? null;
+  const canonical = canonicalSlug(slug);
+  if (isNonSageTopic(canonical)) return null;
+  // The shipped Assi profile predates the duplicate correction. Counts come
+  // from its two disjoint mention sets; reach is deduplicated in sage-index.
+  if (canonical === 'rabbi-assi') {
+    const a = DOC.sages['rabbi-assi'];
+    const b = DOC.sages['rabbi-assi-2'];
+    const segments = a.segments + b.segments;
+    const share = (key: 'halakha' | 'aggada' | 'midrash' | 'other') =>
+      a[key] == null || b[key] == null
+        ? null
+        : (a[key] * a.segments + b[key] * b.segments) / segments;
+    return {
+      mentions: a.mentions + b.mentions,
+      unique: a.unique + b.unique,
+      model: a.model + b.model,
+      amudim: 207,
+      tractates: 31,
+      segments,
+      halakha: share('halakha'),
+      aggada: share('aggada'),
+      midrash: share('midrash'),
+      other: share('other'),
+    };
+  }
+  return DOC.sages[canonical] ?? null;
 }
 
 export interface ProfileVerdict {

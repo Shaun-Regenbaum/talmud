@@ -16,6 +16,8 @@ const NON_SAGE_SLUGS = new Set([
   'mordechai1',
   'blessings',
   'blessings-(halakhah)',
+  // A joint topic is not a candidate for an individual name.
+  'rabbi-ami-and-rabbi-asi',
 ]);
 
 export function isNonSageTopic(slug: string, canonicalHe?: string | null): boolean {
