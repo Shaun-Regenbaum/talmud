@@ -46,6 +46,7 @@ import {
   marksForVerse,
   markVerseHtml,
   noteFor,
+  pairForm,
   rarityLabel,
   uniquePlaces,
 } from '../lib/wordLens.ts';
@@ -409,6 +410,8 @@ export function App(): JSX.Element {
     letters: string;
     k: number;
     verse: number;
+    /** 'k' when the tapped word is a written form (ketiv), 'q' a read form (qere). */
+    form: 'k' | 'q' | null;
     x: number;
     y: number;
   } | null>(null);
@@ -790,11 +793,20 @@ export function App(): JSX.Element {
       const r = rw.getBoundingClientRect();
       const vn = Number((rw.closest('.vtext') as HTMLElement | null)?.dataset.vn);
       startStudy('word-lens')('opened');
+      // Sefaria wraps a written form, a read form, and a pair printed as one word.
+      const shown = rw.closest('.mam-kq-k')
+        ? 'k'
+        : rw.closest('.mam-kq-q')
+          ? 'q'
+          : rw.closest('.mam-kq-trivial')
+            ? 'joined'
+            : null;
       setLens({
         lemma: rw.dataset.lemma ?? '',
         letters: rw.dataset.w,
         k: Number(rw.dataset.k) || 1,
         verse: vn,
+        form: pairForm(shown, rw.dataset.kq),
         x: r.left + r.width / 2,
         y: r.bottom,
       });
@@ -1414,6 +1426,9 @@ export function App(): JSX.Element {
                       <div class="lens-count">
                         {t('lensCount', loc().lang)} <b>{rarityLabel(m().c)}</b>
                       </div>
+                      <Show when={m().a}>
+                        <div class="lens-kind">{t('lensAramaic', loc().lang)}</div>
+                      </Show>
                       <Show when={uniquePlaces(m().o).length > 1}>
                         <div class="lens-places">
                           <For each={uniquePlaces(m().o)}>
@@ -1435,6 +1450,13 @@ export function App(): JSX.Element {
                     </div>
                   )}
                 </Show>
+              </Show>
+              <Show when={l().form}>
+                {(form) => (
+                  <div class="lens-kind">
+                    {t(form() === 'k' ? 'lensWritten' : 'lensRead', loc().lang)}
+                  </div>
+                )}
               </Show>
             </div>
           );

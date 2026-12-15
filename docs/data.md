@@ -67,7 +67,51 @@ What does not exist yet: a way to write a human correction directly into the cac
 
 ## Rare-word concordance (tanach)
 
-`packages/tanach/static/words/` is built by `packages/tanach/scripts/build-words.mjs` from the Open Scriptures Hebrew Bible (word tags, CC BY 4.0) and the Open Scriptures Hebrew Lexicon (Hebrew spelling and short meaning for each Strong's number). It lists every word whose dictionary form appears ten times or fewer in the Tanach, proper names excluded. The reader underlines those words and shows the count and the other places. Rebuild with `node scripts/build-words.mjs <oshb-dir> <HebrewStrong.xml>`; the sources are not committed.
+`packages/tanach/static/words/` is built by `packages/tanach/scripts/build-words.mjs` from the Open Scriptures Hebrew Bible (OSHB: every word tagged with its dictionary form and grammar, CC BY 4.0) and the Open Scriptures Hebrew Lexicon (`HebrewStrong.xml` and `LexicalIndex.xml`, CC BY 4.0). The reader underlines the listed words. A tap shows the meaning, the count, and the other places.
+
+Rebuild with `node scripts/build-words.mjs <oshb-dir> <lexicon-dir>`. The sources are not committed. The rules live in `scripts/words-lib.mjs`:
+
+- **Rare** means ten uses or fewer in the whole Tanach (`RARE_MAX`).
+- **Aramaic** words are listed only at two uses or fewer (`ARAMAIC_RARE_MAX`). This is a choice. The Tanach has so little Aramaic that almost every Aramaic word has ten uses or fewer, and the plain rule underlined one word in five in Daniel. A word is Aramaic when OSHB tags at least half its uses as Aramaic.
+- **A written form (ketiv) and its read form (qere) count once** when they are the same dictionary word, and once each when they are different words. Both are underlined.
+- **Names do not count and are not listed.** A use is a name when OSHB tags it as a proper noun or as a people-of-a-place word (Agagite), when its key ends in `+` (OSHB's mark for a first word of a multi-word name), when it is the last word of such a name (the Arba of Kiriath-Arba is tagged as the number four), or when both dictionaries file the word as a name though OSHB tagged it as an ordinary word (Baca, Bether). For a key with a letter only `LexicalIndex.xml` can say, because Strong's has one entry for the whole number. A word that is a name most of the time and has more than ten uses in all is left off too: Sheol is tagged as a proper noun 64 times and as an ordinary noun twice.
+- **A number without its letter does not count.** OSHB splits some Strong's numbers into `5869 a` and `5869 b`. One use tagged plain `5869` cannot be told apart, so it is skipped instead of being listed as "eye, once".
+- **Verse numbers follow the reader's text.** Sefaria keeps four of the Ten Commandments as one verse where OSHB has four (Exodus 20:13, Deuteronomy 5:17), and has no Numbers 25:19. Marks and places use Sefaria's numbers.
+
+So a word's count always equals the number of places listed under it.
+
+`index.json` maps a key (a Strong's number, with a letter where OSHB splits it: `7363 b`) to:
+
+| Field | What it holds |
+|---|---|
+| `h` | Hebrew dictionary form: the `LexicalIndex.xml` spelling for the exact key (its stress accent dropped), otherwise Strong's spelling for the number. Where `LexicalIndex.xml` gives bare letters without vowels, Strong's vowelled spelling is kept when it is the same word |
+| `g` | the short meaning the popup shows: `m` when there is one, otherwise `s` |
+| `c` | uses in the whole Tanach, counted by the rules above |
+| `o` | the place of each use, `c` entries |
+| `s` | short meaning from Strong's (1890), looked up by number. Only the first tagged piece of the entry is kept, so "to be (or become) white; to make bricks" is stored as "be" |
+| `m` | short meaning from `LexicalIndex.xml`, looked up by the exact key |
+| `r` | root letters |
+| `rc` | uses of every word of that root together, counted like `c` |
+| `a` | `1` when the word is Aramaic |
+
+The popup shows the `LexicalIndex.xml` meaning because Strong's has one entry per number, so `3724 a` (ransom) and `3724 b` (pitch) both showed "cover". The heading `h` comes from the same entry for the same reason: `859 b`, the old feminine "you" (אתי, seven uses), was headed by the masculine אַתָּה of the number. A reader benchmark in December 2026 (303 rare words, three model readers, not finished when this was written) also judged it right about twice as often: on 141 words read by two readers, the Strong's meaning was right for about 32%, close for 45% and wrong for 22%; the `LexicalIndex.xml` meaning right for 62%, close for 35% and wrong for 2 to 3%.
+
+Each `<Book>.json` lists the marks per verse: `[letters, which copy of those letters in the verse, key, uses of this spelling]`, plus `'k'` or `'q'` as a fifth element for a written or a read form. `src/lib/wordLens.ts` finds the word in Sefaria's text by its letters.
+
+### Checking the list
+
+`node scripts/check-words.mjs <oshb-dir> <lexicon-dir> <sefaria-dir> <out> [<tahot-dir>]` measures the files in `static/words/` and writes `<out>.json` and `<out>.md`. It calls no AI and no network. `<sefaria-dir>` holds the Hebrew text the reader shows, one `<Book>.he.json` per book with `text[chapter-1][verse-1]`. It reports:
+
+- **Placement.** It runs the real `markVerseHtml` on every verse and compares the word each underline lands on with the word OSHB meant. Every dropped or misplaced underline is listed with the reason.
+- **Counts.** It recounts every dictionary word and lists wrong counts, words that should not be listed, and words that are missing.
+- **Count equals places**, for every listed word.
+- **Names** still on the list, by several signs.
+- **Aramaic** words and underlines, and the share of words underlined in every chapter.
+- **Meanings.** Which dictionary each shown meaning comes from, and words that share a meaning with another word of the same number.
+- **Notes** that sit on a word with no underline of its own.
+- **A second dictionary.** `<tahot-dir>` is STEPBible's tagged Hebrew Bible (TAHOT, CC BY 4.0, Tyndale House and STEPBible.org, from the `STEPBible/STEPBible-Data` repository). The check lines its words up with OSHB's and lists where the two disagree about what is rare.
+
+Use `--words=<dir>` and `--lens=<wordLens.ts>` to measure an older copy. The Vitest suite covers the rules on a few real verses (`tests/check-words.test.ts`) and checks the committed list (`tests/words-index.test.ts`).
 
 ### Word notes (tanach)
 
