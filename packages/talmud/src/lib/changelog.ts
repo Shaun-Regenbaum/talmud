@@ -26,6 +26,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-15',
+    title: 'Read checked meanings for 73 more Tanach words',
+    body: 'Another 73 rare words now have checked meanings and quotes from the commentators. That brings the total to 480 words.',
+  },
+  {
+    date: '2026-12-15',
+    title: 'Try reading Yerushalmi Berakhot on staging',
+    body: 'The staging site has a source-text preview of Yerushalmi Berakhot in Hebrew and English, with chapter and halakhah navigation, translation notes, and links to individual segments. The production reader is unchanged.',
+  },
+  {
+    date: '2026-12-15',
     title: 'Find more rare words underlined in Tanach',
     body: 'Rare words now keep their underlines when the displayed text adds or drops a vav or yod. A repeated word in Ezekiel now points to the right copy. Existing word notes stay in place.',
   },

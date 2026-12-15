@@ -34,6 +34,7 @@ import type { InitialPlacement } from '../lib/sage-graph/initial-placement';
 import { graphPins, type ReadingPins, readingPins } from '../lib/sage-graph/reading-pins';
 import type { TalmudPageData } from '../lib/sefref';
 import { clampAmud, dafRefHe, TRACTATE_OPTIONS } from '../lib/sefref';
+import { isStagingOrLocalHost } from '../lib/stagingOnly';
 import { conceptToTerm, glossaryForDaf, type Term } from '../lib/terms/registry';
 import { cachedYomi, fetchYomi } from '../lib/yomi';
 import {
@@ -3837,6 +3838,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               >
                 {t('tutorial.help')}
               </Button>
+              <Show when={isStagingOrLocalHost(window.location.hostname)}>
+                <a class="ui-button" href="#yerushalmi">
+                  {t('yerushalmi.title')}
+                </a>
+              </Show>
               <a class="ui-button" href="#about">
                 {t('header.about')}
               </a>

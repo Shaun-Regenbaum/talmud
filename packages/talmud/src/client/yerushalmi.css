@@ -1,0 +1,91 @@
+.yerushalmi-reader {
+  --page-max: 1120px;
+  padding-top: 4.5rem;
+}
+
+.yerushalmi-heading {
+  justify-content: space-between;
+}
+.yerushalmi-muted {
+  color: var(--muted);
+}
+.yerushalmi-reader label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.yerushalmi-ref {
+  font: 600 1.3rem var(--font-serif);
+}
+.yerushalmi-segment {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 24px;
+}
+.yerushalmi-segment.is-selected {
+  background: var(--surface-sunk);
+}
+.yerushalmi-segment-link {
+  color: var(--muted);
+  font: 0.85rem var(--font-mono);
+  padding-top: 8px;
+}
+.yerushalmi-texts {
+  min-width: 0;
+}
+.yerushalmi-texts.is-bilingual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.yerushalmi-he {
+  font: 1.5rem / 1.8 var(--font-hebrew);
+}
+.yerushalmi-en {
+  font: 1.1rem / 1.8 var(--font-serif);
+}
+.yerushalmi-texts a {
+  color: var(--ink-link);
+}
+.yerushalmi-texts img {
+  max-width: 100%;
+  height: auto;
+}
+.yerushalmi-texts .footnote {
+  display: block;
+  font-size: 0.9em;
+  color: var(--muted);
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 12px;
+  margin: 12px 0;
+}
+.yerushalmi-sources {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.yerushalmi-sources h2 {
+  font-size: 1rem;
+}
+.yerushalmi-reader :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .yerushalmi-reader {
+    padding: 4rem 16px 24px;
+  }
+  .yerushalmi-texts.is-bilingual {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .yerushalmi-segment {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: 8px;
+  }
+}
