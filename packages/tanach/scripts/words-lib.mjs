@@ -475,6 +475,38 @@ export function chooseMeaning(strongEntry, lexEntry) {
 }
 
 /**
+ * LexicalIndex marks the stressed syllable of a heading with an accent
+ * (כֹּ֫פֶר). That is dictionary notation, not part of the word, so it is
+ * dropped. Letters and vowels are kept.
+ */
+export function plainHeading(hebrew) {
+  return hebrew.replace(/[\u0591-\u05AF]/g, '');
+}
+
+/** A vowel point, a dagesh or a shuruk dot: any sign that a heading is more than bare letters. */
+const POINTED = /[\u05B0-\u05BC\u05C7]/;
+
+/**
+ * The Hebrew heading for a rare word: the LexicalIndex spelling for the exact
+ * key when there is one, otherwise Strong's spelling for the number.
+ *
+ * The heading must be the same word as the meaning and the count. Strong's has
+ * one heading per number, so "859 b" (the old feminine "you", אתי, seven uses)
+ * was headed by the masculine אַתָּה of the number 859.
+ *
+ * For a handful of words LexicalIndex gives bare letters with no vowels
+ * (אבדה for אֲבַדֹּה). Strong's vowelled heading is used there when it is safe:
+ * the key has no letter, so Strong's entry is for this very word, or the two
+ * headings have the same letters.
+ */
+export function chooseHeading(key, strongEntry, lexEntry) {
+  const own = plainHeading(lexEntry?.h ?? '');
+  const byNumber = strongEntry?.h ?? '';
+  if (!own || !byNumber || POINTED.test(own)) return own || byNumber;
+  return !hasLetter(key) || consonants(own) === consonants(byNumber) ? byNumber : own;
+}
+
+/**
  * LexicalIndex.xml: the newer index that joins Strong's numbers to
  * Brown-Driver-Briggs. One entry per dictionary word, keyed here the way OSHB
  * keys a word: Strong's number plus the letter suffix ("7363 b").
@@ -563,7 +595,7 @@ export function buildConcordance({ books, strong, lexIndex }) {
     const li = lexIndex?.byKey.get(key);
     const meaning = chooseMeaning(s, li);
     if (!meaning.g) stats.noGloss++;
-    const row = { h: s?.h ?? '', g: meaning.g, c: e.c, o: e.o };
+    const row = { h: chooseHeading(key, s, li), g: meaning.g, c: e.c, o: e.o };
     if (meaning.s) row.s = meaning.s;
     if (meaning.m) row.m = meaning.m;
     if (li?.family) {

@@ -38,7 +38,10 @@ export interface BookNotes {
 }
 
 export interface Lemma {
-  /** Hebrew dictionary form, with vowels. */
+  /**
+   * Hebrew dictionary form. From the same dictionary entry as `m` when there
+   * is one (the entry for the exact key), otherwise Strong's for the number.
+   */
   h: string;
   /** The short English meaning the popup shows: `m` when there is one, otherwise `s`. */
   g: string;

@@ -6,6 +6,7 @@
  * the network or calls an AI.
  */
 import {
+  chooseHeading,
   consonants,
   hasLetter,
   isAramaic,
@@ -15,6 +16,7 @@ import {
   isNamePartKey,
   isProperName,
   isRare,
+  plainHeading,
   RARE_MAX,
   rareLimit,
   readerVerseOf,
@@ -528,17 +530,30 @@ export function rawTallies(books) {
  * written/read pair counted once and names left out. Returns the listed words
  * whose shown count is wrong, the words on the list that should not be, and
  * the words that should be on it and are not.
+ *
+ * Two numbers about pairs, which are easy to confuse:
+ *   listedWordsWithBothFormsOfAPair   the text has a written and a read form
+ *                                     of this word somewhere (a fact about the
+ *                                     text, true however the list counts)
+ *   listedWordsWithAPairCountedTwice  and the shown count counts them as two
  */
 export function measureCounts({ index, counts, tallies }) {
   const wrongCount = [];
   const wronglyOn = [];
   const wronglyOff = [];
+  let bothForms = 0;
   let pairCountedTwice = 0;
   for (const [key, row] of Object.entries(index)) {
     const e = counts.get(key);
     const raw = tallies.get(key);
     const actual = e?.c ?? 0;
-    if (raw && raw.every !== raw.once) pairCountedTwice++;
+    // How many uses a pair of the same word adds when each form is counted.
+    const extra = raw ? raw.every - raw.once : 0;
+    if (extra > 0) {
+      bothForms++;
+      // The shown count is too high by at least that much: the pair was counted twice.
+      if (row.c - actual >= extra) pairCountedTwice++;
+    }
     if (!e || !isRare(e)) {
       let reason = 'more-than-the-limit';
       if (isNamePartKey(key)) reason = 'first-word-of-a-name';
@@ -579,6 +594,7 @@ export function measureCounts({ index, counts, tallies }) {
     Object.keys(index).filter((k) => tallies.get(k)?.[pick] && tallies.get(k).every > 0);
   return {
     listed: Object.keys(index).length,
+    listedWordsWithBothFormsOfAPair: bothForms,
     listedWordsWithAPairCountedTwice: pairCountedTwice,
     listedOnlyAsWrittenForm: pairOnly('onlyWritten').length,
     listedOnlyAsReadForm: pairOnly('onlyRead').length,
@@ -756,7 +772,8 @@ export function measureAramaic({ books, index, bookFiles, tallies }) {
  * meaning, so one of them is wrong. Counts how often the shown meaning is
  * shared with a sibling, how often it comes from LexicalIndex (one entry per
  * letter) and how often from Strong's, and how often a shown Strong's meaning
- * is only the first piece of a longer entry.
+ * is only the first piece of a longer entry. The Hebrew heading has the same
+ * fault: taken by number, a word with a letter can be headed by another form.
  */
 export function measureMeanings({ index, strong, lexIndex, tallies }) {
   const keys = Object.keys(index);
@@ -771,6 +788,15 @@ export function measureMeanings({ index, strong, lexIndex, tallies }) {
   }
   const own = (k) => lexIndex.byKey.get(k)?.m ?? '';
   const byNum = (k) => strong.get(strongId(k))?.g ?? '';
+  const ownHeading = (k) => plainHeading(lexIndex.byKey.get(k)?.h ?? '');
+  const numberHeading = (k) => strong.get(strongId(k))?.h ?? '';
+  // Headed by the Strong's spelling of the number where the build would use the word's own spelling.
+  const headedByNumber = keys.filter(
+    (k) =>
+      index[k].h === numberHeading(k) &&
+      index[k].h !== chooseHeading(k, strong.get(strongId(k)), lexIndex.byKey.get(k)),
+  );
+
   const sharedWithListed = [];
   const showsNumberMeaning = [];
   for (const k of lettered) {
@@ -795,7 +821,18 @@ export function measureMeanings({ index, strong, lexIndex, tallies }) {
     letteredShowingTheNumberMeaning: showsNumberMeaning.length,
     letteredSharingMeaningWithAListedSibling: sharedWithListed.length,
     shownMeaningsLongerThan30Letters: keys.filter((k) => index[k].g.length > 30).length,
+    headedByTheLexicalIndexSpelling: keys.filter(
+      (k) => ownHeading(k) && index[k].h === ownHeading(k),
+    ).length,
+    headedByTheNumberSpellingThoughTheWordHasItsOwn: headedByNumber.length,
+    letteredHeadedByTheNumberSpelling: headedByNumber.filter(hasLetter).length,
     lists: {
+      letteredHeadedByTheNumberSpelling: headedByNumber.filter(hasLetter).map((key) => ({
+        key,
+        heading: index[key].h,
+        lexicalIndex: ownHeading(key),
+        meaning: index[key].g,
+      })),
       longerThan30Letters: keys
         .filter((k) => index[k].g.length > 30)
         .map((key) => ({ key, shown: index[key].g })),

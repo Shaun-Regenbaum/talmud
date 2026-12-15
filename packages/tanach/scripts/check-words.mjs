@@ -238,7 +238,7 @@ export function toMarkdown(r) {
   say('## Are the counts right', '');
   say(
     `${num(c.wrongCount.length)} listed words show a wrong count.`,
-    `${num(c.listedWordsWithAPairCountedTwice)} listed words have a written and a read form counted as two uses.`,
+    `${num(c.listedWordsWithBothFormsOfAPair)} listed words have a written and a read form of the same word somewhere in the text. For ${num(c.listedWordsWithAPairCountedTwice)} of them the shown count counts the two forms as two uses.`,
     `${num(c.wronglyOn.length)} words are on the list and should not be.`,
     `${num(c.wronglyOff.length)} words should be on the list and are not.`,
     `${num(c.listedOnlyAsWrittenForm)} listed words appear only as a written form, ${num(c.listedOnlyAsReadForm)} only as a read form.`,
@@ -351,6 +351,14 @@ export function toMarkdown(r) {
     `${num(m.withALetter)} listed words have a key with a letter (like "3724 b"): Strong's gave one number to two or more words.`,
     `${num(m.letteredShowingTheNumberMeaning)} of them show the meaning of the number, not of the word, though LexicalIndex has one for the word.`,
     `${num(m.letteredSharingMeaningWithAListedSibling)} show exactly the same meaning as another listed word of the same number.`,
+    `${num(m.headedByTheLexicalIndexSpelling)} listed words are headed by the LexicalIndex spelling of the exact word. ${num(m.headedByTheNumberSpellingThoughTheWordHasItsOwn)} are headed by the Strong's spelling of the number though the word has its own; ${num(m.letteredHeadedByTheNumberSpelling)} of those have a key with a letter, so the heading can be another word's${
+      m.lists.letteredHeadedByTheNumberSpelling.length
+        ? ` (${m.lists.letteredHeadedByTheNumberSpelling
+            .slice(0, 6)
+            .map((x) => `${x.key} is headed ${x.heading}, its own spelling is ${x.lexicalIndex}`)
+            .join('; ')})`
+        : ''
+    }.`,
     `${num(m.shownMeaningsLongerThan30Letters)} shown meanings are longer than 30 letters${
       m.lists.longerThan30Letters.length
         ? `: ${m.lists.longerThan30Letters

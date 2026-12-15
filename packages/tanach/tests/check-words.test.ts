@@ -43,6 +43,9 @@ interface CheckResult {
 }
 
 const BOOK_OF: Record<string, string> = lib.OSIS_TO_BOOK;
+// The sources do not agree on the order of two marks on one letter (dagesh and
+// vowel). The order does not change what is shown, so compare without it.
+const heading = (hebrew: string) => hebrew.normalize('NFC');
 const reader: Record<string, Record<string, string>> = sample.sefaria;
 
 function load() {
@@ -270,6 +273,33 @@ describe('building the list', () => {
     expect(index['1487']).toMatchObject({ g: 'clod', s: 'mass of earth' });
     expect(lib.chooseMeaning({ g: 'cover' }, undefined)).toEqual({ g: 'cover', s: 'cover' });
   });
+
+  it('heads a word with a letter by its own form, not by the form of its number', () => {
+    const { index, bookFiles } = build();
+    // Judges 17:2 writes the old feminine "you", אתי, tagged 859 b. Strong's heads
+    // the whole number 859 with the masculine אַתָּה, which is a different word.
+    expect(bookFiles.Judges.words['17:2']).toContainEqual(['ואתי', 1, '859 b', 1, 'k']);
+    expect(index['859 b']).toMatchObject({ g: 'thou', c: 1, o: ['Judges 17:2'] });
+    expect(heading(index['859 b'].h)).toBe(heading('אתִּי'));
+    expect(heading(index['859 b'].h)).not.toBe(heading('אַתָּה'));
+    // The read form there is another key of the same number, with its own heading.
+    expect(heading(index['859 c'].h)).toBe(heading('אַתְּ'));
+    // LexicalIndex marks the stressed syllable (כֹּ֫פֶר); the mark is dropped, the vowels stay.
+    expect(heading(index['3724 b'].h)).toBe(heading('כֹּפֶר'));
+    expect(lib.plainHeading('כֹּ֫פֶר')).not.toMatch(/[\u0591-\u05AF]/);
+    // No entry for the exact key: Strong's heading for the number.
+    expect(lib.chooseHeading('859', { h: 'אַתָּה' }, undefined)).toBe('אַתָּה');
+    expect(lib.chooseHeading('859', { h: 'אַתָּה' }, { h: '' })).toBe('אַתָּה');
+  });
+
+  it('keeps a heading with vowels where LexicalIndex gives bare letters', () => {
+    // Key 10: LexicalIndex has the letters only. The key has no letter suffix, so
+    // Strong's entry is this very word and its vowelled heading is safe.
+    expect(lib.chooseHeading('10', { h: 'אֲבַדֹּה' }, { h: 'אבדה' })).toBe('אֲבַדֹּה');
+    // A key with a letter: Strong's heading may be another word, unless the letters agree.
+    expect(lib.chooseHeading('862 a', { h: 'אַתּוּק' }, { h: 'אתוק' })).toBe('אַתּוּק');
+    expect(lib.chooseHeading('859 b', { h: 'אַתָּה' }, { h: 'אתי' })).toBe('אתי');
+  });
 });
 
 describe('placing the underlines', () => {
@@ -420,9 +450,15 @@ describe('checking a list against the recount', () => {
     ]);
     const names = measure.measureNames({ books, index: wrong, tallies, lexIndex });
     expect(names).toMatchObject({ usedAsPeopleOfAPlace: 1, keysEndingInPlus: 1 });
+    // Four words of the fixture have both forms of a pair in the text. Only the
+    // one whose shown count is too high counts as "counted twice".
+    expect(report.listedWordsWithBothFormsOfAPair).toBe(3);
+    expect(report.listedWordsWithAPairCountedTwice).toBe(1);
     // The list as built passes all three.
     const clean = measure.measureCounts({ index, counts, tallies });
     expect([clean.wrongCount, clean.wronglyOn, clean.wronglyOff]).toEqual([[], [], []]);
+    expect(clean.listedWordsWithBothFormsOfAPair).toBe(3);
+    expect(clean.listedWordsWithAPairCountedTwice).toBe(0);
     expect(measure.measurePlaces(index).mismatches).toEqual([]);
   });
 
@@ -442,6 +478,13 @@ describe('checking a list against the recount', () => {
     });
     const fixed = measure.measureMeanings({ index, strong, lexIndex, tallies });
     expect(fixed.letteredShowingTheNumberMeaning).toBe(0);
+    // The same fault in the Hebrew heading: 859 b headed by the masculine form of 859.
+    old['859 b'].h = strong.get('H859').h;
+    const headed = measure.measureMeanings({ index: old, strong, lexIndex, tallies });
+    expect(headed.letteredHeadedByTheNumberSpelling).toBe(1);
+    expect(headed.lists.letteredHeadedByTheNumberSpelling[0].key).toBe('859 b');
+    expect(fixed.letteredHeadedByTheNumberSpelling).toBe(0);
+    expect(fixed.headedByTheNumberSpellingThoughTheWordHasItsOwn).toBe(0);
   });
 });
 

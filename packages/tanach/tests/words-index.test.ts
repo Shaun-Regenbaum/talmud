@@ -30,6 +30,27 @@ describe('the committed rare-word list', () => {
     expect(Object.keys(index).filter((key) => !index[key].g)).toEqual([]);
   });
 
+  it('heads a word with a letter by its own form', () => {
+    // 859 b is the old feminine "you" (אתי): seven uses, all written forms. Strong's
+    // heads the number 859 with the masculine אַתָּה, which has hundreds of uses.
+    // (NFC: the sources differ on the order of two marks on one letter.)
+    expect(index['859 b'].h.normalize('NFC')).toBe('אתִּי'.normalize('NFC'));
+    expect(index['859 b'].c).toBe(7);
+    // Pitch, not the "cover" and "ransom" that share its number; the heading has no stress accent.
+    expect(index['3724 b'].h.normalize('NFC')).toBe('כֹּפֶר'.normalize('NFC'));
+    expect(index['3724 b']).toMatchObject({ g: 'pitch', c: 1 });
+  });
+
+  it('gives every word a Hebrew heading with vowels and no accent marks', () => {
+    const bad = Object.entries(index)
+      .filter(
+        ([, row]) =>
+          !row.h || /[\u0591-\u05AF]/.test(row.h) || !/[\u05B0-\u05BC\u05C7]/.test(row.h),
+      )
+      .map(([key, row]) => `${key}: ${row.h}`);
+    expect(bad).toEqual([]);
+  });
+
   it('underlines only listed words', () => {
     const unknown: string[] = [];
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json')) {

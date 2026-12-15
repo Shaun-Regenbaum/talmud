@@ -84,7 +84,7 @@ So a word's count always equals the number of places listed under it.
 
 | Field | What it holds |
 |---|---|
-| `h` | Hebrew dictionary form, with vowels |
+| `h` | Hebrew dictionary form: the `LexicalIndex.xml` spelling for the exact key (its stress accent dropped), otherwise Strong's spelling for the number. Where `LexicalIndex.xml` gives bare letters without vowels, Strong's vowelled spelling is kept when it is the same word |
 | `g` | the short meaning the popup shows: `m` when there is one, otherwise `s` |
 | `c` | uses in the whole Tanach, counted by the rules above |
 | `o` | the place of each use, `c` entries |
@@ -94,7 +94,7 @@ So a word's count always equals the number of places listed under it.
 | `rc` | uses of every word of that root together, counted like `c` |
 | `a` | `1` when the word is Aramaic |
 
-The popup shows the `LexicalIndex.xml` meaning because Strong's has one entry per number, so `3724 a` (ransom) and `3724 b` (pitch) both showed "cover". A reader benchmark in December 2026 (303 rare words, three model readers, not finished when this was written) also judged it right about twice as often: on 141 words read by two readers, the Strong's meaning was right for about 32%, close for 45% and wrong for 22%; the `LexicalIndex.xml` meaning right for 62%, close for 35% and wrong for 2 to 3%.
+The popup shows the `LexicalIndex.xml` meaning because Strong's has one entry per number, so `3724 a` (ransom) and `3724 b` (pitch) both showed "cover". The heading `h` comes from the same entry for the same reason: `859 b`, the old feminine "you" (אתי, seven uses), was headed by the masculine אַתָּה of the number. A reader benchmark in December 2026 (303 rare words, three model readers, not finished when this was written) also judged it right about twice as often: on 141 words read by two readers, the Strong's meaning was right for about 32%, close for 45% and wrong for 22%; the `LexicalIndex.xml` meaning right for 62%, close for 35% and wrong for 2 to 3%.
 
 Each `<Book>.json` lists the marks per verse: `[letters, which copy of those letters in the verse, key, uses of this spelling]`, plus `'k'` or `'q'` as a fifth element for a written or a read form. `src/lib/wordLens.ts` finds the word in Sefaria's text by its letters.
 
