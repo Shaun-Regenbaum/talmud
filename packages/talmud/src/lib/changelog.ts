@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-15',
+    title: 'Read checked meanings for 221 more Tanach words',
+    body: 'Another 221 rare words now have checked meanings and quotes from the commentators. That brings the total to 708 words.',
+  },
+  {
+    date: '2026-12-15',
     title: 'Read Yerushalmi in the familiar daf layout on staging',
     body: 'Yerushalmi Berakhot now uses the same page layout, zoom, and translation popup as Bavli, with Vilna page navigation and Penei Moshe and Mareh HaPanim around the main text. The preview remains staging-only.',
   },
