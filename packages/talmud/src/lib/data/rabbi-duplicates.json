@@ -5,9 +5,14 @@
     "rabbi-yehoshua-b-hananiah": "rabbi-yehoshua-b-hananyah",
     "rabbi-shmuel-bar-nachmani": "rabbi-shmuel-b-nahmani",
     "rabbi-shimon-b-lakish-2": "rabbi-shimon-b-lakish",
-    "rabbi-shimon-bar-abba": "rabbi-shimon-b-abba"
+    "rabbi-shimon-bar-abba": "rabbi-shimon-b-abba",
+    "rabbi-assi-2": "rabbi-assi"
   },
   "sources": {
+    "rabbi-assi-2": [
+      "https://www.sefaria.org/api/topics/rabbi-assi?with_links=0",
+      "https://he.wikipedia.org/wiki/רבי_אסי"
+    ],
     "rabbi-shimon-b-lakish-2": [
       "https://sefaria.jewishencyclopedia.com/articles/12690-resh-lakish"
     ],
