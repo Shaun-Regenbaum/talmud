@@ -31,6 +31,9 @@ describe('the checked entries that ship with the reader', () => {
         expect(file).toBe(`${entryBucket(key)}.json`);
         expect(index[key].e).toBeTruthy();
         expect(index[key].k).toBeTruthy();
+        expect(Object.keys(detail.checks).sort()).toEqual(['readers', 'strength']);
+        expect(Number.isSafeInteger(detail.checks.readers)).toBe(true);
+        expect(Number.isSafeInteger(detail.checks.strength)).toBe(true);
         expect(detail.summary.trim()).toBeTruthy();
         expect(detail.sources.length).toBeGreaterThan(0);
         for (const source of detail.sources) {
@@ -56,7 +59,7 @@ describe('building checked entries', () => {
   });
 
   it('splits real entries between the index and the card, counts skips and removes withdrawn entries', () => {
-    // Two approved records from the 2026-12-15 13:12 UTC export, copied verbatim.
+    // Two approved records from the 2026-12-15 13:56 UTC export.
     const entries = read(
       fileURLToPath(new URL('./fixtures/checked-word-entries.json', import.meta.url)),
     );

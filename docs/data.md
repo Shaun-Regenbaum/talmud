@@ -110,7 +110,7 @@ For words without a checked entry, the popup favors the `LexicalIndex.xml` meani
 
 Each `<Book>.json` lists the marks per verse: `[letters, which copy of those letters in the verse, key, uses of this spelling]`, plus `'k'` or `'q'` as a fifth element for a written or a read form. `src/lib/wordLens.ts` finds the word in Sefaria's text by its letters.
 
-On tapping a word with `e`, the card loads `entries/<bucket>.json`. Divide the dictionary number by 200 and round down to find the bucket. For example, `3724 b` belongs in `18.json`. Look up the full key inside the file. It holds the summary, quoted sources, certainty and checks, plus any dispute or senses in the export. An existing note on this occurrence comes first. The summary and source explanations use the original English in both interfaces, as word notes do.
+On tapping a word with `e`, the card loads `entries/<bucket>.json`. Divide the dictionary number by 200 and round down to find the bucket. For example, `3724 b` belongs in `18.json`. Look up the full key inside the file. It holds the summary, quoted sources, certainty and checks, plus any dispute or senses in the export. The `checks` object records just two numbers, the reader count (`readers`) and the check strength (`strength`). An existing note on this occurrence comes first. The summary and source explanations use the original English in both interfaces, as word notes do.
 
 The build records the export's SHA-256, the number of listed entries and any skipped keys in `build/entries.json` under `static/words/`. See [how meanings are checked and the results so far](rare-words.md).
 

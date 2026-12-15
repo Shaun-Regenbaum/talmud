@@ -22,6 +22,21 @@ function writeJson(file, data) {
   renameSync(temp, file);
 }
 
+function publicChecks(checks, key) {
+  // Older exports list the individual readers. Only their count belongs in a bucket.
+  const readers = Array.isArray(checks?.readers) ? checks.readers.length : checks?.readers;
+  const strength = checks?.strength;
+  if (
+    !Number.isSafeInteger(readers) ||
+    readers < 0 ||
+    !Number.isSafeInteger(strength) ||
+    strength < 0
+  ) {
+    throw new Error(`Invalid reader count or check strength for ${key}`);
+  }
+  return { readers, strength };
+}
+
 export function buildWordEntries(entriesFile, wordsDir) {
   // Read once. The outside runner can publish a newer export during this build.
   const snapshot = readFileSync(entriesFile);
@@ -44,7 +59,7 @@ export function buildWordEntries(entriesFile, wordsDir) {
       skipped.push(key);
       continue;
     }
-    const { meaning, kind, related, ...detail } = entry;
+    const { meaning, kind, related, checks, ...detail } = entry;
     if (
       !meaning?.trim() ||
       !kinds.includes(kind) ||
@@ -63,7 +78,7 @@ export function buildWordEntries(entriesFile, wordsDir) {
     if (detail.certainty === 'uncertain') row.u = 1;
     const bucket = entryBucket(key);
     if (!buckets.has(bucket)) buckets.set(bucket, {});
-    buckets.get(bucket)[key] = detail;
+    buckets.get(bucket)[key] = { ...detail, checks: publicChecks(checks, key) };
   }
 
   const dir = join(wordsDir, 'entries');

@@ -22,9 +22,7 @@
       }
     ],
     "checks": {
-      "readers": ["gpt", "opus"],
-      "referee": "opus",
-      "marker": "gemini",
+      "readers": 2,
       "strength": 3
     },
     "dispute": "Onkelos renders it kadrum, which Radak calls a kind of cedar, while Shadal reports the view that it is the cypress."
@@ -52,9 +50,7 @@
       }
     ],
     "checks": {
-      "readers": ["gpt", "opus"],
-      "referee": "opus",
-      "marker": "grok",
+      "readers": 2,
       "strength": 3
     },
     "related": "עָרוֹם (naked)"

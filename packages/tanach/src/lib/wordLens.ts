@@ -75,8 +75,9 @@ export interface Lemma {
   a?: 1;
 }
 
-/** The card reads these fields from the bucket only after a tap. */
+/** Details loaded from the bucket on a tap. */
 export interface WordEntryDetail {
+  checks: { readers: number; strength: number };
   summary: string;
   sources: WordSource[];
   dispute?: string;
