@@ -82,16 +82,33 @@ Pass the Sefaria folder to place marks in the edition the reader shows. It conta
 original OSHB addresses. Use the same folder for the build and the check. Both commands
 need Node 22.18 or newer to load the reader's word splitter.
 
-The build only changes an address when every best alignment agrees and exact words
-bound the matched run on both sides. A verse boundary can stand for one side. Different
-spellings must differ only by added or dropped vav or yod. Written and read forms keep
-their labels. A read form that is not printed cannot take its written form's underline.
-A word divided into several displayed words is left unchanged. So is an uncertain
-match or a collision with another mark. The build prints how many marks it changed
-and how many it could not align with certainty. Set `WORDS_ALIGNMENT_REPORT=<path>`
-to save both full lists as JSON. Uncertain marks can still land by their old address.
+With that folder, every mark records a zero-based displayed word position, the
+printed letters and a 64-bit fingerprint of the verse's letters and word boundaries.
+The reader uses the position only when that fingerprint matches. A different verse
+or an old cached book file uses the existing letters-and-copy address instead.
+A matching fingerprint with invalid position letters leaves the word unmarked.
 
-The sources are not committed. The rules live in `scripts/words-lib.mjs`:
+The automatic alignment needs exact neighbors and agreement between every best
+alignment. Different spellings must have the same pointed reading after removing
+vowel letters. A consonantal yod, as in בַּיִת, stays. Bare בית and בת never match.
+Section markers such as `{ס}` and `{פ}` never count as words.
+
+`scripts/words-reviewed.json` records decisions for individual verses where the
+automatic rule cannot decide. Each decision names the source word, the printed
+word or words, and the reason. Both complete word lists must still match the saved
+letters before a decision can be used. Written/read forms printed once can share
+one underline only when they have the same dictionary key and source spot. The
+shared underline has no single-form label. Separately printed forms keep their
+labels. Split forms underline each printed part. Joined forms underline the whole
+printed word. These choices do not move notes.
+
+Isaiah 27:2 remains missing: the source has חמד, while this edition prints the
+different dictionary word חמר. Set `WORDS_ALIGNMENT_REPORT=<path>` to save all
+changed addresses and missing positions, with their reasons. The build also saves
+exact verse HTML in the compressed test fixture `tests/fixtures/words-reader-verses.json.gz`.
+It contains the verses with marks and the SHA-256 of each source book file.
+
+The complete source books and dictionaries are not committed. The rules live in `scripts/words-lib.mjs`:
 
 - **Rare** means ten uses or fewer in the whole Tanach (`RARE_MAX`).
 - **Aramaic** words are listed only at two uses or fewer (`ARAMAIC_RARE_MAX`). This is a choice. The Tanach has so little Aramaic that almost every Aramaic word has ten uses or fewer, and the plain rule underlined one word in five in Daniel. A word is Aramaic when OSHB tags at least half its uses as Aramaic.
@@ -122,14 +139,19 @@ So a word's count always equals the number of places listed under it.
 
 For words without a checked entry, the popup favors the `LexicalIndex.xml` meaning because Strong's has one entry per number, so `3724 a` (ransom) and `3724 b` (pitch) both showed "cover". The heading `h` comes from the same entry for the same reason: `859 b`, the old feminine "you" (אתי, seven uses), was headed by the masculine אַתָּה of the number. A reader benchmark in December 2026 (303 rare words, three model readers, not finished when this was written) also judged it right about twice as often: on 141 words read by two readers, the Strong's meaning was right for about 32%, close for 45% and wrong for 22%; the `LexicalIndex.xml` meaning right for 62%, close for 35% and wrong for 2 to 3%.
 
-Each `<Book>.json` lists the marks per verse: `[letters, which copy of those letters in the verse, key, uses of this spelling]`, plus `'k'` or `'q'` as a fifth element for a written or a read form. `src/lib/wordLens.ts` finds the word in Sefaria's text by its letters.
+Each `<Book>.json` lists marks per verse. The first six fields keep their old meaning:
+`[letters, copy number, key, uses of this spelling, written/read label, source address]`.
+The fifth field is `'k'`, `'q'` or `null`. The sixth is `[OSHB letters, OSHB copy number]`.
+The fourth still counts the original OSHB spelling. Dictionary keys, counts and
+places do not change. Notes continue to use displayed letters and copy numbers.
 
-For a remapped mark, the first two fields address the displayed text. A sixth field,
-`[original OSHB letters, original copy number]`, preserves its source address for the
-checker. The fifth field is `null` when the word has no written/read label. The fourth
-field still counts the original OSHB spelling. Dictionary keys, counts and places do
-not change. Notes continue to use their existing displayed letters and copy number.
-The build and reader share `splitVerseHtml`; the checker finds words independently.
+The optional seventh field is `{p, h, w}`. `p` is the zero-based displayed word
+position. `h` is the verse fingerprint. `w` is the list of printed letter strings,
+one per word starting at `p`. A split form has several strings. An unresolved mark
+has `p: -1` and `w: []`. The first two fields address the displayed word for a
+single-word match. For a split form they keep the original spelling, so an old
+reader safely drops that underline. The build and reader share `splitVerseHtml`;
+the checker also finds words independently and compares the two.
 
 On tapping a word with `e`, the card loads `entries/<bucket>.json`. Divide the dictionary number by 200 and round down to find the bucket. For example, `3724 b` belongs in `18.json`. Look up the full key inside the file. It holds the summary, quoted sources, certainty and checks, plus any dispute or senses in the export. The `checks` object records just two numbers, the reader count (`readers`) and the check strength (`strength`). An existing note on this occurrence comes first. The summary and source explanations use the original English in both interfaces, as word notes do.
 
@@ -148,6 +170,12 @@ The build records the export's SHA-256, the number of listed entries and any ski
 - **Checked entries.** How many listed words have one, how many rare-word marks they cover, and which export keys were skipped. The report gives coverage for all marks and for the underlines that land on the intended word. The check lists meanings over twelve whitespace-separated words. It compares each Hebrew quote with its cited passage in `<sefaria-dir>/<commentary title>.he.json`, ignoring vowel marks, spaces and punctuation. A missing quote or a mismatch between the entry files and the index fails the check.
 - **Notes** that sit on a word with no underline of its own.
 - **A second dictionary.** `<tahot-dir>` is STEPBible's tagged Hebrew Bible (TAHOT, CC BY 4.0, Tyndale House and STEPBible.org, from the `STEPBible/STEPBible-Data` repository). The check lines its words up with OSHB's and lists where the two disagree about what is rare.
+
+The command exits with failure if a stored fingerprint differs, a position's
+letters differ, or more than one mark is dropped. It also fails on wrong,
+unconfirmed or stale marks and on changed verse text. The committed-data test
+checks every mark against the saved verse HTML without needing external folders.
+Older files still render, but lack the positions needed to pass the release check.
 
 Use `--words=<dir>` and `--lens=<wordLens.ts>` to measure an older copy. The Vitest suite covers the rules on a few real verses (`tests/check-words.test.ts`) and checks the committed list (`tests/words-index.test.ts`).
 

@@ -1,24 +1,23 @@
-/**
- * Word lens: underline rare words in a verse and say how rare they are.
- *
- * The concordance is built offline by scripts/build-words.mjs from the Open
- * Scriptures Hebrew Bible. Each book file lists, per verse, the words whose
- * dictionary form is rare: [letters, which occurrence in the verse, lemma key,
- * uses in this exact spelling]. We find those words in the verse text by their
- * letters, not by position. The build can align the source with the displayed
- * edition and save that spelling and copy number when the match is certain.
- * Unknown differences still drop an underline. scripts/check-words.mjs checks
- * each mark against its original source word.
- */
+/** Rare-word marks keep their old spelling address for cached text and notes. */
+export interface WordPosition {
+  /** Zero-based word position; -1 means no safe match in this edition. */
+  p: number;
+  /** Fingerprint of the verse's letters and word boundaries. */
+  h: string;
+  /** Printed letters at p, and at each following word for a split form. */
+  w: string[];
+}
 
-/**
- * [letters, nth occurrence of those letters in the verse, lemma key, uses of
- * this spelling], plus a fifth element where the text has a written form
- * (ketiv) and a read form (qere): 'k' for the written one, 'q' for the read one.
- * A remapped mark keeps its OSHB letters and copy number in the sixth element.
- * The first two fields always address the displayed text, just as notes do.
- */
-export type WordMark = [string, number, string, number, ('k' | 'q' | null)?, [string, number]?];
+/** The sixth field preserves the source address when the displayed spelling changes. */
+export type WordMark = [
+  string,
+  number,
+  string,
+  number,
+  ('k' | 'q' | null)?,
+  ([string, number] | null)?,
+  WordPosition?,
+];
 
 export interface BookWords {
   book: string;
@@ -139,8 +138,13 @@ export interface VerseWord {
 export function splitVerseHtml(html: string): { pieces: Piece[]; words: VerseWord[] } {
   const pieces: Piece[] = [];
   const words: VerseWord[] = [];
+  const sections: boolean[] = [];
   for (const part of html.split(/(<[^>]*>)/)) {
     if (part.startsWith('<')) {
+      if (/^<\//.test(part)) sections.pop();
+      else if (!/^<(?:br|hr|img)\b/i.test(part) && !/\/>$/.test(part)) {
+        sections.push(/class=["'][^"']*\bmam-spi[^"']*["']/.test(part));
+      }
       pieces.push({ text: part, letters: '', before: '', after: '' });
       continue;
     }
@@ -148,7 +152,8 @@ export function splitVerseHtml(html: string): { pieces: Piece[]; words: VerseWor
       if (!tok) return;
       pieces.push({
         text: tok,
-        letters: i % 2 === 1 ? '' : consonants(tok),
+        letters:
+          i % 2 === 1 || sections.includes(true) || /^\{[ספ]\}$/.test(tok) ? '' : consonants(tok),
         before: '',
         after: '',
       });
@@ -180,41 +185,88 @@ export function splitVerseHtml(html: string): { pieces: Piece[]; words: VerseWor
   return { pieces, words };
 }
 
-/**
- * Wrap each marked word in a verse's HTML in a span the reader can tap.
- * Only text outside tags is touched. Returns the HTML unchanged when there
- * are no marks.
- */
+/** FNV-1a, 64 bits. Spaces make a changed word division change the fingerprint. */
+export function verseFingerprint(words: readonly { letters: string }[]): string {
+  let hash = 0xcbf29ce484222325n;
+  for (const ch of words.map((w) => w.letters).join(' ')) {
+    hash = BigInt.asUintN(64, (hash ^ BigInt(ch.charCodeAt(0))) * 0x100000001b3n);
+  }
+  return hash.toString(16).padStart(16, '0');
+}
+
+/** Check the whole address before using any part of it. */
+export function validWordPosition(
+  position: WordPosition,
+  words: readonly { letters: string }[],
+): boolean {
+  if (position.p === -1) return position.w.length === 0;
+  return (
+    Number.isInteger(position.p) &&
+    position.p >= 0 &&
+    position.w.length > 0 &&
+    position.w.every(
+      (letters, offset) => !!letters && words[position.p + offset]?.letters === letters,
+    )
+  );
+}
+
+/** Wrap each addressed word without changing its text or the addresses used by notes. */
 export function markVerseHtml(
   html: string,
   marks: WordMark[] | undefined,
   notes?: WordNote[],
 ): string {
   if ((!marks || marks.length === 0) && (!notes || notes.length === 0)) return html;
-  const want = new Map<string, { lemma: string; form: string }>();
-  for (const [cons, k, lemma, , form] of marks ?? []) {
-    want.set(`${cons}#${k}`, { lemma, form: form ?? '' });
-  }
-  // A word with a note is underlined even when it is not rare.
-  const noted = new Set<string>();
-  for (const n of notes ?? []) {
-    const key = `${n.letters}#${n.k}`;
-    noted.add(key);
-    if (!want.has(key)) want.set(key, { lemma: '', form: '' });
-  }
   const { pieces, words } = splitVerseHtml(html);
-  for (const { letters: cons, k, first: i, last: end } of words) {
-    const key = `${cons}#${k}`;
-    const hit = want.get(key);
+  const hash = marks?.some((m) => m[6]) ? verseFingerprint(words) : '';
+  const want = new Map<number, { lemma: string; form: string }>();
+  const conflicts = new Set<number>();
+  const add = (at: number, lemma: string, form: string) => {
+    if (at < 0 || conflicts.has(at)) return;
+    const previous = want.get(at);
+    if (previous && previous.lemma !== lemma) {
+      want.delete(at);
+      conflicts.add(at);
+      return;
+    }
+    // One printed word may stand for both forms of the same dictionary word.
+    // Do not call that shared underline just the written or just the read form.
+    want.set(at, { lemma, form: previous && previous.form !== form ? '' : form });
+  };
+  for (const [cons, k, lemma, , form, , position] of marks ?? []) {
+    if (position && position.h === hash) {
+      if (validWordPosition(position, words)) {
+        position.w.forEach((_, offset) => {
+          add(position.p + offset, lemma, form ?? '');
+        });
+      }
+    } else {
+      add(
+        words.findIndex((w) => w.letters === cons && w.k === k),
+        lemma,
+        form ?? '',
+      );
+    }
+  }
+  // Notes always address the displayed letters and copy, including split forms.
+  const noted = new Set<number>();
+  for (const n of notes ?? []) {
+    const at = words.findIndex((w) => w.letters === n.letters && w.k === n.k);
+    if (at < 0) continue;
+    noted.add(at);
+    if (!want.has(at)) want.set(at, { lemma: '', form: '' });
+  }
+  words.forEach(({ letters: cons, k, first: i, last: end }, at) => {
+    const hit = want.get(at);
     const range = hit ? balancedRange(pieces, i, end) : null;
     if (hit && range) {
-      const cls = noted.has(key) ? 'rw rw-n' : 'rw';
+      const cls = noted.has(at) ? 'rw rw-n' : 'rw';
       const form = hit.form ? ` data-kq="${hit.form}"` : '';
       pieces[range[0]].before =
         `<span class="${cls}" data-lemma="${hit.lemma}" data-w="${cons}" data-k="${k}"${form}>`;
       pieces[range[1]].after = '</span>';
     }
-  }
+  });
   return pieces.map((p) => p.before + p.text + p.after).join('');
 }
 

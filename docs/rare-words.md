@@ -26,6 +26,7 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-15 (checked meanings) | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 112 |
 | 2026-12-15 16:08 UTC | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 320 |
 | 2026-12-15 16:39 UTC (missing underlines) | 4,320 | 99.5% | 97.1% | all right | not regraded | not regraded | 407 |
+| 2026-12-15 17:30 UTC (word positions) | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 407 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
@@ -72,7 +73,20 @@ planted ones and does not fail the meanings every reader and the dictionary agre
 
 ## What to fix next
 
-Keep adding checked meanings, starting with the Torah. The placement check now finds 55 missing underlines across 43 dictionary words, down from 132 across 116. Three words lose every underline, down from thirteen. No underline lands on the wrong word. The build restored 77 missing marks and fixed the repeated word in Ezekiel 43:11. All 7,050 reachable notes stayed on exactly the same text. Of the 55 still missing, 31 forms are not printed, 12 face a word division or an unmatched neighboring word, and 12 need consonant changes beyond adding or dropping vav or yod. These remain unchanged. The two tagged Bibles disagree about 77 listed words. The notes flagged in the re-read also need attention.
+Keep adding checked meanings, starting with the Torah. Position addresses now place
+11,855 of 11,856 source marks on the intended word, with none on a wrong word.
+The 54 restored marks include written/read forms that share one printed word, so
+they do not all add a separate visible underline. All 7,050 reachable notes remain
+on exactly the same text. Counts, places and the 407 checked entries are unchanged.
+
+Only Isaiah 27:2 remains missing. Its source word חמד and printed word חמר have
+different dictionary meanings. We do not put one word's card on the other.
+A changed verse fingerprint, wrong position or a second missing mark now fails
+`check-words.mjs`. Tests also check all committed positions against saved verse text.
+The two tagged Bibles still disagree about 77 listed words. The notes flagged in
+the re-read also need attention.
+
+Screenshots of position placement: [Daniel 1:8](images/rare-word-placement-daniel-1-8.png) and [Ruth 3:14](images/rare-word-placement-ruth-3-14.png).
 
 Screenshots of restored underlines: [Exodus 26:24](images/rare-word-exodus-26-24.png) and [I Kings 6:4](images/rare-word-1-kings-6-4.png).
 
