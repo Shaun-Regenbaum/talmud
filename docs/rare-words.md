@@ -25,11 +25,12 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-15 | 4,320 | 98.9% | 97.1% | all right | 50% / 47% / 2% | 95% | 0 |
 | 2026-12-15 (checked meanings) | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 112 |
 | 2026-12-15 16:08 UTC | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 320 |
+| 2026-12-15 16:39 UTC (missing underlines) | 4,320 | 99.5% | 97.1% | all right | not regraded | not regraded | 407 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
 
-The 320 checked entries cover 1,402 of 11,856 rare-word marks (11.8%). Of the 11,723 marks on the intended word, 1,392 have an entry (11.9%). All 913 quotes matched their cited passages. The longest checked meaning has ten words. The 16:06 UTC export contained 321 approved entries, adding 208 checked meanings to the reader. The reader skipped Shibah, the name of Isaac’s well in Genesis 26:33, because names are outside the rare-word list. Placement, counts, notes and agreement with STEPBible stayed the same.
+The 407 checked entries cover 1,751 of 11,856 rare-word marks (14.8%). Of the 11,801 marks on the intended word, 1,747 have an entry (14.8%). All 1,144 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 409 approved entries, adding 87 checked meanings to the 320 already on staging. The reader skipped two keys outside the rare-word list: 6485 and 7656. The latter is Shibah, the name of Isaac’s well in Genesis 26:33. All 320 earlier entries stayed unchanged. Counts, note positions and agreement with STEPBible stayed the same.
 
 Of the 4,320 listed words, STEPBible also calls 4,196 rare (97.1%). It counts more than ten uses for 55, calls 22 names and has no match for 47.
 
@@ -71,7 +72,9 @@ planted ones and does not fail the meanings every reader and the dictionary agre
 
 ## What to fix next
 
-Keep adding checked meanings, starting with the Torah. The placement check found 132 missing underlines across 116 dictionary words. Thirteen words lose every underline. One underline lands on the wrong word. The two tagged Bibles disagree about 77 listed words. The notes flagged in the re-read also need attention.
+Keep adding checked meanings, starting with the Torah. The placement check now finds 55 missing underlines across 43 dictionary words, down from 132 across 116. Three words lose every underline, down from thirteen. No underline lands on the wrong word. The build restored 77 missing marks and fixed the repeated word in Ezekiel 43:11. All 7,050 reachable notes stayed on exactly the same text. Of the 55 still missing, 31 forms are not printed, 12 face a word division or an unmatched neighboring word, and 12 need consonant changes beyond adding or dropping vav or yod. These remain unchanged. The two tagged Bibles disagree about 77 listed words. The notes flagged in the re-read also need attention.
+
+Screenshots of restored underlines: [Exodus 26:24](images/rare-word-exodus-26-24.png) and [I Kings 6:4](images/rare-word-1-kings-6-4.png).
 
 The readers, the referee and the markers run outside this repository. Their inputs, answers and scores are kept
 in the Library; the build script takes their export as an argument.

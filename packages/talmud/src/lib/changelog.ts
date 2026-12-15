@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    title: 'Find more rare words underlined in Tanach',
+    body: 'Rare words now keep their underlines when the displayed text adds or drops a vav or yod. A repeated word in Ezekiel now points to the right copy. Existing word notes stay in place.',
+  },
+  {
+    date: '2026-12-15',
     title: 'Read more checked meanings for rare Tanach words',
     body: 'Another 208 rare words now have checked meanings and quotes from the commentators. That brings the total to 320 words.',
   },
