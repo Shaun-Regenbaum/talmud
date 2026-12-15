@@ -26,7 +26,7 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-15 (checked meanings) | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 112 |
 | 2026-12-15 16:08 UTC | 4,320 | 98.9% | 97.1% | all right | not regraded | not regraded | 320 |
 | 2026-12-15 16:39 UTC (missing underlines) | 4,320 | 99.5% | 97.1% | all right | not regraded | not regraded | 407 |
-| 2026-12-15 17:30 UTC (word positions) | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 407 |
+| 2026-12-15 17:36 UTC (word positions) | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 436 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
@@ -77,7 +77,10 @@ Keep adding checked meanings, starting with the Torah. Position addresses now pl
 11,855 of 11,856 source marks on the intended word, with none on a wrong word.
 The 54 restored marks include written/read forms that share one printed word, so
 they do not all add a separate visible underline. All 7,050 reachable notes remain
-on exactly the same text. Counts, places and the 407 checked entries are unchanged.
+on exactly the same text. Counts and places are unchanged. The placement change
+kept all 407 checked entries. The final import of the current approved export adds
+29 checked entries, bringing the total to 436. All 1,216 quotes match their passages.
+The 407 earlier entries are unchanged.
 
 Only Isaiah 27:2 remains missing. Its source word חמד and printed word חמר have
 different dictionary meanings. We do not put one word's card on the other.
