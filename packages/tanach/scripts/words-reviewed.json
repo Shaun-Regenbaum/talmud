@@ -1,0 +1,762 @@
+{
+  "Genesis 49:11": {
+    "source": "אסרי לגפן עירה עירו ולשרקה בני אתנו כבס ביין לבשו ובדם ענבים סותה סותו",
+    "text": "אסרי לגפן עירה ולשרקה בני אתנו כבס ביין לבשו ובדם ענבים סותה",
+    "placements": [
+      {
+        "source": 3,
+        "letters": "עירו",
+        "key": "5895",
+        "p": 2,
+        "w": ["עירה"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      },
+      {
+        "source": 13,
+        "letters": "סותו",
+        "key": "5497",
+        "p": 11,
+        "w": ["סותה"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Exodus 22:4": {
+    "source": "כי יבער איש שדה או כרם ושלח את בעירה בעירו ובער בשדה אחר מיטב שדהו ומיטב כרמו ישלם",
+    "text": "כי יבער איש שדה או כרם ושלח את בעירה ובער בשדה אחר מיטב שדהו ומיטב כרמו ישלם",
+    "placements": [
+      {
+        "source": 9,
+        "letters": "בעירו",
+        "key": "1165",
+        "p": 8,
+        "w": ["בעירה"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Exodus 22:26": {
+    "source": "כי הוא כסותה כסותו לבדה הוא שמלתו לערו במה ישכב והיה כי יצעק אלי ושמעתי כי חנון אני",
+    "text": "כי הוא כסותה לבדה הוא שמלתו לערו במה ישכב והיה כי יצעק אלי ושמעתי כי חנון אני",
+    "placements": [
+      {
+        "source": 3,
+        "letters": "כסותו",
+        "key": "3682",
+        "p": 2,
+        "w": ["כסותה"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Judges 7:13": {
+    "source": "ויבא גדעון והנה איש מספר לרעהו חלום ויאמר הנה חלום חלמתי והנה צלול צליל לחם שערים מתהפך במחנה מדין ויבא עד האהל ויכהו ויפל ויהפכהו למעלה ונפל האהל",
+    "text": "ויבא גדעון והנה איש מספר לרעהו חלום ויאמר הנה חלום חלמתי והנה צליל לחם שערים מתהפך במחנה מדין ויבא עד האהל ויכהו ויפל ויהפכהו למעלה ונפל האהל",
+    "placements": [
+      {
+        "source": 12,
+        "letters": "צלול",
+        "key": "6742",
+        "p": 12,
+        "w": ["צליל"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "I Samuel 21:14": {
+    "source": "וישנו את טעמו בעיניהם ויתהלל בידם ויתו ויתיו על דלתות השער ויורד רירו אל זקנו",
+    "text": "וישנו את טעמו בעיניהם ויתהלל בידם ויתו על דלתות השער ויורד רירו אל זקנו",
+    "placements": [
+      {
+        "source": 7,
+        "letters": "ויתיו",
+        "key": "8427",
+        "p": 6,
+        "w": ["ויתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "I Samuel 26:7": {
+    "source": "ויבא דוד ואבישי אל העם לילה והנה שאול שכב ישן במעגל וחניתו מעוכה בארץ מראשתו מראשתיו ואבנר והעם שכבים סביבתו סביבתיו",
+    "text": "ויבא דוד ואבישי אל העם לילה והנה שאול שכב ישן במעגל וחניתו מעוכה בארץ מראשתו ואבנר והעם שכבים סביבתו",
+    "placements": [
+      {
+        "source": 15,
+        "letters": "מראשתיו",
+        "key": "4763",
+        "p": 14,
+        "w": ["מראשתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "I Samuel 26:11": {
+    "source": "חלילה לי מיהוה משלח ידי במשיח יהוה ועתה קח נא את החנית אשר מראשתו מראשתיו ואת צפחת המים ונלכה לנו",
+    "text": "חלילה לי מיהוה משלח ידי במשיח יהוה ועתה קח נא את החנית אשר מראשתו ואת צפחת המים ונלכה לנו",
+    "placements": [
+      {
+        "source": 14,
+        "letters": "מראשתיו",
+        "key": "4763",
+        "p": 13,
+        "w": ["מראשתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "I Samuel 26:16": {
+    "source": "לא טוב הדבר הזה אשר עשית חי יהוה כי בני מות אתם אשר לא שמרתם על אדניכם על משיח יהוה ועתה ראה אי חנית המלך ואת צפחת המים אשר מראשתו מראשתיו",
+    "text": "לא טוב הדבר הזה אשר עשית חי יהוה כי בני מות אתם אשר לא שמרתם על אדניכם על משיח יהוה ועתה ראה אי חנית המלך ואת צפחת המים אשר מראשתו",
+    "placements": [
+      {
+        "source": 30,
+        "letters": "מראשתיו",
+        "key": "4763",
+        "p": 29,
+        "w": ["מראשתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "II Samuel 11:24": {
+    "source": "ויראו וירו המוראים המורים אל עבדך מעל החומה וימותו מעבדי המלך וגם עבדך אוריה החתי מת",
+    "text": "ויראו המוראים אל עבדיך מעל החומה וימותו מעבדי המלך וגם עבדך אוריה החתי מת",
+    "placements": [
+      {
+        "source": 1,
+        "letters": "וירו",
+        "key": "3384 a",
+        "p": 0,
+        "w": ["ויראו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      },
+      {
+        "source": 3,
+        "letters": "המורים",
+        "key": "3384 a",
+        "p": 1,
+        "w": ["המוראים"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "II Samuel 18:20": {
+    "source": "ויאמר לו יואב לא איש בשרה אתה היום הזה ובשרת ביום אחר והיום הזה לא תבשר כי על על כן בן המלך מת",
+    "text": "ויאמר לו יואב לא איש בשרה אתה היום הזה ובשרת ביום אחר והיום הזה לא תבשר כי על כן בן המלך מת",
+    "placements": [
+      {
+        "source": 18,
+        "letters": "על",
+        "key": "5921 b",
+        "p": 17,
+        "w": ["על"],
+        "reason": "Both source forms share על; the edition prints it once before the separate read word כן."
+      }
+    ]
+  },
+  "II Kings 6:25": {
+    "source": "ויהי רעב גדול בשמרון והנה צרים עליה עד היות ראש חמור בשמנים כסף ורבע הקב חרי יונים דביונים בחמשה כסף",
+    "text": "ויהי רעב גדול בשמרון והנה צרים עליה עד היות ראש חמור בשמנים כסף ורבע הקב חרי דב יונים בחמשה כסף",
+    "placements": [
+      {
+        "source": 17,
+        "letters": "דביונים",
+        "key": "1686",
+        "p": 16,
+        "w": ["דב", "יונים"],
+        "reason": "The read word is printed as דב־יונים. Mark both parts; חרי remains the separate written form."
+      }
+    ]
+  },
+  "Isaiah 9:6": {
+    "source": "לםרבה למרבה המשרה ולשלום אין קץ על כסא דוד ועל ממלכתו להכין אתה ולסעדה במשפט ובצדקה מעתה ועד עולם קנאת יהוה צבאות תעשה זאת",
+    "text": "לם רבה למרבה המשרה ולשלום אין קץ על כסא דוד ועל ממלכתו להכין אתה ולסעדה במשפט ובצדקה מעתה ועד עולם קנאת יהוה צבאות תעשה זאת",
+    "placements": [
+      {
+        "source": 0,
+        "letters": "לםרבה",
+        "key": "4766",
+        "p": 0,
+        "w": ["לם", "רבה"],
+        "reason": "The written form is divided into לם רבה inside the written-form brackets. Mark both parts."
+      }
+    ]
+  },
+  "Isaiah 27:2": {
+    "source": "ביום ההוא כרם חמד ענו לה",
+    "text": "ביום ההוא כרם חמר ענו לה",
+    "placements": [
+      {
+        "source": 3,
+        "letters": "חמד",
+        "key": "2531",
+        "p": -1,
+        "w": [],
+        "reason": "Leave missing. OSHB has חמד (pleasant); this edition has חמר (wine). A matching position does not make them the same dictionary word."
+      }
+    ]
+  },
+  "Isaiah 39:2": {
+    "source": "וישמח עליהם חזקיהו ויראם את בית נכתה נכתו את הכסף ואת הזהב ואת הבשמים ואת השמן הטוב ואת כל בית כליו ואת כל אשר נמצא באצרתיו לא היה דבר אשר לא הראם חזקיהו בביתו ובכל ממשלתו",
+    "text": "וישמח עליהם חזקיהו ויראם את בית נכתה את הכסף ואת הזהב ואת הבשמים ואת השמן הטוב ואת כל בית כליו ואת כל אשר נמצא באצרתיו לא היה דבר אשר לא הראם חזקיהו בביתו ובכל ממשלתו",
+    "placements": [
+      {
+        "source": 7,
+        "letters": "נכתו",
+        "key": "5238",
+        "p": 6,
+        "w": ["נכתה"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Isaiah 44:25": {
+    "source": "מפר אתות בדים וקסמים יהולל משיב חכמים אחור ודעתם ישכל",
+    "text": "מפר אתות בדים וקסמים יהולל משיב חכמים אחור ודעתם יסכל",
+    "placements": [
+      {
+        "source": 9,
+        "letters": "ישכל",
+        "key": "5528",
+        "p": 9,
+        "w": ["יסכל"],
+        "reason": "The same pointed verb uses sin in OSHB and samekh here. Keep this decision limited to this verse."
+      }
+    ]
+  },
+  "Ezekiel 17:6": {
+    "source": "ויצמח ויהי לגפן סרחת שפלת קומה לפנות דליותיו אליו ושרשיו תחתיו יהיו ותהי לגפן ותעש בדים ותשלח פארות",
+    "text": "ויצמח ויהי לגפן סרחת שפלת קומה לפנות דליותיו אליו ושרשיו תחתיו יהיו ותהי לגפן ותעש בדים ותשלח פראות",
+    "placements": [
+      {
+        "source": 17,
+        "letters": "פארות",
+        "key": "6288 a",
+        "p": 17,
+        "w": ["פראות"],
+        "reason": "The branch word has aleph and resh in the other order. Its clause and vowels identify the printed word."
+      }
+    ]
+  },
+  "Ezekiel 17:21": {
+    "source": "ואת כל מברחו מברחיו בכל אגפיו בחרב יפלו והנשארים לכל רוח יפרשו וידעתם כי אני יהוה דברתי",
+    "text": "ואת כל מברחו בכל אגפיו בחרב יפלו והנשארים לכל רוח יפרשו וידעתם כי אני יהוה דברתי",
+    "placements": [
+      {
+        "source": 3,
+        "letters": "מברחיו",
+        "key": "4015",
+        "p": 2,
+        "w": ["מברחו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Ezekiel 31:5": {
+    "source": "על כן גבהא קמתו מכל עצי השדה ותרבינה סרעפתיו ותארכנה פארתו פארתיו ממים רבים בשלחו",
+    "text": "על כן גבהא קמתו מכל עצי השדה ותרבינה סרעפתיו ותארכנה פארתו ממים רבים בשלחו",
+    "placements": [
+      {
+        "source": 11,
+        "letters": "פארתיו",
+        "key": "6288 a",
+        "p": 10,
+        "w": ["פארתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Ezekiel 31:8": {
+    "source": "ארזים לא עממהו בגן אלהים ברושים לא דמו אל סעפתיו וערמנים לא היו כפארתיו כל עץ בגן אלהים לא דמה אליו ביפיו",
+    "text": "ארזים לא עממהו בגן אלהים ברושים לא דמו אל סעפתיו וערמנים לא היו כפראתיו כל עץ בגן אלהים לא דמה אליו ביפיו",
+    "placements": [
+      {
+        "source": 13,
+        "letters": "כפארתיו",
+        "key": "6288 a",
+        "p": 13,
+        "w": ["כפראתיו"],
+        "reason": "The branch word has aleph and resh in the other order. Its clause and vowels identify the printed word."
+      }
+    ]
+  },
+  "Ezekiel 31:12": {
+    "source": "ויכרתהו זרים עריצי גוים ויטשהו אל ההרים ובכל גאיות נפלו דליותיו ותשברנה פארתיו בכל אפיקי הארץ וירדו מצלו כל עמי הארץ ויטשהו",
+    "text": "ויכרתהו זרים עריצי גוים ויטשהו אל ההרים ובכל גאיות נפלו דליותיו ותשברנה פראתיו בכל אפיקי הארץ וירדו מצלו כל עמי הארץ ויטשהו",
+    "placements": [
+      {
+        "source": 12,
+        "letters": "פארתיו",
+        "key": "6288 a",
+        "p": 12,
+        "w": ["פראתיו"],
+        "reason": "The branch word has aleph and resh in the other order. Its clause and vowels identify the printed word."
+      }
+    ]
+  },
+  "Ezekiel 31:13": {
+    "source": "על מפלתו ישכנו כל עוף השמים ואל פארתיו היו כל חית השדה",
+    "text": "על מפלתו ישכנו כל עוף השמים ואל פראתיו היו כל חית השדה",
+    "placements": [
+      {
+        "source": 7,
+        "letters": "פארתיו",
+        "key": "6288 a",
+        "p": 7,
+        "w": ["פראתיו"],
+        "reason": "The branch word has aleph and resh in the other order. Its clause and vowels identify the printed word."
+      }
+    ]
+  },
+  "Ezekiel 40:26": {
+    "source": "ומעלות שבעה עלותו עלותיו ואלמו ואלמיו לפניהם ותמרים לו אחד מפו ואחד מפו אל אילו איליו",
+    "text": "ומעלות שבעה עלותו ואלמו לפניהם ותמרים לו אחד מפו ואחד מפו אל אילו",
+    "placements": [
+      {
+        "source": 3,
+        "letters": "עלותיו",
+        "key": "5930 b",
+        "p": 2,
+        "w": ["עלותו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Ezekiel 43:11": {
+    "source": "ואם נכלמו מכל אשר עשו צורת הבית ותכונתו ומוצאיו ומובאיו וכל צורתו ואת כל חקתיו וכל צורתי צורתיו וכל תורתו תורתיו הודע אותם וכתב לעיניהם וישמרו את כל צורתו ואת כל חקתיו ועשו אותם",
+    "text": "ואם נכלמו מכל אשר עשו צורת הבית ותכונתו ומוצאיו ומובאיו וכל צורתו ואת כל חקתיו וכל צורתו וכל תורתו הודע אותם וכתב לעיניהם וישמרו את כל צורתו ואת כל חקתיו ועשו אותם",
+    "placements": [
+      {
+        "source": 16,
+        "letters": "צורתי",
+        "key": "6699",
+        "p": 16,
+        "w": ["צורתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      },
+      {
+        "source": 17,
+        "letters": "צורתיו",
+        "key": "6699",
+        "p": 16,
+        "w": ["צורתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Ezekiel 47:11": {
+    "source": "בצאתו בצאתיו וגבאיו ולא ירפאו למלח נתנו",
+    "text": "בצאתו וגבאיו ולא ירפאו למלח נתנו",
+    "placements": [
+      {
+        "source": 1,
+        "letters": "בצאתיו",
+        "key": "1207",
+        "p": 0,
+        "w": ["בצאתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Habakkuk 3:14": {
+    "source": "נקבת במטיו ראש פרזו פרזיו יסערו להפיצני עליצתם כמו לאכל עני במסתר",
+    "text": "נקבת במטיו ראש פרזו יסערו להפיצני עליצתם כמו לאכל עני במסתר",
+    "placements": [
+      {
+        "source": 4,
+        "letters": "פרזיו",
+        "key": "6518",
+        "p": 3,
+        "w": ["פרזו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Psalms 102:4": {
+    "source": "כי כלו בעשן ימי ועצמותי כמו קד נחרו",
+    "text": "כי כלו בעשן ימי ועצמותי כמוקד נחרו",
+    "placements": [
+      {
+        "source": 6,
+        "letters": "קד",
+        "key": "4168",
+        "p": 5,
+        "w": ["כמוקד"],
+        "reason": "The edition joins כמו and קד as כמוקד. Underline the whole printed word, including its comparison prefix."
+      }
+    ]
+  },
+  "Psalms 149:7": {
+    "source": "לעשות נקמה בגוים תוכחת בל אמים",
+    "text": "לעשות נקמה בגוים תוכחות בלאמים",
+    "placements": [
+      {
+        "source": 3,
+        "letters": "תוכחת",
+        "key": "8433 a",
+        "p": 3,
+        "w": ["תוכחות"],
+        "reason": "The same pointed word has an extra vav. The next two source words are printed as בלאמים."
+      }
+    ]
+  },
+  "Proverbs 27:20": {
+    "source": "שאול ואבדה ואבדו לא תשבענה ועיני האדם לא תשבענה",
+    "text": "שאול ואבדה לא תשבענה ועיני האדם לא תשבענה",
+    "placements": [
+      {
+        "source": 2,
+        "letters": "ואבדו",
+        "key": "10",
+        "p": 1,
+        "w": ["ואבדה"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Job 10:11": {
+    "source": "עור ובשר תלבישני ובעצמות וגידים תסככני",
+    "text": "עור ובשר תלבישני ובעצמות וגידים תשככני",
+    "placements": [
+      {
+        "source": 5,
+        "letters": "תסככני",
+        "key": "5526 f",
+        "p": 5,
+        "w": ["תשככני"],
+        "reason": "The same pointed verb uses samekh in OSHB and sin here. Keep this decision limited to this verse."
+      }
+    ]
+  },
+  "Job 20:11": {
+    "source": "עצמותיו מלאו עלומו עלומיו ועמו על עפר תשכב",
+    "text": "עצמותיו מלאו עלומו ועמו על עפר תשכב",
+    "placements": [
+      {
+        "source": 3,
+        "letters": "עלומיו",
+        "key": "5934",
+        "p": 2,
+        "w": ["עלומו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Job 31:20": {
+    "source": "אם לא ברכוני חלצו חלציו ומגז כבשי יתחמם",
+    "text": "אם לא ברכוני חלצו ומגז כבשי יתחמם",
+    "placements": [
+      {
+        "source": 4,
+        "letters": "חלציו",
+        "key": "2504",
+        "p": 3,
+        "w": ["חלצו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Job 34:37": {
+    "source": "כי יסיף על חטאתו פשע בינינו יספוק וירב אמריו לאל",
+    "text": "כי יסיף על חטאתו פשע בינינו ישפוק וירב אמריו לאל",
+    "placements": [
+      {
+        "source": 6,
+        "letters": "יספוק",
+        "key": "5606 a",
+        "p": 6,
+        "w": ["ישפוק"],
+        "reason": "The same pointed verb uses samekh in OSHB and sin here. Keep this decision limited to this verse."
+      }
+    ]
+  },
+  "Job 37:12": {
+    "source": "והוא מסבות מתהפך בתחבולתו בתחבולתיו לפעלם כל אשר יצום על פני תבל ארצה",
+    "text": "והוא מסבות מתהפך בתחבולתו לפעלם כל אשר יצום על פני תבל ארצה",
+    "placements": [
+      {
+        "source": 4,
+        "letters": "בתחבולתיו",
+        "key": "8458",
+        "p": 3,
+        "w": ["בתחבולתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Job 39:30": {
+    "source": "ואפרחו ואפרחיו יעלעו דם ובאשר חללים שם הוא",
+    "text": "ואפרחו יעלעו דם ובאשר חללים שם הוא",
+    "placements": [
+      {
+        "source": 1,
+        "letters": "ואפרחיו",
+        "key": "667",
+        "p": 0,
+        "w": ["ואפרחו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Job 40:17": {
+    "source": "יחפץ זנבו כמו ארז גידי פחדו פחדיו ישרגו",
+    "text": "יחפץ זנבו כמו ארז גידי פחדו ישרגו",
+    "placements": [
+      {
+        "source": 6,
+        "letters": "פחדיו",
+        "key": "6344",
+        "p": 5,
+        "w": ["פחדו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Song of Songs 2:11": {
+    "source": "כי הנה הסתו הסתיו עבר הגשם חלף הלך לו",
+    "text": "כי הנה הסתו עבר הגשם חלף הלך לו",
+    "placements": [
+      {
+        "source": 3,
+        "letters": "הסתיו",
+        "key": "5638",
+        "p": 2,
+        "w": ["הסתו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Song of Songs 8:6": {
+    "source": "שימני כחותם על לבך כחותם על זרועך כי עזה כמות אהבה קשה כשאול קנאה רשפיה רשפי אש שלהבת יה",
+    "text": "שימני כחותם על לבך כחותם על זרועך כי עזה כמות אהבה קשה כשאול קנאה רשפיה רשפי אש שלהבתיה",
+    "placements": [
+      {
+        "source": 17,
+        "letters": "שלהבת",
+        "key": "7957",
+        "p": 17,
+        "w": ["שלהבתיה"],
+        "reason": "The edition joins שלהבת and יה. Underline the whole printed word שלהבתיה."
+      }
+    ]
+  },
+  "Ruth 3:14": {
+    "source": "ותשכב מרגלתו מרגלותיו עד הבקר ותקם בטרום בטרם יכיר איש את רעהו ויאמר אל יודע כי באה האשה הגרן",
+    "text": "ותשכב מרגלותו עד הבקר ותקם בטרום בטרם יכיר איש את רעהו ויאמר אל יודע כי באה האשה הגרן",
+    "placements": [
+      {
+        "source": 1,
+        "letters": "מרגלתו",
+        "key": "4772",
+        "p": 1,
+        "w": ["מרגלותו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      },
+      {
+        "source": 2,
+        "letters": "מרגלותיו",
+        "key": "4772",
+        "p": 1,
+        "w": ["מרגלותו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Ecclesiastes 10:10": {
+    "source": "אם קהה הברזל והוא לא פנים קלקל וחילים יגבר ויתרון הכשיר הכשר חכמה",
+    "text": "אם קהה הברזל והוא לא פנים קלקל וחילים יגבר ויתרון הכשיר חכמה",
+    "placements": [
+      {
+        "source": 11,
+        "letters": "הכשר",
+        "key": "3787",
+        "p": 10,
+        "w": ["הכשיר"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Daniel 1:4": {
+    "source": "ילדים אשר אין בהם כל מאום מום וטובי מראה ומשכילים בכל חכמה וידעי דעת ומביני מדע ואשר כח בהם לעמד בהיכל המלך וללמדם ספר ולשון כשדים",
+    "text": "ילדים אשר אין בהם כל מאום וטובי מראה ומשכלים בכל חכמה וידעי דעת ומביני מדע ואשר כח בהם לעמד בהיכל המלך וללמדם ספר ולשון כשדים",
+    "placements": [
+      {
+        "source": 6,
+        "letters": "מום",
+        "key": "3971 a",
+        "p": 5,
+        "w": ["מאום"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Daniel 1:8": {
+    "source": "וישם דניאל על לבו אשר לא יתגאל בפתבג המלך וביין משתיו ויבקש משר הסריסים אשר לא יתגאל",
+    "text": "וישם דניאל על לבו אשר לא יתגאל בפת בג המלך וביין משתיו ויבקש משר הסריסים אשר לא יתגאל",
+    "placements": [
+      {
+        "source": 7,
+        "letters": "בפתבג",
+        "key": "6598",
+        "p": 7,
+        "w": ["בפת", "בג"],
+        "reason": "The edition divides the food word at a maqaf. Underline both parts."
+      }
+    ]
+  },
+  "Daniel 1:13": {
+    "source": "ויראו לפניך מראינו ומראה הילדים האכלים את פתבג המלך וכאשר תראה עשה עם עבדיך",
+    "text": "ויראו לפניך מראינו ומראה הילדים האכלים את פת בג המלך וכאשר תראה עשה עם עבדיך",
+    "placements": [
+      {
+        "source": 7,
+        "letters": "פתבג",
+        "key": "6598",
+        "p": 7,
+        "w": ["פת", "בג"],
+        "reason": "The edition divides the food word at a maqaf. Underline both parts."
+      }
+    ]
+  },
+  "Daniel 1:15": {
+    "source": "ומקצת ימים עשרה נראה מראיהם טוב ובריאי בשר מן כל הילדים האכלים את פתבג המלך",
+    "text": "ומקצת ימים עשרה נראה מראיהם טוב ובריאי בשר מן כל הילדים האכלים את פת בג המלך",
+    "placements": [
+      {
+        "source": 13,
+        "letters": "פתבג",
+        "key": "6598",
+        "p": 13,
+        "w": ["פת", "בג"],
+        "reason": "The edition divides the food word at a maqaf. Underline both parts."
+      }
+    ]
+  },
+  "Daniel 1:16": {
+    "source": "ויהי המלצר נשא את פתבגם ויין משתיהם ונתן להם זרענים",
+    "text": "ויהי המלצר נשא את פת בגם ויין משתיהם ונתן להם זרענים",
+    "placements": [
+      {
+        "source": 4,
+        "letters": "פתבגם",
+        "key": "6598",
+        "p": 4,
+        "w": ["פת", "בגם"],
+        "reason": "The edition divides the food word at a maqaf. Underline both parts."
+      }
+    ]
+  },
+  "Daniel 2:35": {
+    "source": "באדין דקו כחדה פרזלא חספא נחשא כספא ודהבא והוו כעור מן אדרי קיט ונשא המון רוחא וכל אתר לא השתכח להון ואבנא די מחת לצלמא הות לטור רב ומלת כל ארעא",
+    "text": "באדין דקו כחדה פרזלא חספא נחשא כספא ודהבא והוו כעור מן אדרי קיט ונשא המון רוחא וכל אתר לא השתכח להון ואבנא די מחת לצלמא הות לטור רב ומלאת כל ארעא",
+    "placements": [
+      {
+        "source": 28,
+        "letters": "ומלת",
+        "key": "4391",
+        "p": 28,
+        "w": ["ומלאת"],
+        "reason": "The same Aramaic verb has a silent aleph in this edition, with the same vowels and neighbors."
+      }
+    ]
+  },
+  "Daniel 3:13": {
+    "source": "באדין נבוכדנצר ברגז וחמה אמר להיתיה לשדרך מישך ועבד נגו באדין גבריא אלך היתיו קדם מלכא",
+    "text": "באדין נבוכדנצר ברגז וחמא אמר להיתיה לשדרך מישך ועבד נגו באדין גבריא אלך היתיו קדם מלכא",
+    "placements": [
+      {
+        "source": 3,
+        "letters": "וחמה",
+        "key": "2528",
+        "p": 3,
+        "w": ["וחמא"],
+        "reason": "The same Aramaic noun ends in aleph here and he in OSHB, with the same vowels and neighbors."
+      }
+    ]
+  },
+  "Daniel 4:23": {
+    "source": "ודי אמרו למשבק עקר שרשוהי די אילנא מלכותך לך קימה מן די תנדע די שלטן שמיא",
+    "text": "ודי אמרו למשבק עקר שרשוהי די אילנא מלכותך לך קימא מן די תנדע די שלטן שמיא",
+    "placements": [
+      {
+        "source": 9,
+        "letters": "קימה",
+        "key": "7011",
+        "p": 9,
+        "w": ["קימא"],
+        "reason": "The same Aramaic word ends in aleph here and he in OSHB, with the same vowels and neighbors."
+      }
+    ]
+  },
+  "Daniel 5:27": {
+    "source": "תקל תקילתה במאזניא והשתכחת חסיר",
+    "text": "תקל תקילת במאזניא והשתכחת חסיר",
+    "placements": [
+      {
+        "source": 1,
+        "letters": "תקילתה",
+        "key": "8625 a",
+        "p": 1,
+        "w": ["תקילת"],
+        "reason": "The same pointed Aramaic verb lacks the final silent he here. It is the second word, not the opening תקל."
+      }
+    ]
+  },
+  "Ezra 4:7": {
+    "source": "ובימי ארתחששתא כתב בשלם מתרדת טבאל ושאר כנותו כנותיו על ארתחששתא ארתחששת מלך פרס וכתב הנשתון כתוב ארמית ומתרגם ארמית",
+    "text": "ובימי ארתחששתא כתב בשלם מתרדת טבאל ושאר כנותו על ארתחששתא מלך פרס וכתב הנשתון כתוב ארמית ומתרגם ארמית",
+    "placements": [
+      {
+        "source": 8,
+        "letters": "כנותיו",
+        "key": "3674",
+        "p": 7,
+        "w": ["כנותו"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "Ezra 4:12": {
+    "source": "ידיע להוא למלכא די יהודיא די סלקו מן לותך עלינא אתו לירושלם קריתא מרדתא ובאישתא ובישתא בנין ושורי ושוריא אשכללו שכלילו ואשיא יחיטו",
+    "text": "ידיע להוא למלכא די יהודיא די סלקו מן לותך עלינא אתו לירושלם קריתא מרדתא ובאישתא בנין ושורי ושוריא אשכללו שכלילו ואשיא יחיטו",
+    "placements": [
+      {
+        "source": 15,
+        "letters": "ובישתא",
+        "key": "873",
+        "p": 14,
+        "w": ["ובאישתא"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "II Chronicles 24:25": {
+    "source": "ובלכתם ממנו כי עזבו אתו במחליים במחלוים רבים התקשרו עליו עבדיו בדמי בני יהוידע הכהן ויהרגהו על מטתו וימת ויקברהו בעיר דויד ולא קברהו בקברות המלכים",
+    "text": "ובלכתם ממנו כי עזבו אתו במחליים רבים התקשרו עליו עבדיו בדמי בני יהוידע הכהן ויהרגהו על מטתו וימת ויקברהו בעיר דויד ולא קברהו בקברות המלכים",
+    "placements": [
+      {
+        "source": 6,
+        "letters": "במחלוים",
+        "key": "4251",
+        "p": 5,
+        "w": ["במחליים"],
+        "reason": "The source written/read pair is printed once. Both forms of this dictionary word share that printed word; a shared underline has no single-form label."
+      }
+    ]
+  },
+  "II Kings 18:27": {
+    "source": "ויאמר אליהם רב שקה העל אדניך ואליך שלחני אדני לדבר את הדברים האלה הלא על האנשים הישבים על החמה לאכל את חריהם צואתם ולשתות את שיניהם מימי רגליהם עמכם",
+    "text": "ויאמר אליהם רבשקה העל אדניך ואליך שלחני אדני לדבר את הדברים האלה הלא על האנשים הישבים על החמה לאכל את צואתם חריהם ולשתות את מימי רגליהם שניהם עמכם",
+    "placements": [
+      {
+        "source": 25,
+        "letters": "שיניהם",
+        "key": "7890",
+        "p": 26,
+        "w": ["שניהם"],
+        "reason": "The urine written form in parentheses lacks the source yod. The source written word is unpointed, so it needs this verse-specific decision instead of the vowel rule."
+      }
+    ]
+  }
+}

@@ -348,7 +348,16 @@ export function rabbiCandidates(name: string, nameHe?: string): string[] {
     else if (c.startsWith(`${norm} `)) prefix.add(slug); // short form ("Rav Kahana" → "Rav Kahana (II)")
   }
   const ix = INDEX.nameToSlug.get(norm);
-  if (ix) exact.add(ix);
+  if (ix) {
+    // A slug-derived alias is not an exact name when the registry explicitly
+    // numbers namesakes: "rav-assi" must not pin "Rav Assi (I)" over (II).
+    const node = DATA.nodes[ix];
+    if (/\(\d+\)\s*$/.test(node.canonicalHe ?? '') && normalizeName(node.canonical) !== norm) {
+      prefix.add(ix);
+    } else {
+      exact.add(ix);
+    }
+  }
   // Hebrew form. A pinned single bearer is as good as an English exact. But a
   // bearer whose stored canonicalHe carried a "(N)" homonym disambiguator
   // ("רב כהנא (2)") must NOT pin the bare form — Sefaria numbered it precisely

@@ -26,6 +26,16 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-15',
+    title: 'Keep the two Assi sages distinct',
+    body: 'Two entries for Rabbi Assi, the student of Rabbi Yochanan, now lead to one person with the same generation. The earlier Rav Assi stays separate. A shared name no longer chooses him just because his ID matches, and the Ami–Asi pair is no longer offered as one person.',
+  },
+  {
+    date: '2026-12-15',
+    title: 'Keep rare-word underlines on the printed words',
+    body: 'Tanach rare words now use their place in the displayed verse. Words split by a dash and written/read forms printed together keep their underlines. Existing notes stay on the same words.',
+  },
+  {
+    date: '2026-12-15',
     title: 'Read checked meanings for 73 more Tanach words',
     body: 'Another 73 rare words now have checked meanings and quotes from the commentators. That brings the total to 480 words.',
   },

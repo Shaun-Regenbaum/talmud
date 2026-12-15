@@ -6,6 +6,7 @@ import type { ReviewedEra } from '../lib/sage-graph/types';
 // no run engine. This is the foundation the rabbi identity/enrichment layer sits on.
 
 import rabbiPlacesData from '../lib/data/rabbi-places.json';
+import { isNonSageTopic } from '../lib/nonSageTopics';
 import { canonicalSlug } from '../lib/rabbi/identity';
 
 export type Movement = 'bavel->israel' | 'israel->bavel' | 'both' | null;
@@ -80,7 +81,7 @@ function normalizeHeForResolve(s: string): string {
 const BY_CANONICAL_HE: Record<string, string> = (() => {
   const out: Record<string, string> = {};
   for (const [slug, r] of Object.entries(RABBI_PLACES.rabbis)) {
-    if (!r.canonicalHe) continue;
+    if (!r.canonicalHe || isNonSageTopic(slug, r.canonicalHe)) continue;
     const key = normalizeHeForResolve(r.canonicalHe);
     if (key && !out[key]) out[key] = canonicalSlug(slug);
   }
@@ -106,7 +107,7 @@ export function resolveRabbiByName(raw: string): RabbiResolution | null {
   const direct = rawDirect ? canonicalSlug(rawDirect) : undefined;
   if (direct) {
     const entry = RABBI_PLACES.rabbis[direct];
-    if (entry) return { slug: direct, entry };
+    if (entry && !isNonSageTopic(direct, entry.canonicalHe)) return { slug: direct, entry };
   }
   // Patronymic fallback ("Rabbi Eliezer b. Yose" -> "Rabbi Eliezer"). Risky
   // for names like "Rabbah b. Rav Huna" that reduce to bare "Rabbah" (which
@@ -127,7 +128,7 @@ export function resolveRabbiByName(raw: string): RabbiResolution | null {
       const s = rawSlug ? canonicalSlug(rawSlug) : undefined;
       if (s) {
         const entry = RABBI_PLACES.rabbis[s];
-        if (entry) return { slug: s, entry };
+        if (entry && !isNonSageTopic(s, entry.canonicalHe)) return { slug: s, entry };
       }
     }
   }

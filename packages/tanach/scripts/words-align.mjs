@@ -1,12 +1,39 @@
 /** Conservative placement in the edition the reader shows. Counts stay with OSHB. */
-import { splitVerseHtml } from '../src/lib/wordLens.ts';
+import { consonants, splitVerseHtml, verseFingerprint } from '../src/lib/wordLens.ts';
 import { stripFootnotes } from './words-measure.mjs';
+import { reviewedPlacements } from './words-reviewed.mjs';
 
-/** Only insertion/deletion of vav or yod, never a change to another consonant. */
+/** Remove only vowel letters whose points show that they are not consonants. */
+function reading(text) {
+  const clusters =
+    text
+      .normalize('NFD')
+      .replace(/[^א-ת\u05b0-\u05bc\u05c1\u05c2\u05c7]/g, '')
+      .replace(/\u05ba/g, '\u05b9')
+      .replace(/\u05c7/g, '\u05b8')
+      .match(/[א-ת][^א-ת]*/g) ?? [];
+  const out = [];
+  for (const cluster of clusters) {
+    const marks = cluster.slice(1);
+    if (out.length && cluster[0] === 'ו' && (marks === 'ֹ' || marks === 'ּ')) {
+      out[out.length - 1] += marks === 'ֹ' ? 'ֹ' : 'ֻ';
+    } else if (out.length && cluster === 'י' && /[ִֵֶ]/.test(out[out.length - 1])) {
+      // A yod with its own vowel remains a consonant, as in בַּיִת.
+    } else {
+      out.push(cluster);
+    }
+  }
+  return out.join('').normalize('NFD');
+}
+
+/** Different consonants need the same pointed reading, not just a bare skeleton. */
 export function spellingMatch(a, b) {
-  return (
-    a === b || (a.replace(/[וי]/g, '') !== '' && a.replace(/[וי]/g, '') === b.replace(/[וי]/g, ''))
-  );
+  const ac = consonants(a);
+  const bc = consonants(b);
+  if (ac === bc) return true;
+  if (!ac.replace(/[וי]/g, '') || ac.replace(/[וי]/g, '') !== bc.replace(/[וי]/g, '')) return false;
+  if (!/[\u05b0-\u05bb]/.test(a) || !/[\u05b0-\u05bb]/.test(b)) return false;
+  return reading(a) === reading(b);
 }
 
 /** Keep the reader's copy numbers even when a read form is printed before its written form. */
@@ -35,7 +62,15 @@ function displayedWords(html) {
       pair: stack.find((s) => s.pair)?.pair ?? 0,
     });
   }
-  const out = words.map((w) => ({ ...w, ...contexts[w.first] }));
+  const out = words.map((w, p) => ({
+    ...w,
+    p,
+    text: pieces
+      .slice(w.first, w.last + 1)
+      .map((piece) => piece.text)
+      .join(''),
+    ...contexts[w.first],
+  }));
   const rank = { k: 0, t: 1, main: 1, q: 2 };
   for (let i = 0; i < out.length; ) {
     let j = i + 1;
@@ -60,15 +95,19 @@ export function alignForReader(oshbWords, html) {
   const m = reader.length;
   const width = m + 1;
   const writtenSpots = new Set(oshbWords.filter((w) => w.role === 'k').map((w) => w.spot));
-  const weight = (i, j) => {
+  const scorePair = (i, j) => {
     const a = oshbWords[i];
     const b = reader[j];
     if ((b.role === 'q' && a.role === 'k') || (b.role === 'k' && a.role === 'q')) return -Infinity;
     // A read form which is not printed must not steal its written form's span.
     if (a.role === 'q' && writtenSpots.has(a.spot) && b.role !== 'q') return -Infinity;
-    if (!spellingMatch(a.cons, b.letters)) return -Infinity;
+    if (!spellingMatch(a.text, b.text)) return -Infinity;
     return a.cons === b.letters ? Math.max(n, m) + 1 : 1;
   };
+  const weights = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: m }, (_, j) => scorePair(i, j)),
+  );
+  const weight = (i, j) => weights[i][j];
   const before = new Int32Array((n + 1) * width);
   const after = new Int32Array((n + 1) * width);
   for (let i = 0; i < n; i++) {
@@ -114,9 +153,13 @@ export function alignForReader(oshbWords, html) {
   };
 }
 
-/** Leave uncertain marks byte-for-byte unchanged, and report every such mark. */
-export function remapVerseMarks(oshbWords, html, marks) {
+/** Record every address, including an explicit missing position when no match is safe. */
+export function remapVerseMarks(oshbWords, html, marks, ref) {
+  html = stripFootnotes(html);
   const { reader, targets } = alignForReader(oshbWords, html);
+  const printed = splitVerseHtml(html).words;
+  const hash = verseFingerprint(printed);
+  const reviewed = reviewedPlacements(ref, oshbWords, printed);
   const source = new Map();
   const seen = new Map();
   oshbWords.forEach((w, i) => {
@@ -128,33 +171,47 @@ export function remapVerseMarks(oshbWords, html, marks) {
   const unresolved = [];
   const proposed = marks.map((mark) => {
     const [letters, k, lemma] = mark;
-    const at = source.get(`${letters}#${k}`);
-    const target = at === undefined ? undefined : reader[targets[at]];
-    if (!target || oshbWords[at].key !== lemma) {
-      unresolved.push({ mark, reason: 'no-certain-alignment' });
-      return mark;
-    }
-    if (letters === target.letters && k === target.k) return mark;
-    return [target.letters, target.k, lemma, mark[3], mark[4] ?? null, [letters, k]];
+    const original = mark[5] ?? [letters, k];
+    const at = source.get(`${original[0]}#${original[1]}`);
+    if (at === undefined || oshbWords[at].key !== lemma)
+      throw new Error(`Unknown source mark: ${ref} ${original}`);
+    const decision = reviewed.get(at);
+    const aligned = reader[targets[at]];
+    // Existing exact spelling addresses remain usable when the stricter aligner abstains.
+    const fallback = printed.findIndex((w) => w.letters === letters && w.k === k);
+    const p = decision ? decision.p : aligned ? aligned.p : fallback;
+    const w = decision ? decision.w : p >= 0 ? [printed[p].letters] : [];
+    if (p < 0) unresolved.push({ mark, reason: decision?.reason ?? 'no-certain-alignment' });
+    const target = w.length === 1 ? printed[p] : undefined;
+    const next = [
+      target?.letters ?? letters,
+      target?.k ?? k,
+      lemma,
+      mark[3],
+      mark[4] ?? null,
+      original,
+      { p, h: hash, w },
+    ];
+    if (next[0] !== letters || next[1] !== k || w.length > 1)
+      changes.push({ from: mark, to: next });
+    return next;
   });
-  // Two source words must never silently overwrite one another in the reader's map.
-  const collisions = new Set();
-  const addresses = new Set();
-  for (const [letters, k] of proposed) {
-    const key = `${letters}#${k}`;
-    if (addresses.has(key)) collisions.add(key);
-    addresses.add(key);
+  // Only forms of the same word at the same source spot may share printed text.
+  const owners = new Map();
+  for (const mark of proposed) {
+    const at = source.get(`${mark[5][0]}#${mark[5][1]}`);
+    mark[6].w.forEach((_, offset) => {
+      const p = mark[6].p + offset;
+      const previous = owners.get(p);
+      if (
+        previous !== undefined &&
+        (oshbWords[previous].spot !== oshbWords[at].spot || oshbWords[previous].key !== mark[2])
+      ) {
+        throw new Error(`Placement collision: ${ref} word ${p}`);
+      }
+      owners.set(p, at);
+    });
   }
-  if (collisions.size) {
-    // Reverting only one colliding mark could create a second collision at its old address.
-    for (let i = 0; i < marks.length; i++) {
-      if (proposed[i] !== marks[i]) unresolved.push({ mark: marks[i], reason: 'target-collision' });
-    }
-    return { marks, changes, unresolved };
-  }
-  proposed.forEach((mark, i) => {
-    if (mark !== marks[i]) changes.push({ from: marks[i], to: mark });
-  });
   return { marks: proposed, changes, unresolved };
 }
 
@@ -166,7 +223,7 @@ export function remapBookMarks(verses, text, file) {
     if (!file.words[ref]) continue;
     const html = text[verse.ch - 1]?.[verse.v - 1];
     if (typeof html !== 'string') throw new Error(`Missing reader text: ${file.book} ${ref}`);
-    const result = remapVerseMarks(verse.words, html, file.words[ref]);
+    const result = remapVerseMarks(verse.words, html, file.words[ref], `${file.book} ${ref}`);
     file.words[ref] = result.marks;
     changes.push(...result.changes.map((x) => ({ ref: `${file.book} ${ref}`, ...x })));
     unresolved.push(...result.unresolved.map((x) => ({ ref: `${file.book} ${ref}`, ...x })));

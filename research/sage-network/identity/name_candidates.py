@@ -73,7 +73,7 @@ UNREVIEWED_READINGS = {
     'רשב"ל': ['רבי שמעון בן לקיש'],
 }
 # The site's one rule for registry rows that are not sages (packages/talmud/src/lib/nonSageTopics.ts).
-NON_SAGE_SLUGS = frozenset({'hallel', 'mordekhai', 'mordechai1', 'blessings', 'blessings-(halakhah)'})
+NON_SAGE_SLUGS = frozenset({'hallel', 'mordekhai', 'mordechai1', 'blessings', 'blessings-(halakhah)', 'rabbi-ami-and-rabbi-asi'})
 # The anchor audit's whole-word rule (name-coverage-v18/anchor-audit/anchor_audit.py): a quote may follow only a
 # short attached prefix, and may not start after a quote mark or end inside a word.
 WORD_PREFIX = re.compile('[ודלבכמשה]{1,3}|א|אד|ואד|כד|מד')
