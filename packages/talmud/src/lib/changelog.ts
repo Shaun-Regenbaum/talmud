@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-15',
+    title: 'A more careful list of rare words in Tanach',
+    body: 'Names and common Aramaic words are no longer underlined as rare, so Daniel is far less marked up. A word written one way and read another is counted once, and each count now matches the places listed. Meanings come from a newer dictionary, and the card says when a word is Aramaic or is the written or the read form.',
+  },
+  {
     date: '2026-12-14',
     title: 'Safer commentary text and a tighter site',
     body: 'Commentaries and their translations are now cleaned before they are shown, so they can carry formatting and nothing else. Tools meant for the site owner now ask for the owner’s key, and the site keeps less about each visitor’s browser.',

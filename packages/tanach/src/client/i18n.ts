@@ -88,6 +88,15 @@ const messages = {
   inspect: { en: 'Inspect', he: 'בדיקה' },
   nikud: { en: 'Vowel marks', he: 'ניקוד' },
   lensCount: { en: 'In the whole Tanach:', he: 'בכל התנ״ך:' },
+  lensAramaic: { en: 'An Aramaic word.', he: 'מילה ארמית.' },
+  lensWritten: {
+    en: 'Written this way, read differently (ketiv).',
+    he: 'כך כתוב, ונקרא אחרת (כתיב).',
+  },
+  lensRead: {
+    en: 'Read this way, written differently (qere).',
+    he: 'כך נקרא, וכתוב אחרת (קרי).',
+  },
   weekly: { en: "This week's reading", he: 'קריאת השבוע' },
 } as const;
 
