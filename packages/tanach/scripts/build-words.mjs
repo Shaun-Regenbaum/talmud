@@ -23,9 +23,9 @@
  * So a word's count always equals the number of places listed under it.
  * Counts are over all 39 books, so a word's count is the same in every file.
  * Nothing here calls an AI. Run scripts/check-words.mjs afterwards to measure
- * the result.
+ * the result. Restore checked entries with build-word-entries.mjs before checking.
  */
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -68,6 +68,11 @@ function main() {
   // Every rare dictionary word, with each place it appears. Loaded once, on the
   // first tap, so the per-book files stay small.
   writeFileSync(join(outDir, 'index.json'), JSON.stringify(index));
+  if (existsSync(join(outDir, 'build', 'entries.json'))) {
+    console.warn(
+      'Restore the checked meanings next: node scripts/build-word-entries.mjs <entries.json>',
+    );
+  }
   console.log(
     `words ${stats.words}, rare dictionary words ${Object.keys(index).length} ` +
       `(${stats.aramaicWords} Aramaic), underlines ${stats.marks} ` +

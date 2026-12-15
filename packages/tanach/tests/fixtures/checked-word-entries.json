@@ -1,0 +1,62 @@
+{
+  "1613": {
+    "meaning": "a tree whose light wood built the ark; species unknown",
+    "kind": "rare-root",
+    "certainty": "uncertain",
+    "summary": "The name of the tree whose wood Noah used for the ark; the word appears only here. Ibn Ezra says it was a light wood that floats, Radak calls it a kind of cedar, and Shadal reports a view that it is the cypress.",
+    "sources": [
+      {
+        "ref": "Ibn Ezra on Genesis 6:14:1",
+        "quote": "שם עץ קל הוא על פני מים ואין ריע לו במקרא",
+        "says": "Ibn Ezra says it is the name of a light wood that floats, and that the word appears nowhere else in the Bible."
+      },
+      {
+        "ref": "Radak on Genesis 6:14:2",
+        "quote": "וְתַרְגּוּם אוּנְקְלוֹס ״קַדְרוֹם״, וְהוּא מִמִּינֵי אֲרָזִים",
+        "says": "Radak says Onkelos translates it kadrum, and that this is a kind of cedar."
+      },
+      {
+        "ref": "Shadal on Genesis 6:14:1",
+        "quote": "ודעת Celsus et Bochart כי מן גפר נגזר cupressus",
+        "says": "Shadal says gofer is the tree's name and reports the view that the Latin word for cypress comes from it."
+      }
+    ],
+    "checks": {
+      "readers": ["gpt", "opus"],
+      "referee": "opus",
+      "marker": "gemini",
+      "strength": 3
+    },
+    "dispute": "Onkelos renders it kadrum, which Radak calls a kind of cedar, while Shadal reports the view that it is the cypress."
+  },
+  "5903": {
+    "meaning": "naked; as a noun, nakedness",
+    "kind": "variant",
+    "certainty": "plain",
+    "summary": "It means naked, and in Deuteronomy 28:48 it is the noun, nakedness, as Onkelos translates it. Metzudat Zion explains it as someone with no clothes on, and Shadal adds that at root it means uncovering what should stay covered.",
+    "sources": [
+      {
+        "ref": "Metzudat Zion on Ezekiel 16:7:5",
+        "quote": "ערום. הוא המחוסר המלבוש",
+        "says": "Metzudat Zion says the word describes someone who has no clothes on."
+      },
+      {
+        "ref": "Onkelos Deuteronomy 28:48",
+        "quote": "בְּכַפְנָא וּבְצַחוּתָא וּבְעַרְטִלְיָתָא",
+        "says": "Onkelos translates the noun here with the Aramaic word for nakedness, next to hunger and thirst."
+      },
+      {
+        "ref": "Shadal on Genesis 3:7:1",
+        "quote": "אין תחילת הוראת עירום על העדר הבגדים, אלא על גילוי מה שראוי להכסות",
+        "says": "Shadal says the word first means having uncovered what ought to be covered, not just having no clothes."
+      }
+    ],
+    "checks": {
+      "readers": ["gpt", "opus"],
+      "referee": "opus",
+      "marker": "grok",
+      "strength": 3
+    },
+    "related": "עָרוֹם (naked)"
+  }
+}

@@ -22,6 +22,12 @@ export interface BookWords {
   words: Record<string, WordMark[]>;
 }
 
+export interface WordSource {
+  ref: string;
+  quote: string;
+  says: string;
+}
+
 /** A checked note about one word in one verse, with the passages it rests on. */
 export interface WordNote {
   letters: string;
@@ -29,7 +35,7 @@ export interface WordNote {
   kind: string;
   headline: string;
   body: string;
-  sources: { ref: string; quote: string; says: string }[];
+  sources: WordSource[];
 }
 
 export interface BookNotes {
@@ -43,8 +49,16 @@ export interface Lemma {
    * is one (the entry for the exact key), otherwise Strong's for the number.
    */
   h: string;
-  /** The short English meaning the popup shows: `m` when there is one, otherwise `s`. */
+  /** Short dictionary meaning: `m` when there is one, otherwise `s`. */
   g: string;
+  /** Checked short meaning. Its presence tells the reader to fetch the entry on tap. */
+  e?: string;
+  /** How rare the word and its root are, according to the checked entry. */
+  k?: 'rare-root' | 'common-root' | 'variant' | 'name' | 'unclear';
+  /** Related word supplied by the entry, including its gloss when given. */
+  rel?: string;
+  /** 1 when the checked meaning is uncertain, so the first tap can say so immediately. */
+  u?: 1;
   /** Uses in the whole Tanach. Names are not counted, and a written form and its read form count once. */
   c: number;
   /** The place of every use, as "Genesis 27:36". Always `c` entries. */
@@ -61,7 +75,23 @@ export interface Lemma {
   a?: 1;
 }
 
+/** The card reads these fields from the bucket only after a tap. */
+export interface WordEntryDetail {
+  summary: string;
+  sources: WordSource[];
+  dispute?: string;
+}
+
+/** Keys with the same dictionary number, including its lettered forms, share a file. */
+export function entryBucket(key: string): string {
+  return String(Math.floor(Number.parseInt(key, 10) / 200));
+}
+
 export type LemmaIndex = Record<string, Lemma>;
+
+export function wordMeaning(lemma: Lemma): string {
+  return lemma.e ?? lemma.g;
+}
 
 /** Letters only: drops vowels, cantillation marks and maqaf. */
 export function consonants(s: string): string {

@@ -69,7 +69,15 @@ What does not exist yet: a way to write a human correction directly into the cac
 
 `packages/tanach/static/words/` is built by `packages/tanach/scripts/build-words.mjs` from the Open Scriptures Hebrew Bible (OSHB: every word tagged with its dictionary form and grammar, CC BY 4.0) and the Open Scriptures Hebrew Lexicon (`HebrewStrong.xml` and `LexicalIndex.xml`, CC BY 4.0). The reader underlines the listed words. A tap shows the meaning, the count, and the other places.
 
-Rebuild with `node scripts/build-words.mjs <oshb-dir> <lexicon-dir>`. The sources are not committed. The rules live in `scripts/words-lib.mjs`:
+From `packages/tanach`, run these steps in order. The first builds the list and replaces the index. The second restores the checked meanings from one approved export. Run just the second step when only the export changes.
+
+```sh
+node scripts/build-words.mjs <oshb-dir> <lexicon-dir>
+node scripts/build-word-entries.mjs <entries.json>
+node scripts/check-words.mjs <oshb-dir> <lexicon-dir> <sefaria-dir> <out> <tahot-dir>
+```
+
+The sources are not committed. The rules live in `scripts/words-lib.mjs`:
 
 - **Rare** means ten uses or fewer in the whole Tanach (`RARE_MAX`).
 - **Aramaic** words are listed only at two uses or fewer (`ARAMAIC_RARE_MAX`). This is a choice. The Tanach has so little Aramaic that almost every Aramaic word has ten uses or fewer, and the plain rule underlined one word in five in Daniel. A word is Aramaic when OSHB tags at least half its uses as Aramaic.
@@ -85,7 +93,11 @@ So a word's count always equals the number of places listed under it.
 | Field | What it holds |
 |---|---|
 | `h` | Hebrew dictionary form: the `LexicalIndex.xml` spelling for the exact key (its stress accent dropped), otherwise Strong's spelling for the number. Where `LexicalIndex.xml` gives bare letters without vowels, Strong's vowelled spelling is kept when it is the same word |
-| `g` | the short meaning the popup shows: `m` when there is one, otherwise `s` |
+| `g` | dictionary meaning shown when there is no checked entry. Uses `m` when available, otherwise `s` |
+| `e` | checked short meaning, shown in place of `g` |
+| `k` | checked kind: `rare-root`, `common-root`, `variant`, `name` or `unclear` |
+| `rel` | related word named in the entry, when given |
+| `u` | `1` when the checked meaning is uncertain |
 | `c` | uses in the whole Tanach, counted by the rules above |
 | `o` | the place of each use, `c` entries |
 | `s` | short meaning from Strong's (1890), looked up by number. Only the first tagged piece of the entry is kept, so "to be (or become) white; to make bricks" is stored as "be" |
@@ -94,9 +106,13 @@ So a word's count always equals the number of places listed under it.
 | `rc` | uses of every word of that root together, counted like `c` |
 | `a` | `1` when the word is Aramaic |
 
-The popup shows the `LexicalIndex.xml` meaning because Strong's has one entry per number, so `3724 a` (ransom) and `3724 b` (pitch) both showed "cover". The heading `h` comes from the same entry for the same reason: `859 b`, the old feminine "you" (אתי, seven uses), was headed by the masculine אַתָּה of the number. A reader benchmark in December 2026 (303 rare words, three model readers, not finished when this was written) also judged it right about twice as often: on 141 words read by two readers, the Strong's meaning was right for about 32%, close for 45% and wrong for 22%; the `LexicalIndex.xml` meaning right for 62%, close for 35% and wrong for 2 to 3%.
+For words without a checked entry, the popup favors the `LexicalIndex.xml` meaning because Strong's has one entry per number, so `3724 a` (ransom) and `3724 b` (pitch) both showed "cover". The heading `h` comes from the same entry for the same reason: `859 b`, the old feminine "you" (אתי, seven uses), was headed by the masculine אַתָּה of the number. A reader benchmark in December 2026 (303 rare words, three model readers, not finished when this was written) also judged it right about twice as often: on 141 words read by two readers, the Strong's meaning was right for about 32%, close for 45% and wrong for 22%; the `LexicalIndex.xml` meaning right for 62%, close for 35% and wrong for 2 to 3%.
 
 Each `<Book>.json` lists the marks per verse: `[letters, which copy of those letters in the verse, key, uses of this spelling]`, plus `'k'` or `'q'` as a fifth element for a written or a read form. `src/lib/wordLens.ts` finds the word in Sefaria's text by its letters.
+
+On tapping a word with `e`, the card loads `entries/<bucket>.json`. Divide the dictionary number by 200 and round down to find the bucket. For example, `3724 b` belongs in `18.json`. Look up the full key inside the file. It holds the summary, quoted sources, certainty and checks, plus any dispute or senses in the export. An existing note on this occurrence comes first. The summary and source explanations use the original English in both interfaces, as word notes do.
+
+The build records the export's SHA-256, the number of listed entries and any skipped keys in `build/entries.json` under `static/words/`. See [how meanings are checked and the results so far](rare-words.md).
 
 ### Checking the list
 
@@ -108,6 +124,7 @@ Each `<Book>.json` lists the marks per verse: `[letters, which copy of those let
 - **Names** still on the list, by several signs.
 - **Aramaic** words and underlines, and the share of words underlined in every chapter.
 - **Meanings.** Which dictionary each shown meaning comes from, and words that share a meaning with another word of the same number.
+- **Checked entries.** How many listed words have one, how many rare-word marks they cover, and which export keys were skipped. The report gives coverage for all marks and for the underlines that land on the intended word. The check lists meanings over twelve whitespace-separated words. It compares each Hebrew quote with its cited passage in `<sefaria-dir>/<commentary title>.he.json`, ignoring vowel marks, spaces and punctuation. A missing quote or a mismatch between the entry files and the index fails the check.
 - **Notes** that sit on a word with no underline of its own.
 - **A second dictionary.** `<tahot-dir>` is STEPBible's tagged Hebrew Bible (TAHOT, CC BY 4.0, Tyndale House and STEPBible.org, from the `STEPBible/STEPBible-Data` repository). The check lines its words up with OSHB's and lists where the two disagree about what is rare.
 

@@ -33,6 +33,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { measureEntries } from './check-word-entries.mjs';
 import {
   ARAMAIC_RARE_MAX,
   annotateBooks,
@@ -92,14 +93,16 @@ export async function runCheck({ oshbDir, lexiconDir, sefariaDir, tahotDir, word
   const counts = countLemmas(books);
   const tallies = rawTallies(books);
 
+  const placement = measurePlacement({ books, bookFiles, sefaria, markVerseHtml });
   const report = {
     rules: { RARE_MAX, ARAMAIC_RARE_MAX },
-    placement: measurePlacement({ books, bookFiles, sefaria, markVerseHtml }),
+    placement,
     counts: measureCounts({ index, counts, tallies }),
     places: measurePlaces(index),
     names: measureNames({ books, index, tallies, lexIndex }),
     aramaic: measureAramaic({ books, index, bookFiles, tallies }),
     meanings: measureMeanings({ index, strong, lexIndex, tallies }),
+    entries: measureEntries({ wordsDir, index, bookFiles, sefariaDir, placement }),
     notes: measureNotes({ notes, bookFiles, sefaria, markVerseHtml }),
     tahot: null,
   };
@@ -388,6 +391,28 @@ export function toMarkdown(r) {
     );
   }
 
+  say('## Checked word entries', '');
+  const e = r.entries;
+  say(
+    `${num(e.listed)} of ${num(c.listed)} listed words have a checked entry. They cover ${num(e.coveredMarks)} of ${num(p.total.marks)} rare-word marks (${pct(e.coveredMarks, p.total.marks)}).`,
+    `Of the ${num(p.total.landed)} underlines on the intended word, ${num(e.coveredLanded)} have a checked entry (${pct(e.coveredLanded, p.total.landed)}).`,
+    `${num(e.skipped.length)} export entries were skipped because their word is not listed.`,
+    `${num(e.entriesWithMissingQuotes)} entries have a quote missing from the cited passage (${num(e.missingQuotes.length)} of ${num(e.quotes)} quotes).`,
+    `${num(e.longMeanings.length)} checked meanings are longer than twelve words.`,
+    '',
+  );
+  if (e.skipped.length) say(`Skipped keys: ${e.skipped.join(', ')}.`, '');
+  if (e.missingQuotes.length) {
+    say('Missing quotes:', '');
+    for (const { key, ref } of e.missingQuotes) say(`- ${key} — ${ref}`);
+    say('');
+  }
+  if (e.longMeanings.length) {
+    say('Meanings over twelve words:', '');
+    for (const { key, meaning } of e.longMeanings) say(`- ${key} — ${meaning}`);
+    say('');
+  }
+
   say('## Word notes', '');
   say(
     `${num(r.notes.total)} notes. ${num(r.notes.onAnUnderlinedWord)} sit on a word with a rare-word underline. ${num(r.notes.onAWordWithoutItsOwnUnderline)} sit on a word without one; they still show, because a noted word is always underlined.`,
@@ -516,6 +541,7 @@ async function main() {
   writeFileSync(`${base}.md`, md);
   console.log(md);
   console.log(`Wrote ${base}.json and ${base}.md`);
+  if (report.entries.missingQuotes.length) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

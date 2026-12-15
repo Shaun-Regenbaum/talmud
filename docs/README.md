@@ -10,6 +10,7 @@ Start with the question you have. Each row points at the one document that answe
 | Learn the data model in the vocabulary of the code | [framework.md](framework.md) |
 | Add a study source (a commentary, a study aid, a topic feed) | [sources.md](sources.md) |
 | Know what data ships in the repo, what lives in the cache, and how to fix a wrong entry | [data.md](data.md) |
+| See how rare words and their meanings are checked in Tanach | [rare-words.md](rare-words.md) |
 | Connect an AI assistant to the corpus, or extend the MCP server and API | [mcp.md](mcp.md) |
 | Contribute with an AI coding assistant | [contributing-with-ai.md](contributing-with-ai.md) |
 | Change how English prose shows Hebrew names and terms | [english-text.md](english-text.md) |

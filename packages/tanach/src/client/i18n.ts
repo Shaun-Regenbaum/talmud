@@ -1,3 +1,5 @@
+import type { Lemma } from '../lib/wordLens';
+
 const messages = {
   'study.allow': {
     en: 'Allow anonymous study counts on this browser',
@@ -89,6 +91,17 @@ const messages = {
   nikud: { en: 'Vowel marks', he: 'ניקוד' },
   lensCount: { en: 'In the whole Tanach:', he: 'בכל התנ״ך:' },
   lensAramaic: { en: 'An Aramaic word.', he: 'מילה ארמית.' },
+  lensOnce: { en: 'once', he: 'פעם אחת' },
+  lensTwice: { en: 'twice', he: 'פעמיים' },
+  lensTimes: { en: '{n} times', he: '{n} פעמים' },
+  lensCommonRoot: { en: 'A rare word from a common root', he: 'מילה נדירה משורש נפוץ' },
+  lensVariant: { en: 'Another form of a common word', he: 'צורה אחרת של מילה נפוצה' },
+  lensName: { en: 'A name.', he: 'שם פרטי.' },
+  lensUnclearRarity: {
+    en: 'It is unclear how rare this word is.',
+    he: 'לא ברור עד כמה המילה נדירה.',
+  },
+  lensUncertain: { en: 'The meaning is uncertain.', he: 'משמעות המילה אינה ודאית.' },
   lensWritten: {
     en: 'Written this way, read differently (ketiv).',
     he: 'כך כתוב, ונקרא אחרת (כתיב).',
@@ -102,4 +115,21 @@ const messages = {
 
 export function t(key: keyof typeof messages, lang: 'en' | 'he'): string {
   return messages[key][lang];
+}
+
+export function checkedWordCount(count: number, lang: 'en' | 'he'): string {
+  if (count === 1) return t('lensOnce', lang);
+  if (count === 2) return t('lensTwice', lang);
+  return t('lensTimes', lang).replace('{n}', String(count));
+}
+
+const entryKindLabels = {
+  'common-root': 'lensCommonRoot',
+  variant: 'lensVariant',
+  name: 'lensName',
+  unclear: 'lensUnclearRarity',
+} as const;
+
+export function wordKindLabel(kind: Lemma['k'], lang: 'en' | 'he'): string | undefined {
+  return kind && kind !== 'rare-root' ? t(entryKindLabels[kind], lang) : undefined;
 }

@@ -5,6 +5,7 @@
  * so the tests can run them on a few verses. Nothing here reads a file, calls
  * the network or calls an AI.
  */
+import { wordMeaning } from '../src/lib/wordLens.ts';
 import {
   chooseHeading,
   consonants,
@@ -561,13 +562,13 @@ export function measureCounts({ index, counts, tallies }) {
       else if (actual === 0) reason = whyNothingCounts(raw);
       else if (isMostlyName(e)) reason = 'mostly-a-name';
       else if (isAramaicLemma(e)) reason = 'aramaic-with-more-than-two-uses';
-      wronglyOn.push({ key, meaning: row.g, shown: row.c, actual, reason });
+      wronglyOn.push({ key, meaning: wordMeaning(row), shown: row.c, actual, reason });
       continue;
     }
     if (row.c !== actual) {
       wrongCount.push({
         key,
-        meaning: row.g,
+        meaning: wordMeaning(row),
         shown: row.c,
         actual,
         becauseOfPair: raw.every !== raw.once,
@@ -623,7 +624,7 @@ export function measurePlaces(index) {
   const mismatches = [];
   for (const [key, row] of Object.entries(index)) {
     if (row.c !== row.o.length) {
-      mismatches.push({ key, meaning: row.g, count: row.c, places: row.o.length });
+      mismatches.push({ key, meaning: wordMeaning(row), count: row.c, places: row.o.length });
     }
   }
   return { listed: Object.keys(index).length, mismatches };
@@ -649,13 +650,13 @@ export function measureNames({ books, index, tallies, lexIndex }) {
   const capital = [];
   for (const [key, row] of Object.entries(index)) {
     const raw = tallies.get(key);
-    const show = { key, meaning: row.g, count: row.c };
+    const show = { key, meaning: wordMeaning(row), count: row.c };
     if (raw?.ng) {
       peopleAny.push(show);
       if (raw.ng === raw.every) peopleAll.push(show);
     } else if (isNamePartKey(key)) {
       firstWord.push(show);
-    } else if (/^[A-Z]/.test(row.g)) {
+    } else if (/^[A-Z]/.test(show.meaning)) {
       capital.push(show);
     }
   }
@@ -686,7 +687,7 @@ export function measureNames({ books, index, tallies, lexIndex }) {
       usedAsPeopleOfAPlace: peopleAny,
       keysEndingInPlus: Object.keys(index)
         .filter(isNamePartKey)
-        .map((key) => ({ key, meaning: index[key].g, count: index[key].c })),
+        .map((key) => ({ key, meaning: wordMeaning(index[key]), count: index[key].c })),
       capitalisedMeaningOtherwise: capital.map((x) => ({ ...x, lexicalIndexSays: pos(x.key) })),
       lastWordOfAMultiWordName: [...tail],
       filedAsANameInTheDictionaries: [...dictionary],
@@ -800,16 +801,18 @@ export function measureMeanings({ index, strong, lexIndex, tallies }) {
   const sharedWithListed = [];
   const showsNumberMeaning = [];
   for (const k of lettered) {
-    const shown = index[k].g;
+    const shown = wordMeaning(index[k]);
     const siblings = (byNumber.get(number(k)) ?? []).filter((o) => o !== k);
-    const twin = siblings.find((o) => index[o] && index[o].g === shown);
+    const twin = siblings.find((o) => index[o] && wordMeaning(index[o]) === shown);
     if (twin) sharedWithListed.push({ key: k, sibling: twin, meaning: shown });
     if (siblings.length && shown === byNum(k) && own(k) && own(k) !== shown) {
       showsNumberMeaning.push({ key: k, shown, lexicalIndex: own(k), siblings });
     }
   }
-  const showsLexicalIndex = keys.filter((k) => own(k) && index[k].g === own(k));
-  const showsStrong = keys.filter((k) => index[k].g !== own(k) && index[k].g === byNum(k));
+  const showsLexicalIndex = keys.filter((k) => !index[k].e && own(k) && index[k].g === own(k));
+  const showsStrong = keys.filter(
+    (k) => !index[k].e && index[k].g !== own(k) && index[k].g === byNum(k),
+  );
   const cut = showsStrong.filter((k) => strong.get(strongId(k)).defs > 1);
   return {
     listed: keys.length,
@@ -820,7 +823,7 @@ export function measureMeanings({ index, strong, lexIndex, tallies }) {
     withALetter: lettered.length,
     letteredShowingTheNumberMeaning: showsNumberMeaning.length,
     letteredSharingMeaningWithAListedSibling: sharedWithListed.length,
-    shownMeaningsLongerThan30Letters: keys.filter((k) => index[k].g.length > 30).length,
+    shownMeaningsLongerThan30Letters: keys.filter((k) => wordMeaning(index[k]).length > 30).length,
     headedByTheLexicalIndexSpelling: keys.filter(
       (k) => ownHeading(k) && index[k].h === ownHeading(k),
     ).length,
@@ -831,15 +834,15 @@ export function measureMeanings({ index, strong, lexIndex, tallies }) {
         key,
         heading: index[key].h,
         lexicalIndex: ownHeading(key),
-        meaning: index[key].g,
+        meaning: wordMeaning(index[key]),
       })),
       longerThan30Letters: keys
-        .filter((k) => index[k].g.length > 30)
-        .map((key) => ({ key, shown: index[key].g })),
+        .filter((k) => wordMeaning(index[k]).length > 30)
+        .map((key) => ({ key, shown: wordMeaning(index[key]) })),
       sharedWithListed,
       showsNumberMeaning,
-      firstPieceOfSeveral: cut.map((key) => ({ key, shown: index[key].g })),
-      showsStrong: showsStrong.map((key) => ({ key, shown: index[key].g })),
+      firstPieceOfSeveral: cut.map((key) => ({ key, shown: wordMeaning(index[key]) })),
+      showsStrong: showsStrong.map((key) => ({ key, shown: wordMeaning(index[key]) })),
     },
   };
 }
@@ -1128,7 +1131,7 @@ export function compareTahot({ books, index, counts, tahot, bookFiles }) {
     if (asName * 2 > [...m.values()].reduce((a, b) => a + b, 0)) {
       theyCallName.push({
         key,
-        meaning: index[key].g,
+        meaning: wordMeaning(index[key]),
         ourCount: index[key].c,
         theirWord: word,
         theirMeaning: theirGloss.get(word) ?? '',
@@ -1136,7 +1139,7 @@ export function compareTahot({ books, index, counts, tahot, bookFiles }) {
     } else if (n > RARE_MAX) {
       weRareTheyNot.push({
         key,
-        meaning: index[key].g,
+        meaning: wordMeaning(index[key]),
         ourCount: index[key].c,
         theirWord: word,
         theirMeaning: theirGloss.get(word) ?? '',

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    title: 'Read checked meanings for rare words in Tanach',
+    body: 'Some underlined words now open with a checked meaning and quotes from the commentators. The card tells you when a rare word comes from a common root or when its meaning is uncertain.',
+  },
+  {
+    date: '2026-12-15',
     title: 'A more careful list of rare words in Tanach',
     body: 'Names and common Aramaic words are no longer underlined as rare, so Daniel is far less marked up. A word written one way and read another is counted once, and each count now matches the places listed. Meanings come from a newer dictionary, and the card says when a word is Aramaic or is the written or the read form.',
   },

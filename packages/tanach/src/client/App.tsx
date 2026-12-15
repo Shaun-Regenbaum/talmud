@@ -42,6 +42,7 @@ import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts
 import {
   type BookNotes,
   type BookWords,
+  entryBucket,
   type LemmaIndex,
   marksForVerse,
   markVerseHtml,
@@ -49,11 +50,14 @@ import {
   pairForm,
   rarityLabel,
   uniquePlaces,
+  type WordEntryDetail,
+  type WordSource,
+  wordMeaning,
 } from '../lib/wordLens.ts';
 import { ChapterLoadProgress } from './ChapterLoadProgress.tsx';
 import { reportLoad, resetChapterLoad } from './chapterLoad.ts';
 import { Inspector } from './Inspector.tsx';
-import { t } from './i18n';
+import { checkedWordCount, t, wordKindLabel } from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
 
@@ -62,6 +66,22 @@ const SECTION_HE: Record<Section, string> = {
   "Nevi'im": 'נביאים',
   Ketuvim: 'כתובים',
 };
+
+function WordSources(props: { sources: WordSource[] }) {
+  return (
+    <For each={props.sources}>
+      {(src) => (
+        <div class="lens-src">
+          <div class="lens-src-ref">{src.ref}</div>
+          <div class="lens-src-says">{src.says}</div>
+          <div class="lens-src-quote" dir="rtl">
+            {src.quote}
+          </div>
+        </div>
+      )}
+    </For>
+  );
+}
 
 interface Verse {
   n: number;
@@ -421,6 +441,20 @@ export function App(): JSX.Element {
       try {
         const res = await fetch('/words/index.json');
         return res.ok ? ((await res.json()) as LemmaIndex) : null;
+      } catch {
+        return null;
+      }
+    },
+  );
+  const [entryDetails] = createResource(
+    () => {
+      const key = lens()?.lemma;
+      return key && lemmaIndex()?.[key]?.e ? entryBucket(key) : null;
+    },
+    async (bucket) => {
+      try {
+        const res = await fetch(`/words/entries/${bucket}.json`);
+        return res.ok ? ((await res.json()) as Record<string, WordEntryDetail>) : null;
       } catch {
         return null;
       }
@@ -1385,6 +1419,7 @@ export function App(): JSX.Element {
       <Show when={lens()}>
         {(l) => {
           const lemma = () => lemmaIndex()?.[l().lemma];
+          const entry = () => (lemma()?.e ? entryDetails()?.[l().lemma] : undefined);
           const note = () => noteFor(bookNotes(), loc().chapter, l().verse, l().letters, l().k);
           return (
             <div
@@ -1399,17 +1434,7 @@ export function App(): JSX.Element {
                   <div class="lens-note">
                     <div class="lens-headline">{n().headline}</div>
                     <p class="lens-body">{n().body}</p>
-                    <For each={n().sources}>
-                      {(src) => (
-                        <div class="lens-src">
-                          <div class="lens-src-ref">{src.ref}</div>
-                          <div class="lens-src-says">{src.says}</div>
-                          <div class="lens-src-quote" dir="rtl">
-                            {src.quote}
-                          </div>
-                        </div>
-                      )}
-                    </For>
+                    <WordSources sources={n().sources} />
                   </div>
                 )}
               </Show>
@@ -1421,11 +1446,30 @@ export function App(): JSX.Element {
                         <span class="lens-he" dir="rtl">
                           {m().h}
                         </span>
-                        <span class="lens-gloss">{m().g}</span>
+                        <span class="lens-gloss" dir={m().e ? 'ltr' : undefined}>
+                          {wordMeaning(m())}
+                        </span>
                       </div>
                       <div class="lens-count">
-                        {t('lensCount', loc().lang)} <b>{rarityLabel(m().c)}</b>
+                        {t('lensCount', loc().lang)}{' '}
+                        <b>{m().e ? checkedWordCount(m().c, loc().lang) : rarityLabel(m().c)}</b>
                       </div>
+                      <Show when={m().u}>
+                        <div class="lens-kind">{t('lensUncertain', loc().lang)}</div>
+                      </Show>
+                      <Show when={wordKindLabel(m().k, loc().lang)}>
+                        {(label) => (
+                          <div class="lens-kind" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                            {label()}
+                            <Show
+                              when={(m().k === 'common-root' || m().k === 'variant') && m().rel}
+                            >
+                              {' · '}
+                              <bdi>{m().rel}</bdi>
+                            </Show>
+                          </div>
+                        )}
+                      </Show>
                       <Show when={m().a}>
                         <div class="lens-kind">{t('lensAramaic', loc().lang)}</div>
                       </Show>
@@ -1455,6 +1499,17 @@ export function App(): JSX.Element {
                 {(form) => (
                   <div class="lens-kind">
                     {t(form() === 'k' ? 'lensWritten' : 'lensRead', loc().lang)}
+                  </div>
+                )}
+              </Show>
+              <Show when={entry()}>
+                {(detail) => (
+                  <div class="lens-note" dir="ltr" lang="en">
+                    <p class="lens-body">{detail().summary}</p>
+                    <Show when={detail().dispute}>
+                      {(dispute) => <p class="lens-body">{dispute()}</p>}
+                    </Show>
+                    <WordSources sources={detail().sources} />
                   </div>
                 )}
               </Show>
