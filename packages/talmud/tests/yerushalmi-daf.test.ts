@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pageForYerushalmiRef } from '../src/lib/yerushalmi-daf';
+import { pageForYerushalmiRef, yerushalmiCommentaryColumns } from '../src/lib/yerushalmi-daf';
 import {
   cutVilnaPage,
   dafSourceUrl,
@@ -10,7 +10,8 @@ import {
   yerushalmiDafRoutes,
 } from '../src/worker/yerushalmi-daf';
 
-// Unmodified Sefaria API captures, retrieved 2026-12-15. No invented text.
+// Unmodified Sefaria API captures, retrieved 2026-12-15 (Sirilio and Korban HaEdah on
+// 2026-12-16), reformatted only. No invented text.
 function capture(name: string) {
   return JSON.parse(
     readFileSync(new URL(`./fixtures/yerushalmi-daf/${name}.json`, import.meta.url), 'utf8'),
@@ -59,15 +60,61 @@ describe('real Vilna page sources', () => {
     expect(() => cutVilnaPage(fragments.slice(0, 1), '1a', '1b')).toThrow('invalid_source');
   });
   it.each([
-    ['penei', 'Penei Moshe'],
-    ['mareh', 'Mareh HaPanim'],
-  ])('keeps real %s comment refs and source metadata', (file, name) => {
+    ['penei', 'Penei Moshe', 'Piotrków, 1898-1900', 'Public Domain'],
+    ['mareh', 'Mareh HaPanim', 'Piotrków, 1898-1900', 'Public Domain'],
+    ['sirilio', 'Sirilio', 'Jerusalem, 1934-1967', 'unknown'],
+  ])('keeps real %s comment refs and source metadata', (file, name, edition, license) => {
     const parsed = parseDafRange(capture(`${file}-1-11`), `${name} on ${rangeRef}`, true);
     expect(parsed.fragments[0].ref).toBe(`${name} on Jerusalem Talmud Berakhot 1:1:1:1`);
     expect(parsed.fragments[0].he).toContain('מאימתי קורין');
-    expect(parsed.source.title).toBe('Piotrków, 1898-1900');
-    expect(parsed.source.license).toBe('Public Domain');
+    expect(parsed.source.title).toBe(edition);
+    expect(parsed.source.license).toBe(license);
+    expect(new URL(parsed.source.url).searchParams.get('vhe')).toBe(edition);
     expect(parsed.fragments.some((f) => f.he.includes('data-overlay="Vilna Pages"'))).toBe(false);
+  });
+  it('reads real Korban HaEdah on a Moed tractate from its pinned edition', () => {
+    const ref = 'Korban HaEdah on Jerusalem Talmud Shabbat 1:1:1-2';
+    const parsed = parseDafRange(capture('korban-shabbat-1-2'), ref, true);
+    expect(parsed.fragments[0].ref).toBe('Korban HaEdah on Jerusalem Talmud Shabbat 1:1:1:1');
+    expect(parsed.fragments[0].he).toContain('יציאות השבת');
+    expect(parsed.source).toMatchObject({ title: 'Piotrków, 1898-1900', license: 'Public Domain' });
+  });
+  it('rejects a commentary served from another edition or an unknown commentary', () => {
+    const swapped = { ...capture('sirilio-1-11'), heVersionTitle: 'Piotrków, 1898-1900' };
+    expect(() => parseDafRange(swapped, `Sirilio on ${rangeRef}`, true)).toThrow('invalid_source');
+    expect(() =>
+      parseDafRange(capture('sirilio-1-11'), `Mareh HaPanim on ${rangeRef}`, true),
+    ).toThrow('invalid_source');
+    expect(() => dafSourceUrl(`Ridbaz on ${rangeRef}`, true)).toThrow('invalid_source');
+  });
+  it('puts Penei Moshe inside and picks the outer commentary by tractate', () => {
+    const outer = (tractate: string) => yerushalmiCommentaryColumns(tractate)?.map((c) => c.id);
+    expect(outer('Berakhot')).toEqual(['penei-moshe', 'sirilio']);
+    expect(outer('Bikkurim')).toEqual(['penei-moshe', 'sirilio']);
+    expect(outer('Shabbat')).toEqual(['penei-moshe', 'korban-haedah']);
+    expect(outer('Shekalim')).toEqual(['penei-moshe', 'korban-haedah']);
+    expect(outer('Kiddushin')).toEqual(['penei-moshe', 'korban-haedah']);
+    expect(outer('Sanhedrin')).toEqual(['penei-moshe', 'korban-haedah']);
+    expect(outer('Bava Metzia')).toEqual(['penei-moshe', 'mareh-hapanim']);
+    expect(outer('Niddah')).toEqual(['penei-moshe', 'mareh-hapanim']);
+    expect(outer('Avot')).toBeUndefined();
+    expect(outer('toString')).toBeUndefined();
+  });
+  it('covers every Yerushalmi tractate, with Korban HaEdah on exactly 22', () => {
+    // The 39 tractates in Sefaria's Yerushalmi index, 2026-12-16.
+    const tractates = [
+      ...['Berakhot', 'Peah', 'Demai', 'Kilayim', 'Sheviit', 'Terumot', 'Maasrot'],
+      ...['Maaser Sheni', 'Challah', 'Orlah', 'Bikkurim', 'Shabbat', 'Eruvin', 'Pesachim'],
+      ...['Yoma', 'Shekalim', 'Sukkah', 'Rosh Hashanah', 'Beitzah', 'Taanit', 'Megillah'],
+      ...['Chagigah', 'Moed Katan', 'Yevamot', 'Sotah', 'Ketubot', 'Nedarim', 'Nazir'],
+      ...['Gittin', 'Kiddushin', 'Bava Kamma', 'Bava Metzia', 'Bava Batra', 'Sanhedrin'],
+      ...['Shevuot', 'Avodah Zarah', 'Makkot', 'Horayot', 'Niddah'],
+    ];
+    expect(tractates).toHaveLength(39);
+    const ids = tractates.map((t) => yerushalmiCommentaryColumns(t)?.[1].id);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(ids.filter((id) => id === 'korban-haedah')).toHaveLength(22);
+    expect(ids.filter((id) => id === 'sirilio')).toHaveLength(11);
   });
   it('preserves canonical refs across a halakhah boundary', () => {
     const { fragments } = parseDafRange(capture('main-7a'), 'Jerusalem Talmud Berakhot 1:1:36-2:2');
@@ -134,10 +181,12 @@ describe('staging-only, read-only routes', () => {
           ? 'index'
           : url.includes('Penei Moshe')
             ? 'penei-1a'
-            : url.includes('Mareh HaPanim')
-              ? 'mareh-1a'
-              : 'main-1a';
-        return Response.json(capture(file));
+            : url.includes('Sirilio')
+              ? 'sirilio-1a'
+              : url.includes(' on ')
+                ? null
+                : 'main-1a';
+        return file ? Response.json(capture(file)) : new Response(null, { status: 404 });
       }),
     );
     const response = await yerushalmiDafRoutes.request('/Berakhot/1a', {}, { APP_ENV: 'local' });
@@ -150,8 +199,18 @@ describe('staging-only, read-only routes', () => {
         expect.objectContaining({ ref: 'Jerusalem Talmud Berakhot 1:1:2' }),
       ]),
       commentaries: [
-        expect.objectContaining({ availability: 'available', placement: 'source-segment' }),
-        expect.objectContaining({ availability: 'available' }),
+        expect.objectContaining({
+          id: 'penei-moshe',
+          column: 'inner',
+          availability: 'available',
+          placement: 'source-segment',
+        }),
+        expect.objectContaining({
+          id: 'sirilio',
+          column: 'outer',
+          availability: 'available',
+          source: expect.objectContaining({ title: 'Jerusalem, 1934-1967', license: 'unknown' }),
+        }),
       ],
       columns: {
         main: expect.stringContaining('data-ref='),
