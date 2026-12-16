@@ -9,12 +9,13 @@ import {
   type YerushalmiDafFragment,
   type YerushalmiDafPage,
   type YerushalmiDafSource,
+  yerushalmiCommentaryColumns,
+  yerushalmiCommentaryForRef,
 } from '../lib/yerushalmi-daf';
 import type { Bindings } from './types';
 import { YerushalmiSourceError } from './yerushalmi';
 
 export const VILNA_INDEX_URL = 'https://www.sefaria.org/api/v2/raw/index/Jerusalem_Talmud_Berakhot';
-const COMMENTARY_VERSION = 'Piotrków, 1898-1900';
 const rangePattern =
   /^Jerusalem Talmud Berakhot [1-9]\d*:[1-9]\d*:[1-9]\d*(?:-[1-9]\d*(?::[1-9]\d*){0,2})?$/;
 const indexSchema = z.object({
@@ -82,12 +83,18 @@ export function parseVilnaCatalog(raw: unknown): YerushalmiDafCatalog {
   };
 }
 
+/** Each commentary reads only its own pinned edition; an unknown commentary is rejected. */
+function hebrewVersion(ref: string, commentary: boolean): string {
+  if (!commentary) return YERUSHALMI_VERSIONS.he;
+  return yerushalmiCommentaryForRef(ref)?.version ?? invalid();
+}
+
 export function dafSourceUrl(ref: string, commentary = false): string {
   const url = new URL(`https://www.sefaria.org/api/texts/${encodeURIComponent(ref)}`);
   url.search = new URLSearchParams({
     context: '0',
     commentary: '0',
-    vhe: commentary ? COMMENTARY_VERSION : YERUSHALMI_VERSIONS.he,
+    vhe: hebrewVersion(ref, commentary),
     ...(commentary ? {} : { ven: YERUSHALMI_VERSIONS.en }),
   }).toString();
   return url.toString();
@@ -103,7 +110,7 @@ export function parseDafRange(raw: unknown, expectedRef: string, commentary = fa
     d.ref !== expectedRef ||
     d.book !== book ||
     d.textDepth !== (commentary ? 4 : 3) ||
-    d.heVersionTitle !== (commentary ? COMMENTARY_VERSION : YERUSHALMI_VERSIONS.he)
+    d.heVersionTitle !== hebrewVersion(expectedRef, commentary)
   )
     return invalid();
   const address = expectedRef.slice(book.length + 1).split('-');
@@ -256,10 +263,6 @@ export async function fetchDafSource(url: string): Promise<unknown> {
   }
 }
 
-const commentaryDefs = [
-  { id: 'penei-moshe', title: 'Penei Moshe', heTitle: 'פני משה', column: 'inner' },
-  { id: 'mareh-hapanim', title: 'Mareh HaPanim', heTitle: 'מראה הפנים', column: 'outer' },
-] as const;
 function columnHtml(fragments: YerushalmiDafFragment[]): string {
   // References originate in validated source coordinates, never user input.
   return fragments.map((f) => `<p data-ref="${f.ref}">${f.he}</p>`).join('\n');
@@ -284,8 +287,10 @@ export async function loadYerushalmiDaf(
   const requireEnd = expectedEnd === nextStart;
   const fragments = cutVilnaPage(segments, page, next, requireEnd);
   const sourceRefs = new Set(fragments.map((f) => f.ref));
+  const defs = yerushalmiCommentaryColumns(catalog.tractate) ?? invalid();
   const commentaries: YerushalmiDafCommentary[] = await Promise.all(
-    commentaryDefs.map(async (def) => {
+    defs.map(async ({ id, title, heTitle }, i) => {
+      const def = { id, title, heTitle, column: i === 0 ? ('inner' as const) : ('outer' as const) };
       try {
         const parts = await Promise.all(
           refs.map(async (ref) => {

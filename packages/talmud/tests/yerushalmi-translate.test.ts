@@ -32,6 +32,9 @@ const penei = JSON.parse(
 const mareh = JSON.parse(
   readFileSync(new URL('./fixtures/yerushalmi-daf/mareh-1-11.json', import.meta.url), 'utf8'),
 );
+const sirilio = JSON.parse(
+  readFileSync(new URL('./fixtures/yerushalmi-daf/sirilio-1-11.json', import.meta.url), 'utf8'),
+);
 const ref = 'Jerusalem Talmud Berakhot 1:1:1';
 const source = { ...main, ref, he: main.he[0], text: main.text[0] };
 const cleanEnglish = parse(source.text);
@@ -158,16 +161,17 @@ describe('Yerushalmi word and phrase translation', () => {
   );
 
   it.each([
-    ['Penei Moshe', penei],
-    ['Mareh HaPanim', mareh],
-  ])('uses %s Hebrew without substituting main English', async (title, fixture) => {
+    ['Penei Moshe', penei, 'Piotrków, 1898-1900'],
+    ['Mareh HaPanim', mareh, 'Piotrków, 1898-1900'],
+    ['Sirilio', sirilio, 'Jerusalem, 1934-1967'],
+  ])('uses %s Hebrew without substituting main English', async (title, fixture, edition) => {
     const sourceRef = `${title} on Jerusalem Talmud Berakhot 1:1:1:1`;
     vi.mocked(fetch).mockResolvedValue(
       Response.json({ ...fixture, ref: sourceRef, he: fixture.he[0][0], text: [] }),
     );
     expect((await post({ ...request, sourceRef })).status).toBe(200);
     expect(new URL(String(vi.mocked(fetch).mock.calls[0][0])).searchParams.get('vhe')).toBe(
-      'Piotrków, 1898-1900',
+      edition,
     );
     const prompt = runLLM.mock.calls[0][1].messages[1].content;
     expect(prompt).toContain(parse(fixture.he[0][0]).textContent);
@@ -232,6 +236,7 @@ describe('Yerushalmi word and phrase translation', () => {
   it.each([
     ['Penei Moshe', penei],
     ['Mareh HaPanim', mareh],
+    ['Sirilio', sirilio],
   ])('rejects an alternate %s edition', async (title, fixture) => {
     const sourceRef = `${title} on Jerusalem Talmud Berakhot 1:1:1:1`;
     vi.mocked(fetch).mockResolvedValue(
