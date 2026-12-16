@@ -169,6 +169,11 @@ export function parseDafRange(raw: unknown, expectedRef: string, commentary = fa
   return { fragments, source };
 }
 
+/** Letters only, so a cut can be compared with its whole segment regardless of markup. */
+function hebrewLetters(html: string): string {
+  return html.replace(/<[^>]*>/g, '').replace(/[^\u05D0-\u05EA]/g, '');
+}
+
 const overlay =
   /<i\b(?=[^>]*\bdata-overlay=["']Vilna Pages["'])(?=[^>]*\bdata-value=["']([^"']+)["'])[^>]*>\s*<\/i>/g;
 /** Cut within source segments. Never duplicate the Hebrew on either side of a page marker. */
@@ -214,7 +219,12 @@ export function cutVilnaPage(
     }
     if (active) he += segment.he.slice(from);
     if (he.trim())
-      result.push({ ref: segment.ref, he, ...(!split && segment.en ? { en: segment.en } : {}) });
+      result.push({
+        ref: segment.ref,
+        he,
+        ...(!split && segment.en ? { en: segment.en } : {}),
+        ...(split && hebrewLetters(he) !== hebrewLetters(segment.he) ? { partial: true } : {}),
+      });
   }
   if (!result.length || (next && requireEnd && !ended)) return invalid();
   return result;

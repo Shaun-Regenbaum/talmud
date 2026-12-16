@@ -6,6 +6,8 @@ export interface YerushalmiDafFragment {
   he: string;
   /** Only present for whole segments; English has no matching Vilna word boundaries. */
   en?: string;
+  /** Part of this segment is printed on a neighboring page. */
+  partial?: boolean;
 }
 export interface YerushalmiDafSource extends YerushalmiVersion {
   url: string;

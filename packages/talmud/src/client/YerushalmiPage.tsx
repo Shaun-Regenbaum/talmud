@@ -13,6 +13,12 @@ import {
   Show,
 } from 'solid-js';
 import {
+  isYerushalmiAidTrialPage,
+  type YerushalmiAidResponse,
+  type YerushalmiArgumentNote,
+  type YerushalmiSagesNote,
+} from '../lib/yerushalmi-aids';
+import {
   pageForYerushalmiRef,
   type YerushalmiDafCatalog,
   type YerushalmiDafPage,
@@ -20,6 +26,7 @@ import {
 import { setLang, t, UI_LANGS, uiLang } from './i18n';
 import { TextZoomControl } from './TextZoomControl';
 import { YerushalmiDafSurface } from './YerushalmiDafSurface';
+import { YerushalmiNotes } from './YerushalmiNotes';
 import { parseYerushalmiHash } from './yerushalmiRoute';
 import './yerushalmi.css';
 import './reader-controls.css';
@@ -28,6 +35,20 @@ async function readJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!response.ok) throw new Error(String(response.status));
   return response.json() as Promise<T>;
+}
+
+/** A study note that another request is still writing answers 202; wait and ask again. */
+async function readNote<T>(url: string): Promise<T> {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(90_000) });
+    if (response.status === 202) {
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      continue;
+    }
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json() as Promise<T>;
+  }
+  throw new Error('timeout');
 }
 
 export function YerushalmiPage() {
@@ -62,6 +83,27 @@ export function YerushalmiPage() {
     readJson<YerushalmiDafPage>(`/api/yerushalmi-daf/Berakhot/${selected}`),
   );
   const visible = createMemo(() => (!key() || daf.loading || daf.error ? undefined : daf()));
+  // Trial study notes: written on first view, only for the trial pages.
+  const inTrial = createMemo(() => {
+    const selected = key();
+    return selected ? isYerushalmiAidTrialPage('Berakhot', selected) : false;
+  });
+  const aidKey = createMemo(() => (inTrial() ? key() : false));
+  const [sagesNote, { refetch: retrySages }] = createResource(aidKey, (selected) =>
+    readNote<YerushalmiAidResponse<YerushalmiSagesNote>>(
+      `/api/yerushalmi-aids/Berakhot/${selected}/sages`,
+    ),
+  );
+  const [argumentNote, { refetch: retryArgument }] = createResource(aidKey, (selected) =>
+    readNote<YerushalmiAidResponse<YerushalmiArgumentNote>>(
+      `/api/yerushalmi-aids/Berakhot/${selected}/argument`,
+    ),
+  );
+  const [highlight, setHighlight] = createSignal<[number, number] | null>(null);
+  createEffect(() => {
+    key();
+    setHighlight(null);
+  });
   const [sources, setSources] = createSignal(false);
   return (
     <main class="yerushalmi-daf-reader">
@@ -128,39 +170,64 @@ export function YerushalmiPage() {
       <Show when={visible()} keyed>
         {(data) => (
           <>
-            <div class="yerushalmi-daf-heading" dir="rtl">
-              <span>{t('yerushalmi.berakhot')}</span>
-              <span>{t('yerushalmi.title')}</span>
-              <span dir="ltr">{data.page}</span>
+            <div class="yerushalmi-reading">
+              <div class="yerushalmi-reading-page">
+                <div class="yerushalmi-daf-heading" dir="rtl">
+                  <span>{t('yerushalmi.berakhot')}</span>
+                  <span>{t('yerushalmi.title')}</span>
+                  <span dir="ltr">{data.page}</span>
+                </div>
+                <div
+                  class="yerushalmi-commentary-labels"
+                  dir={data.page.endsWith('b') ? 'ltr' : 'rtl'}
+                >
+                  <For each={data.commentaries}>
+                    {(commentary) => (
+                      <span>{uiLang() === 'he' ? commentary.heTitle : commentary.title}</span>
+                    )}
+                  </For>
+                </div>
+                <Show
+                  when={data.commentaries.some(
+                    (commentary) => commentary.availability === 'unavailable',
+                  )}
+                >
+                  <p class="yerushalmi-status" role="status">
+                    {t('yerushalmi.commentaryUnavailable')}
+                  </p>
+                </Show>
+                <YerushalmiDafSurface
+                  page={data.page}
+                  main={data.fragments}
+                  inner={
+                    data.commentaries.find((commentary) => commentary.column === 'inner')
+                      ?.fragments ?? []
+                  }
+                  outer={
+                    data.commentaries.find((commentary) => commentary.column === 'outer')
+                      ?.fragments ?? []
+                  }
+                  sages={
+                    // A resource keeps its last value when its page leaves the trial.
+                    inTrial() &&
+                    !sagesNote.loading &&
+                    !sagesNote.error &&
+                    sagesNote()?.page === data.page
+                      ? sagesNote()?.note.sages
+                      : []
+                  }
+                  highlight={highlight()}
+                />
+              </div>
+              <YerushalmiNotes
+                inTrial={inTrial()}
+                sages={sagesNote}
+                argument={argumentNote}
+                retrySages={() => void retrySages()}
+                retryArgument={() => void retryArgument()}
+                onHighlight={setHighlight}
+              />
             </div>
-            <div class="yerushalmi-commentary-labels" dir={data.page.endsWith('b') ? 'ltr' : 'rtl'}>
-              <For each={data.commentaries}>
-                {(commentary) => (
-                  <span>{uiLang() === 'he' ? commentary.heTitle : commentary.title}</span>
-                )}
-              </For>
-            </div>
-            <Show
-              when={data.commentaries.some(
-                (commentary) => commentary.availability === 'unavailable',
-              )}
-            >
-              <p class="yerushalmi-status" role="status">
-                {t('yerushalmi.commentaryUnavailable')}
-              </p>
-            </Show>
-            <YerushalmiDafSurface
-              page={data.page}
-              main={data.fragments}
-              inner={
-                data.commentaries.find((commentary) => commentary.column === 'inner')?.fragments ??
-                []
-              }
-              outer={
-                data.commentaries.find((commentary) => commentary.column === 'outer')?.fragments ??
-                []
-              }
-            />
             <Show when={sources()}>
               <aside class="yerushalmi-source-panel">
                 <h2>{t('yerushalmi.sources')}</h2>

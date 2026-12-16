@@ -1,5 +1,8 @@
 import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { DafRenderer } from '../lib/daf-render';
+import type { YerushalmiSage } from '../lib/yerushalmi-aids';
+import type { GenerationId } from './generations';
+import { injectRabbiUnderlines } from './injectRabbiUnderlines';
 import { TranslationPopup, type TranslationScope } from './TranslationPopup';
 import { readingRanges } from './tappedPhrase';
 import { pageScaleFrame, readingScale, textZoom } from './textZoom';
@@ -17,6 +20,10 @@ export function YerushalmiDafSurface(props: {
   main: SourcePiece[];
   inner: SourcePiece[];
   outer: SourcePiece[];
+  /** Sages to underline in the main text, colored by generation. */
+  sages?: YerushalmiSage[];
+  /** Inclusive main-text passage range to highlight. */
+  highlight?: [number, number] | null;
 }) {
   let surface: HTMLDivElement | undefined;
   const [width, setWidth] = createSignal(window.innerWidth - 32);
@@ -24,8 +31,22 @@ export function YerushalmiDafSurface(props: {
   const [height, setHeight] = createSignal(0);
   const [active, setActive] = createSignal<Selection | null>(null);
   const [layoutTick, setLayoutTick] = createSignal(0);
+  // Underlines that arrive while a translation is open wait until it closes:
+  // re-rendering the page would remove the words the popup points at.
+  const sages = createMemo<YerushalmiSage[] | undefined>((shown) =>
+    active() ? shown : props.sages,
+  );
   const texts = createMemo(() => ({
-    main: prepareYerushalmiColumn(props.main),
+    main: injectRabbiUnderlines(
+      prepareYerushalmiColumn(props.main),
+      (sages() ?? []).flatMap((sage) =>
+        sage.forms.map((form) => ({
+          name: sage.name,
+          nameHe: form,
+          generation: sage.generation as GenerationId,
+        })),
+      ),
+    ),
     inner: prepareYerushalmiColumn(props.inner, true),
     outer: prepareYerushalmiColumn(props.outer, true),
   }));
@@ -147,6 +168,14 @@ export function YerushalmiDafSurface(props: {
     };
   });
   const ranges = createMemo(() => (active() ? readingRanges(active()!.tapped) : {}));
+  const highlightCss = createMemo(() => {
+    const range = props.highlight;
+    if (!range) return '';
+    const selectors: string[] = [];
+    for (let i = range[0]; i <= range[1]; i++)
+      selectors.push(`.yerushalmi-daf-surface .daf-word[data-main-seg="${i}"]`);
+    return `${selectors.join(',')}{background:var(--yerushalmi-passage-highlight)}`;
+  });
   const changeScope = (scope: TranslationScope) => {
     const current = active();
     if (!current) return;
@@ -165,6 +194,7 @@ export function YerushalmiDafSurface(props: {
   };
   return (
     <>
+      <style>{highlightCss()}</style>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: delegated text selection; each word supports Enter and Space. */}
       <div
         class="daf-surface yerushalmi-daf-surface"
