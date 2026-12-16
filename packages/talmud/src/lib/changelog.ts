@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-16',
+    title: 'Read checked meanings for 131 more Tanach words',
+    body: 'Another 131 rare words now have checked meanings and quotes from the commentators. That brings the total to 2,523 words.',
+  },
+  {
+    date: '2026-12-16',
     title: 'Read checked meanings for 42 more Tanach words',
     body: 'Another 42 rare words now have checked meanings and quotes from the commentators. That brings the total to 2,392 words.',
   },
