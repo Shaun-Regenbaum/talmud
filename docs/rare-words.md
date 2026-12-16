@@ -31,11 +31,13 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-15 19:25 UTC (staging sync) | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 487 |
 | 2026-12-15 20:24 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 708 |
 | 2026-12-15 20:49 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 891 |
+| 2026-12-16 07:43 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 2,045 |
+| 2026-12-16 08:09 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 2,122 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
 
-The 891 checked entries cover 3,340 of 11,856 rare-word marks (28.2%). All of these marks land on the intended word. All 2,510 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 910 approved entries. The reader skipped 19 keys outside the rare-word list. 6485 lacks the letter needed to distinguish its dictionary entry. Three are names: 7656 is Shibah, the name of Isaac’s well in Genesis 26:33. 2699 is Hazerim in Deuteronomy 2:23. 6839 is the Zophim of Sedeh-zophim in Numbers 23:14. The other 15 are Aramaic words from Daniel and Ezra with three to ten uses, which the list leaves off by choice: 459, 586, 613, 1093, 1247, 1547, 3825, 3904, 4953, 5491, 5931, 7804, 7981, 7990 and 8450. All 708 entries already on staging stayed unchanged. The fresh export adds 183 checked meanings. Underlines, counts, notes and agreement with STEPBible stayed the same.
+The 2,122 checked entries cover 7,110 of 11,856 rare-word marks (60.0%), up from 6,933 marks (58.5%). All of these marks land on the intended word. All 6,046 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 2,149 approved entries. The reader skipped 27 keys outside the rare-word list: five lack the letter needed to distinguish their dictionary entry, seven are names, and fifteen are Aramaic words used more than twice. All 2,045 earlier entries stayed unchanged. The fresh export adds 77 checked meanings. Underlines, counts, notes and agreement with STEPBible stayed the same.
 
 Of the 4,320 listed words, STEPBible also calls 4,196 rare (97.1%). It counts more than ten uses for 55, calls 22 names and has no match for 47.
 
@@ -82,8 +84,8 @@ Keep adding checked meanings, starting with the Torah. Position addresses now pl
 The 54 restored marks include written/read forms that share one printed word, so
 they do not all add a separate visible underline. All 7,050 reachable notes remain
 on exactly the same text. Counts and places are unchanged. The placement change
-kept all 407 checked entries. Later exports brought the total to 891, with every
-earlier entry unchanged. All 2,510 quotes match their passages.
+kept all 407 checked entries. Later exports brought the total to 2,122, with every
+earlier entry unchanged. All 6,046 quotes match their passages.
 
 Only Isaiah 27:2 remains missing. Its source word חמד and printed word חמר have
 different dictionary meanings. We do not put one word's card on the other.
