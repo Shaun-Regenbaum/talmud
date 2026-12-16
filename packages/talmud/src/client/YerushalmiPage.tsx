@@ -37,9 +37,13 @@ async function readJson<T>(url: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-/** A study note that another request is still writing answers 202; wait and ask again. */
-async function readNote<T>(url: string): Promise<T> {
+/**
+ * A study note that another request is still writing answers 202; wait and
+ * ask again, but stop once the reader has moved to another page.
+ */
+async function readNote<T>(url: string, stillWanted: () => boolean): Promise<T> {
   for (let attempt = 0; attempt < 30; attempt++) {
+    if (!stillWanted()) throw new Error('left_page');
     const response = await fetch(url, { signal: AbortSignal.timeout(90_000) });
     if (response.status === 202) {
       await new Promise((resolve) => setTimeout(resolve, 4000));
@@ -92,11 +96,13 @@ export function YerushalmiPage() {
   const [sagesNote, { refetch: retrySages }] = createResource(aidKey, (selected) =>
     readNote<YerushalmiAidResponse<YerushalmiSagesNote>>(
       `/api/yerushalmi-aids/Berakhot/${selected}/sages`,
+      () => aidKey() === selected,
     ),
   );
   const [argumentNote, { refetch: retryArgument }] = createResource(aidKey, (selected) =>
     readNote<YerushalmiAidResponse<YerushalmiArgumentNote>>(
       `/api/yerushalmi-aids/Berakhot/${selected}/argument`,
+      () => aidKey() === selected,
     ),
   );
   const [highlight, setHighlight] = createSignal<[number, number] | null>(null);

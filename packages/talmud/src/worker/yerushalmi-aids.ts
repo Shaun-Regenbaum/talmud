@@ -18,6 +18,7 @@ import { ArtifactStore, type KVStore } from '@corpus/core/store/artifact-store';
 import type { StoredArtifact } from '@corpus/core/store/envelope';
 import { templateKeyScheme } from '@corpus/core/store/key-schemes';
 import { Hono } from 'hono';
+import { parse } from 'node-html-parser';
 import { z } from 'zod';
 import {
   GENERATION_ID_SET,
@@ -219,15 +220,13 @@ const keyInfo = (aid: YerushalmiAidId) => ({
   cacheVersion: CACHE_VERSION,
 });
 
-function plain(html: string): string {
-  return html
-    .replace(/<sup[^>]*>[\s\S]*?<\/sup>/g, '')
-    .replace(/<i class="footnote"[^>]*>[\s\S]*?<\/i>/g, '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
+/** Visible text only. Footnotes are the translator's notes, not the page, so they go. */
+export function plain(html: string): string {
+  const root = parse(`<div>${html}</div>`);
+  for (const note of root.querySelectorAll('sup, .footnote, .footnote-marker, script, style'))
+    note.remove();
+  for (const element of root.querySelectorAll('*')) element.insertAdjacentHTML('beforebegin', ' ');
+  return root.textContent.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -314,11 +313,16 @@ const JOINS_FATHER = new Set(['בר', 'בן', 'ברבי', 'בירבי', 'ברי�
 /**
  * Places where `excerpt` names a sage of its own: whole words, an attached
  * prefix allowed, but not when the first word is itself part of a father's
- * name ("ברבי" read as ב + "רבי") or follows "בר"/"בן".
+ * name ("ברבי" read as ב + "רבי"), follows "בר"/"בן", or is followed by one.
  */
 export function standaloneHits(words: readonly string[], excerpt: string): number[] {
+  const length = normalizeHebrewWords(excerpt).length;
   return findPhrase(words, excerpt, { prefix: true }).filter(
-    (i) => !JOINS_FATHER.has(words[i]) && !JOINS_FATHER.has(words[i - 1] ?? ''),
+    (i) =>
+      !JOINS_FATHER.has(words[i]) &&
+      !JOINS_FATHER.has(words[i - 1] ?? '') &&
+      // "רבי יוסי" at the start of "רבי יוסי בר בון" is that longer name, not a second sage.
+      !JOINS_FATHER.has(words[i + length] ?? ''),
   );
 }
 

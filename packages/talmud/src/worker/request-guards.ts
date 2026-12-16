@@ -50,7 +50,8 @@ export function isGenerationRequest(method: string, url: string): boolean {
   const u = new URL(url);
   if (u.searchParams.get('generate')) return true;
   // The Yerushalmi study-note trial writes a missing note on a plain read.
-  if (method === 'GET' && u.pathname.startsWith('/api/yerushalmi-aids/')) return true;
+  if ((method === 'GET' || method === 'HEAD') && u.pathname.startsWith('/api/yerushalmi-aids/'))
+    return true;
   return method === 'POST' && GENERATION_POST.test(u.pathname);
 }
 

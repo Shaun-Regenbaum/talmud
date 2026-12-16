@@ -9,6 +9,7 @@ import {
   checkSages,
   InvalidAidOutput,
   mainWords,
+  plain,
   promptPassages,
   quotesPrintedText,
   registryMatch,
@@ -156,6 +157,8 @@ describe('checks on the model output', () => {
     expect(standaloneHits(words, 'רבי בון')).toEqual([]);
     expect(standaloneHits(words, 'רבי יוסי ברבי בון')).toEqual([1]);
     expect(standaloneHits(normalizeHebrewWords('בר רבי חייא'), 'רבי חייא')).toEqual([]);
+    // The start of a longer name with a father's name is not a second sage.
+    expect(standaloneHits(words, 'רבי יוסי')).toEqual([]);
   });
   it('takes the registry generation only for a full name that matches one sage', () => {
     expect(registryMatch('רִבִּי יוֹסֵי בֵּרִבִּי בּוּן')?.generation).toBe('amora-ey-5');
@@ -215,6 +218,12 @@ describe('what the model sees', () => {
     expect(commentaries.split('\n').filter((line) => line.startsWith('[1]'))).toHaveLength(
       kept.length,
     );
+  });
+  it("leaves the translator's footnotes out of the text the model reads", () => {
+    // Shape of the Guggenheimer English: an italic phrase inside a footnote.
+    const html =
+      'Rebbi Yose said<sup class="footnote-marker">5</sup><i class="footnote">A note on <i>Samuel</i> and the three stars.</i> it refers to villages.';
+    expect(plain(html)).toBe('Rebbi Yose said it refers to villages.');
   });
   it('reads the quoted words at the start of a note', () => {
     const words = normalizeHebrewWords('תַּנִּי רִבִּי חִיָּיא מִשָּׁעָה');
@@ -354,6 +363,9 @@ describe('staging-only trial route', () => {
   });
   it('counts a note read against the generation rate limit', () => {
     expect(isGenerationRequest('GET', 'https://x.dev/api/yerushalmi-aids/Berakhot/1a/sages')).toBe(
+      true,
+    );
+    expect(isGenerationRequest('HEAD', 'https://x.dev/api/yerushalmi-aids/Berakhot/1a/sages')).toBe(
       true,
     );
     expect(isGenerationRequest('GET', 'https://x.dev/api/yerushalmi-daf/Berakhot/1a')).toBe(false);
