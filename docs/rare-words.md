@@ -39,13 +39,14 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-16 13:39 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 2,523 |
 | 2026-12-16 14:07 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 2,652 |
 | 2026-12-16 14:33 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 2,703 |
+| 2026-12-16 18:18 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 2,773 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
 
-The 2,703 checked entries cover 8,603 of 11,856 rare-word marks (72.6%), up from 8,508 marks (71.8%). All of these marks land on the intended word. All 7,711 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 2,735 approved entries. The reader skipped 32 keys outside the rare-word list: five lack the letter needed to distinguish their dictionary entry, nine are names, and eighteen are Aramaic words used more than twice. All 2,652 earlier entries stayed unchanged. The fresh export adds 51 checked meanings. Underlines, counts, notes and agreement with STEPBible stayed the same.
+The 2,773 checked entries cover 8,760 of 11,856 rare-word marks (73.9%), up from 8,603 marks (72.6%). All of these marks land on the intended word. All 7,917 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 2,805 approved entries. The reader skipped 32 keys outside the rare-word list: five lack the letter needed to distinguish their dictionary entry, nine are names, and eighteen are Aramaic words used more than twice. All 2,703 earlier entries stayed unchanged. The fresh export adds 70 checked meanings. Underlines, counts, notes and agreement with STEPBible stayed the same.
 
-The check flagged 21 meanings as possible names because they start with capital letters, down from 22. The new checked meaning "alas! a cry of mourning" replaces "Ah!" for one word. The name checks based on the source text and dictionaries stayed the same.
+The check flagged 20 meanings as possible names because they start with capital letters, down from 21. The new checked meaning for Maktesh starts with "the" and explains that it is a place in Jerusalem. The name checks based on the source text and dictionaries stayed the same.
 
 Of the 4,320 listed words, STEPBible also calls 4,196 rare (97.1%). It counts more than ten uses for 55, calls 22 names and has no match for 47.
 
@@ -92,8 +93,8 @@ Keep adding checked meanings, starting with the Torah. Position addresses now pl
 The 54 restored marks include written/read forms that share one printed word, so
 they do not all add a separate visible underline. All 7,050 reachable notes remain
 on exactly the same text. Counts and places are unchanged. The placement change
-kept all 407 checked entries. Later exports brought the total to 2,703, with every
-earlier entry unchanged. All 7,711 quotes match their passages.
+kept all 407 checked entries. Later exports brought the total to 2,773, with every
+earlier entry unchanged. All 7,917 quotes match their passages.
 
 Only Isaiah 27:2 remains missing. Its source word חמד and printed word חמר have
 different dictionary meanings. We do not put one word's card on the other.
