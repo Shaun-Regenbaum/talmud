@@ -18,8 +18,111 @@ export interface YerushalmiDafCatalog {
   refs: Record<string, string[]>;
   source: { url: string; pagination: 'Vilna Pages' };
 }
+export type YerushalmiCommentaryId = 'penei-moshe' | 'korban-haedah' | 'mareh-hapanim' | 'sirilio';
+export interface YerushalmiCommentaryDef {
+  id: YerushalmiCommentaryId;
+  /** Sefaria collective title; a ref reads "<title> on Jerusalem Talmud <Tractate> c:h:s:n". */
+  title: string;
+  heTitle: string;
+  /** Pinned Sefaria Hebrew versionTitle. Any other edition is rejected. */
+  version: string;
+}
+const PIOTRKOW = 'Piotrków, 1898-1900';
+export const YERUSHALMI_COMMENTARIES: Record<YerushalmiCommentaryId, YerushalmiCommentaryDef> = {
+  'penei-moshe': { id: 'penei-moshe', title: 'Penei Moshe', heTitle: 'פני משה', version: PIOTRKOW },
+  'korban-haedah': {
+    id: 'korban-haedah',
+    title: 'Korban HaEdah',
+    heTitle: 'קרבן העדה',
+    version: PIOTRKOW,
+  },
+  'mareh-hapanim': {
+    id: 'mareh-hapanim',
+    title: 'Mareh HaPanim',
+    heTitle: 'מראה הפנים',
+    version: PIOTRKOW,
+  },
+  // Sefaria lists this edition's license as "unknown". Chosen deliberately for its dense notes.
+  sirilio: {
+    id: 'sirilio',
+    title: 'Sirilio',
+    heTitle: 'פירוש שלמה סיריליו',
+    version: 'Jerusalem, 1934-1967',
+  },
+};
+
+/**
+ * The commentary beside the outer edge of the page. Penei Moshe is always inner.
+ * Korban HaEdah wherever Sefaria has it (Moed, Nashim, Sanhedrin, Shevuot, Makkot).
+ * Its author never wrote on Zeraim, so Zeraim takes Sirilio. The rest take Mareh HaPanim.
+ * Checked against Sefaria's index on 2026-12-16.
+ */
+const OUTER_COMMENTARY: Record<string, YerushalmiCommentaryId> = {
+  // Zeraim
+  Berakhot: 'sirilio',
+  Peah: 'sirilio',
+  Demai: 'sirilio',
+  Kilayim: 'sirilio',
+  Sheviit: 'sirilio',
+  Terumot: 'sirilio',
+  Maasrot: 'sirilio',
+  'Maaser Sheni': 'sirilio',
+  Challah: 'sirilio',
+  Orlah: 'sirilio',
+  Bikkurim: 'sirilio',
+  // Moed
+  Shabbat: 'korban-haedah',
+  Eruvin: 'korban-haedah',
+  Pesachim: 'korban-haedah',
+  Yoma: 'korban-haedah',
+  Shekalim: 'korban-haedah',
+  Sukkah: 'korban-haedah',
+  'Rosh Hashanah': 'korban-haedah',
+  Beitzah: 'korban-haedah',
+  Taanit: 'korban-haedah',
+  Megillah: 'korban-haedah',
+  Chagigah: 'korban-haedah',
+  'Moed Katan': 'korban-haedah',
+  // Nashim
+  Yevamot: 'korban-haedah',
+  Sotah: 'korban-haedah',
+  Ketubot: 'korban-haedah',
+  Nedarim: 'korban-haedah',
+  Nazir: 'korban-haedah',
+  Gittin: 'korban-haedah',
+  Kiddushin: 'korban-haedah',
+  // Nezikin
+  'Bava Kamma': 'mareh-hapanim',
+  'Bava Metzia': 'mareh-hapanim',
+  'Bava Batra': 'mareh-hapanim',
+  Sanhedrin: 'korban-haedah',
+  Shevuot: 'korban-haedah',
+  'Avodah Zarah': 'mareh-hapanim',
+  Makkot: 'korban-haedah',
+  Horayot: 'mareh-hapanim',
+  // Tahorot
+  Niddah: 'mareh-hapanim',
+};
+
+/** Inner then outer column for a tractate, or null for a name that is not a Yerushalmi tractate. */
+export function yerushalmiCommentaryColumns(
+  tractate: string,
+): [YerushalmiCommentaryDef, YerushalmiCommentaryDef] | null {
+  const outer = Object.hasOwn(OUTER_COMMENTARY, tractate) ? OUTER_COMMENTARY[tractate] : null;
+  return outer ? [YERUSHALMI_COMMENTARIES['penei-moshe'], YERUSHALMI_COMMENTARIES[outer]] : null;
+}
+
+/** The pinned commentary a ref belongs to, from its "<title> on Jerusalem Talmud " prefix. */
+export function yerushalmiCommentaryForRef(ref: string): YerushalmiCommentaryDef | null {
+  return (
+    Object.values(YERUSHALMI_COMMENTARIES).find((c) =>
+      ref.startsWith(`${c.title} on Jerusalem Talmud `),
+    ) ?? null
+  );
+}
+
 export interface YerushalmiDafCommentary {
-  id: 'penei-moshe' | 'mareh-hapanim';
+  id: YerushalmiCommentaryId;
   title: string;
   heTitle: string;
   column: 'inner' | 'outer';

@@ -11,6 +11,7 @@ import { runLLM } from '@corpus/core/llm/llm';
 import type { Hono } from 'hono';
 import { parse } from 'node-html-parser';
 import { YERUSHALMI_BOOK, YERUSHALMI_VERSIONS } from '../../lib/yerushalmi';
+import { YERUSHALMI_COMMENTARIES, yerushalmiCommentaryForRef } from '../../lib/yerushalmi-daf';
 import { noteAiDown, readAiDown } from '../ai-down';
 import { aiUnavailableJson } from '../ai-failure';
 import { keyForTranslate } from '../cache-keys';
@@ -82,13 +83,18 @@ async function readBoundedText(stream: ReadableStream<Uint8Array>, limit: number
   }
 }
 
+// Titles are fixed letters and spaces, so they are safe inside a pattern.
+const commentaryTitles = Object.values(YERUSHALMI_COMMENTARIES)
+  .map((c) => c.title)
+  .join('|');
+
 function validYerushalmiRef(ref: unknown): ref is string {
   if (typeof ref !== 'string' || ref.length > 180) return false;
   const address = '[1-9][0-9]{0,3}';
   return (
     new RegExp(`^Jerusalem Talmud Berakhot ${address}:${address}:${address}$`).test(ref) ||
     new RegExp(
-      `^(?:Penei Moshe|Mareh HaPanim) on Jerusalem Talmud Berakhot ${address}:${address}:${address}:${address}$`,
+      `^(?:${commentaryTitles}) on Jerusalem Talmud Berakhot ${address}:${address}:${address}:${address}$`,
     ).test(ref)
   );
 }
@@ -107,7 +113,8 @@ async function getYerushalmiTranslationContext(ref: string): Promise<SefariaSegm
   url.searchParams.set('context', '0');
   url.searchParams.set('commentary', '0');
   const isMain = ref.startsWith(`${YERUSHALMI_BOOK} `);
-  const hebrewVersion = isMain ? YERUSHALMI_VERSIONS.he : 'Piotrków, 1898-1900';
+  const hebrewVersion = isMain ? YERUSHALMI_VERSIONS.he : yerushalmiCommentaryForRef(ref)?.version;
+  if (!hebrewVersion) throw new Error('invalid_source');
   url.searchParams.set('vhe', hebrewVersion);
   if (isMain) url.searchParams.set('ven', YERUSHALMI_VERSIONS.en);
   const controller = new AbortController();

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-16',
+    title: 'Read Sirilio beside Yerushalmi Berakhot',
+    body: 'The outer column of the Yerushalmi preview now shows Sirilio, a line-by-line commentary with far more notes than Mareh HaPanim. Penei Moshe stays in the inner column. The preview remains staging-only.',
+  },
+  {
+    date: '2026-12-16',
     title: 'Read checked meanings for 77 more Tanach words',
     body: 'Another 77 rare words now have checked meanings and quotes from the commentators. That brings the total to 2,122 words.',
   },
