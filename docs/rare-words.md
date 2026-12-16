@@ -91,8 +91,14 @@ Only Isaiah 27:2 remains missing. Its source word חמד and printed word חמר
 different dictionary meanings. We do not put one word's card on the other.
 A changed verse fingerprint, wrong position or a second missing mark now fails
 `check-words.mjs`. Tests also check all committed positions against saved verse text.
-The two tagged Bibles still disagree about 77 listed words. The notes flagged in
-the re-read also need attention.
+The two tagged Bibles still disagree about 77 listed words.
+
+The re-read of 600 notes found 20 where two readers, working alone, pointed at the
+same words as wrong. Those 20 were corrected on 2026-12-16: a view was credited to
+the wrong commentator, a note said more than its source, or a verse number was wrong.
+A second reader then checked every corrected note against its passages. The other
+6,457 notes have not been re-read. The sample suggests that about 240 of them
+misstate a source.
 
 Screenshots of position placement: [Daniel 1:8](images/rare-word-placement-daniel-1-8.png) and [Ruth 3:14](images/rare-word-placement-ruth-3-14.png).
 
