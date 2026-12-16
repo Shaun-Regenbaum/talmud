@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-16',
+    title: 'Read corrected notes on 20 Tanach words',
+    body: 'Twenty word notes misstated a source: a view credited to the wrong commentator, a claim the source does not make, or a wrong verse number. Each note now says what its source says.',
+  },
+  {
+    date: '2026-12-16',
     title: 'Read Sirilio beside Yerushalmi Berakhot',
     body: 'The outer column of the Yerushalmi preview now shows Sirilio, a line-by-line commentary with far more notes than Mareh HaPanim. Penei Moshe stays in the inner column. The preview remains staging-only.',
   },
