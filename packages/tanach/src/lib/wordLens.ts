@@ -85,6 +85,52 @@ export interface WordEntryDetail {
   dispute?: string;
 }
 
+/** Words too common to tell one sentence from another. */
+const FILLER = new Set(
+  'the a an of and or to in is it as that this for with by on from not be are was were its his her their which who what one two also only but so at into than then there here when where while how says say said explains explain reads read takes take means mean meaning word verse some others other'.split(
+    ' ',
+  ),
+);
+
+/** Share of the dispute paragraph's own words that must already be in the summary before it is left out. */
+const REPEAT_SHARE = 0.8;
+
+function englishWords(s: string): string[] {
+  return s.toLowerCase().match(/[a-z]+(?:'[a-z]+)*/g) ?? [];
+}
+
+function hebrewWords(s: string): string[] {
+  return (s.match(/[א-ת][֑-ׇא-ת]*/g) ?? []).map(consonants);
+}
+
+/**
+ * The paragraph on who reads a disputed word which way, or undefined when the
+ * summary above it has already said it. The summary of a disputed word has to
+ * state the disagreement, so on many cards the two paragraphs said the same
+ * thing twice.
+ *
+ * The paragraph stays whenever it could tell the reader something new: it
+ * names a person, a verse or a Hebrew word the summary does not, or more than
+ * two in ten of its other words are missing from the summary. A capitalised
+ * word counts as a name even at the start of a sentence, which errs towards
+ * showing the paragraph.
+ */
+export function disputeToShow(summary: string, dispute: string | undefined): string | undefined {
+  if (!dispute) return undefined;
+  const inSummary = new Set(englishWords(summary));
+  const own = [...new Set(englishWords(dispute))].filter((w) => w.length > 2 && !FILLER.has(w));
+  if (own.length === 0) return dispute;
+  const names = dispute.match(/\b[A-Z][A-Za-z]+/g) ?? [];
+  if (names.some((w) => !FILLER.has(w.toLowerCase()) && !inSummary.has(w.toLowerCase()))) {
+    return dispute;
+  }
+  if ((dispute.match(/\d+:\d+/g) ?? []).some((verse) => !summary.includes(verse))) return dispute;
+  const hebrewInSummary = new Set(hebrewWords(summary));
+  if (hebrewWords(dispute).some((w) => !hebrewInSummary.has(w))) return dispute;
+  const repeated = own.filter((w) => inSummary.has(w)).length;
+  return repeated / own.length >= REPEAT_SHARE ? undefined : dispute;
+}
+
 /** Keys with the same dictionary number, including its lettered forms, share a file. */
 export function entryBucket(key: string): string {
   return String(Math.floor(Number.parseInt(key, 10) / 200));

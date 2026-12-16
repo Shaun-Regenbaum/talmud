@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-16',
+    title: 'Tanach word cards no longer say the disagreement twice',
+    body: 'On 227 rare-word cards, a second paragraph repeated what the summary had just said about how the commentators disagree. That paragraph is now left out when it adds nothing new.',
+  },
+  {
+    date: '2026-12-16',
     title: 'Read checked meanings for 129 more Tanach words',
     body: 'Another 129 rare words now have checked meanings and quotes from the commentators. That brings the total to 2,652 words.',
   },

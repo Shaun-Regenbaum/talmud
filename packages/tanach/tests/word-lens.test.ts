@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   consonants,
+  disputeToShow,
   markVerseHtml,
   pairForm,
   rarityLabel,
@@ -132,5 +133,58 @@ describe('word lens notes', () => {
       [{ letters: 'בדק', k: 1, kind: 'other', headline: 'h', body: 'b', sources: [] }],
     );
     expect(out).toContain('class="rw rw-n" data-lemma="" data-w="בדק"');
+  });
+});
+
+// Each pair is the summary and the dispute paragraph of a live entry, copied
+// from static/words/entries. The key is in the test name.
+describe('the dispute paragraph on a word card', () => {
+  it.each([
+    // 18
+    [
+      "The dictionary and Malbim describe an animal's feeding trough. In Proverbs 14:4 the meaning is disputed: Metzudat Zion reads a grain store, while Malbim reads a place where animals are fattened.",
+      'In Proverbs 14:4, Metzudat Zion reads a grain store, while Malbim reads a place where animals are fattened.',
+    ],
+    // 55
+    [
+      "The meaning is uncertain: Ibn Ezra reads 'rise,' while Rashi describes people confused and trapped in thick smoke. Malbim describes smoke swirling up and down, close to the dictionary's 'roll up.'",
+      "Ibn Ezra reads 'rise,' Rashi describes people confused and trapped in smoke, and Malbim describes smoke swirling up and down.",
+    ],
+  ])('is left out when the summary already says it', (summary, dispute) => {
+    expect(disputeToShow(summary, dispute)).toBeUndefined();
+  });
+
+  it.each([
+    // 4618: names Radak and Malbim, whom the summary does not
+    [
+      'A furrow, the line a plow cuts along a field before turning back to cut the next. Rashi and Metzudat Zion say so, while Ralbag reads the phrase in 1 Samuel as half the land a pair of oxen plows in a day.',
+      'Rashi, Radak, Metzudat Zion and Malbim explain a furrow, the line a plow cuts, while Ralbag reads the phrase in 1 Samuel as half the land a pair of oxen plows in a day.',
+    ],
+    // 7818: names Rashbam and Isaiah 57:5
+    [
+      "It most likely means 'I squeezed' the grapes: Onkelos translates 'I pressed', and Rashi and Radak tie it to the Mishnah's word for squeezing fruit. It is not fully settled, because Ibn Ezra compares it instead to the verb 'slaughter' and does not explain further.",
+      "Rashi, Radak and Rashbam follow Onkelos, 'I pressed', and Rashi and Radak tie it to the Mishnah's word for squeezing fruit. Ibn Ezra instead compares it to the verb 'slaughter' in Isaiah 57:5 and rejects the Gaon's explanation, which is not given here.",
+    ],
+    // 1975: gives the Hebrew word הזה
+    [
+      "A word that points at a person or thing. Rashi says it never means 'this' but 'that one there', pointed at with a finger, and Ibn Ezra reads 'that one standing there'; Metzudat Zion simply glosses it 'this'.",
+      "Rashi says it never means 'this' but 'that one there', something pointed at, and Ibn Ezra reads 'that one standing there'; Metzudat Zion glosses it as plain 'this' (הזה).",
+    ],
+    // 106: adds a fourth reading, a clod of earth
+    [
+      'The meaning is not settled. The dictionary and Metzudat Zion say a fist, the hand with its fingers bent in; Rashbam says a kind of stone or brick, and Ibn Ezra a hard thing used for hitting.',
+      'Metzudat Zion and the dictionary read a clenched fist. Rashbam reads a kind of stone or brick, and Ibn Ezra a hard object used for hitting; he adds that some say a hard clod of earth.',
+    ],
+    // 5327 a: about one verse the summary does not discuss
+    [
+      "To fight, usually two people coming to blows, as when Moses sees two Hebrews fighting. Rashi glosses it 'quarreling', Malbim says it is a quarrel that turns into blows, and Radak reads Psalms 60:2 as 'when he fought'.",
+      "Almost every commentator reads 'fight', but at Psalms 60:2 Ibn Ezra reports some who read 'when he laid waste', linking it to the phrase ערים נצים.",
+    ],
+  ])('stays when it tells the reader something new', (summary, dispute) => {
+    expect(disputeToShow(summary, dispute)).toBe(dispute);
+  });
+
+  it('is absent when the entry has none', () => {
+    expect(disputeToShow('To feel or touch with the hands.', undefined)).toBeUndefined();
   });
 });

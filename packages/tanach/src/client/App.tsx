@@ -42,6 +42,7 @@ import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts
 import {
   type BookNotes,
   type BookWords,
+  disputeToShow,
   entryBucket,
   type LemmaIndex,
   marksForVerse,
@@ -1517,7 +1518,7 @@ export function App(): JSX.Element {
                     <p class="lens-body">
                       <BidiText text={detail().summary} />
                     </p>
-                    <Show when={detail().dispute}>
+                    <Show when={disputeToShow(detail().summary, detail().dispute)}>
                       {(dispute) => (
                         <p class="lens-body">
                           <BidiText text={dispute()} />
