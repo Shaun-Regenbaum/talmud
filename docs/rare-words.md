@@ -45,13 +45,14 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-16 19:43 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 3,075 |
 | 2026-12-16 21:24 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 3,139 |
 | 2026-12-16 23:19 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 3,360 |
+| 2026-12-16 23:46 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 3,465 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
 
-The 3,360 checked entries cover 9,846 of 11,856 rare-word marks (83.0%), up from 9,514 marks (80.2%). All of these marks land on the intended word. All 9,440 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 3,499 approved entries. The reader skipped 139 keys outside the rare-word list: seven lack the letter needed to distinguish their dictionary entry, nine are names, one is mostly used as a name, and 122 are Aramaic words used more than twice. All 3,139 earlier entries stayed unchanged. The fresh export adds 221 checked meanings. Underlines, counts, notes and agreement with STEPBible stayed the same.
+The 3,465 checked entries cover 9,983 of 11,856 rare-word marks (84.2%), up from 9,846 marks (83.0%). All of these marks land on the intended word. All 9,700 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 3,625 approved entries. The reader skipped 160 keys outside the rare-word list: seven lack the letter needed to distinguish their dictionary entry, eleven are names, one is mostly used as a name, and 141 are Aramaic words used more than twice. All 3,360 earlier entries stayed unchanged. The fresh export adds 105 checked meanings. Underlines, counts, notes and agreement with STEPBible stayed the same.
 
-The check still flags 18 meanings as possible names because they start with capital letters. Two new flags begin with "Temple"; two old flags disappeared. The name checks based on the source text and dictionaries stayed the same. Lettered dictionary entries sharing a meaning with another entry under the same number fell from 14 to 10.
+The check still flags the same 18 meanings as possible names because they start with capital letters. One now begins with "Temple servants" instead of "Nᵉthinîn". The name checks based on the source text and dictionaries stayed the same. Ten lettered dictionary entries still share a meaning with another entry under the same number.
 
 Of the 4,320 listed words, STEPBible also calls 4,196 rare (97.1%). It counts more than ten uses for 55, calls 22 names and has no match for 47.
 
@@ -98,8 +99,8 @@ Keep adding checked meanings, starting with the Torah. Position addresses now pl
 The 54 restored marks include written/read forms that share one printed word, so
 they do not all add a separate visible underline. All 7,050 reachable notes remain
 on exactly the same text. Counts and places are unchanged. The placement change
-kept all 407 checked entries. Later exports brought the total to 3,360, with every
-earlier entry unchanged. All 9,440 quotes match their passages.
+kept all 407 checked entries. Later exports brought the total to 3,465, with every
+earlier entry unchanged. All 9,700 quotes match their passages.
 
 Only Isaiah 27:2 remains missing. Its source word חמד and printed word חמר have
 different dictionary meanings. We do not put one word's card on the other.
