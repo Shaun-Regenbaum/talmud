@@ -360,6 +360,7 @@ import {
   wholeDafEnrichmentIds,
 } from './workflow-warm';
 import { yerushalmiRoutes } from './yerushalmi';
+import { yerushalmiAidRoutes } from './yerushalmi-aids';
 import { yerushalmiDafRoutes } from './yerushalmi-daf';
 import { runYomiWarmCron } from './yomi-cron';
 import { yomiRedirectUrl } from './yomi-redirect';
@@ -928,6 +929,7 @@ async function computeDafBridge(env: Bindings, tractate: string, page: string): 
 app.route('/api/sage-graph', sageGraph);
 app.route('/api/yerushalmi', yerushalmiRoutes);
 app.route('/api/yerushalmi-daf', yerushalmiDafRoutes);
+app.route('/api/yerushalmi-aids', yerushalmiAidRoutes);
 
 app.get('/api/sage-index/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');

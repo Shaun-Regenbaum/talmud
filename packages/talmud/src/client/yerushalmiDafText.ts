@@ -24,6 +24,7 @@ export function prepareYerushalmiColumn(pieces: SourcePiece[], commentary = fals
     if (piece) {
       word.dataset.sourceRef = piece.dataset.sourceRef;
       word.dataset.seg = piece.dataset.seg;
+      if (!commentary) word.dataset.mainSeg = piece.dataset.seg;
     }
     word.tabIndex = 0;
   }

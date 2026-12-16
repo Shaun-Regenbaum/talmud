@@ -59,6 +59,8 @@ const EXPECTED_ROUTES = [
   'ALL /api/yerushalmi-daf/:tractate/:page',
   'GET /api/yerushalmi-daf/catalog',
   'GET /api/yerushalmi-daf/:tractate/:page',
+  'ALL /api/yerushalmi-aids/*',
+  'GET /api/yerushalmi-aids/:tractate/:page/:aid',
   'GET /api/sage-index/:tractate/:page',
   'GET /api/bridge/:tractate/:page',
   'GET /api/spine/:tractate/:page',

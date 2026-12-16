@@ -44,11 +44,14 @@ const GENERATION_POST =
 /**
  * True when a request can start paid AI work, so the rate limit counts it
  * against the tighter generation bucket (see @corpus/core/telemetry/rate-limit).
- * A read with `?generate=` set counts too.
+ * A read with `?generate=` set counts too, as does a Yerushalmi study-note read.
  */
 export function isGenerationRequest(method: string, url: string): boolean {
   const u = new URL(url);
   if (u.searchParams.get('generate')) return true;
+  // The Yerushalmi study-note trial writes a missing note on a plain read.
+  if ((method === 'GET' || method === 'HEAD') && u.pathname.startsWith('/api/yerushalmi-aids/'))
+    return true;
   return method === 'POST' && GENERATION_POST.test(u.pathname);
 }
 
