@@ -1,11 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { instanceIdOf } from '@corpus/core/cache/keys';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { keyForCommentaryWorks, keyForEnrichment, keyForMark } from '../src/worker/cache-keys';
+import {
+  keyForCommentaryWorks,
+  keyForEnrichment,
+  keyForMark,
+  keyForSefariaBundle,
+  previousVersionKey,
+} from '../src/worker/cache-keys';
 import { findCodeEnrichment, findCodeMark } from '../src/worker/code-marks';
 import { app as workerApp } from '../src/worker/index';
 import {
   correctCommentaryWorks,
+  correctDafPage,
   correctServedParsed,
   correctServedResult,
   correctSourceText,
@@ -130,7 +137,35 @@ describe('the commentary list as served', () => {
   });
 });
 
-// The four routes that send this text, run against the real worker with an
+// /api/daf sends each commentary's English for the whole daf as one joined
+// string, with no per-comment ref in it.
+describe('the daf page as served', () => {
+  const tosafotEn = tosafotOf(SEG0)?.textEn ?? '';
+  const pageWith = (english: string) => ({
+    mainText: { hebrew: 'x', english: '' },
+    rashi: { hebrew: 'r', english: `Rashi says "${WRONG}".` },
+    tosafot: { hebrew: 't', english },
+  });
+
+  it('fixes the Tosafot English of that daf', () => {
+    const data = pageWith(`${tosafotEn} More Tosafot.`);
+    const out = correctDafPage(data, T, P);
+    expect(out.tosafot.english).toBe(`${tosafotEn.replace(WRONG, RIGHT)} More Tosafot.`);
+    expect(correctDafPage(data, 'Rosh_Hashanah', P).tosafot.english).toBe(out.tosafot.english);
+    expect(data.tosafot.english).toContain(WRONG);
+  });
+
+  it('leaves Rashi, other dafs and clean pages alone', () => {
+    const data = pageWith(tosafotEn);
+    expect(correctDafPage(data, T, P).rashi).toBe(data.rashi);
+    expect(correctDafPage(data, T, '12a')).toBe(data);
+    expect(correctDafPage(data, 'Berakhot', P)).toBe(data);
+    const clean = pageWith('Nothing to fix.');
+    expect(correctDafPage(clean, T, P)).toBe(clean);
+  });
+});
+
+// The routes that send this text, run against the real worker with an
 // in-memory cache and no network.
 describe('every route that serves the text', () => {
   const markDef = findCodeMark('rishonim');
@@ -141,8 +176,25 @@ describe('every route that serves the text', () => {
   if (!synthDef) throw new Error('rishonim.synthesis missing');
   // Where segment 0's synthesis note is cached on the live site.
   const synthKey = keyForEnrichment(synthDef, SEG0_IID, { tractate: T, page: P }, undefined, 'en');
+  // The same note one cache_version back, served while a new version is missing.
+  const olderSynthKey = previousVersionKey(synthKey, synthDef.id, synthDef.cache_version);
+  if (!olderSynthKey) throw new Error('rishonim.synthesis has no older version key');
+  const pageKey = keyForSefariaBundle(T, P);
   const markParsed = { instances: [SEG0] };
   const seeded: Record<string, string> = {
+    [olderSynthKey]: JSON.stringify({
+      content: '{"synthesis":"The older note."}',
+      parsed: { synthesis: 'The older note.' },
+      parse_error: null,
+      model: 'm',
+      elapsed_ms: 1,
+      cache_hit: false,
+      anchors_resolved: { rishonim: [SEG0] },
+    }),
+    [pageKey]: JSON.stringify({
+      mainText: { hebrew: 'מתני׳', english: '' },
+      tosafot: { hebrew: tosafotOf(SEG0)?.textHe, english: tosafotOf(SEG0)?.textEn },
+    }),
     [synthKey]: JSON.stringify({
       content: '{"synthesis":"The cached note."}',
       parsed: { synthesis: 'The cached note.' },
@@ -215,9 +267,7 @@ describe('every route that serves the text', () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     // The cached copies are exactly as seeded: the fix never writes.
-    expect(store.get(markKey)).toBe(seeded[markKey]);
-    expect(store.get(worksKey)).toBe(seeded[worksKey]);
-    expect(store.get(synthKey)).toBe(seeded[synthKey]);
+    for (const [key, value] of Object.entries(seeded)) expect(store.get(key)).toBe(value);
   });
 
   const get = (path: string) => workerApp.request(`https://talmud.dev${path}`, {}, env, ctx);
@@ -268,6 +318,50 @@ describe('every route that serves the text', () => {
     expect(text).not.toContain('knicks');
     const body = JSON.parse(text) as { result: { parsed: { synthesis: string } } };
     expect(body.result.parsed.synthesis).toBe('The cached note.');
+  });
+
+  it('/api/run for the synthesis, served from the older cache version', async () => {
+    const served = (await correctServedParsed({ instances: [SEG0] })) as { instances: Instance[] };
+    store.delete(synthKey);
+    try {
+      const res = await workerApp.request(
+        'https://talmud.dev/api/run',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+          body: JSON.stringify({
+            tractate: T,
+            page: P,
+            enrichment_id: 'rishonim.synthesis',
+            mark_input: served.instances[0],
+          }),
+        },
+        env,
+        ctx,
+      );
+      const text = await res.text();
+      expect(res.status).toBe(200);
+      expect(text).not.toContain('knicks');
+      const body = JSON.parse(text) as {
+        result: { parsed: { synthesis: string }; stale: boolean };
+      };
+      expect(body.result.stale).toBe(true);
+      expect(body.result.parsed.synthesis).toBe('The older note.');
+    } finally {
+      store.set(synthKey, seeded[synthKey]);
+    }
+  });
+
+  it('/api/daf (Sefaria text, asked for or as the fallback)', async () => {
+    for (const query of ['?source=sefaria', '']) {
+      const res = await get(`/api/daf/${enc}/${P}${query}`);
+      const text = await res.text();
+      expect(res.status).toBe(200);
+      expect(text).not.toContain('knicks');
+      const body = JSON.parse(text) as { _source: string; tosafot: { english: string } };
+      expect(body._source).toBe('sefaria');
+      expect(body.tosafot.english).toContain(RIGHT);
+    }
   });
 
   it('/api/run-status (cache-key fallback)', async () => {

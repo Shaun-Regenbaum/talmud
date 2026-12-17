@@ -5871,9 +5871,11 @@ app.post('/api/run', async (c) => {
           refreshing = true;
         }
         recordTelemetry(c, runTelemetryRec(job, { ...result, cache_hit: true }, 0));
+        // Source typo fixes apply to what is sent, never to what is cached.
+        const served = await correctServedResult(result);
         return c.json({
           status: 'ok',
-          result: { ...result, cache_hit: true, total_ms: 0, stale: true, refreshing },
+          result: { ...served, cache_hit: true, total_ms: 0, stale: true, refreshing },
         });
       }
     }

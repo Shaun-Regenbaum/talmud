@@ -65,6 +65,45 @@ function correctComments<T>(comments: T[], corrections: readonly SourceTextCorre
   return changed ? out : comments;
 }
 
+/** One commentary's English for a whole daf, sent as a single joined string
+ *  (`textRef` like "Tosafot on Rosh Hashanah 2a"). There is no per-comment ref
+ *  in that string, so this applies the fixes whose ref is a comment of that
+ *  same commentary on that same daf ("Tosafot on Rosh Hashanah 2a:1:1"), each
+ *  still only on its exact wrong phrase. */
+export function correctDafCommentaryText(
+  textRef: string,
+  text: string,
+  corrections: readonly SourceTextCorrection[] = SOURCE_TEXT_CORRECTIONS,
+): string {
+  let out = text;
+  for (const fix of corrections) {
+    if (fix.sourceRef.startsWith(`${textRef}:`)) out = out.split(fix.wrong).join(fix.right);
+  }
+  return out;
+}
+
+/** A /api/daf page with the English of its Rashi and Tosafot fixed. Returns
+ *  the same object when nothing changes. */
+export function correctDafPage<
+  D extends { rashi?: { english?: string }; tosafot?: { english?: string } },
+>(
+  data: D,
+  tractate: string,
+  page: string,
+  corrections: readonly SourceTextCorrection[] = SOURCE_TEXT_CORRECTIONS,
+): D {
+  const daf = `${tractate.replace(/_/g, ' ')} ${page}`;
+  let out = data;
+  for (const work of ['rashi', 'tosafot'] as const) {
+    const part = out[work];
+    if (typeof part?.english !== 'string') continue;
+    const title = work === 'rashi' ? 'Rashi' : 'Tosafot';
+    const english = correctDafCommentaryText(`${title} on ${daf}`, part.english, corrections);
+    if (english !== part.english) out = { ...out, [work]: { ...part, english } };
+  }
+  return out;
+}
+
 /** The works of a /api/commentaries response with their English fixed. */
 export function correctCommentaryWorks<W extends { comments: unknown[] }>(
   works: W[],
