@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-17',
+    title: 'Read the Yerushalmi in the same reader as the Bavli',
+    body: 'Yerushalmi Berakhot now opens in the normal reader, with Penei Moshe and Sirilio beside the text. Pages 1a to 2b get the same notes as a Bavli page: the overview, the argument map, sages with their cards, verses, places, background and the rest. The separate Yerushalmi page is gone. The preview remains staging-only.',
+  },
+  {
+    date: '2026-12-17',
     title: 'Read checked meanings for 35 more Tanach words',
     body: 'Another 35 rare words now have checked meanings and quotes from the commentators. That brings the total to 3,909 words.',
   },
