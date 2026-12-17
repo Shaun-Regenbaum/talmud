@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-17',
+    title: 'Keep "report a problem" messages private',
+    body: 'Messages sent with "report a problem" are now seen only by the site owner. The Analytics page no longer lists them, or the country and browser they came from, for other visitors.',
+    pr: 990,
+  },
+  {
+    date: '2026-12-17',
     title: 'Read checked meanings for 59 more Tanach words',
     body: 'Another 59 rare words now have checked meanings and quotes from the commentators. That brings the total to 3,968 words.',
   },
