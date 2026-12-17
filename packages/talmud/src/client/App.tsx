@@ -1,6 +1,6 @@
 import { startStudy } from '@corpus/ui/studyMetrics';
 import { createEffect, createSignal, Match, Show, Switch } from 'solid-js';
-import { isStagingOrLocalHost } from '../lib/stagingOnly';
+import { yerushalmiOpenOnHost } from '../lib/yerushalmi-trial';
 import { AboutPage } from './AboutPage';
 import { AiPausedBanner } from './AiPausedBanner';
 import { AlignPage } from './AlignPage';
@@ -23,7 +23,7 @@ import { TopBar } from './TopBar';
 import { TutorialPage } from './TutorialPage';
 import { UsagePage } from './UsagePage';
 import { tabFromHash } from './usageTabs';
-import { YerushalmiPage } from './YerushalmiPage';
+import { chapterLinkAddress, chapterLinkUrl, yerushalmiReaderUrl } from './yerushalmiRoute';
 
 const KNOWN_ROUTES = new Set([
   'daf',
@@ -81,7 +81,16 @@ function currentRoute() {
     return 'argument';
   }
   if (raw === 'yerushalmi' || raw.startsWith('yerushalmi/')) {
-    return isStagingOrLocalHost(window.location.hostname) ? 'yerushalmi' : 'notfound';
+    if (!yerushalmiOpenOnHost(window.location.hostname)) return 'notfound';
+    // The Yerushalmi opens in the same reader as the Bavli, addressed like a
+    // Bavli page. Old #yerushalmi links land on the page they name, or on 1a.
+    // A chapter link needs the page index first; nothing shows meanwhile.
+    if (chapterLinkAddress(raw)) {
+      void chapterLinkUrl(raw).then((url) => window.location.replace(url));
+      return 'redirect';
+    }
+    window.location.replace(yerushalmiReaderUrl(raw));
+    return 'redirect';
   }
   if (tabFromHash(window.location.hash)) return 'usage';
   if (raw === 'stories' || raw.startsWith('stories/')) return 'stories';
@@ -123,13 +132,12 @@ export default function App() {
       {/* The daf page folds the EN/HE toggle into its own header; the floating
         bar covers the other routes. #tutorial is fully self-contained (and its
         Help button would be a no-op there), so it owns the whole viewport. */}
-      <Show when={route() !== 'daf' && route() !== 'tutorial' && route() !== 'yerushalmi'}>
+      <Show when={route() !== 'daf' && route() !== 'tutorial' && route() !== 'redirect'}>
         <TopBar />
       </Show>
       <Switch fallback={<NotFoundPage />}>
-        <Match when={route() === 'yerushalmi'}>
-          <YerushalmiPage />
-        </Match>
+        {/* Leaving for another address; nothing to show meanwhile. */}
+        <Match when={route() === 'redirect'}>{null}</Match>
         <Match when={route() === 'daf'}>
           <DafViewer />
         </Match>

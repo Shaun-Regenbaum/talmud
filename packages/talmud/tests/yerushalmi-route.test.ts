@@ -1,23 +1,61 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseYerushalmiHash, yerushalmiHash } from '../src/client/yerushalmiRoute';
+import {
+  chapterLinkAddress,
+  chapterLinkUrl,
+  yerushalmiReaderUrl,
+} from '../src/client/yerushalmiRoute';
+import { parseVilnaCatalog } from '../src/worker/yerushalmi-daf';
 
-describe('Yerushalmi reader links', () => {
-  it('opens the beginning and preserves segment links', () => {
-    expect(parseYerushalmiHash('#yerushalmi')).toEqual({ chapter: 1, halakhah: 1 });
-    const address = { chapter: 1, halakhah: 1, segment: 2 };
-    expect(parseYerushalmiHash(yerushalmiHash(address))).toEqual(address);
+// Unmodified Sefaria capture of the Vilna page index (see yerushalmi-daf.test.ts).
+const catalog = parseVilnaCatalog(
+  JSON.parse(
+    readFileSync(new URL('./fixtures/yerushalmi-daf/index.json', import.meta.url), 'utf8'),
+  ),
+);
+const base = 'https://staging.talmud.dev/#yerushalmi';
+const pageOf = (url: string) => new URL(url).searchParams.get('page');
+
+describe('Yerushalmi links open the shared reader', () => {
+  it('sends a page link to that page of Jerusalem Talmud Berakhot', () => {
+    const url = new URL(yerushalmiReaderUrl('yerushalmi/Berakhot/2b', base));
+    expect(url.searchParams.get('tractate')).toBe('Jerusalem Talmud Berakhot');
+    expect(url.searchParams.get('page')).toBe('2b');
+    expect(url.hash).toBe('');
   });
-  it('rejects Bavli pages, unsupported tractates and malformed numbers', () => {
+
+  it('opens 1a for the bare link and for malformed links', () => {
     for (const hash of [
-      '#daf',
-      '#yerushalmi/Berakhot/2a',
-      '#yerushalmi/Peah/1/1',
-      '#yerushalmi/Berakhot/0/1',
-      '#yerushalmi/Berakhot/1/1/0',
-      '#yerushalmi/Berakhot/1/1/2/3',
-      '#yerushalmi/Berakhot/9007199254740992/1',
+      'yerushalmi',
+      '#yerushalmi',
+      'yerushalmi/Peah/1a',
+      'yerushalmi/Berakhot/0a',
     ]) {
-      expect(parseYerushalmiHash(hash)).toBeNull();
+      expect(pageOf(yerushalmiReaderUrl(hash, base))).toBe('1a');
     }
+  });
+
+  it('sends an old chapter link to the Vilna page that prints it', async () => {
+    expect(chapterLinkAddress('yerushalmi/Berakhot/1/1/8')).toEqual({
+      chapter: 1,
+      halakhah: 1,
+      segment: 8,
+    });
+    expect(chapterLinkAddress('yerushalmi/Berakhot/2b')).toBeNull();
+    expect(pageOf(await chapterLinkUrl('yerushalmi/Berakhot/1/1', async () => catalog, base))).toBe(
+      '1a',
+    );
+    const later = pageOf(
+      await chapterLinkUrl('yerushalmi/Berakhot/2/1', async () => catalog, base),
+    );
+    expect(later).not.toBe('1a');
+    expect(later).toMatch(/^\d+[ab]$/);
+  });
+
+  it('falls back to 1a when the page index cannot be read', async () => {
+    const failing = async () => {
+      throw new Error('offline');
+    };
+    expect(pageOf(await chapterLinkUrl('yerushalmi/Berakhot/2/1', failing, base))).toBe('1a');
   });
 });

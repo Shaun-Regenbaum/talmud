@@ -25,6 +25,7 @@ import {
 } from '../lib/questions/pool';
 import { adjacentAmud } from '../lib/sefref';
 import type { RishonComment } from '../lib/sefref/sefaria/client';
+import { isYerushalmiTractate } from '../lib/sefref/tractates';
 import type { DafBridge } from '../lib/typing/bridge';
 import type { YerushalmiOutlinePoint } from '../lib/yerushalmiAlign';
 import { type YerushalmiFloorGroup, yerushalmiFloorGroups } from '../lib/yerushalmiAlign';
@@ -391,11 +392,15 @@ export function buildSourceResolvers<Curated>(
       ]);
       // Rashi and Tosafot come as pieces keyed "line:piece"; each becomes one
       // citable passage on its line, ahead of the later rishonim.
-      const commentary = [
-        ...rashiTosafotComments(tractate, page, 'Rashi', sefariaPage?.rashi),
-        ...rashiTosafotComments(tractate, page, 'Tosafot', sefariaPage?.tosafot),
-        ...rishonim,
-      ];
+      // A Yerushalmi page's side columns are Penei Moshe and the outer
+      // commentary, already in `rishonim` under their own names.
+      const sideColumns = isYerushalmiTractate(tractate)
+        ? []
+        : [
+            ...rashiTosafotComments(tractate, page, 'Rashi', sefariaPage?.rashi),
+            ...rashiTosafotComments(tractate, page, 'Tosafot', sefariaPage?.tosafot),
+          ];
+      const commentary = [...sideColumns, ...rishonim];
       const pool = buildPool({
         tractate,
         page,
@@ -410,6 +415,14 @@ export function buildSourceResolvers<Curated>(
       recordSource(out, 'question-sources', text);
     },
     mishna: async ({ ctx, out, tractate, page, markInput }) => {
+      // The Yerushalmi prints each Mishnah inside its own text, so there is no
+      // separate Mishnah to attach.
+      if (isYerushalmiTractate(tractate)) {
+        out.vars.mishna =
+          '(the Mishnah is printed inside the text above, in the passages that open with משנה)';
+        recordSource(out, 'mishna', out.vars.mishna);
+        return;
+      }
       const bundle = await getMishnaBundleCached(ctx.env.CACHE, tractate, page);
       const filtered = selectMishnaForMark(bundle, markInput);
       out.vars.mishna = mishnaBundleToString(filtered);

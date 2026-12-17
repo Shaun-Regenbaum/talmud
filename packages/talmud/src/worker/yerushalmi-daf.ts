@@ -218,13 +218,17 @@ export function cutVilnaPage(
       split = true;
     }
     if (active) he += segment.he.slice(from);
-    if (he.trim())
+    if (he.trim()) {
+      // A marker at the very start or end of a passage does not cut it, so a
+      // passage printed whole keeps its English.
+      const partial = split && hebrewLetters(he) !== hebrewLetters(segment.he);
       result.push({
         ref: segment.ref,
         he,
-        ...(!split && segment.en ? { en: segment.en } : {}),
-        ...(split && hebrewLetters(he) !== hebrewLetters(segment.he) ? { partial: true } : {}),
+        ...(!partial && segment.en ? { en: segment.en } : {}),
+        ...(partial ? { partial: true } : {}),
       });
+    }
   }
   if (!result.length || (next && requireEnd && !ended)) return invalid();
   return result;
@@ -354,7 +358,7 @@ export async function loadYerushalmiDaf(
     source: ranges[0].source,
     warnings: [
       'Commentaries follow source segments, not exact printed-page or word positions. A boundary segment’s comments may appear on both pages.',
-      'English is omitted for segments cut at a Vilna page marker.',
+      'English is omitted for passages split between two pages.',
     ],
   };
 }

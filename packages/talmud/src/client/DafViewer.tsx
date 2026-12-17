@@ -33,9 +33,16 @@ import { perakimOf, perekAt } from '../lib/perakim';
 import type { InitialPlacement } from '../lib/sage-graph/initial-placement';
 import { graphPins, type ReadingPins, readingPins } from '../lib/sage-graph/reading-pins';
 import type { TalmudPageData } from '../lib/sefref';
-import { clampAmud, dafRefHe, TRACTATE_OPTIONS } from '../lib/sefref';
-import { isStagingOrLocalHost } from '../lib/stagingOnly';
+import {
+  adjacentAmud,
+  clampAmud,
+  dafRefHe,
+  isYerushalmiTractate,
+  TRACTATE_OPTIONS,
+  YERUSHALMI_TRACTATE_OPTIONS,
+} from '../lib/sefref';
 import { conceptToTerm, glossaryForDaf, type Term } from '../lib/terms/registry';
+import { yerushalmiOpenOnHost } from '../lib/yerushalmi-trial';
 import { cachedYomi, fetchYomi } from '../lib/yomi';
 import {
   ArgumentSidebar,
@@ -55,7 +62,11 @@ import { type BackgroundGroup, orderBackgroundGroups } from './backgroundGroups'
 import ChecksPanel from './ChecksPanel';
 import type { CommentaryComment, CommentaryWork } from './CommentaryPicker';
 import { fetchCheckedGraph } from './checkedGraph';
-import { type CommentaryAnchorIndex, fetchCommentaryAnchorIndex } from './commentaryAnchorIndex';
+import {
+  type CommentaryAnchorIndex,
+  fetchCommentaryAnchorIndex,
+  indexFromPieceKeys,
+} from './commentaryAnchorIndex';
 import DafLoadProgress from './DafLoadProgress';
 import { readDevMode, setDevModeActive } from './DevModeShelf';
 import { cancelPrefetch, prefetchDaf } from './dafPrefetch';
@@ -167,6 +178,17 @@ function prevPage(p: string): string {
   const { num, amud } = parsePage(p);
   if (amud === 'b') return formatPage(num, 'a');
   return num > 2 ? formatPage(num - 1, 'b') : formatPage(2, 'a');
+}
+
+/** The page before `p`. A Yerushalmi tractate starts at 1a, a Bavli one at 2a. */
+function pageBefore(tractate: string, p: string): string {
+  if (isYerushalmiTractate(tractate)) return adjacentAmud(tractate, p, -1) ?? p;
+  return prevPage(p);
+}
+
+/** Where a tractate opens: 1a in the Vilna Yerushalmi, 2a in the Bavli. */
+function firstPage(tractate: string): string {
+  return isYerushalmiTractate(tractate) ? '1a' : '2a';
 }
 
 async function fetchDaf(ref: Ref): Promise<TalmudPageData> {
@@ -426,14 +448,25 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     !params.get('tractate') &&
     !params.get('page');
   const savedYomi = wantsYomi ? cachedYomi() : null;
-  const initialTractate =
+  const requestedTractate =
     props.initialTractate ?? params.get('tractate') ?? savedYomi?.tractate ?? 'Berakhot';
+  // The Yerushalmi is a staging trial; elsewhere a Yerushalmi link opens the Bavli.
+  const initialTractate =
+    isYerushalmiTractate(requestedTractate) && !yerushalmiOpenOnHost(window.location.hostname)
+      ? 'Berakhot'
+      : requestedTractate;
   const [tractate, setTractate] = createSignal(initialTractate);
   // Clamp the arrival page too — a shared/stale URL past the tractate's end
   // (?page=32b on Megillah) would otherwise open a page that doesn't exist
   // and trigger generation for it.
   const [page, setPage] = createSignal(
-    clampAmud(initialTractate, props.initialPage ?? params.get('page') ?? savedYomi?.page ?? '2a'),
+    clampAmud(
+      initialTractate,
+      props.initialPage ??
+        (initialTractate === requestedTractate ? params.get('page') : null) ??
+        savedYomi?.page ??
+        firstPage(initialTractate),
+    ),
   );
   createEffect(() => {
     props.followRevision;
@@ -513,8 +546,12 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     },
     () => resourceOutcome(daf, (d) => Boolean(d.mainText.hebrew || d.mainText.english)),
   );
+  // The checked sage links are reviewed from Bavli pages only; a Yerushalmi page
+  // has none to load, which is not an error.
   const [checkedGraph, { refetch: retryCheckedGraph }] = createResource(loadRef, (value) =>
-    fetchCheckedGraph(value).catch(() => null),
+    isYerushalmiTractate(value.tractate)
+      ? Promise.resolve(undefined)
+      : fetchCheckedGraph(value).catch(() => null),
   );
 
   const [initialNames] = createResource(
@@ -921,7 +958,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     const timer = setTimeout(() => {
       // clampAmud folds an off-the-end neighbour back onto the current page;
       // the Set drop skips it (nothing to prefetch past the tractate's end).
-      for (const np of new Set([clampAmud(t, nextPage(p)), clampAmud(t, prevPage(p))])) {
+      for (const np of new Set([clampAmud(t, nextPage(p)), clampAmud(t, pageBefore(t, p))])) {
         if (np === p) continue;
         void fetch(`/api/daf/${encodeURIComponent(t)}/${np}`, { signal: controller.signal }).catch(
           () => {},
@@ -1676,6 +1713,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     const t = tractate();
     const p = page();
     if (!t || !p) return;
+    // A Yerushalmi page's commentary is not linked on Sefaria by page; its
+    // piece keys already name the passage each note explains.
+    if (isYerushalmiTractate(t)) {
+      const d = daf();
+      if (d) setCommentaryAnchorIndex(indexFromPieceKeys(d.rashi?.pieceKeys, d.tosafot?.pieceKeys));
+      return;
+    }
     void (async () => {
       try {
         const idx = await fetchCommentaryAnchorIndex(t, p);
@@ -2353,11 +2397,10 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       ? wrapPieces(d.tosafot.pieces, d.tosafot.pieceKeys, d.tosafot.hebrew, 'tosafot')
       : '';
 
-    // First word of the masechet (always daf 2a) renders as a centered block
-    // incipit. Source HTML from HebrewBooks inconsistently marks this word
-    // with `.gdropcap` — the helper adds it when missing.
-    const { num: pageNumNow, amud: pageAmudNow } = parsePage(page());
-    if (pageNumNow === 2 && pageAmudNow === 'a') {
+    // First word of the masechet (Bavli 2a, Yerushalmi 1a) renders as a
+    // centered block incipit. Source HTML from HebrewBooks inconsistently marks
+    // this word with `.gdropcap` — the helper adds it when missing.
+    if (page() === firstPage(tractate())) {
       main = ensureMasechetIncipit(main);
     }
 
@@ -2814,8 +2857,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     props.onNavigate?.();
     clearActive();
     setTractate(t);
-    // Reset to 2a when tractate changes
-    setPage('2a');
+    // Open the new tractate at its first page.
+    setPage(firstPage(t));
     syncUrl();
   };
 
@@ -2862,7 +2905,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const pageAmud = () => parsePage(page()).amud;
 
   const setPageNum = (n: number) => {
-    if (Number.isFinite(n) && n >= 2) go(formatPage(Math.floor(n), pageAmud()));
+    if (Number.isFinite(n) && n >= (isYerushalmiTractate(tractate()) ? 1 : 2))
+      go(formatPage(Math.floor(n), pageAmud()));
   };
   const toggleAmud = () => {
     go(formatPage(pageNum(), pageAmud() === 'a' ? 'b' : 'a'));
@@ -3788,7 +3832,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       const back = lang() === 'he' ? 'ArrowRight' : 'ArrowLeft';
       if (e.key === back) {
         e.preventDefault();
-        go(prevPage(page()));
+        go(pageBefore(tractate(), page()));
       } else if (e.key === forward) {
         e.preventDefault();
         goNext();
@@ -3838,10 +3882,19 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               >
                 {t('tutorial.help')}
               </Button>
-              <Show when={isStagingOrLocalHost(window.location.hostname)}>
-                <a class="ui-button" href="#yerushalmi">
-                  {t('yerushalmi.title')}
-                </a>
+              <Show when={yerushalmiOpenOnHost(window.location.hostname)}>
+                <Show
+                  when={isYerushalmiTractate(tractate())}
+                  fallback={
+                    <a class="ui-button" href="#yerushalmi">
+                      {t('yerushalmi.title')}
+                    </a>
+                  }
+                >
+                  <a class="ui-button" href="/?tractate=Berakhot&page=2a">
+                    {t('yerushalmi.bavli')}
+                  </a>
+                </Show>
               </Show>
               <a class="ui-button" href="#about">
                 {t('header.about')}
@@ -3916,7 +3969,9 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           value={tractate()}
           onChange={(e) => setTractateAndSync(e.currentTarget.value)}
         >
-          <For each={TRACTATE_OPTIONS}>
+          <For
+            each={isYerushalmiTractate(tractate()) ? YERUSHALMI_TRACTATE_OPTIONS : TRACTATE_OPTIONS}
+          >
             {(opt) => (
               <option value={opt.value}>
                 {lang() === 'he' ? opt.label : `${opt.value} · ${opt.label}`}
@@ -3929,7 +3984,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           label={t('header.pages')}
           previousLabel={t('header.previous')}
           nextLabel={t('header.next')}
-          onPrevious={() => go(prevPage(page()))}
+          onPrevious={() => go(pageBefore(tractate(), page()))}
           onNext={goNext}
           data-tour="daf-nav"
           onFocusOut={(e) => {
@@ -3943,7 +3998,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
             class="ui-page-number"
             aria-label={t('header.page')}
             type="number"
-            min={2}
+            min={isYerushalmiTractate(tractate()) ? 1 : 2}
             value={pageNum()}
             onInput={(e) => setPageNum(Number(e.currentTarget.value))}
             onFocus={(e) => {
