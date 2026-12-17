@@ -333,11 +333,26 @@ export interface BacklogSectionData {
 /** What of the backlog may be kept in the localStorage snapshot: everything but
  *  the reader reports, so they never stay on screen, or on disk, in a browser
  *  that no longer gets them. Applied on read too, which cleans a snapshot an
- *  older build wrote with the reports in it. */
+ *  older build wrote with the reports in it. `reportsLocked` goes too: the Data
+ *  page fetches without the secret, and its saved "locked" must not stand in
+ *  for the owner's own answer on the reports tab. */
 export function keepBacklogSnapshot(data: BacklogSectionData): BacklogSectionData {
   if (!data || typeof data !== 'object') return data;
-  const { reports: _reports, ...rest } = data;
+  const { reports: _reports, reportsLocked: _locked, ...rest } = data;
   return rest;
+}
+
+/** Undo one check-off click whose request failed. Only that click's own tick is
+ *  removed: if a later click on the same report has replaced it, that later
+ *  click owns it now. With the tick gone, the report shows what the server
+ *  last said. */
+export function undoTick(
+  overrides: Record<number, boolean>,
+  ts: number,
+  done: boolean,
+): Record<number, boolean> {
+  if (overrides[ts] !== done) return overrides;
+  return Object.fromEntries(Object.entries(overrides).filter(([k]) => Number(k) !== ts));
 }
 interface HealthSectionData {
   jobErrors: JobError[];
@@ -3073,9 +3088,9 @@ function BacklogReports(props: {
   const [overrides, setOverrides] = createSignal<Record<number, boolean>>({});
   const toggle = (ts: number, done: boolean) => {
     setOverrides((o) => ({ ...o, [ts]: done }));
-    // Put the tick back if the worker refused it (it needs the studio secret,
+    // Take the tick back if the worker refused it (it needs the studio secret,
     // which may have changed in this browser since the list loaded).
-    const undo = () => setOverrides((o) => ({ ...o, [ts]: !done }));
+    const undo = () => setOverrides((o) => undoTick(o, ts, done));
     void request('/api/admin/report-dismiss', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...studioHeaders() },
