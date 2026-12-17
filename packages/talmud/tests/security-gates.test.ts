@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keyForRabbiBioBySlug } from '../src/worker/cache-keys';
 import worker from '../src/worker/index';
+import { applicationKeyHash } from '../src/worker/openrouter-cost';
 import { RABBI_PLACES } from '../src/worker/rabbi-places';
 import { isGenerationRequest } from '../src/worker/request-guards';
 import { trimStoredClientLog } from '../src/worker/routes/admin-ops';
@@ -530,33 +531,67 @@ describe('ticking off a bug report', () => {
     { ts: 111, description: 'a' },
     { ts: 222, description: 'b' },
   ]);
+  const env = (kv: KVNamespace) => ({ CACHE: kv, STUDIO_SECRET: SECRET });
 
-  it('refuses an id that is not a real report, and stores nothing', async () => {
+  it('is refused without the secret, and stores nothing', async () => {
+    const { kv, spy } = fakeKV({ [REPORTS]: reports });
+    const res = await call('/api/admin/report-dismiss', env(kv), {
+      method: 'POST',
+      body: { ts: 111, done: true },
+    });
+    expect(res.status).toBe(403);
+    expect(spy.get).not.toHaveBeenCalled();
+    expect(spy.put).not.toHaveBeenCalled();
+  });
+
+  it('is refused with the wrong secret', async () => {
+    const { kv, spy } = fakeKV({ [REPORTS]: reports });
+    const res = await call('/api/admin/report-dismiss', env(kv), {
+      method: 'POST',
+      body: { ts: 111, done: true },
+      secret: 'not-the-secret',
+    });
+    expect(res.status).toBe(403);
+    expect(spy.put).not.toHaveBeenCalled();
+  });
+
+  it('is refused when no secret is configured, whatever the caller sends', async () => {
     const { kv, spy } = fakeKV({ [REPORTS]: reports });
     const res = await call(
       '/api/admin/report-dismiss',
       { CACHE: kv },
-      { method: 'POST', body: { ts: 999_999, done: true } },
+      { method: 'POST', body: { ts: 111, done: true }, secret: SECRET },
     );
+    expect(res.status).toBe(403);
+    expect(spy.put).not.toHaveBeenCalled();
+  });
+
+  it('refuses an id that is not a real report, and stores nothing', async () => {
+    const { kv, spy } = fakeKV({ [REPORTS]: reports });
+    const res = await call('/api/admin/report-dismiss', env(kv), {
+      method: 'POST',
+      body: { ts: 999_999, done: true },
+      secret: SECRET,
+    });
     expect(res.status).toBe(404);
     expect(spy.put).not.toHaveBeenCalled();
   });
 
   it('ticks off and restores a real report', async () => {
     const { kv, store } = fakeKV({ [REPORTS]: reports });
-    const off = await call(
-      '/api/admin/report-dismiss',
-      { CACHE: kv },
-      { method: 'POST', body: { ts: 111, done: true } },
-    );
+    const off = await call('/api/admin/report-dismiss', env(kv), {
+      method: 'POST',
+      body: { ts: 111, done: true },
+      secret: SECRET,
+    });
     expect(off.status).toBe(200);
     expect(JSON.parse(store.get(DISMISSED) ?? '[]')).toEqual([111]);
 
-    const back = await call(
-      '/api/admin/report-dismiss',
-      { CACHE: kv },
-      { method: 'POST', body: { ts: 111, done: false } },
-    );
+    const back = await call('/api/admin/report-dismiss', env(kv), {
+      method: 'POST',
+      body: { ts: 111, done: false },
+      secret: SECRET,
+    });
     expect(back.status).toBe(200);
     expect(JSON.parse(store.get(DISMISSED) ?? '[]')).toEqual([]);
   });
@@ -566,12 +601,242 @@ describe('ticking off a bug report', () => {
       [REPORTS]: reports,
       [DISMISSED]: JSON.stringify([1, 2, 3, 222]),
     });
-    await call(
-      '/api/admin/report-dismiss',
-      { CACHE: kv },
-      { method: 'POST', body: { ts: 111, done: true } },
-    );
+    await call('/api/admin/report-dismiss', env(kv), {
+      method: 'POST',
+      body: { ts: 111, done: true },
+      secret: SECRET,
+    });
     expect(JSON.parse(store.get(DISMISSED) ?? '[]').sort()).toEqual([111, 222]);
+  });
+});
+
+// Reader bug reports hold what a reader typed, the page, their country and
+// their browser. The backlog section around them (unknown rabbis, places,
+// concepts) stays public for the Data page; the reports go only to the owner.
+describe('reading reader bug reports', () => {
+  const REPORTS = 'reports:v1:recent';
+  const DISMISSED = 'reports:v1:dismissed';
+  const report = {
+    ts: 1_765_000_000_000,
+    tractate: 'Berakhot',
+    page: '2a',
+    description: 'PRIVATE-REPORT-TEXT',
+    ua: 'PRIVATE-BROWSER/1.0',
+    country: 'ZZ',
+  };
+  const done = { ...report, ts: 1_765_000_000_001, description: 'PRIVATE-DONE-TEXT' };
+  const seed = () =>
+    fakeKV({
+      [REPORTS]: JSON.stringify([report, done]),
+      [DISMISSED]: JSON.stringify([done.ts]),
+    });
+  const leaks = (body: unknown) => {
+    const text = JSON.stringify(body);
+    return [
+      'PRIVATE-REPORT-TEXT',
+      'PRIVATE-DONE-TEXT',
+      'PRIVATE-BROWSER',
+      '"ZZ"',
+      '1765000000000',
+    ].filter((s) => text.includes(s));
+  };
+
+  it('/api/usage/backlog leaves the reports out without the secret', async () => {
+    const { kv } = seed();
+    const res = await call('/api/usage/backlog', { CACHE: kv, STUDIO_SECRET: SECRET });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(leaks(body)).toEqual([]);
+    expect(body.reports).toBeUndefined();
+    expect(body.reportsLocked).toBe(true);
+    // The public part of the section is still there.
+    expect(body).toHaveProperty('rabbis');
+    expect(body).toHaveProperty('places');
+    expect(body).toHaveProperty('concepts');
+  });
+
+  it('/api/usage/backlog leaves the reports out with the wrong secret', async () => {
+    const { kv } = seed();
+    const res = await call(
+      '/api/usage/backlog',
+      { CACHE: kv, STUDIO_SECRET: SECRET },
+      { secret: 'not-the-secret' },
+    );
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(leaks(body)).toEqual([]);
+    expect(body.reportsLocked).toBe(true);
+  });
+
+  it('/api/usage/backlog leaves the reports out when no secret is configured', async () => {
+    const { kv } = seed();
+    const res = await call('/api/usage/backlog', { CACHE: kv }, { secret: SECRET });
+    expect(leaks(await res.json())).toEqual([]);
+  });
+
+  it('/api/usage/backlog sends the reports with the secret, and asks not to be cached', async () => {
+    const { kv } = seed();
+    const res = await call(
+      '/api/usage/backlog',
+      { CACHE: kv, STUDIO_SECRET: SECRET },
+      { secret: SECRET },
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    const body = (await res.json()) as {
+      reports: { active: { description: string }[]; done: { description: string }[] };
+      reportsLocked?: boolean;
+    };
+    expect(body.reportsLocked).toBeUndefined();
+    expect(body.reports.active.map((r) => r.description)).toEqual(['PRIVATE-REPORT-TEXT']);
+    expect(body.reports.done.map((r) => r.description)).toEqual(['PRIVATE-DONE-TEXT']);
+  });
+
+  it('/api/usage/backlog accepts the secret as a bearer token', async () => {
+    const { kv } = seed();
+    const res = await call(
+      '/api/usage/backlog',
+      { CACHE: kv, STUDIO_SECRET: SECRET },
+      { headers: { authorization: `Bearer ${SECRET}` } },
+    );
+    const body = (await res.json()) as { reports?: unknown };
+    expect(body.reports).toBeDefined();
+  });
+
+  it('a cached backlog section with reports in it is still cut for an untrusted caller', async () => {
+    // The KV section cache keeps the full payload; who filled it must not matter.
+    const cached = {
+      rabbis: { total: 0, sightings: 0, sample: [] },
+      places: { total: 0, sightings: 0, sample: [] },
+      concepts: { total: 0, sightings: 0, sample: [] },
+      reports: { active: [report], done: [done] },
+      generatedAt: new Date().toISOString(),
+    };
+    const { kv, spy } = fakeKV({ 'usage-backlog:v1': JSON.stringify(cached) });
+    const res = await call('/api/usage/backlog', { CACHE: kv, STUDIO_SECRET: SECRET });
+    expect(spy.get).toHaveBeenCalledWith('usage-backlog:v1');
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(leaks(body)).toEqual([]);
+    expect(body.reportsLocked).toBe(true);
+
+    const owner = await call(
+      '/api/usage/backlog',
+      { CACHE: kv, STUDIO_SECRET: SECRET },
+      { secret: SECRET },
+    );
+    expect(leaks(await owner.json()).length).toBeGreaterThan(0);
+  });
+
+  it('the combined /api/usage payload leaves the reports out in both places', async () => {
+    // Seed the combined payload's own cache so the test does not build the
+    // cost and activity sections. The key is the route's, unchanged.
+    const key = `usage-payload:v2:${await applicationKeyHash('')}`;
+    const cached = {
+      telemetry: {},
+      unknowns: {
+        rabbis: { total: 0, sightings: 0, sample: [] },
+        reports: { active: [report], done: [done] },
+      },
+      reports: [report],
+      generatedAt: new Date().toISOString(),
+    };
+    const { kv } = fakeKV({ [key]: JSON.stringify(cached) });
+
+    const res = await call('/api/usage', { CACHE: kv, STUDIO_SECRET: SECRET });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { unknowns: Record<string, unknown> } & Record<
+      string,
+      unknown
+    >;
+    expect(leaks(body)).toEqual([]);
+    expect(body.reports).toBeUndefined();
+    expect(body.unknowns.reports).toBeUndefined();
+    expect(body.unknowns).toHaveProperty('rabbis');
+    expect(body.reportsLocked).toBe(true);
+
+    const owner = await call(
+      '/api/usage',
+      { CACHE: kv, STUDIO_SECRET: SECRET },
+      { secret: SECRET },
+    );
+    const ownerBody = (await owner.json()) as { reports: unknown[] };
+    expect(ownerBody.reports).toHaveLength(1);
+  });
+});
+
+// GET /api/run-status/:runId?k=<key> falls back to reading a cached result
+// when the job record is missing. It used to read whatever key it was given,
+// which handed out the reports and the cached backlog section to anyone.
+describe('the run-status cache-key fallback', () => {
+  const REPORTS = 'reports:v1:recent';
+  const reports = JSON.stringify([
+    { ts: 1, description: 'PRIVATE-REPORT-TEXT', country: 'ZZ', ua: 'PRIVATE-BROWSER' },
+  ]);
+  const cachedBacklog = JSON.stringify({
+    rabbis: { total: 0, sightings: 0, sample: [] },
+    reports: { active: [{ ts: 1, description: 'PRIVATE-REPORT-TEXT' }], done: [] },
+    generatedAt: new Date().toISOString(),
+  });
+
+  for (const key of [REPORTS, 'usage-backlog:v1', 'reports:v1:dismissed']) {
+    it(`does not read ${key}`, async () => {
+      const { kv } = fakeKV({
+        [REPORTS]: reports,
+        'usage-backlog:v1': cachedBacklog,
+        'reports:v1:dismissed': '[1]',
+      });
+      const res = await call(`/api/run-status/unused?k=${encodeURIComponent(key)}`, {
+        CACHE: kv,
+        STUDIO_SECRET: SECRET,
+      });
+      expect(res.status).toBe(202);
+      const text = await res.text();
+      expect(text).not.toContain('PRIVATE');
+      expect(text).not.toContain('"ts"');
+    });
+  }
+});
+
+// Staging's analytics pages read production's numbers. The owner's secret is
+// passed on for the two reads that carry reader reports, and for no other.
+describe('staging forwarding usage reads to production', () => {
+  const forwarded = () => {
+    const seen: { url: string; headers: Headers }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        seen.push({ url, headers: new Headers(init?.headers) });
+        return new Response('{}', { headers: { 'content-type': 'application/json' } });
+      }),
+    );
+    return seen;
+  };
+  // The forward runs before anything is read from storage, so the staging
+  // bindings only have to exist.
+  const staging = {
+    APP_ENV: 'staging',
+    STUDIO_SECRET: SECRET,
+    CACHE: fakeKV().kv,
+    STAGING_SOURCE: { fetch: vi.fn() },
+    BILLING_APP: 'talmud',
+  } as unknown as Partial<Bindings>;
+
+  it('passes the secret on for the backlog and the combined payload', async () => {
+    const seen = forwarded();
+    await call('/api/usage/backlog', staging, { secret: SECRET });
+    await call('/api/usage', staging, { secret: SECRET });
+    expect(seen.map((s) => s.url)).toEqual([
+      'https://talmud.dev/api/usage/backlog',
+      'https://talmud.dev/api/usage',
+    ]);
+    expect(seen.map((s) => s.headers.get('x-studio-secret'))).toEqual([SECRET, SECRET]);
+  });
+
+  it('does not pass the secret on for any other forwarded read', async () => {
+    const seen = forwarded();
+    await call('/api/admin/llm-cost?clear=1', staging, { secret: SECRET });
+    await call('/api/usage/cost', staging, { secret: SECRET });
+    expect(seen).toHaveLength(2);
+    for (const s of seen) expect(s.headers.get('x-studio-secret')).toBeNull();
   });
 });
 

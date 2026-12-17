@@ -3,6 +3,7 @@
  *
  * POST /api/report takes a reader's bug report; the dashboard's backlog
  * section lists the reports and POST /api/admin/report-dismiss checks one off.
+ * Reading or checking off reports needs the studio secret (withoutReports).
  * GET /api/usage returns the whole dashboard payload and GET /api/usage/<section>
  * returns one card's worth, from the same builders. GET /api/shas-cost,
  * GET /api/worker-health and GET /api/usage/daf/:tractate/:page round it out.
@@ -24,6 +25,7 @@ import { opaqueListShape, recordListShape } from '../kv-shapes';
 import { readLintFailures } from '../lint-failures';
 import { applicationKeyHash, fetchOpenRouterCost } from '../openrouter-cost';
 import { RECENT_ERRORS_KEY, type RecentJobError } from '../recent-errors';
+import { isTrustedRequest } from '../request-guards';
 import { fetchSurfaceUsage } from '../surface-analytics';
 import type { TelemetryRecord } from '../telemetry';
 import type { Bindings, WaitUntilCtx } from '../types';
@@ -273,6 +275,34 @@ async function buildBacklogSection(cache?: KVNamespace) {
   return { rabbis, places, concepts, reports };
 }
 
+/**
+ * Reader bug reports carry each sender's words, the page they were on, their
+ * country and their browser, so only the owner (a request holding the studio
+ * secret) receives them. Everyone else gets the same payload with the reports
+ * taken out and `reportsLocked: true`, so the dashboard can say why the list is
+ * missing. The rest of the backlog (unknown rabbis, places, concepts) stays
+ * public: the Data page shows it.
+ *
+ * This runs on the way out, after the KV section cache. The cached copy keeps
+ * the reports, so whether a caller sees them never depends on who filled it.
+ * Handles both shapes that carry reports: the backlog section's own `reports`,
+ * and the combined /api/usage payload's top-level `reports` plus `unknowns`
+ * (which is the whole backlog section, reports included).
+ */
+export function withoutReports(body: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(body)) {
+    if (k === 'reports') continue;
+    if (k === 'unknowns' && v && typeof v === 'object' && !Array.isArray(v)) {
+      out[k] = Object.fromEntries(Object.entries(v).filter(([uk]) => uk !== 'reports'));
+    } else {
+      out[k] = v;
+    }
+  }
+  out.reportsLocked = true;
+  return out;
+}
+
 async function buildHealthSection(cache?: KVNamespace) {
   const [jeRaw, lintFailures] = await Promise.all([
     cache ? cache.get(RECENT_ERRORS_KEY) : null,
@@ -289,6 +319,8 @@ async function buildHealthSection(cache?: KVNamespace) {
  * cached value instantly; once past `freshMs` it refreshes in the background
  * (a best-effort lock collapses concurrent rebuilds). A true cold miss builds
  * synchronously. `build` returns the section data; this stamps `generatedAt`.
+ * `view`, when given, shapes what this caller is sent; the cache always keeps
+ * the full value.
  */
 async function serveUsageSection<T>(
   c: { env: Bindings; executionCtx: WaitUntilCtx; json: (v: unknown) => Response },
@@ -296,7 +328,9 @@ async function serveUsageSection<T>(
   key: string,
   freshMs: number,
   build: () => Promise<T>,
+  view?: (body: Record<string, unknown>) => unknown,
 ): Promise<Response> {
+  const send = (body: Record<string, unknown>) => c.json(view ? view(body) : body);
   if (cache) {
     const cachedRaw = await cache.get(key);
     if (cachedRaw) {
@@ -327,13 +361,26 @@ async function serveUsageSection<T>(
             );
           }
         }
-        return c.json(parsed);
+        return send(parsed);
       }
     }
   }
   const data = { ...(await build()), generatedAt: new Date().toISOString() };
   if (cache) c.executionCtx.waitUntil(cache.put(key, JSON.stringify(data), { expirationTtl: 600 }));
-  return c.json(data);
+  return send(data);
+}
+
+/** The view for a route whose payload holds reader reports: the full payload
+ *  for the owner, marked not to be stored by any cache on the way, and
+ *  `withoutReports` for everyone else. */
+function reportsView(c: {
+  req: { header: (k: string) => string | undefined };
+  env: Bindings;
+  header: (name: string, value: string) => void;
+}): (body: Record<string, unknown>) => unknown {
+  if (!isTrustedRequest(c)) return withoutReports;
+  c.header('Cache-Control', 'private, no-store');
+  return (body) => body;
 }
 
 export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
@@ -410,6 +457,7 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       `usage-payload:v2:${await applicationKeyHash(c.env.OPENROUTER_API_KEY ?? '')}`,
       30_000,
       build,
+      reportsView(c),
     );
   });
 
@@ -473,9 +521,16 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       buildActivitySection(c, c.env.CACHE),
     ),
   );
+  // Public for the unknown rabbis / places / concepts; the reader reports in
+  // it go only to the owner (see withoutReports).
   app.get('/api/usage/backlog', (c) =>
-    serveUsageSection(c, c.env.CACHE, 'usage-backlog:v1', 60_000, () =>
-      buildBacklogSection(c.env.CACHE),
+    serveUsageSection(
+      c,
+      c.env.CACHE,
+      'usage-backlog:v1',
+      60_000,
+      () => buildBacklogSection(c.env.CACHE),
+      reportsView(c),
     ),
   );
   app.get('/api/usage/health', (c) =>
@@ -508,8 +563,9 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
 
   // Check off / restore a bug report (by its timestamp id). Toggles membership in
   // the dismissed set; the backlog payload splits reports into active vs. done
-  // from it. Open + reversible — it's dev triage, not destructive.
+  // from it. Owner only, like reading the reports.
   app.post('/api/admin/report-dismiss', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     const cache = c.env.CACHE;
     if (!cache) return c.json({ error: 'no cache binding' }, 503);
     let body: { ts?: number; done?: boolean };
@@ -519,9 +575,8 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       return c.json({ error: 'bad JSON body' }, 400);
     }
     if (typeof body.ts !== 'number') return c.json({ error: 'ts (number) required' }, 400);
-    // This route is open on purpose (ticking a report off is reversible triage),
-    // so it only ever accepts the id of a report that exists. Without that, any
-    // caller could grow the stored list without limit by sending made-up ids.
+    // Only the id of a report that exists is accepted, so the stored list can
+    // never grow past the reports buffer, even from a caller with the secret.
     const [repRaw, disRaw] = await Promise.all([
       cache.get('reports:v1:recent'),
       cache.get(REPORTS_DISMISSED_KEY),

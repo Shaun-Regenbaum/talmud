@@ -1555,6 +1555,14 @@ export const FR: Record<string, string> = {
   'usage.reports.doneTitle': 'Traités ({count})',
   'usage.reports.markDone': 'Marquer comme traité',
   'usage.reports.restore': 'Rétablir',
+  'usage.reports.locked':
+    "Seul le propriétaire du site voit les signalements des lecteurs. Propriétaire : exécutez localStorage.setItem('talmud_studio_secret', '<secret>') dans la console de ce navigateur, puis rechargez la page.",
+  'usage.reports.readOnly':
+    'L’environnement de test affiche les signalements de production, en lecture seule. Marquez-les comme traités sur talmud.dev.',
+  'usage.reports.stagingLocked':
+    "L’environnement de test affiche les signalements des lecteurs de production : il lui faut le secret de production. Propriétaire : enregistrez-le avec localStorage.setItem('talmud_studio_secret', '<secret>') dans la console de ce navigateur, puis rechargez la page.",
+  'usage.reports.badSecret':
+    "Le secret enregistré dans ce navigateur n’a pas été accepté : les signalements des lecteurs restent masqués. Vérifiez localStorage 'talmud_studio_secret', puis rechargez la page.",
   'usage.notTracked': 'non suivi',
   'usage.missing': '{count} manquants',
   'usage.activity.title': 'Activité',

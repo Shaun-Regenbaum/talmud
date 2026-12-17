@@ -16,6 +16,7 @@ import {
   type BacklogSectionData,
   type CacheStats,
   EntityGapsSection,
+  keepBacklogSnapshot,
   SectionShell,
   sectionResource,
 } from './UsagePage';
@@ -30,7 +31,11 @@ const TABS: Array<{ id: string; labelKey: string }> = [
 export function DataPage(): JSX.Element {
   const [tab, setTab] = createSignal('overview');
   const stats = sectionResource<CacheStats>('/api/admin/cache-stats', 'usage.snap.cacheStats');
-  const gaps = sectionResource<BacklogSectionData>('/api/usage/backlog', 'usage.snap.backlog');
+  // Only the unknown names are shown here, so no studio secret is sent and the
+  // shared snapshot is written without reports.
+  const gaps = sectionResource<BacklogSectionData>('/api/usage/backlog', 'usage.snap.backlog', {
+    keep: keepBacklogSnapshot,
+  });
   // Start the sage map's download now, so it is usually ready by the time its tab is opened.
   onMount(() => {
     void loadSageNetwork();

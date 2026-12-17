@@ -150,6 +150,10 @@ const dashboardReads = [
   '/api/usage/daf/:tractate/:page',
 ];
 const dashboardPrefix = '/usage/data';
+/** The Talmud Worker sends reader bug reports, and lets one be checked off,
+ *  only for a request holding the studio secret. The owner's dashboard sends
+ *  it as x-studio-secret; it is passed on for these two paths and no others. */
+const ownerOnlyPaths = new Set(['/api/usage/backlog', '/api/admin/report-dismiss']);
 function dashboardResponse(c: Context<{ Bindings: Env }>) {
   if (!c.env.TALMUD) return c.json({ error: 'Analytics unavailable' }, 503);
   const url = new URL(c.req.url);
@@ -158,6 +162,8 @@ function dashboardResponse(c: Context<{ Bindings: Env }>) {
   const headers = new Headers();
   const site = c.req.header('sec-fetch-site');
   if (site) headers.set('sec-fetch-site', site);
+  const secret = c.req.header('x-studio-secret');
+  if (secret && ownerOnlyPaths.has(target.pathname)) headers.set('x-studio-secret', secret);
   if (c.req.method === 'POST') {
     if (
       c.req.header('origin') !== url.origin ||

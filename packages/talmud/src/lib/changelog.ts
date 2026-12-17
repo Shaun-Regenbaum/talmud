@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-17',
+    title: 'Keep "report a problem" messages private',
+    body: 'Messages sent with "report a problem" are now seen only by the site owner. The Analytics page no longer lists them, or the country and browser they came from, for other visitors.',
+    pr: 990,
+  },
+  {
+    date: '2026-12-17',
     title: 'Fix a typo in the English of Tosafot on Rosh Hashanah 2a',
     body: 'The first Tosafot on Rosh Hashanah 2a quotes Chullin 17b as "three types of nicks". The English we show from Sefaria spelled it "knicks". It now reads "nicks".',
     pr: 991,

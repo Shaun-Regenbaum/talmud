@@ -487,16 +487,26 @@ app.get('/api/usage/tanach-cost', (c) => {
 // forwards those reads to talmud.dev. Staging's own usage is thin and would
 // make every chart look empty.
 const PROD_USAGE_READS = /^\/api\/(usage(\/|$)|admin\/(cache-stats|llm-cost)$)/;
+// The two reads whose reader bug reports production sends only to a caller
+// holding the studio secret (routes/usage.ts). The caller's secret is passed on
+// for these and no others: admin/llm-cost?clear=1 is also forwarded, and it
+// deletes the cost ledger for a trusted caller.
+const PROD_REPORT_READS = /^\/api\/usage(\/backlog)?$/;
 app.use('/api/*', async (c, next) => {
   if (c.env.APP_ENV !== 'staging' || c.req.method !== 'GET') return next();
   const { pathname, search } = new URL(c.req.url);
   if (!PROD_USAGE_READS.test(pathname)) return next();
+  const secret = PROD_REPORT_READS.test(pathname) ? c.req.header('x-studio-secret') : undefined;
   const prod = await fetch(`https://talmud.dev${pathname}${search}`, {
-    headers: { accept: 'application/json' },
+    headers: { accept: 'application/json', ...(secret ? { 'x-studio-secret': secret } : {}) },
   });
+  const cacheControl = prod.headers.get('cache-control');
   return new Response(prod.body, {
     status: prod.status,
-    headers: { 'content-type': prod.headers.get('content-type') ?? 'application/json' },
+    headers: {
+      'content-type': prod.headers.get('content-type') ?? 'application/json',
+      ...(cacheControl ? { 'cache-control': cacheControl } : {}),
+    },
   });
 });
 
@@ -6119,7 +6129,11 @@ app.post('/api/warm-daf', async (c) => {
  * Optional `?k=<cacheKey>` query: if `job:{runId}` is missing, falls back
  * to the canonical cache key. Covers the gap where the queue consumer
  * wrote canonical cache but was terminated before writing the job key.
+ * Only a producer result key (`mark:` / `enrich:`, the only keys /api/run
+ * hands out) is read. Any other key is treated as a miss: the fallback once
+ * read whatever key it was given, including the private reader bug reports.
  */
+const RUN_RESULT_KEY = /^(mark|enrich):/;
 app.get('/api/run-status/:runId', async (c) => {
   const runId = c.req.param('runId');
   const cache = c.env.CACHE;
@@ -6137,7 +6151,7 @@ app.get('/api/run-status/:runId', async (c) => {
     return c.json({ ...job, result: await correctServedResult(jobResult) });
   }
   const cacheKey = c.req.query('k');
-  if (cacheKey) {
+  if (cacheKey && RUN_RESULT_KEY.test(cacheKey)) {
     // store.get maps a corrupt canonical entry to a miss — same fall-through
     // to pending the old inline parse had.
     const result = await readCachedResult(c.env, cacheKey);
