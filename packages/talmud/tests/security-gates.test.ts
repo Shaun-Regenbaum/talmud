@@ -763,6 +763,39 @@ describe('reading reader bug reports', () => {
   });
 });
 
+// GET /api/run-status/:runId?k=<key> falls back to reading a cached result
+// when the job record is missing. It used to read whatever key it was given,
+// which handed out the reports and the cached backlog section to anyone.
+describe('the run-status cache-key fallback', () => {
+  const REPORTS = 'reports:v1:recent';
+  const reports = JSON.stringify([
+    { ts: 1, description: 'PRIVATE-REPORT-TEXT', country: 'ZZ', ua: 'PRIVATE-BROWSER' },
+  ]);
+  const cachedBacklog = JSON.stringify({
+    rabbis: { total: 0, sightings: 0, sample: [] },
+    reports: { active: [{ ts: 1, description: 'PRIVATE-REPORT-TEXT' }], done: [] },
+    generatedAt: new Date().toISOString(),
+  });
+
+  for (const key of [REPORTS, 'usage-backlog:v1', 'reports:v1:dismissed']) {
+    it(`does not read ${key}`, async () => {
+      const { kv } = fakeKV({
+        [REPORTS]: reports,
+        'usage-backlog:v1': cachedBacklog,
+        'reports:v1:dismissed': '[1]',
+      });
+      const res = await call(`/api/run-status/unused?k=${encodeURIComponent(key)}`, {
+        CACHE: kv,
+        STUDIO_SECRET: SECRET,
+      });
+      expect(res.status).toBe(202);
+      const text = await res.text();
+      expect(text).not.toContain('PRIVATE');
+      expect(text).not.toContain('"ts"');
+    });
+  }
+});
+
 // Staging's analytics pages read production's numbers. The owner's secret is
 // passed on for the two reads that carry reader reports, and for no other.
 describe('staging forwarding usage reads to production', () => {

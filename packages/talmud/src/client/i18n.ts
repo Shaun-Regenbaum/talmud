@@ -2936,6 +2936,14 @@ const CATALOG = {
     en: "Reader reports are shown only to the site owner. Owner: run localStorage.setItem('talmud_studio_secret', '<secret>') in this browser's console, then reload.",
     he: "דיווחי הקוראים מוצגים רק לבעל האתר. בעל האתר: יש להריץ localStorage.setItem('talmud_studio_secret', '<secret>') במסוף של הדפדפן הזה ולטעון מחדש.",
   },
+  'usage.reports.readOnly': {
+    en: 'Staging shows production’s reports, read-only. Check them off on talmud.dev.',
+    he: 'סביבת הבדיקה מציגה את הדיווחים של האתר החי לקריאה בלבד. יש לסמן אותם כטופלו ב-talmud.dev.',
+  },
+  'usage.reports.stagingLocked': {
+    en: "Staging shows production’s reader reports, so it needs production’s studio secret. Owner: save it with localStorage.setItem('talmud_studio_secret', '<secret>') in this browser's console, then reload.",
+    he: "סביבת הבדיקה מציגה את דיווחי הקוראים של האתר החי, ולכן היא צריכה את הסוד של האתר החי. בעל האתר: יש לשמור אותו עם localStorage.setItem('talmud_studio_secret', '<secret>') במסוף של הדפדפן הזה ולטעון מחדש.",
+  },
   'usage.reports.badSecret': {
     en: "The studio secret saved in this browser was not accepted, so reader reports are hidden. Check localStorage 'talmud_studio_secret', then reload.",
     he: "הסוד השמור בדפדפן הזה לא התקבל, ולכן דיווחי הקוראים מוסתרים. יש לבדוק את localStorage 'talmud_studio_secret' ולטעון מחדש.",

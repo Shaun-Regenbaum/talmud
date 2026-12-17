@@ -100,6 +100,26 @@ describe('the backlog snapshot', () => {
     });
   });
 
+  it('cleans an old snapshot on disk even when the fetch fails', async () => {
+    localStorage.setItem(SNAP, JSON.stringify(withReports));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    );
+    await createRoot(async (dispose) => {
+      const section = sectionResource<BacklogSectionData>('/api/usage/backlog', SNAP, {
+        keep: keepBacklogSnapshot,
+      });
+      await vi.waitFor(() => expect(section.error()).toBeDefined());
+      const saved = localStorage.getItem(SNAP) ?? '';
+      expect(saved).not.toContain('PRIVATE-REPORT-TEXT');
+      expect(JSON.parse(saved)).toHaveProperty('rabbis');
+      dispose();
+    });
+  });
+
   it('sends no secret header when the browser has none', () => {
     expect(studioHeaders()).toEqual({});
   });
@@ -156,6 +176,20 @@ describe('checking a report off', () => {
         false,
       ),
     );
+  });
+
+  it('has no check-off buttons when read-only (staging)', () => {
+    const request = vi.fn();
+    localStorage.setItem('usage.collapse.backlog.reportsDone', '1');
+    const view = render(() => (
+      <DashboardRequest.Provider value={request}>
+        <BacklogReports reports={{ active: [report], done: [{ ...report, ts: 2 }] }} readOnly />
+      </DashboardRequest.Provider>
+    ));
+    expect(view.queryAllByRole('button', { name: /Mark done|Restore/ })).toHaveLength(0);
+    expect(view.getByText(/read-only/)).toBeTruthy();
+    expect(view.getAllByText('PRIVATE-REPORT-TEXT')).toHaveLength(2);
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('goes back to active when Done is refused', async () => {

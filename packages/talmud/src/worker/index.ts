@@ -6123,7 +6123,11 @@ app.post('/api/warm-daf', async (c) => {
  * Optional `?k=<cacheKey>` query: if `job:{runId}` is missing, falls back
  * to the canonical cache key. Covers the gap where the queue consumer
  * wrote canonical cache but was terminated before writing the job key.
+ * Only a producer result key (`mark:` / `enrich:`, the only keys /api/run
+ * hands out) is read. Any other key is treated as a miss: the fallback once
+ * read whatever key it was given, including the private reader bug reports.
  */
+const RUN_RESULT_KEY = /^(mark|enrich):/;
 app.get('/api/run-status/:runId', async (c) => {
   const runId = c.req.param('runId');
   const cache = c.env.CACHE;
@@ -6139,7 +6143,7 @@ app.get('/api/run-status/:runId', async (c) => {
     return c.json(job);
   }
   const cacheKey = c.req.query('k');
-  if (cacheKey) {
+  if (cacheKey && RUN_RESULT_KEY.test(cacheKey)) {
     // store.get maps a corrupt canonical entry to a miss — same fall-through
     // to pending the old inline parse had.
     const result = await readCachedResult(c.env, cacheKey);

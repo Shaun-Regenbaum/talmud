@@ -429,6 +429,13 @@ export function sectionResource<T>(
     const v = readStored<T>(key);
     return v === undefined ? undefined : keep(v);
   };
+  // Clean what is already saved now, not on the next good fetch: an offline
+  // visit or a failed fetch would otherwise leave an older build's snapshot,
+  // with whatever `keep` removes, on disk.
+  if (storeKey && opts.keep) {
+    const saved = stored(storeKey);
+    if (saved !== undefined) writeStored(storeKey, saved);
+  }
   const [res, { refetch }] = createResource<T>(async () => {
     const r = await request(url, opts.headers ? { headers: opts.headers() } : undefined);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -3016,7 +3023,8 @@ function ReportItem(props: {
   report: BugReport;
   done: boolean;
   busy?: boolean;
-  onToggle: () => void;
+  /** Absent when the list is read-only (staging). */
+  onToggle?: () => void;
 }): JSX.Element {
   const r = () => props.report;
   return (
@@ -3032,16 +3040,18 @@ function ReportItem(props: {
         'border-radius': '4px',
       }}
     >
-      <Button
-        type="button"
-        active={props.done}
-        disabled={props.busy}
-        aria-label={props.done ? t('usage.reports.restore') : t('usage.reports.markDone')}
-        onClick={props.onToggle}
-        title={props.done ? t('usage.reports.restore') : t('usage.reports.markDone')}
-      >
-        {props.done ? '↺' : '✓'}
-      </Button>
+      <Show when={props.onToggle}>
+        <Button
+          type="button"
+          active={props.done}
+          disabled={props.busy}
+          aria-label={props.done ? t('usage.reports.restore') : t('usage.reports.markDone')}
+          onClick={() => props.onToggle?.()}
+          title={props.done ? t('usage.reports.restore') : t('usage.reports.markDone')}
+        >
+          {props.done ? '↺' : '✓'}
+        </Button>
+      </Show>
       <div style={{ flex: 1 }}>
         <div style={{ 'font-size': '0.75rem', color: 'var(--muted)', 'margin-bottom': '0.25rem' }}>
           {fmtTime(r().ts)} ·{' '}
@@ -3070,6 +3080,9 @@ function ReportItem(props: {
 
 export function BacklogReports(props: {
   reports: { active: BugReport[]; done: BugReport[] };
+  /** Staging shows production's reports, but its check-off would write to
+   *  staging's own store, so there the list has no buttons. */
+  readOnly?: boolean;
 }): JSX.Element {
   // A click moves the report at once; the POST persists it and invalidates the
   // backlog cache. One request per report at a time: its button is disabled
@@ -3108,6 +3121,11 @@ export function BacklogReports(props: {
       <h3 style={{ 'font-size': '0.8rem', color: 'var(--muted)', margin: '0 0 0.4rem' }}>
         {t('usage.reports.title', { count: fmtInt(active().length) })}
       </h3>
+      <Show when={props.readOnly}>
+        <p style={{ color: 'var(--muted)', 'font-size': '0.82rem', margin: '0 0 0.6rem' }}>
+          {t('usage.reports.readOnly')}
+        </p>
+      </Show>
       <Show
         when={active().length > 0}
         fallback={
@@ -3123,7 +3141,7 @@ export function BacklogReports(props: {
                 report={r}
                 done={false}
                 busy={busy(r)}
-                onToggle={() => toggle(r.ts, true)}
+                onToggle={props.readOnly ? undefined : () => toggle(r.ts, true)}
               />
             )}
           </For>
@@ -3137,7 +3155,12 @@ export function BacklogReports(props: {
           <ul style={{ 'list-style': 'none', padding: 0, margin: 0 }}>
             <For each={done()}>
               {(r) => (
-                <ReportItem report={r} done busy={busy(r)} onToggle={() => toggle(r.ts, false)} />
+                <ReportItem
+                  report={r}
+                  done
+                  busy={busy(r)}
+                  onToggle={props.readOnly ? undefined : () => toggle(r.ts, false)}
+                />
               )}
             </For>
           </ul>
@@ -3145,6 +3168,12 @@ export function BacklogReports(props: {
       </Show>
     </div>
   );
+}
+
+/** staging.talmud.dev and staging.tanach.dev read production's reports (see
+ *  PROD_USAGE_READS in the worker), with production's studio secret. */
+function onStaging(): boolean {
+  return typeof location !== 'undefined' && location.hostname.startsWith('staging.');
 }
 
 /** The reports tab. Reports are never kept in the localStorage snapshot (see
@@ -3170,15 +3199,17 @@ function ReportsTab(props: { section: Section<BacklogSectionData> }): JSX.Elemen
             >
               <StatusMessage>
                 {t(
-                  studioHeaders()['x-studio-secret']
-                    ? 'usage.reports.badSecret'
-                    : 'usage.reports.locked',
+                  onStaging()
+                    ? 'usage.reports.stagingLocked'
+                    : studioHeaders()['x-studio-secret']
+                      ? 'usage.reports.badSecret'
+                      : 'usage.reports.locked',
                 )}
               </StatusMessage>
             </Show>
           }
         >
-          {(rep) => <BacklogReports reports={rep()} />}
+          {(rep) => <BacklogReports reports={rep()} readOnly={onStaging()} />}
         </Show>
       )}
     </SectionShell>
