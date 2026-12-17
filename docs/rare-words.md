@@ -104,7 +104,7 @@ planted ones and does not fail the meanings every reader and the dictionary agre
 Keep adding checked meanings, starting with the Torah. Position addresses now place
 11,855 of 11,856 source marks on the intended word, with none on a wrong word.
 The 54 restored marks include written/read forms that share one printed word, so
-they do not all add a separate visible underline. All 7,050 reachable notes remain
+they do not all add a separate visible underline. All 7,049 reachable notes remain
 on exactly the same text. Counts and places are unchanged. The placement change
 kept all 407 checked entries. Later exports brought the total to 4,111, with every
 earlier checked meaning unchanged. All 11,440 quotes match their passages.
