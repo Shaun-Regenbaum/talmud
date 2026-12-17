@@ -341,19 +341,6 @@ export function keepBacklogSnapshot(data: BacklogSectionData): BacklogSectionDat
   const { reports: _reports, reportsLocked: _locked, ...rest } = data;
   return rest;
 }
-
-/** Undo one check-off click whose request failed. Only that click's own tick is
- *  removed: if a later click on the same report has replaced it, that later
- *  click owns it now. With the tick gone, the report shows what the server
- *  last said. */
-export function undoTick(
-  overrides: Record<number, boolean>,
-  ts: number,
-  done: boolean,
-): Record<number, boolean> {
-  if (overrides[ts] !== done) return overrides;
-  return Object.fromEntries(Object.entries(overrides).filter(([k]) => Number(k) !== ts));
-}
 interface HealthSectionData {
   jobErrors: JobError[];
   lintFailures: LintFailuresSummary;
@@ -3028,6 +3015,7 @@ function ErrorsSection(props: {
 function ReportItem(props: {
   report: BugReport;
   done: boolean;
+  busy?: boolean;
   onToggle: () => void;
 }): JSX.Element {
   const r = () => props.report;
@@ -3047,6 +3035,7 @@ function ReportItem(props: {
       <Button
         type="button"
         active={props.done}
+        disabled={props.busy}
         aria-label={props.done ? t('usage.reports.restore') : t('usage.reports.markDone')}
         onClick={props.onToggle}
         title={props.done ? t('usage.reports.restore') : t('usage.reports.markDone')}
@@ -3079,29 +3068,39 @@ function ReportItem(props: {
   );
 }
 
-function BacklogReports(props: {
+export function BacklogReports(props: {
   reports: { active: BugReport[]; done: BugReport[] };
 }): JSX.Element {
-  // Optimistic local overrides (ts → done?) layered on the server split, so a
-  // click is instant; the POST persists it and invalidates the backlog cache.
+  // A click moves the report at once; the POST persists it and invalidates the
+  // backlog cache. One request per report at a time: its button is disabled
+  // until the worker answers, so answers can never arrive out of order.
+  // `confirmed` holds what the worker accepted and `pending` the click in
+  // flight. A refused click (it needs the studio secret, which may have
+  // changed in this browser since the list loaded) falls back to the last
+  // confirmed state.
   const request = useDashboardRequest();
-  const [overrides, setOverrides] = createSignal<Record<number, boolean>>({});
+  const [confirmed, setConfirmed] = createSignal<Record<number, boolean>>({});
+  const [pending, setPending] = createSignal<Record<number, boolean>>({});
   const toggle = (ts: number, done: boolean) => {
-    setOverrides((o) => ({ ...o, [ts]: done }));
-    // Take the tick back if the worker refused it (it needs the studio secret,
-    // which may have changed in this browser since the list loaded).
-    const undo = () => setOverrides((o) => undoTick(o, ts, done));
+    if (ts in pending()) return;
+    setPending((p) => ({ ...p, [ts]: done }));
+    const settle = (ok: boolean) => {
+      if (ok) setConfirmed((c) => ({ ...c, [ts]: done }));
+      setPending((p) => Object.fromEntries(Object.entries(p).filter(([k]) => Number(k) !== ts)));
+    };
     void request('/api/admin/report-dismiss', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...studioHeaders() },
       body: JSON.stringify({ ts, done }),
-    }).then((r) => {
-      if (!r.ok) undo();
-    }, undo);
+    }).then(
+      (r) => settle(r.ok),
+      () => settle(false),
+    );
   };
   const all = () => [...props.reports.active, ...props.reports.done];
   const isDone = (r: BugReport) =>
-    overrides()[r.ts] ?? props.reports.done.some((d) => d.ts === r.ts);
+    pending()[r.ts] ?? confirmed()[r.ts] ?? props.reports.done.some((d) => d.ts === r.ts);
+  const busy = (r: BugReport) => r.ts in pending();
   const active = () => all().filter((r) => !isDone(r));
   const done = () => all().filter((r) => isDone(r));
   return (
@@ -3119,7 +3118,14 @@ function BacklogReports(props: {
       >
         <ul style={{ 'list-style': 'none', padding: 0, margin: 0 }}>
           <For each={active()}>
-            {(r) => <ReportItem report={r} done={false} onToggle={() => toggle(r.ts, true)} />}
+            {(r) => (
+              <ReportItem
+                report={r}
+                done={false}
+                busy={busy(r)}
+                onToggle={() => toggle(r.ts, true)}
+              />
+            )}
           </For>
         </ul>
       </Show>
@@ -3130,7 +3136,9 @@ function BacklogReports(props: {
         >
           <ul style={{ 'list-style': 'none', padding: 0, margin: 0 }}>
             <For each={done()}>
-              {(r) => <ReportItem report={r} done onToggle={() => toggle(r.ts, false)} />}
+              {(r) => (
+                <ReportItem report={r} done busy={busy(r)} onToggle={() => toggle(r.ts, false)} />
+              )}
             </For>
           </ul>
         </Collapsible>

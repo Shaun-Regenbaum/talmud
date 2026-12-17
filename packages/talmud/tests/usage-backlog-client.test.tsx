@@ -1,17 +1,20 @@
+import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library';
 import { createRoot } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DashboardRequest } from '../src/client/dashboardRequest';
+import { setLang } from '../src/client/i18n';
 import { studioHeaders } from '../src/client/studioSecret';
 import {
+  BacklogReports,
   type BacklogSectionData,
   keepBacklogSnapshot,
   sectionResource,
-  undoTick,
 } from '../src/client/UsagePage';
 
 // The usage page's backlog holds reader bug reports, which only the owner gets.
 // These pin the browser side: reports never sit in the localStorage snapshot,
-// the owner's secret rides along on the request, and a failed check-off is
-// taken back without undoing a later click.
+// the owner's secret rides along on the request, and a refused check-off goes
+// back to what the worker last accepted.
 
 const SNAP = 'usage.snap.backlog';
 const empty = { total: 0, sightings: 0, sample: [] };
@@ -30,8 +33,12 @@ const withReports = {
   reports: { active: [report], done: [] },
 } as unknown as BacklogSectionData;
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  setLang('en');
+});
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
 });
@@ -74,27 +81,88 @@ describe('the backlog snapshot', () => {
     });
   });
 
+  it('does not let a saved "locked" stand in for a failed fetch', async () => {
+    // The Data page fetches without the secret, so an older snapshot may say
+    // locked. If the owner's own fetch then fails, the tab must show the
+    // error, not "your secret was refused".
+    localStorage.setItem(SNAP, JSON.stringify({ ...withReports, reportsLocked: true }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('down', { status: 500 })),
+    );
+    await createRoot(async (dispose) => {
+      const section = sectionResource<BacklogSectionData>('/api/usage/backlog', SNAP, {
+        keep: keepBacklogSnapshot,
+      });
+      await vi.waitFor(() => expect(section.error()).toBeDefined());
+      expect(section.value()?.reportsLocked).toBeUndefined();
+      dispose();
+    });
+  });
+
   it('sends no secret header when the browser has none', () => {
     expect(studioHeaders()).toEqual({});
   });
 });
 
-describe('taking back a refused check-off', () => {
-  it('removes the tick the failed click made', () => {
-    expect(undoTick({ 1: true, 2: false }, 1, true)).toEqual({ 2: false });
+describe('checking a report off', () => {
+  /** Each POST waits until the test answers it with a status. */
+  function renderReports() {
+    const answers: ((status: number) => void)[] = [];
+    const bodies: { ts: number; done: boolean }[] = [];
+    const request = vi.fn((_path: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Promise<Response>((resolve) => {
+        answers.push((status) => resolve(new Response('{}', { status })));
+      });
+    });
+    // Open the "Done" list so its Restore buttons render.
+    localStorage.setItem('usage.collapse.backlog.reportsDone', '1');
+    const view = render(() => (
+      <DashboardRequest.Provider value={request}>
+        <BacklogReports reports={{ active: [report], done: [] }} />
+      </DashboardRequest.Provider>
+    ));
+    const openCount = () => view.getByRole('heading', { level: 3 }).textContent;
+    return { view, answers, bodies, openCount };
+  }
+
+  it('keeps an accepted Done when a later Restore is refused', async () => {
+    const { view, answers, openCount } = renderReports();
+    fireEvent.click(view.getByRole('button', { name: 'Mark done' }));
+    answers[0](200);
+    await waitFor(() =>
+      expect((view.getByRole('button', { name: 'Restore' }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
+
+    fireEvent.click(view.getByRole('button', { name: 'Restore' }));
+    expect(openCount()).toBe('User reports (1)');
+    answers[1](403);
+    await waitFor(() => expect(openCount()).toBe('User reports (0)'));
   });
 
-  it('leaves a later click on the same report alone', () => {
-    // Done, then Restore; the Done request fails after Restore was clicked.
-    expect(undoTick({ 1: false }, 1, true)).toEqual({ 1: false });
+  it('allows one request per report at a time', async () => {
+    const { view, answers, bodies } = renderReports();
+    fireEvent.click(view.getByRole('button', { name: 'Mark done' }));
+    const restore = view.getByRole('button', { name: 'Restore' }) as HTMLButtonElement;
+    expect(restore.disabled).toBe(true);
+    fireEvent.click(restore);
+    expect(bodies).toEqual([{ ts: 1, done: true }]);
+    answers[0](200);
+    await waitFor(() =>
+      expect((view.getByRole('button', { name: 'Restore' }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
   });
 
-  it('ends on the server state when both clicks fail, in either order', () => {
-    // Done (true) then Restore (false): the overrides hold the last click.
-    const after = { 1: false };
-    const doneFirst = undoTick(undoTick(after, 1, true), 1, false);
-    const restoreFirst = undoTick(undoTick(after, 1, false), 1, true);
-    expect(doneFirst).toEqual({});
-    expect(restoreFirst).toEqual({});
+  it('goes back to active when Done is refused', async () => {
+    const { view, answers, openCount } = renderReports();
+    fireEvent.click(view.getByRole('button', { name: 'Mark done' }));
+    expect(openCount()).toBe('User reports (0)');
+    answers[0](403);
+    await waitFor(() => expect(openCount()).toBe('User reports (1)'));
   });
 });
