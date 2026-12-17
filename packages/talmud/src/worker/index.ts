@@ -3369,10 +3369,13 @@ function getGemaraSlice(
       throw new Error(`unknown tractate: ${tractate}`);
     }
     const cache = env.CACHE;
+    // A Yerushalmi slice is built from the saved page each time (a cheap read),
+    // never saved itself: a saved slice would keep stale text for 30 days.
+    const sliceCache = isYerushalmiTractate(tractate) ? undefined : cache;
     const key = keyForGemara(tractate, page);
-    if (cache && !bypass) {
-      const cached = await kvGetJSONAs<GemaraSlice>(cache, key, gemaraSliceShape);
-      if (cached && (cached.hebrew || !isYerushalmiTractate(tractate))) return cached;
+    if (sliceCache && !bypass) {
+      const cached = await kvGetJSONAs<GemaraSlice>(sliceCache, key, gemaraSliceShape);
+      if (cached) return cached;
     }
     const [hb, sef, segs] = await Promise.all([
       getHebrewBooksDafCached(cache, tractate, page),
@@ -3392,7 +3395,9 @@ function getGemaraSlice(
       segments_he: (segs?.he ?? []).map(stripHtmlServer),
       segments_en: (segs?.en ?? []).map(stripHtmlServer),
     };
-    if (cache) await cache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    if (sliceCache) {
+      await sliceCache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    }
     return slice;
   });
 }
@@ -3409,9 +3414,11 @@ function getCommentariesSlice(
 ): Promise<CommentariesSlice> {
   return coalesce(`slice:commentaries:${tractate}:${page}:${bypass}`, async () => {
     const cache = env.CACHE;
+    // As in getGemaraSlice: a Yerushalmi slice is rebuilt from the saved page.
+    const sliceCache = isYerushalmiTractate(tractate) ? undefined : cache;
     const key = keyForCommentaries(tractate, page);
-    if (cache && !bypass) {
-      const cached = await kvGetJSONAs<CommentariesSlice>(cache, key, commentariesSliceShape);
+    if (sliceCache && !bypass) {
+      const cached = await kvGetJSONAs<CommentariesSlice>(sliceCache, key, commentariesSliceShape);
       if (cached) return cached;
     }
     // Rishonim now arrive as per-comment, segment-anchored entries; collapse them
@@ -3429,7 +3436,9 @@ function getCommentariesSlice(
       }
     }
     const slice: CommentariesSlice = { tractate, page, by_commentator };
-    if (cache) await cache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    if (sliceCache) {
+      await sliceCache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    }
     return slice;
   });
 }

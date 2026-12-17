@@ -105,8 +105,22 @@ export function commentaryMissing(page: YerushalmiDafPage): boolean {
 }
 
 /**
+ * Hebrew abbreviation marks written with keyboard quotes (ס"ל, מתני') turned
+ * into the Hebrew gershayim and geresh (ס״ל, מתני׳). Penei Moshe and Sirilio
+ * use keyboard quotes; a note writer that quotes them copies the bare `"`
+ * into its JSON answer, which then cannot be read. Only a quote touching
+ * Hebrew letters changes, so HTML attributes are never touched.
+ */
+export function hebrewQuoteMarks(text: string): string {
+  return text
+    .replace(/([\u05D0-\u05EA][\u0591-\u05C7]*)"(?=[\u05D0-\u05EA])/g, '$1\u05F4')
+    .replace(/([\u05D0-\u05EA][\u0591-\u05C7]*)'/g, '$1\u05F3');
+}
+
+/**
  * Source HTML as the page should show it: the translator's footnotes and the
- * empty Vilna page markers removed, the rest of the markup kept.
+ * empty Vilna page markers removed, abbreviation marks made Hebrew, the rest
+ * of the markup kept.
  */
 export function cleanYerushalmiHtml(html: string): string {
   const root = parse(html);
@@ -115,7 +129,7 @@ export function cleanYerushalmiHtml(html: string): string {
   for (const el of root.querySelectorAll('i')) {
     if (el.getAttribute('data-overlay')) el.remove();
   }
-  return root.toString();
+  return hebrewQuoteMarks(root.toString());
 }
 
 /** Hebrew words with vowels, cantillation and punctuation removed, for word-for-word checks. */

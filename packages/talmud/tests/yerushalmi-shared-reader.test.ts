@@ -20,6 +20,7 @@ import type { Bindings } from '../src/worker/types';
 import { loadYerushalmiDaf, parseVilnaCatalog } from '../src/worker/yerushalmi-daf';
 import {
   cleanYerushalmiHtml,
+  hebrewQuoteMarks,
   keyForYerushalmiPage,
   quotesPrintedText,
   yerushalmiCommentaryWorks,
@@ -95,6 +96,21 @@ describe('a Yerushalmi page in the shapes the Bavli loaders return', () => {
         'a<sup class="footnote-marker">1</sup><i class="footnote">note <i>x</i> y</i> b<i data-overlay="Vilna Pages" data-value="1b"></i> <b>c</b>',
       ),
     ).toBe('a b <b>c</b>');
+  });
+
+  it('writes Hebrew abbreviation marks so a quoted note cannot break a JSON answer', async () => {
+    expect(hebrewQuoteMarks('אין רבנן כוותי ס"ל')).toBe('אין רבנן כוותי ס״ל');
+    expect(hebrewQuoteMarks("מתני' וכו'")).toBe('מתני׳ וכו׳');
+    expect(hebrewQuoteMarks("מַתְנִי'")).toBe('מַתְנִי׳');
+    expect(hebrewQuoteMarks('<i class="footnote">He said "yes"</i>')).toBe(
+      '<i class="footnote">He said "yes"</i>',
+    );
+    const page = await page1a();
+    const text = [
+      ...yerushalmiSegments(page).he,
+      ...yerushalmiCommentBundle(page).map((c) => c.hebrew),
+    ].join(' ');
+    expect(text).not.toMatch(/[\u05D0-\u05EA][\u0591-\u05C7]*["']/);
   });
 
   it('gives one segment per passage, with English on a passage printed whole', async () => {
