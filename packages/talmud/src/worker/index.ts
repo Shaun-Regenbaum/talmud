@@ -90,6 +90,7 @@ import type { ReviewedEra } from '../lib/sage-graph/types';
 import { adjacentAmud, sefariaAPI, TRACTATE_OPTIONS } from '../lib/sefref';
 import { isValidAmud, iterAmudim, TRACTATE_END_AMUD } from '../lib/sefref/amudim';
 import { TRACTATE_IDS } from '../lib/sefref/hebrewbooks/client';
+import { isYerushalmiTractate, YERUSHALMI_PREFIX } from '../lib/sefref/tractates';
 import {
   type BridgeSection,
   buildBridgeJevRequest,
@@ -118,6 +119,7 @@ import {
 } from '../lib/typing/profile';
 import { buildStatementSpine, crossSectionStatementFlow } from '../lib/typing/statementSpine';
 import { deriveVoiceEdges } from '../lib/typing/voices';
+import { notesAllowedOn, yerushalmiOpenInEnv } from '../lib/yerushalmi-trial';
 import {
   alignOutlineToSegments,
   flattenYerushalmiOutline,
@@ -360,7 +362,6 @@ import {
   wholeDafEnrichmentIds,
 } from './workflow-warm';
 import { yerushalmiRoutes } from './yerushalmi';
-import { yerushalmiAidRoutes } from './yerushalmi-aids';
 import { yerushalmiDafRoutes } from './yerushalmi-daf';
 import { runYomiWarmCron } from './yomi-cron';
 import { yomiRedirectUrl } from './yomi-redirect';
@@ -491,6 +492,22 @@ app.use('/api/*', async (c, next) => {
     status: prod.status,
     headers: { 'content-type': prod.headers.get('content-type') ?? 'application/json' },
   });
+});
+
+// The Yerushalmi reader is a staging trial. Production answers nothing for a
+// Yerushalmi tractate in any path ("Jerusalem Talmud Berakhot"), so no page,
+// note or generation is ever served or started for it there. /api/run carries
+// the tractate in its body and is checked in its handler.
+app.use('/api/*', async (c, next) => {
+  if (yerushalmiOpenInEnv(c.env)) return next();
+  let path = '';
+  try {
+    path = decodeURIComponent(new URL(c.req.url).pathname);
+  } catch {
+    return next();
+  }
+  if (path.includes(YERUSHALMI_PREFIX)) return c.json({ error: 'not available here' }, 404);
+  return next();
 });
 
 app.get('/api/health', (c) => c.json({ ok: true }));
@@ -929,7 +946,6 @@ async function computeDafBridge(env: Bindings, tractate: string, page: string): 
 app.route('/api/sage-graph', sageGraph);
 app.route('/api/yerushalmi', yerushalmiRoutes);
 app.route('/api/yerushalmi-daf', yerushalmiDafRoutes);
-app.route('/api/yerushalmi-aids', yerushalmiAidRoutes);
 
 app.get('/api/sage-index/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
@@ -2636,7 +2652,10 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // counting them would wrongly mark a daf incomplete (e.g. argument.narrative is
   // dev-only on-demand) and deny it the hard edge cache.
   const localEnrichments = CODE_ENRICHMENTS.filter(
-    (e) => e.scope === 'local' && (e.target_mark !== 'argument' || e.id === 'argument.synthesis'),
+    (e) =>
+      e.scope === 'local' &&
+      (e.target_mark !== 'argument' || e.id === 'argument.synthesis') &&
+      producerRunsOn(e.id, tractate),
   );
   const perInstanceTargets = new Set(
     localEnrichments
@@ -2663,7 +2682,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // Marks — one cache entry each. (Awaited before the enrichments pass below, so
   // markCached is populated when the per-instance cold check reads it.)
   await Promise.all(
-    CODE_MARKS.map(async (def) => {
+    CODE_MARKS.filter((def) => producerRunsOn(def.id, tractate)).map(async (def) => {
       const raw = await readCachedResult(
         c.env,
         keyForMark(def, tractate, page, markKeyLang(def, lang)),
@@ -2892,7 +2911,7 @@ app.get('/api/daf-runs/:tractate/:page', async (c) => {
   // (pesukim, aggadata, halacha, argument-move, rabbi, places) round-trips
   // cleanly (the reader reshape preserves the fields instanceIdOf hashes).
   const localEnrichments = CODE_ENRICHMENTS.filter(
-    (e) => e.scope === 'local' && e.target_mark !== 'argument',
+    (e) => e.scope === 'local' && e.target_mark !== 'argument' && producerRunsOn(e.id, tractate),
   );
   // The whole-daf instance id is the same for every whole-daf enrichment
   // ({fields:{}}), so hash it ONCE rather than per producer.
@@ -2914,7 +2933,10 @@ app.get('/api/daf-runs/:tractate/:page', async (c) => {
     }),
   );
   const producers = [
-    ...CODE_MARKS.map((def) => ({ def, isMark: true as const })),
+    ...CODE_MARKS.filter((def) => producerRunsOn(def.id, tractate)).map((def) => ({
+      def,
+      isMark: true as const,
+    })),
     ...localEnrichments.map((def) => ({ def, isMark: false as const })),
   ];
   // KV-overridden defs (Studio-authored, KV wins over code) change BOTH the
@@ -5100,6 +5122,10 @@ async function runMarkOnce(
   if (isStagingOnlyId(def.id) && stagingOnlyBlockedInRun(rc.env)) {
     throw new StagingOnlyProducerError(def.id);
   }
+  if (!producerRunsOn(def.id, tractate)) {
+    throw new Error(`mark ${def.id} does not apply to ${tractate}`);
+  }
+  assertNotesAllowed(rc.env, def.id, tractate, page);
   const res = (await runProducer(RUN_PORTS, rc, 'mark', def, tractate, page, undefined, {
     bypassCache,
     lang: rc.lang,
@@ -5210,6 +5236,7 @@ async function runEnrichmentOnce(
   if (isStagingOnlyId(def.id) && stagingOnlyBlockedInRun(rc.env)) {
     throw new StagingOnlyProducerError(def.id);
   }
+  assertNotesAllowed(rc.env, def.id, tractate, page);
   const effInput = isWholeDafEnrichment(def) ? { fields: {} } : markInput;
   const res = (await runProducer(RUN_PORTS, rc, 'enrich', def, tractate, page, effInput, {
     bypassCache,
@@ -5481,6 +5508,28 @@ export async function cacheKeyForRunBody(
  * workflow skips them and the daf-view does not count them as missing. They run
  * only from an explicit, trusted warm (the studio, a dev with the secret).
  */
+/**
+ * Producers that only make sense on a Bavli page. `yerushalmi` compares a Bavli
+ * page with its Yerushalmi parallel. A Yerushalmi page never lists, warms or
+ * runs these (nor anything built on them); every other producer runs on it.
+ */
+const BAVLI_ONLY_PRODUCERS = new Set(['yerushalmi']);
+
+/** The generation chokepoint for the Yerushalmi trial: never on production, and
+ *  only on the trial pages (see yerushalmi-trial.ts). Bavli pages always pass. */
+function assertNotesAllowed(env: Bindings, id: string, tractate: string, page: string): void {
+  if (!isYerushalmiTractate(tractate)) return;
+  if (!yerushalmiOpenInEnv(env)) throw new StagingOnlyProducerError(id);
+  if (!notesAllowedOn(tractate, page)) {
+    throw new Error(`notes for ${tractate} ${page} are not part of the trial`);
+  }
+}
+export function producerRunsOn(id: string, tractate: string): boolean {
+  if (!isYerushalmiTractate(tractate)) return true;
+  const target = findCodeEnrichment(id)?.target_mark ?? id;
+  return !BAVLI_ONLY_PRODUCERS.has(id) && !BAVLI_ONLY_PRODUCERS.has(target);
+}
+
 export function isExperimentalProducer(id: string): boolean {
   const m = findCodeMark(id);
   if (m) return m.experimental === true;
@@ -5545,6 +5594,16 @@ app.post('/api/run', async (c) => {
   // retry) — refuse it at the entrance instead.
   if (!isValidAmud(body.tractate, body.page)) {
     return c.json({ error: `unknown daf: ${body.tractate} ${body.page}` }, 404);
+  }
+  if (
+    isYerushalmiTractate(body.tractate) &&
+    (!yerushalmiOpenInEnv(c.env) || !notesAllowedOn(body.tractate, body.page))
+  ) {
+    return c.json({ error: `no notes are written for ${body.tractate} ${body.page}` }, 404);
+  }
+  const askedFor = body.mark_id ?? body.enrichment_id;
+  if (askedFor && !producerRunsOn(askedFor, body.tractate)) {
+    return c.json({ error: `${askedFor} does not apply to ${body.tractate}` }, 404);
   }
 
   // Hijack lockdown: the privileged knobs let a caller run arbitrary prompts
@@ -7941,11 +8000,15 @@ export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams>
     const lang: ContentLang = parseLang(event.payload.lang);
     const wrapped = wrapEnv(withStaging(this.env));
     // Experimental (dev-only) producers are never generated in the background.
-    const marksLite = CODE_MARKS.filter((m) => !isExperimentalProducer(m.id)).map((m) => ({
+    const marksLite = CODE_MARKS.filter(
+      (m) => !isExperimentalProducer(m.id) && producerRunsOn(m.id, tractate),
+    ).map((m) => ({
       id: m.id,
       anchor: (m as { anchor?: string }).anchor,
     }));
-    const enrichLite = CODE_ENRICHMENTS.filter((e) => !isExperimentalProducer(e.id)).map((e) => ({
+    const enrichLite = CODE_ENRICHMENTS.filter(
+      (e) => !isExperimentalProducer(e.id) && producerRunsOn(e.id, tractate),
+    ).map((e) => ({
       id: e.id,
       scope: e.scope,
       target_mark: e.target_mark,

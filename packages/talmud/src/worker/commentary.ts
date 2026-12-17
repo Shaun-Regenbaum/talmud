@@ -7,12 +7,14 @@ import { classifyAiUnavailable } from '@corpus/core/llm/ai-status';
 import { type LLMModelId, runLLM } from '@corpus/core/llm/llm';
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { isYerushalmiTractate } from '../lib/sefref/tractates';
 import { aiUnavailableJson } from './ai-failure';
 import { keyForCommentaryText, keyForCommentaryWorks } from './cache-keys';
 import { kvGetJSONAs } from './kv-json';
 import { getSefariaSegmentsCached } from './source-cache';
 import { recordTelemetry } from './telemetry';
 import type { Bindings } from './types';
+import { getYerushalmiPageCached, yerushalmiCommentaryWorks } from './yerushalmi-source';
 
 interface CommentaryComment {
   anchorRef: string; // e.g. "Berakhot 5a:3" or "Berakhot 5a:3:1-4"
@@ -66,6 +68,11 @@ export async function fetchCommentaryWorks(
   | { error: string; permanent?: boolean }
 > {
   const cache = env.CACHE;
+  // A Yerushalmi page lists its two printed commentaries, read from the saved page.
+  if (isYerushalmiTractate(tractate)) {
+    const y = await getYerushalmiPageCached(cache, tractate, page);
+    return y ? yerushalmiCommentaryWorks(y, tractate) : { error: 'Yerushalmi page unavailable' };
+  }
   const cacheKey = keyForCommentaryWorks(tractate, page);
   if (cache && !bypassCache) {
     const hit = await kvGetJSONAs<{

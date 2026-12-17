@@ -32,6 +32,7 @@ import {
   fromTopics,
 } from '../lib/context/fromSefaria';
 import type { ContextSource } from '../lib/context/sources';
+import { isYerushalmiTractate } from '../lib/sefref/tractates';
 import type { CacheTrack } from './source-cache';
 import {
   getDafTopicsCached,
@@ -157,7 +158,10 @@ export async function collectContext(
 
   const items: ContextItem[] = [];
   if (mishna) items.push(...fromMishna(mishna));
-  if (sefariaPage) {
+  // On a Yerushalmi page the side columns hold Penei Moshe and the outer
+  // commentary, not Rashi and Tosafot. They reach the context once, under their
+  // own names, through the rishonim bundle below.
+  if (sefariaPage && !isYerushalmiTractate(tractate)) {
     items.push(...fromCommentaryPieces('rashi', sefariaPage.rashi));
     items.push(...fromCommentaryPieces('tosafot', sefariaPage.tosafot));
   }

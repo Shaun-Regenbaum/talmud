@@ -60,6 +60,36 @@ export const TRACTATE_END_AMUD: Record<string, string> = {
   niddah: '73a',
 };
 
+/**
+ * Last Vilna page per Yerushalmi tractate, keyed like TRACTATE_END_AMUD. The
+ * Vilna Yerushalmi starts at 1a. The full "Jerusalem Talmud ..." name keeps
+ * these apart from the Bavli tractate of the same name. Berakhot checked
+ * against Sefaria's Vilna page index on 2026-12-17.
+ */
+export const YERUSHALMI_END_PAGE: Record<string, string> = {
+  'jerusalem talmud berakhot': '68a',
+};
+
+/** Page number counting from 1a = 1, or null for a malformed page. */
+function vilnaNumber(page: string): number | null {
+  const m = page.match(/^(\d+)([ab])$/);
+  if (!m) return null;
+  const n = parseInt(m[1], 10);
+  if (n < 1) return null;
+  return n * 2 + (m[2] === 'a' ? -1 : 0);
+}
+
+function vilnaPage(n: number): string {
+  return `${Math.ceil(n / 2)}${n % 2 === 1 ? 'a' : 'b'}`;
+}
+
+/** The Yerushalmi page range as numbers, or null when `tractate` is not a Yerushalmi tractate. */
+function yerushalmiExtent(tractate: string): { start: number; end: number } | null {
+  const end = YERUSHALMI_END_PAGE[tractate.toLowerCase()];
+  const endNum = end ? vilnaNumber(end) : null;
+  return endNum ? { start: 1, end: endNum } : null;
+}
+
 export function amudToNumber(amud: string): number | null {
   const m = amud.match(/^(\d+)([ab])$/);
   if (!m) return null;
@@ -81,6 +111,13 @@ export function numberToAmud(n: number): string | null {
  * unknown.
  */
 export function adjacentAmud(tractate: string, daf: string, delta: -1 | 1): string | null {
+  const yer = yerushalmiExtent(tractate);
+  if (yer) {
+    const cur = vilnaNumber(daf);
+    if (cur == null) return null;
+    const next = cur + delta;
+    return next < yer.start || next > yer.end ? null : vilnaPage(next);
+  }
   const end = TRACTATE_END_AMUD[tractate.toLowerCase()];
   if (!end) return null;
   const cur = amudToNumber(daf);
@@ -97,6 +134,11 @@ export function adjacentAmud(tractate: string, daf: string, delta: -1 | 1): stri
  * Yields nothing if the tractate bounds are not registered.
  */
 export function* iterAmudim(tractate: string): Generator<string> {
+  const yer = yerushalmiExtent(tractate);
+  if (yer) {
+    for (let n = yer.start; n <= yer.end; n++) yield vilnaPage(n);
+    return;
+  }
   const end = TRACTATE_END_AMUD[tractate.toLowerCase()];
   if (!end) return;
   const endNum = amudToNumber(end);
@@ -119,6 +161,11 @@ export function* iterAmudim(tractate: string): Generator<string> {
  * exist.
  */
 export function isValidAmud(tractate: string, page: string): boolean {
+  const yer = yerushalmiExtent(tractate);
+  if (yer) {
+    const cur = vilnaNumber(page.trim());
+    return cur != null && cur >= yer.start && cur <= yer.end;
+  }
   const end = TRACTATE_END_AMUD[tractate.toLowerCase()];
   if (!end) return false;
   const cur = amudToNumber(page.trim());
@@ -135,6 +182,12 @@ export function isValidAmud(tractate: string, page: string): boolean {
  * the last amud stays put instead of walking onto a page that doesn't exist.
  */
 export function clampAmud(tractate: string, page: string): string {
+  const yer = yerushalmiExtent(tractate);
+  if (yer) {
+    const cur = vilnaNumber(page.trim());
+    if (cur == null) return page;
+    return cur > yer.end ? vilnaPage(yer.end) : page.trim();
+  }
   const end = TRACTATE_END_AMUD[tractate.toLowerCase()];
   if (!end) return page;
   const cur = amudToNumber(page.trim());

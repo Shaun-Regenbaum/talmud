@@ -1,18 +1,17 @@
-export interface YerushalmiLocation {
-  chapter: number;
-  halakhah: number;
-  segment?: number;
-}
+/**
+ * The Yerushalmi opens in the same reader as the Bavli, addressed like a Bavli
+ * page: ?tractate=Jerusalem Talmud Berakhot&page=1a. Old #yerushalmi links
+ * (#yerushalmi, #yerushalmi/Berakhot/2b) land on the page they name, or on 1a.
+ */
+const PAGE_LINK = /^yerushalmi\/Berakhot\/([1-9]\d{0,3}[ab])$/;
 
-export function parseYerushalmiHash(hash: string): YerushalmiLocation | null {
-  if (hash === '#yerushalmi') return { chapter: 1, halakhah: 1 };
-  const match = /^#yerushalmi\/Berakhot\/([1-9]\d*)\/([1-9]\d*)(?:\/([1-9]\d*))?$/.exec(hash);
-  if (!match) return null;
-  const numbers = match.slice(1).filter(Boolean).map(Number);
-  if (!numbers.every(Number.isSafeInteger)) return null;
-  return { chapter: numbers[0], halakhah: numbers[1], segment: numbers[2] };
-}
-
-export function yerushalmiHash(location: YerushalmiLocation): string {
-  return `#yerushalmi/Berakhot/${location.chapter}/${location.halakhah}${location.segment ? `/${location.segment}` : ''}`;
+/** The reader address for a #yerushalmi hash (without its leading #). */
+export function yerushalmiReaderUrl(hash: string, base: string = window.location.href): string {
+  const page = PAGE_LINK.exec(hash.replace(/^#/, ''))?.[1] ?? '1a';
+  const url = new URL(base);
+  url.hash = '';
+  url.search = '';
+  url.searchParams.set('tractate', 'Jerusalem Talmud Berakhot');
+  url.searchParams.set('page', page);
+  return url.toString();
 }

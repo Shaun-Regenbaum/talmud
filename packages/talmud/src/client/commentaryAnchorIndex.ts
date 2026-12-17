@@ -128,3 +128,35 @@ export async function fetchCommentaryAnchorIndex(
   sessionCache.set(key, idx);
   return idx;
 }
+
+/**
+ * The same index built from the page's own piece keys, for a page whose
+ * commentary is not linked on Sefaria by page (the Yerushalmi). There a piece
+ * key "S:P" names passage S on this page (1-based), so each piece glosses
+ * segment S-1.
+ */
+export function indexFromPieceKeys(
+  rashiKeys: readonly string[] | undefined,
+  tosafotKeys: readonly string[] | undefined,
+): CommentaryAnchorIndex {
+  const links: SefariaLink[] = [];
+  const add = (type: Comm, keys: readonly string[] | undefined) => {
+    for (const key of keys ?? []) {
+      const s = parseInt(key.split(':')[0] ?? '', 10);
+      if (!Number.isFinite(s) || s < 1) continue;
+      links.push({
+        daf: '',
+        sentenceIndexStart: s - 1,
+        sentenceIndexEnd: s - 1,
+        // buildIndex reads the trailing ":S:P" of the ref as the piece key.
+        ref: `page:${key}`,
+        category: 'Commentary',
+        title: { en: '', he: '' },
+        commentaryType: type,
+      });
+    }
+  };
+  add('rashi', rashiKeys);
+  add('tosafot', tosafotKeys);
+  return buildIndex(links);
+}

@@ -33,6 +33,7 @@ import {
   type YerushalmiBundle,
 } from '../lib/sefref';
 import type { DafyomiDaf } from '../lib/sefref/dafyomi/schema';
+import { isYerushalmiTractate } from '../lib/sefref/tractates';
 import {
   keyForCodeSources,
   keyForDafTopics,
@@ -51,6 +52,12 @@ import {
 import { scrapeDafyomiLive } from './dafyomi-live';
 import { kvGetJSONAs, parseJSONAs } from './kv-json';
 import { sefariaSegmentsShape } from './kv-shapes';
+import {
+  getYerushalmiPageCached,
+  yerushalmiCommentBundle,
+  yerushalmiPageData,
+  yerushalmiSegments,
+} from './yerushalmi-source';
 
 const TTL_30_DAYS = 60 * 60 * 24 * 30;
 const TTL_NEGATIVE = 60 * 60;
@@ -229,6 +236,8 @@ export async function getHebrewBooksDafCached(
   page: string,
   track?: CacheTrack,
 ): Promise<HebrewBooksDaf | null> {
+  // The Yerushalmi has no HebrewBooks page; its text comes through getSefariaPageCached.
+  if (isYerushalmiTractate(tractate)) return null;
   // v2: extractShastext now bounds each column by its enclosing </fieldset>
   // and tolerates HebrewBooks' malformed chapter-boundary markup (unclosed
   // Gemara <div> at a perek end, stray leading </div> at a perek start). v1
@@ -258,6 +267,11 @@ export async function getSefariaPageCached(
   page: string,
   track?: CacheTrack,
 ): Promise<TalmudPageData | null> {
+  if (isYerushalmiTractate(tractate)) {
+    const y = await getYerushalmiPageCached(cache, tractate, page);
+    track?.onCache?.(y ? 'hit' : 'miss');
+    return y ? yerushalmiPageData(y) : null;
+  }
   // v5: added pieceKeys (Sefaria's 1-based "S:P" position strings) parallel
   // to pieces — v4 entries don't have them, so the daf↔commentary click
   // anchor falls back to the broken global-index path. Bumping forces a
@@ -316,6 +330,11 @@ export async function getRishonimCached(
   page: string,
   track?: CacheTrack,
 ): Promise<RishonimBundle> {
+  // A Yerushalmi page's commentary is its two printed commentaries.
+  if (isYerushalmiTractate(tractate)) {
+    const y = await getYerushalmiPageCached(cache, tractate, page);
+    return y ? yerushalmiCommentBundle(y) : [];
+  }
   // v2: per-comment, segment-anchored RishonComment[] (was a whole-daf blob
   // Record<label, snippet>). v3: expanded the Rishonim allowlist (Yad Ramah,
   // Ri Migash, Rabbeinu Gershom, Tosafot Rid/HaRosh, Shita Mekubetzet, Baal
@@ -345,6 +364,8 @@ export async function getHalachaRefsCached(
   page: string,
   track?: CacheTrack,
 ): Promise<HalachicRefBundle> {
+  // Sefaria's links and dafyomi.co.il are read by Bavli page; a Yerushalmi page has none of these.
+  if (isYerushalmiTractate(tractate)) return {};
   // v2: snippets carry segStart/segEnd (the linked daf segment).
   // v3: snippets carry einMishpat (Ein Mishpat / Ner Mitzvah classical
   // codification flag), and Ein Mishpat refs sort first within each book.
@@ -400,6 +421,8 @@ export async function getDafTopicsCached(
   page: string,
   track?: CacheTrack,
 ): Promise<SefariaTopicBundle> {
+  // Sefaria's links and dafyomi.co.il are read by Bavli page; a Yerushalmi page has none of these.
+  if (isYerushalmiTractate(tractate)) return [];
   const key = keyForDafTopics(tractate, page);
   const hit = await readCache<SefariaTopicBundle>(cache, key, dafTopicBundle);
   track?.onCache?.(hit ? 'hit' : 'miss');
@@ -424,6 +447,8 @@ export async function getMishnaBundleCached(
   page: string,
   track?: CacheTrack,
 ): Promise<MishnaBundle> {
+  // Sefaria's links and dafyomi.co.il are read by Bavli page; a Yerushalmi page has none of these.
+  if (isYerushalmiTractate(tractate)) return [];
   const key = keyForMishnaBundle(tractate, page);
   const hit = await readCache<MishnaBundle>(cache, key, mishnaBundle);
   track?.onCache?.(hit ? 'hit' : 'miss');
@@ -449,6 +474,8 @@ export async function getYerushalmiCached(
   tractate: string,
   page: string,
 ): Promise<YerushalmiBundle> {
+  // Sefaria's links and dafyomi.co.il are read by Bavli page; a Yerushalmi page has none of these.
+  if (isYerushalmiTractate(tractate)) return [];
   const key = keyForYerushalmi(tractate, page);
   const hit = await readCache<YerushalmiBundle>(cache, key, yerushalmiBundle);
   if (hit) return hit;
@@ -471,6 +498,8 @@ export async function readCachedYerushalmi(
   tractate: string,
   page: string,
 ): Promise<YerushalmiBundle> {
+  // Sefaria's links and dafyomi.co.il are read by Bavli page; a Yerushalmi page has none of these.
+  if (isYerushalmiTractate(tractate)) return [];
   return (
     (await readCache<YerushalmiBundle>(
       cache,
@@ -493,6 +522,8 @@ export async function getTalmudParallelsCached(
   tractate: string,
   page: string,
 ): Promise<TalmudParallel[]> {
+  // Sefaria's links and dafyomi.co.il are read by Bavli page; a Yerushalmi page has none of these.
+  if (isYerushalmiTractate(tractate)) return [];
   const key = keyForTalmudParallels(tractate, page);
   const hit = await readCache<TalmudParallel[]>(cache, key, talmudParallels);
   if (hit) return hit;
@@ -516,6 +547,8 @@ export async function getParallelCandidatesCached(
   tractate: string,
   page: string,
 ): Promise<ParallelCandidate[]> {
+  // Sefaria's links and dafyomi.co.il are read by Bavli page; a Yerushalmi page has none of these.
+  if (isYerushalmiTractate(tractate)) return [];
   const key = keyForParallelCandidates(tractate, page);
   const hit = await readCache<ParallelCandidate[]>(cache, key, parallelCandidates);
   if (hit) return hit;
@@ -540,6 +573,8 @@ export async function readCachedTalmudParallels(
   tractate: string,
   page: string,
 ): Promise<TalmudParallel[] | null> {
+  // Sefaria's links and dafyomi.co.il are read by Bavli page; a Yerushalmi page has none of these.
+  if (isYerushalmiTractate(tractate)) return [];
   return (
     (await readCache<TalmudParallel[]>(
       cache,
@@ -604,6 +639,8 @@ export async function getDafyomiContentCached(
   page: string,
   opts: DafyomiFetchOpts = {},
 ): Promise<DafyomiDaf | null> {
+  // Sefaria's links and dafyomi.co.il are read by Bavli page; a Yerushalmi page has none of these.
+  if (isYerushalmiTractate(tractate)) return null;
   const { assetOrigin, refresh, allowLive, track } = opts;
   const m = page.match(/^(\d+)/);
   if (!m) return null;
@@ -669,6 +706,11 @@ export async function getSefariaSegmentsCached(
   page: string,
   track?: CacheTrack,
 ): Promise<SefariaSegments | null> {
+  if (isYerushalmiTractate(tractate)) {
+    const y = await getYerushalmiPageCached(cache, tractate, page);
+    track?.onCache?.(y ? 'hit' : 'miss');
+    return y ? yerushalmiSegments(y) : null;
+  }
   const cacheKey = keyForSefariaSegments(tractate, page);
   if (cache) {
     const cached = parseJSONAs<SefariaSegments>(
