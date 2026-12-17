@@ -27,7 +27,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-17',
     title: 'Read the Yerushalmi in the same reader as the Bavli',
-    body: 'Yerushalmi Berakhot now opens in the normal reader, with Penei Moshe and Sirilio beside the text. Pages 1a to 2b get the same notes as a Bavli page: the overview, the argument map, sages with their cards, verses, places, background and the rest. The separate Yerushalmi page is gone. The preview remains staging-only.',
+    body: 'Yerushalmi Berakhot now opens in the normal reader, with Penei Moshe and Sirilio beside the text. Pages 1a to 2b get the same notes as a Bavli page: the overview, the argument map, sages with their cards, verses, places, background and the rest. Abbreviations in the commentaries use Hebrew marks (ס״ל, not ס"ל). The separate Yerushalmi page is gone. The preview remains staging-only.',
   },
   {
     date: '2026-12-17',

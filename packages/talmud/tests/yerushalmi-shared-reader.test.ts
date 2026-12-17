@@ -20,8 +20,10 @@ import type { Bindings } from '../src/worker/types';
 import { loadYerushalmiDaf, parseVilnaCatalog } from '../src/worker/yerushalmi-daf';
 import {
   cleanYerushalmiHtml,
+  hebrewQuoteMarks,
   keyForYerushalmiPage,
   quotesPrintedText,
+  readSavedYerushalmiPage,
   yerushalmiCommentaryWorks,
   yerushalmiCommentBundle,
   yerushalmiPageData,
@@ -95,6 +97,25 @@ describe('a Yerushalmi page in the shapes the Bavli loaders return', () => {
         'a<sup class="footnote-marker">1</sup><i class="footnote">note <i>x</i> y</i> b<i data-overlay="Vilna Pages" data-value="1b"></i> <b>c</b>',
       ),
     ).toBe('a b <b>c</b>');
+  });
+
+  it('writes Hebrew abbreviation marks so a quoted note cannot break a JSON answer', async () => {
+    expect(hebrewQuoteMarks('אין רבנן כוותי ס"ל')).toBe('אין רבנן כוותי ס״ל');
+    expect(hebrewQuoteMarks("מתני' וכו'")).toBe('מתני׳ וכו׳');
+    expect(hebrewQuoteMarks("מַתְנִי'")).toBe('מַתְנִי׳');
+    expect(hebrewQuoteMarks('<i class="footnote">He said "yes"</i>')).toBe(
+      '<i class="footnote">He said "yes"</i>',
+    );
+    // Text only: a single-quoted attribute that ends in a Hebrew letter stays whole.
+    expect(cleanYerushalmiHtml(`<span title='שלום'>ס"ל</span>`)).toBe(
+      `<span title='שלום'>ס״ל</span>`,
+    );
+    const page = await page1a();
+    const text = [
+      ...yerushalmiSegments(page).he,
+      ...yerushalmiCommentBundle(page).map((c) => c.hebrew),
+    ].join(' ');
+    expect(text).not.toMatch(/[\u05D0-\u05EA][\u0591-\u05C7]*["']/);
   });
 
   it('gives one segment per passage, with English on a passage printed whole', async () => {
@@ -171,6 +192,38 @@ describe('the Bavli loaders route a Yerushalmi tractate to its saved page', () =
     expect(await getMishnaBundleCached(kv, Y, '1a')).toEqual([]);
     expect(await getHalachaRefsCached(kv, Y, '1a')).toEqual({});
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('reads that must not fetch', () => {
+  it('reads a saved Yerushalmi page and never fetches one', async () => {
+    const page = await page1a();
+    const store = new Map([[keyForYerushalmiPage(Y, '1a'), JSON.stringify(page)]]);
+    const kv = { get: async (k: string) => store.get(k) ?? null } as unknown as KVNamespace;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    expect((await readSavedYerushalmiPage(kv, Y, '1a'))?.page).toBe('1a');
+    expect(await readSavedYerushalmiPage(kv, Y, '1b')).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('finds the dictionary meaning of an abbreviation written with Hebrew marks', async () => {
+    const kv = { get: async () => null, put: async () => {} };
+    const ask = (word: string) =>
+      workerApp.request(
+        'https://staging.talmud.dev/api/translate',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+          body: JSON.stringify({ tractate: Y, page: '1a', word }),
+        },
+        { CACHE: kv, APP_ENV: 'staging' } as unknown as Bindings,
+        { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext,
+      );
+    const keyboard = (await (await ask("מתני'")).json()) as { _model?: string };
+    const hebrew = (await (await ask('מתני׳')).json()) as { _model?: string };
+    expect(keyboard._model).toBe('dict');
+    expect(hebrew._model).toBe('dict');
   });
 });
 

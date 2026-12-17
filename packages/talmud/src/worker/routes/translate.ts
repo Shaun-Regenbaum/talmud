@@ -264,7 +264,12 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     }
     const t0 = Date.now();
     // Reviewed phrases cover all reader languages. The single-word list is English.
-    const dictGloss = lookupGloss(word, targetLang);
+    // Yerushalmi text writes abbreviations with Hebrew marks (מתני׳, ס״ל); the
+    // dictionary lists them with keyboard quotes.
+    const dictGloss = lookupGloss(
+      isYerushalmi ? word.replace(/\u05F3/g, "'").replace(/\u05F4/g, '"') : word,
+      targetLang,
+    );
     if (dictGloss) {
       recordTelemetry(c, {
         endpoint: 'translate',

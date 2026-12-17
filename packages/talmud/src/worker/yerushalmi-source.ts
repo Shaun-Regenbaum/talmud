@@ -13,7 +13,7 @@
  * outer commentary (see yerushalmiCommentaryColumns).
  */
 
-import { parse } from 'node-html-parser';
+import { type Node as HtmlNode, NodeType, parse } from 'node-html-parser';
 import type { RishonimBundle, TalmudPageData } from '../lib/sefref/sefaria/client';
 import { yerushalmiBaseTractate } from '../lib/sefref/tractates';
 import type { YerushalmiDafCatalog, YerushalmiDafPage } from '../lib/yerushalmi-daf';
@@ -105,8 +105,22 @@ export function commentaryMissing(page: YerushalmiDafPage): boolean {
 }
 
 /**
+ * Hebrew abbreviation marks written with keyboard quotes (ס"ל, מתני') turned
+ * into the Hebrew gershayim and geresh (ס״ל, מתני׳). Penei Moshe and Sirilio
+ * use keyboard quotes; a note writer that quotes them copies the bare `"`
+ * into its JSON answer, which then cannot be read. Only a quote touching
+ * Hebrew letters changes. Apply it to text, not markup (see cleanYerushalmiHtml).
+ */
+export function hebrewQuoteMarks(text: string): string {
+  return text
+    .replace(/([\u05D0-\u05EA][\u0591-\u05C7]*)"(?=[\u05D0-\u05EA])/g, '$1\u05F4')
+    .replace(/([\u05D0-\u05EA][\u0591-\u05C7]*)'/g, '$1\u05F3');
+}
+
+/**
  * Source HTML as the page should show it: the translator's footnotes and the
- * empty Vilna page markers removed, the rest of the markup kept.
+ * empty Vilna page markers removed, abbreviation marks made Hebrew, the rest
+ * of the markup kept.
  */
 export function cleanYerushalmiHtml(html: string): string {
   const root = parse(html);
@@ -115,7 +129,25 @@ export function cleanYerushalmiHtml(html: string): string {
   for (const el of root.querySelectorAll('i')) {
     if (el.getAttribute('data-overlay')) el.remove();
   }
+  // Text only: an attribute value in single quotes can end in a Hebrew letter.
+  const marks = (node: HtmlNode) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === NodeType.TEXT_NODE) child.rawText = hebrewQuoteMarks(child.rawText);
+      else marks(child);
+    }
+  };
+  marks(root);
   return root.toString();
+}
+
+/** The saved page only, never fetched: for reads that must not add a remote call. */
+export async function readSavedYerushalmiPage(
+  cache: KVNamespace | undefined,
+  tractate: string,
+  page: string,
+): Promise<YerushalmiDafPage | null> {
+  const hit = await readJson<YerushalmiDafPage>(cache, keyForYerushalmiPage(tractate, page));
+  return hit?.fragments?.length ? hit : null;
 }
 
 /** Hebrew words with vowels, cantillation and punctuation removed, for word-for-word checks. */

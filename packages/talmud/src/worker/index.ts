@@ -90,7 +90,11 @@ import type { ReviewedEra } from '../lib/sage-graph/types';
 import { adjacentAmud, sefariaAPI, TRACTATE_OPTIONS } from '../lib/sefref';
 import { isValidAmud, iterAmudim, TRACTATE_END_AMUD } from '../lib/sefref/amudim';
 import { TRACTATE_IDS } from '../lib/sefref/hebrewbooks/client';
-import { isYerushalmiTractate, looksLikeYerushalmi } from '../lib/sefref/tractates';
+import {
+  isYerushalmiTractate,
+  looksLikeYerushalmi,
+  YERUSHALMI_TRACTATE_OPTIONS,
+} from '../lib/sefref/tractates';
 import {
   type BridgeSection,
   buildBridgeJevRequest,
@@ -363,6 +367,7 @@ import {
 } from './workflow-warm';
 import { yerushalmiRoutes } from './yerushalmi';
 import { yerushalmiDafRoutes } from './yerushalmi-daf';
+import { readSavedYerushalmiPage, yerushalmiSegments } from './yerushalmi-source';
 import { runYomiWarmCron } from './yomi-cron';
 import { yomiRedirectUrl } from './yomi-redirect';
 
@@ -1639,7 +1644,10 @@ function sectionExitMarks(
  *  keyed under. Falls back to the input when unknown. */
 function canonicalTractateName(slug: string): string {
   const s = slugTractate(slug);
-  return TRACTATE_OPTIONS.find((o) => slugTractate(o.value) === s)?.value ?? slug;
+  return (
+    [...TRACTATE_OPTIONS, ...YERUSHALMI_TRACTATE_OPTIONS].find((o) => slugTractate(o.value) === s)
+      ?.value ?? slug
+  );
 }
 
 // Hard cap on dapim swept per LIVE /api/spine-view build: each warmed daf costs
@@ -3369,10 +3377,13 @@ function getGemaraSlice(
       throw new Error(`unknown tractate: ${tractate}`);
     }
     const cache = env.CACHE;
+    // A Yerushalmi slice is built from the saved page each time (a cheap read),
+    // never saved itself: a saved slice would keep stale text for 30 days.
+    const sliceCache = isYerushalmiTractate(tractate) ? undefined : cache;
     const key = keyForGemara(tractate, page);
-    if (cache && !bypass) {
-      const cached = await kvGetJSONAs<GemaraSlice>(cache, key, gemaraSliceShape);
-      if (cached && (cached.hebrew || !isYerushalmiTractate(tractate))) return cached;
+    if (sliceCache && !bypass) {
+      const cached = await kvGetJSONAs<GemaraSlice>(sliceCache, key, gemaraSliceShape);
+      if (cached) return cached;
     }
     const [hb, sef, segs] = await Promise.all([
       getHebrewBooksDafCached(cache, tractate, page),
@@ -3392,7 +3403,9 @@ function getGemaraSlice(
       segments_he: (segs?.he ?? []).map(stripHtmlServer),
       segments_en: (segs?.en ?? []).map(stripHtmlServer),
     };
-    if (cache) await cache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    if (sliceCache) {
+      await sliceCache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    }
     return slice;
   });
 }
@@ -3409,9 +3422,11 @@ function getCommentariesSlice(
 ): Promise<CommentariesSlice> {
   return coalesce(`slice:commentaries:${tractate}:${page}:${bypass}`, async () => {
     const cache = env.CACHE;
+    // As in getGemaraSlice: a Yerushalmi slice is rebuilt from the saved page.
+    const sliceCache = isYerushalmiTractate(tractate) ? undefined : cache;
     const key = keyForCommentaries(tractate, page);
-    if (cache && !bypass) {
-      const cached = await kvGetJSONAs<CommentariesSlice>(cache, key, commentariesSliceShape);
+    if (sliceCache && !bypass) {
+      const cached = await kvGetJSONAs<CommentariesSlice>(sliceCache, key, commentariesSliceShape);
       if (cached) return cached;
     }
     // Rishonim now arrive as per-comment, segment-anchored entries; collapse them
@@ -3429,7 +3444,9 @@ function getCommentariesSlice(
       }
     }
     const slice: CommentariesSlice = { tractate, page, by_commentator };
-    if (cache) await cache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    if (sliceCache) {
+      await sliceCache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    }
     return slice;
   });
 }
@@ -3876,6 +3893,11 @@ async function cachedSegmentsHe(
   tractate: string,
   page: string,
 ): Promise<string[] | null> {
+  // A Yerushalmi slice is not saved (see getGemaraSlice); read the saved page.
+  if (isYerushalmiTractate(tractate)) {
+    const saved = await readSavedYerushalmiPage(env.CACHE, tractate, page);
+    return saved ? yerushalmiSegments(saved).he.map(stripHtmlServer) : null;
+  }
   const source = await kvGetJSONAs<GemaraSlice>(
     env.CACHE,
     keyForGemara(tractate, page),
