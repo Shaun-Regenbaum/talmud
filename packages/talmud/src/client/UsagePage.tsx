@@ -18,6 +18,7 @@ import { BillingLedger } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
 import { useDashboardRequest } from './dashboardRequest';
 import { lang, t } from './i18n';
+import { studioHeaders } from './studioSecret';
 import { TABS, tabFromHash } from './usageTabs';
 
 interface PerEndpoint {
@@ -323,7 +324,20 @@ export interface BacklogSectionData {
   rabbis: UnknownSummary<UnknownRabbi>;
   places: UnknownSummary<ObservedPlace>;
   concepts: UnknownSummary<ObservedConcept>;
+  /** Only sent to a request holding the studio secret. */
   reports?: { active: BugReport[]; done: BugReport[] };
+  /** True when the worker left the reports out for lack of the secret. */
+  reportsLocked?: boolean;
+}
+
+/** What of the backlog may be kept in the localStorage snapshot: everything but
+ *  the reader reports, so they never stay on screen, or on disk, in a browser
+ *  that no longer gets them. Applied on read too, which cleans a snapshot an
+ *  older build wrote with the reports in it. */
+export function keepBacklogSnapshot(data: BacklogSectionData): BacklogSectionData {
+  if (!data || typeof data !== 'object') return data;
+  const { reports: _reports, ...rest } = data;
+  return rest;
 }
 interface HealthSectionData {
   jobErrors: JobError[];
@@ -393,15 +407,31 @@ interface Section<T> {
   error: () => unknown;
   refetch: () => void;
 }
+interface SectionOptions<T> {
+  /** Extra request headers, read on every fetch (e.g. the studio secret). */
+  headers?: () => Record<string, string>;
+  /** What of a value may be kept in the localStorage snapshot. Applied when
+   *  the snapshot is written and again when it is read back. */
+  keep?: (data: T) => T;
+}
 // A section's data: fetched from `url`, snapshotted to localStorage under
 // `storeKey` for instant first paint on the next visit.
-export function sectionResource<T>(url: string, storeKey: string | null): Section<T> {
+export function sectionResource<T>(
+  url: string,
+  storeKey: string | null,
+  opts: SectionOptions<T> = {},
+): Section<T> {
   const request = useDashboardRequest();
+  const keep = opts.keep ?? ((data: T) => data);
+  const stored = (key: string): T | undefined => {
+    const v = readStored<T>(key);
+    return v === undefined ? undefined : keep(v);
+  };
   const [res, { refetch }] = createResource<T>(async () => {
-    const r = await request(url);
+    const r = await request(url, opts.headers ? { headers: opts.headers() } : undefined);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = (await r.json()) as T;
-    if (storeKey) writeStored(storeKey, data);
+    if (storeKey) writeStored(storeKey, keep(data));
     return data;
   });
   return {
@@ -411,7 +441,7 @@ export function sectionResource<T>(url: string, storeKey: string | null): Sectio
       res.state === 'ready' || res.state === 'refreshing'
         ? res.latest
         : storeKey
-          ? readStored<T>(storeKey)
+          ? stored(storeKey)
           : undefined,
     loading: () => res.loading,
     error: () => (res.state === 'errored' ? res.error : undefined),
@@ -3043,11 +3073,16 @@ function BacklogReports(props: {
   const [overrides, setOverrides] = createSignal<Record<number, boolean>>({});
   const toggle = (ts: number, done: boolean) => {
     setOverrides((o) => ({ ...o, [ts]: done }));
+    // Put the tick back if the worker refused it (it needs the studio secret,
+    // which may have changed in this browser since the list loaded).
+    const undo = () => setOverrides((o) => ({ ...o, [ts]: !done }));
     void request('/api/admin/report-dismiss', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...studioHeaders() },
       body: JSON.stringify({ ts, done }),
-    }).catch(() => {});
+    }).then((r) => {
+      if (!r.ok) undo();
+    }, undo);
   };
   const all = () => [...props.reports.active, ...props.reports.done];
   const isDone = (r: BugReport) =>
@@ -3086,6 +3121,44 @@ function BacklogReports(props: {
         </Collapsible>
       </Show>
     </div>
+  );
+}
+
+/** The reports tab. Reports are never kept in the localStorage snapshot (see
+ *  keepBacklogSnapshot), so until the fresh fetch lands the value has neither
+ *  `reports` nor `reportsLocked`: this shows the skeleton then, or the error if
+ *  the fetch failed. A locked answer gets a hint naming what to set. */
+function ReportsTab(props: { section: Section<BacklogSectionData> }): JSX.Element {
+  return (
+    <SectionShell section={props.section} skeletonRows={6}>
+      {(b) => (
+        <Show
+          when={b().reports}
+          fallback={
+            <Show
+              when={b().reportsLocked}
+              fallback={
+                <Show when={props.section.error()} fallback={<SkeletonBlock rows={6} />}>
+                  <StatusMessage tone="error">
+                    {t('usage.loadFailed', { error: String(props.section.error()) })}
+                  </StatusMessage>
+                </Show>
+              }
+            >
+              <StatusMessage>
+                {t(
+                  studioHeaders()['x-studio-secret']
+                    ? 'usage.reports.badSecret'
+                    : 'usage.reports.locked',
+                )}
+              </StatusMessage>
+            </Show>
+          }
+        >
+          {(rep) => <BacklogReports reports={rep()} />}
+        </Show>
+      )}
+    </SectionShell>
   );
 }
 
@@ -3528,7 +3601,12 @@ export function UsagePage(props: {
     '/api/usage/telemetry',
     'usage.snap.telemetry',
   );
-  const backlog = sectionResource<BacklogSectionData>('/api/usage/backlog', 'usage.snap.backlog');
+  // The reports tab is this section's only reader here, and the reports in it
+  // are sent only with the owner's studio secret.
+  const backlog = sectionResource<BacklogSectionData>('/api/usage/backlog', 'usage.snap.backlog', {
+    headers: studioHeaders,
+    keep: keepBacklogSnapshot,
+  });
   const health = sectionResource<HealthSectionData>('/api/usage/health', 'usage.snap.health');
   const cacheStats = sectionResource<CacheStats>('/api/admin/cache-stats', 'usage.snap.cacheStats');
   const llmCost = sectionResource<LlmCostData>('/api/admin/llm-cost', 'usage.snap.llmcost');
@@ -3707,16 +3785,7 @@ export function UsagePage(props: {
       </Show>
 
       <Show when={tab() === 'reports'}>
-        <SectionShell section={backlog} skeletonRows={6}>
-          {(b) => (
-            <Show
-              when={b().reports}
-              fallback={<p style={{ color: 'var(--muted)' }}>{t('usage.reports.empty')}</p>}
-            >
-              {(rep) => <BacklogReports reports={rep()} />}
-            </Show>
-          )}
-        </SectionShell>
+        <ReportsTab section={backlog} />
       </Show>
     </main>
   );

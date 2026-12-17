@@ -848,11 +848,11 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     '/api/usage': {
       get: {
         summary:
-          'Full usage dashboard payload (telemetry + cost + activity + backlog + health). Section endpoints below load the same data piecemeal.',
+          'Full usage dashboard payload (telemetry + cost + activity + backlog + health). Section endpoints below load the same data piecemeal. Reader bug reports are included only with the x-studio-secret header; without it they are left out and reportsLocked is true.',
         responses: {
           '200': {
             description:
-              '{ telemetry, cost, activity, unknowns, jobErrors, lintFailures, reports }',
+              '{ telemetry, cost, activity, unknowns, jobErrors, lintFailures, reports } (reports only with the secret; otherwise reportsLocked: true)',
           },
         },
       },
@@ -882,14 +882,20 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     },
     '/api/usage/backlog': {
       get: {
-        summary: 'Needs-enrichment backlog: unknown rabbis / observed places / observed concepts.',
-        responses: { '200': { description: '{ rabbis, places, concepts }' } },
+        summary:
+          'Needs-enrichment backlog: unknown rabbis / observed places / observed concepts. Reader bug reports are included only with the x-studio-secret header; without it they are left out and reportsLocked is true.',
+        responses: {
+          '200': {
+            description:
+              '{ rabbis, places, concepts, reports } (reports only with the secret; otherwise reportsLocked: true)',
+          },
+        },
       },
     },
     '/api/usage/health': {
       get: {
-        summary: 'Operational health: queue-job errors, enrichment lint failures, bug reports.',
-        responses: { '200': { description: '{ jobErrors, lintFailures, reports }' } },
+        summary: 'Operational health: queue-job errors and enrichment lint failures.',
+        responses: { '200': { description: '{ jobErrors, lintFailures }' } },
       },
     },
     '/api/usage/surfaces': {

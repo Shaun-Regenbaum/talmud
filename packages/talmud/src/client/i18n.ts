@@ -2932,6 +2932,14 @@ const CATALOG = {
   'usage.reports.doneTitle': { en: 'Done ({count})', he: 'טופלו ({count})' },
   'usage.reports.markDone': { en: 'Mark done', he: 'סמן כטופל' },
   'usage.reports.restore': { en: 'Restore', he: 'שחזר' },
+  'usage.reports.locked': {
+    en: "Reader reports are shown only to the site owner. Owner: run localStorage.setItem('talmud_studio_secret', '<secret>') in this browser's console, then reload.",
+    he: "דיווחי הקוראים מוצגים רק לבעל האתר. בעל האתר: יש להריץ localStorage.setItem('talmud_studio_secret', '<secret>') במסוף של הדפדפן הזה ולטעון מחדש.",
+  },
+  'usage.reports.badSecret': {
+    en: "The studio secret saved in this browser was not accepted, so reader reports are hidden. Check localStorage 'talmud_studio_secret', then reload.",
+    he: "הסוד השמור בדפדפן הזה לא התקבל, ולכן דיווחי הקוראים מוסתרים. יש לבדוק את localStorage 'talmud_studio_secret' ולטעון מחדש.",
+  },
   'usage.notTracked': { en: 'not tracked', he: 'לא במעקב' },
   'usage.missing': { en: '{count} missing', he: '{count} חסרים' },
   'usage.activity.title': { en: 'Activity', he: 'פעילות' },

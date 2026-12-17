@@ -1528,6 +1528,10 @@ export const ES: Record<string, string> = {
   'usage.reports.doneTitle': 'Resueltos ({count})',
   'usage.reports.markDone': 'Marcar como resuelto',
   'usage.reports.restore': 'Restaurar',
+  'usage.reports.locked':
+    "Solo el propietario del sitio ve los avisos de lectores. Propietario: ejecuta localStorage.setItem('talmud_studio_secret', '<secret>') en la consola de este navegador y recarga la página.",
+  'usage.reports.badSecret':
+    "No se aceptó el secreto guardado en este navegador, así que los avisos de lectores están ocultos. Revisa localStorage 'talmud_studio_secret' y recarga la página.",
   'usage.notTracked': 'sin seguimiento',
   'usage.missing': 'faltan {count}',
   'usage.activity.title': 'Actividad',
