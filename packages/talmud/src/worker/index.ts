@@ -119,7 +119,7 @@ import {
 } from '../lib/typing/profile';
 import { buildStatementSpine, crossSectionStatementFlow } from '../lib/typing/statementSpine';
 import { deriveVoiceEdges } from '../lib/typing/voices';
-import { notesAllowedOn, yerushalmiOpenInEnv } from '../lib/yerushalmi-trial';
+import { notesRefusal, yerushalmiOpenInEnv } from '../lib/yerushalmi-trial';
 import {
   alignOutlineToSegments,
   flattenYerushalmiOutline,
@@ -509,19 +509,59 @@ app.use('/api/*', async (c, next) => {
   } catch {
     return refuse();
   }
-  if (looksLikeYerushalmi(path)) return refuse();
+  // Check each part of the path except the route names themselves: the Bavli
+  // reader's Yerushalmi parallels live at /api/yerushalmi/<Bavli tractate>/<page>.
+  const parts = path.split('/').filter(Boolean);
+  if (parts.some((part) => !/^yerushalmi(-daf)?$/i.test(part) && looksLikeYerushalmi(part))) {
+    return refuse();
+  }
   if (looksLikeYerushalmi(url.searchParams.get('tractate') ?? '')) return refuse();
   if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
-    let tractate: unknown;
-    try {
-      tractate = ((await c.req.raw.clone().json()) as { tractate?: unknown } | null)?.tractate;
-    } catch {
-      tractate = undefined;
-    }
-    if (typeof tractate === 'string' && looksLikeYerushalmi(tractate)) return refuse();
+    const tractate = await bodyTractate(c.req.raw);
+    if (tractate !== null && looksLikeYerushalmi(tractate)) return refuse();
   }
   return next();
 });
+
+/**
+ * The `tractate` field of a small JSON request body, or null. Reads at most
+ * 64 KB of a copy of the body: every request that names a tractate is far
+ * smaller, and a larger body is left whole for the route's own size limit.
+ */
+async function bodyTractate(req: Request): Promise<string | null> {
+  if (!req.body) return null;
+  const declared = Number(req.headers.get('content-length') ?? '0');
+  if (declared > 64 * 1024) return null;
+  const reader = req.clone().body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 64 * 1024) return null;
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+  try {
+    const bytes = new Uint8Array(size);
+    let at = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, at);
+      at += chunk.byteLength;
+    }
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as { tractate?: unknown } | null;
+    return typeof parsed?.tractate === 'string' ? parsed.tractate : null;
+  } catch {
+    return null;
+  }
+}
 
 app.get('/api/health', (c) => c.json({ ok: true }));
 registerUsageReportRoutes(app);
@@ -3323,11 +3363,16 @@ function getGemaraSlice(
   bypass: boolean,
 ): Promise<GemaraSlice> {
   return coalesce(`slice:gemara:${tractate}:${page}:${bypass}`, async () => {
+    // The key lowercases the tractate, so a lookalike of a Yerushalmi name
+    // would read and write the real Yerushalmi page's slice.
+    if (looksLikeYerushalmi(tractate) && !isYerushalmiTractate(tractate)) {
+      throw new Error(`unknown tractate: ${tractate}`);
+    }
     const cache = env.CACHE;
     const key = keyForGemara(tractate, page);
     if (cache && !bypass) {
       const cached = await kvGetJSONAs<GemaraSlice>(cache, key, gemaraSliceShape);
-      if (cached) return cached;
+      if (cached && (cached.hebrew || !isYerushalmiTractate(tractate))) return cached;
     }
     const [hb, sef, segs] = await Promise.all([
       getHebrewBooksDafCached(cache, tractate, page),
@@ -5536,11 +5581,11 @@ const BAVLI_ONLY_PRODUCERS = new Set(['yerushalmi']);
 /** The generation chokepoint for the Yerushalmi trial: never on production, and
  *  only on the trial pages (see yerushalmi-trial.ts). Bavli pages always pass. */
 function assertNotesAllowed(env: Bindings, id: string, tractate: string, page: string): void {
-  if (!isYerushalmiTractate(tractate)) return;
-  if (!yerushalmiOpenInEnv(env)) throw new StagingOnlyProducerError(id);
-  if (!notesAllowedOn(tractate, page)) {
-    throw new Error(`notes for ${tractate} ${page} are not part of the trial`);
+  if (isYerushalmiTractate(tractate) && !yerushalmiOpenInEnv(env)) {
+    throw new StagingOnlyProducerError(id);
   }
+  const refusal = notesRefusal(env, tractate, page);
+  if (refusal) throw new Error(`${id}: ${refusal}`);
 }
 export function producerRunsOn(id: string, tractate: string): boolean {
   if (!isYerushalmiTractate(tractate)) return true;
@@ -5613,12 +5658,8 @@ app.post('/api/run', async (c) => {
   if (!isValidAmud(body.tractate, body.page)) {
     return c.json({ error: `unknown daf: ${body.tractate} ${body.page}` }, 404);
   }
-  if (
-    isYerushalmiTractate(body.tractate) &&
-    (!yerushalmiOpenInEnv(c.env) || !notesAllowedOn(body.tractate, body.page))
-  ) {
-    return c.json({ error: `no notes are written for ${body.tractate} ${body.page}` }, 404);
-  }
+  const refusal = notesRefusal(c.env, body.tractate, body.page);
+  if (refusal) return c.json({ error: refusal }, 404);
   const askedFor = body.mark_id ?? body.enrichment_id;
   if (askedFor && !producerRunsOn(askedFor, body.tractate)) {
     return c.json({ error: `${askedFor} does not apply to ${body.tractate}` }, 404);
@@ -6010,12 +6051,8 @@ app.post('/api/warm-daf', async (c) => {
   const raw = parsed.value;
   const body = raw as { tractate?: string; page?: string; lang?: string };
   if (!body.tractate || !body.page) return c.json({ error: 'tractate and page required' }, 400);
-  if (
-    isYerushalmiTractate(body.tractate) &&
-    (!yerushalmiOpenInEnv(c.env) || !notesAllowedOn(body.tractate, body.page))
-  ) {
-    return c.json({ error: `no notes are written for ${body.tractate} ${body.page}` }, 404);
-  }
+  const refusal = notesRefusal(c.env, body.tractate, body.page);
+  if (refusal) return c.json({ error: refusal }, 404);
   if (!c.env.ENRICHMENT_QUEUE)
     return c.json({ error: 'ENRICHMENT_QUEUE binding not available' }, 503);
   // Don't fan out a deep-warm storm once the daily budget is paused.
@@ -7482,8 +7519,8 @@ app.post('/api/admin/translate-fill/:tractate/:page', async (c) => {
   const page = c.req.param('page');
   if (!isValidAmud(tractate, page))
     return c.json({ error: `unknown daf: ${tractate} ${page}` }, 404);
-  if (isYerushalmiTractate(tractate) && !notesAllowedOn(tractate, page))
-    return c.json({ error: `no notes are written for ${tractate} ${page}` }, 404);
+  const refusal = notesRefusal(c.env, tractate, page);
+  if (refusal) return c.json({ error: refusal }, 404);
   const requested = parseLang(c.req.query('lang'));
   const lang = requested === 'en' ? 'fr' : requested;
   const r = await fillDaf(translateFillPorts(c.env), tractate, page, lang, {
@@ -7844,16 +7881,12 @@ async function processEnrichmentJob(
   const writeResult = (payload: unknown) =>
     cache.put(jobKey, JSON.stringify(payload), { expirationTtl: 3600 });
 
-  // A queued job for a Yerushalmi page outside the trial (or on production)
-  // does no work at all, not even the deep warm's links and bridges.
-  if (
-    isYerushalmiTractate(job.tractate) &&
-    (!yerushalmiOpenInEnv(env) || !notesAllowedOn(job.tractate, job.page))
-  ) {
-    await writeResult({
-      status: 'error',
-      error: `no notes are written for ${job.tractate} ${job.page}`,
-    });
+  // A queued job for a Yerushalmi page outside the trial (or on production),
+  // or for a lookalike name, does no work at all, not even the deep warm's
+  // links and bridges.
+  const refusal = notesRefusal(env, job.tractate, job.page);
+  if (refusal) {
+    await writeResult({ status: 'error', error: refusal });
     return;
   }
 
@@ -8037,13 +8070,9 @@ export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams>
   override async run(event: WorkflowEvent<DafWarmParams>, step: WorkflowStep): Promise<void> {
     const { tractate, page } = event.payload;
     const lang: ContentLang = parseLang(event.payload.lang);
-    // Whoever started it, a Yerushalmi page outside the trial generates nothing.
-    if (
-      isYerushalmiTractate(tractate) &&
-      (!yerushalmiOpenInEnv(this.env) || !notesAllowedOn(tractate, page))
-    ) {
-      return;
-    }
+    // Whoever started it, a Yerushalmi page outside the trial (or a lookalike
+    // name) generates nothing.
+    if (notesRefusal(this.env, tractate, page)) return;
     const wrapped = wrapEnv(withStaging(this.env));
     // Experimental (dev-only) producers are never generated in the background.
     const marksLite = CODE_MARKS.filter(

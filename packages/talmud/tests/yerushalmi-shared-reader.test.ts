@@ -270,6 +270,50 @@ describe('production serves no Yerushalmi', () => {
     expect(q.status).toBe(404);
   });
 
+  it('refuses aliases and a lookalike name at every note entrance on staging', async () => {
+    const staging = env({ APP_ENV: 'staging' });
+    for (const t of [
+      'jerusalem talmud berakhot',
+      'Yerushalmi Berakhot',
+      'JT Berakhot',
+      'ירושלמי ברכות',
+    ]) {
+      for (const path of ['/api/run', '/api/warm-daf']) {
+        const res = await workerApp.request(
+          `https://staging.talmud.dev${path}`,
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+            body: JSON.stringify({ tractate: t, page: '1a', mark_id: 'rabbi' }),
+          },
+          staging,
+        );
+        expect(res.status).toBe(404);
+      }
+    }
+  });
+
+  it('keeps the Yerushalmi parallels route of Bavli pages open on production', async () => {
+    const res = await workerApp.request('https://talmud.dev/api/yerushalmi/Berakhot/2a', {}, env());
+    expect(((await res.json().catch(() => ({}))) as { error?: string }).error).not.toBe(
+      'not available here',
+    );
+  });
+
+  it('leaves a large body to the route instead of reading it all', async () => {
+    const res = await workerApp.request(
+      'https://talmud.dev/api/translate',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+        body: JSON.stringify({ tractate: 'Berakhot', page: '2a', word: 'א'.repeat(100_000) }),
+      },
+      env(),
+    );
+    // The translate route's own 32 KB limit answers, not the Yerushalmi block.
+    expect(((await res.json()) as { error: string }).error).toBe('Invalid JSON body');
+  });
+
   it('still answers Bavli requests on production', async () => {
     const res = await workerApp.request(
       'https://talmud.dev/api/run',

@@ -71,12 +71,15 @@ export function isYerushalmiTractate(tractate: string): boolean {
 }
 
 /**
- * Whether a name looks like any Yerushalmi tractate, in any case or spacing
- * ("jerusalem  talmud berakhot", "Jerusalem_Talmud_Peah"). Only the production
- * block uses this: it refuses anything that might be Yerushalmi, supported or not.
+ * Whether a tractate name looks like any Yerushalmi tractate, in any case,
+ * spacing or alias ("jerusalem  talmud berakhot", "Jerusalem_Talmud_Peah",
+ * "Yerushalmi Berakhot", "JT Berakhot", "ירושלמי ברכות"). No Bavli tractate
+ * name matches. Used to refuse names that are not the exact supported one:
+ * cache keys lowercase the tractate, so a lookalike would otherwise write
+ * notes under the real Yerushalmi page's keys.
  */
 export function looksLikeYerushalmi(name: string): boolean {
-  return /jerusalem[\s_-]*talmud/i.test(name);
+  return /jerusalem[\s_+-]*talmud|yerushalmi|ירושלמי|^\s*jt\b/i.test(name);
 }
 
 /** 'Jerusalem Talmud Berakhot' -> 'Berakhot'; null for anything else. */

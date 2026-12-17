@@ -156,6 +156,11 @@ export async function collectContext(
     rec('topics', ['sefaria-topic'], (track) => getDafTopicsCached(cache, tractate, page, track)),
   ]);
 
+  // A Yerushalmi page's commentary is its only outside source. If it could not
+  // be read, fail the run (it retries) rather than write notes without it.
+  if (isYerushalmiTractate(tractate) && !rishonim) {
+    throw new Error(`${tractate} ${page}: the commentary could not be read`);
+  }
   const items: ContextItem[] = [];
   if (mishna) items.push(...fromMishna(mishna));
   // On a Yerushalmi page the side columns hold Penei Moshe and the outer

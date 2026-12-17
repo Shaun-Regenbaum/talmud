@@ -15,8 +15,7 @@ import { aiUnavailableMessage } from '@corpus/core/llm/ai-status';
 import { checkBudget } from '@corpus/core/llm/budget';
 import type { Hono } from 'hono';
 import { isValidAmud } from '../../lib/sefref/amudim';
-import { isYerushalmiTractate } from '../../lib/sefref/tractates';
-import { notesAllowedOn, yerushalmiOpenInEnv } from '../../lib/yerushalmi-trial';
+import { notesRefusal } from '../../lib/yerushalmi-trial';
 import { resolveAiDown } from '../ai-credits';
 import { dafGenerationFollowUp } from '../follow-up';
 import { isTrustedRequest, pausedAiFields, pauseErrorMessage } from '../request-guards';
@@ -54,15 +53,8 @@ export async function startDafGeneration(
     return { status: 404, body: { generating: false, error: `unknown daf: ${tractate} ${page}` } };
   }
   // The Yerushalmi trial writes notes on staging only, and only for its pages.
-  if (
-    isYerushalmiTractate(tractate) &&
-    (!yerushalmiOpenInEnv(c.env) || !notesAllowedOn(tractate, page))
-  ) {
-    return {
-      status: 404,
-      body: { generating: false, error: `no notes are written for ${tractate} ${page}` },
-    };
-  }
+  const refusal = notesRefusal(c.env, tractate, page);
+  if (refusal) return { status: 404, body: { generating: false, error: refusal } };
   const gate = await checkBudget(c.env, { custom: false });
   if (!gate.ok) {
     return {
@@ -138,12 +130,8 @@ export function registerDafGenerateRoutes(app: Hono<{ Bindings: Bindings }>): vo
     const tractate = c.req.param('tractate');
     const page = c.req.param('page');
     const lang: ContentLang = parseLang(c.req.query('lang'));
-    if (
-      isYerushalmiTractate(tractate) &&
-      (!yerushalmiOpenInEnv(c.env) || !notesAllowedOn(tractate, page))
-    ) {
-      return c.json({ error: `no notes are written for ${tractate} ${page}` }, 404);
-    }
+    const refusal = notesRefusal(c.env, tractate, page);
+    if (refusal) return c.json({ error: refusal }, 404);
     const instance = await wf.create({ params: { tractate, page, lang } });
     return c.json({ ok: true, id: instance.id, tractate, page, lang });
   });
