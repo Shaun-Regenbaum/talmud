@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-17',
+    title: 'Fix a typo in the English of Tosafot on Rosh Hashanah 2a',
+    body: 'The first Tosafot on Rosh Hashanah 2a quotes Chullin 17b as "three types of nicks". The English we show from Sefaria spelled it "knicks". It now reads "nicks".',
+    pr: 991,
+  },
+  {
+    date: '2026-12-17',
     title: 'Read checked meanings for five more Tanach words',
     body: 'Five more rare words now have checked meanings and quotes from the commentators. That brings the total to 4,116 words.',
   },
