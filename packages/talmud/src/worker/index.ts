@@ -90,7 +90,11 @@ import type { ReviewedEra } from '../lib/sage-graph/types';
 import { adjacentAmud, sefariaAPI, TRACTATE_OPTIONS } from '../lib/sefref';
 import { isValidAmud, iterAmudim, TRACTATE_END_AMUD } from '../lib/sefref/amudim';
 import { TRACTATE_IDS } from '../lib/sefref/hebrewbooks/client';
-import { isYerushalmiTractate, looksLikeYerushalmi } from '../lib/sefref/tractates';
+import {
+  isYerushalmiTractate,
+  looksLikeYerushalmi,
+  YERUSHALMI_TRACTATE_OPTIONS,
+} from '../lib/sefref/tractates';
 import {
   type BridgeSection,
   buildBridgeJevRequest,
@@ -363,6 +367,7 @@ import {
 } from './workflow-warm';
 import { yerushalmiRoutes } from './yerushalmi';
 import { yerushalmiDafRoutes } from './yerushalmi-daf';
+import { readSavedYerushalmiPage, yerushalmiSegments } from './yerushalmi-source';
 import { runYomiWarmCron } from './yomi-cron';
 import { yomiRedirectUrl } from './yomi-redirect';
 
@@ -1639,7 +1644,10 @@ function sectionExitMarks(
  *  keyed under. Falls back to the input when unknown. */
 function canonicalTractateName(slug: string): string {
   const s = slugTractate(slug);
-  return TRACTATE_OPTIONS.find((o) => slugTractate(o.value) === s)?.value ?? slug;
+  return (
+    [...TRACTATE_OPTIONS, ...YERUSHALMI_TRACTATE_OPTIONS].find((o) => slugTractate(o.value) === s)
+      ?.value ?? slug
+  );
 }
 
 // Hard cap on dapim swept per LIVE /api/spine-view build: each warmed daf costs
@@ -3885,6 +3893,11 @@ async function cachedSegmentsHe(
   tractate: string,
   page: string,
 ): Promise<string[] | null> {
+  // A Yerushalmi slice is not saved (see getGemaraSlice); read the saved page.
+  if (isYerushalmiTractate(tractate)) {
+    const saved = await readSavedYerushalmiPage(env.CACHE, tractate, page);
+    return saved ? yerushalmiSegments(saved).he.map(stripHtmlServer) : null;
+  }
   const source = await kvGetJSONAs<GemaraSlice>(
     env.CACHE,
     keyForGemara(tractate, page),
