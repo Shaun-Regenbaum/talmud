@@ -50,13 +50,16 @@ One row per release. Add a row whenever the list, the meanings or the entries ch
 | 2026-12-17 02:42 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 3,874 |
 | 2026-12-17 07:37 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 3,909 |
 | 2026-12-17 09:13 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 3,968 |
+| 2026-12-17 09:51 UTC | 4,320 | 99.99% | 97.1% | all right | not regraded | not regraded | 4,111 |
 
 The two scores in column 4 come from the same 179 words, each judged by a referee model. The fixed test set below
 replaces it once that set is settled.
 
-The 3,968 checked entries cover 10,891 of 11,856 rare-word marks (91.9%), up from 10,703 marks (90.3%). All of these marks land on the intended word. All 11,030 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 4,196 approved entries. The reader skipped 228 keys outside the rare-word list: eight lack the letter needed to distinguish their dictionary entry, thirteen are names, one is mostly used as a name, and 206 are Aramaic words used more than twice. All 3,909 earlier entries stayed unchanged. The fresh export adds 59 checked meanings. Underlines, counts, notes and agreement with STEPBible stayed the same.
+The 4,111 checked entries cover 11,165 of 11,856 rare-word marks (94.2%), up from 10,891 marks (91.9%). All of these marks land on the intended word. All 11,440 quotes matched their cited passages. The longest checked meaning has ten words. The export contained 4,356 approved entries. The reader skipped 245 keys outside the rare-word list: eight lack the letter needed to distinguish their dictionary entry, fifteen are names, one is mostly used as a name, and 221 are Aramaic words used more than twice. All 3,968 earlier checked meanings stayed unchanged. The fresh export adds 143 checked meanings. Underlines, counts, notes and agreement with STEPBible stayed the same.
 
-The check still flags 16 meanings as possible names because they start with capital letters. The name checks based on the source text and dictionaries stayed the same. Ten lettered dictionary entries still share a meaning with another entry under the same number. Two checked meanings still match the wording filed under the whole dictionary number: "vomit" (6892 a) and "how?" (349 c). Their exact dictionary entries say "what is vomited up" and "How?", and their quoted commentators support the checked meanings.
+One existing quote, Shadal on Numbers 31:16:1 (key 4560), included a Latin phrase that matched the forbidden-name scan when its file gained new entries. The quote now ends after its first complete Latin phrase, and its explanation says only "he dared". The shorter quote is an exact passage from the source. Its citation, checked meaning and summary are unchanged. All other earlier entries are unchanged.
+
+The check still flags 16 meanings as possible names because they start with capital letters. "I am in dread; or, wherever I turn" (6323) is newly flagged, while "Shushan-eduth" (7802) now has a lowercase checked meaning. The name checks based on the source text and dictionaries stayed the same. Ten lettered dictionary entries still share a meaning with another entry under the same number. Two checked meanings still match the wording filed under the whole dictionary number: "vomit" (6892 a) and "how?" (349 c). Their exact dictionary entries say "what is vomited up" and "How?", and their quoted commentators support the checked meanings.
 
 Of the 4,320 listed words, STEPBible also calls 4,196 rare (97.1%). It counts more than ten uses for 55, calls 22 names and has no match for 47.
 
@@ -103,8 +106,8 @@ Keep adding checked meanings, starting with the Torah. Position addresses now pl
 The 54 restored marks include written/read forms that share one printed word, so
 they do not all add a separate visible underline. All 7,050 reachable notes remain
 on exactly the same text. Counts and places are unchanged. The placement change
-kept all 407 checked entries. Later exports brought the total to 3,968, with every
-earlier entry unchanged. All 11,030 quotes match their passages.
+kept all 407 checked entries. Later exports brought the total to 4,111, with every
+earlier checked meaning unchanged. All 11,440 quotes match their passages.
 
 Only Isaiah 27:2 remains missing. Its source word חמד and printed word חמר have
 different dictionary meanings. We do not put one word's card on the other.
