@@ -26,6 +26,7 @@ import {
   getSefariaPageCached,
   getSefariaSegmentsCached,
 } from '../source-cache';
+import { correctDafPage } from '../source-corrections';
 import type { Bindings } from '../types';
 
 /** The cached reverse-reference projection, served straight back to the caller
@@ -288,7 +289,8 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
     setCacheHeader();
     if (!data) return c.json({ error: 'Sefaria fetch failed' }, 502);
     return c.json({
-      ...data,
+      // Source typo fixes apply to what is sent, never to what is cached.
+      ...correctDafPage(data, tractate, page),
       _source: 'sefaria',
       mainSegmentsHe: segments?.he ?? [],
       mainSegmentsEn: segments?.en ?? [],

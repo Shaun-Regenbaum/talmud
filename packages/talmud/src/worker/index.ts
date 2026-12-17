@@ -313,6 +313,7 @@ import {
   readCachedTalmudParallels,
   readCachedYerushalmi,
 } from './source-cache';
+import { correctServedParsed, correctServedResult } from './source-corrections';
 import { computeCoverage, isKnownTractate } from './spine-coverage';
 import {
   isStagingOnlyId,
@@ -2778,7 +2779,8 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
           producerId: def.id,
           kind: 'mark',
           label: def.label ?? def.id,
-          parsed: res.parsed,
+          // Source typo fixes apply to what is sent, never to what is cached.
+          parsed: await correctServedParsed(res.parsed),
         };
       }
     }),
@@ -5803,7 +5805,9 @@ app.post('/api/run', async (c) => {
             // total_ms isn't stored in the cached payload (only added at run
             // exit), so inject it on cache-hits — the panel renders it as the
             // run badge and shows "undefinedms" otherwise.
-            return c.json({ status: 'ok', result: { ...result, cache_hit: true, total_ms: 0 } });
+            // Source typo fixes apply to what is sent, never to what is cached.
+            const served = await correctServedResult(result);
+            return c.json({ status: 'ok', result: { ...served, cache_hit: true, total_ms: 0 } });
           }
         } catch {
           /* def load failed; fall through to enqueue */
@@ -5877,9 +5881,11 @@ app.post('/api/run', async (c) => {
           refreshing = true;
         }
         recordTelemetry(c, runTelemetryRec(job, { ...result, cache_hit: true }, 0));
+        // Source typo fixes apply to what is sent, never to what is cached.
+        const served = await correctServedResult(result);
         return c.json({
           status: 'ok',
-          result: { ...result, cache_hit: true, total_ms: 0, stale: true, refreshing },
+          result: { ...served, cache_hit: true, total_ms: 0, stale: true, refreshing },
         });
       }
     }
@@ -6140,7 +6146,9 @@ app.get('/api/run-status/:runId', async (c) => {
     // started yet would leave it polling forever.
     const job = parseJSONAs<object>(raw, storedObjectShape, jobKey);
     if (!job) return c.json({ status: 'error', error: 'corrupt job record' }, 500);
-    return c.json(job);
+    const jobResult = (job as { result?: unknown }).result;
+    if (!jobResult) return c.json(job);
+    return c.json({ ...job, result: await correctServedResult(jobResult) });
   }
   const cacheKey = c.req.query('k');
   if (cacheKey && RUN_RESULT_KEY.test(cacheKey)) {
@@ -6148,7 +6156,8 @@ app.get('/api/run-status/:runId', async (c) => {
     // to pending the old inline parse had.
     const result = await readCachedResult(c.env, cacheKey);
     if (result) {
-      return c.json({ status: 'ok', result: { ...result, cache_hit: true, total_ms: 0 } });
+      const served = await correctServedResult(result);
+      return c.json({ status: 'ok', result: { ...served, cache_hit: true, total_ms: 0 } });
     }
   }
   return c.json({ status: 'pending', retryAfterSeconds: RUN_RETRY_AFTER_S }, 202);

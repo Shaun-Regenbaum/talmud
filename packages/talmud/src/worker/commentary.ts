@@ -12,6 +12,7 @@ import { aiUnavailableJson } from './ai-failure';
 import { keyForCommentaryText, keyForCommentaryWorks } from './cache-keys';
 import { kvGetJSONAs } from './kv-json';
 import { getSefariaSegmentsCached } from './source-cache';
+import { correctCommentaryWorks } from './source-corrections';
 import { recordTelemetry } from './telemetry';
 import type { Bindings } from './types';
 import { getYerushalmiPageCached, yerushalmiCommentaryWorks } from './yerushalmi-source';
@@ -236,7 +237,12 @@ export function registerCommentaryRoutes(app: Hono<{ Bindings: Bindings }>): voi
     const bypassCache = c.req.query('refresh') === '1';
     const result = await fetchCommentaryWorks(c.env, tractate, page, bypassCache);
     if ('error' in result) return c.json(result, 502);
-    return c.json({ ...result, _cached: !bypassCache });
+    // Typo fixes apply to what is sent, never to what is cached.
+    return c.json({
+      ...result,
+      works: correctCommentaryWorks(result.works),
+      _cached: !bypassCache,
+    });
   });
 
   app.post('/api/commentary-translate', async (c) => {
