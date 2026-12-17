@@ -90,7 +90,7 @@ import type { ReviewedEra } from '../lib/sage-graph/types';
 import { adjacentAmud, sefariaAPI, TRACTATE_OPTIONS } from '../lib/sefref';
 import { isValidAmud, iterAmudim, TRACTATE_END_AMUD } from '../lib/sefref/amudim';
 import { TRACTATE_IDS } from '../lib/sefref/hebrewbooks/client';
-import { isYerushalmiTractate, YERUSHALMI_PREFIX } from '../lib/sefref/tractates';
+import { isYerushalmiTractate, looksLikeYerushalmi } from '../lib/sefref/tractates';
 import {
   type BridgeSection,
   buildBridgeJevRequest,
@@ -494,19 +494,32 @@ app.use('/api/*', async (c, next) => {
   });
 });
 
-// The Yerushalmi reader is a staging trial. Production answers nothing for a
-// Yerushalmi tractate in any path ("Jerusalem Talmud Berakhot"), so no page,
-// note or generation is ever served or started for it there. /api/run carries
-// the tractate in its body and is checked in its handler.
+// The Yerushalmi reader is a staging trial. Production answers nothing that
+// names a Yerushalmi tractate ("Jerusalem Talmud Berakhot", in any case) in its
+// path, its `tractate` query parameter or its JSON body's `tractate`, so no
+// page, note, translation or generation is ever served or started for it there.
 app.use('/api/*', async (c, next) => {
   if (yerushalmiOpenInEnv(c.env)) return next();
-  let path = '';
+  const refuse = () => c.json({ error: 'not available here' }, 404);
+  let url: URL;
+  let path: string;
   try {
-    path = decodeURIComponent(new URL(c.req.url).pathname);
+    url = new URL(c.req.url);
+    path = decodeURIComponent(url.pathname);
   } catch {
-    return next();
+    return refuse();
   }
-  if (path.includes(YERUSHALMI_PREFIX)) return c.json({ error: 'not available here' }, 404);
+  if (looksLikeYerushalmi(path)) return refuse();
+  if (looksLikeYerushalmi(url.searchParams.get('tractate') ?? '')) return refuse();
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
+    let tractate: unknown;
+    try {
+      tractate = ((await c.req.raw.clone().json()) as { tractate?: unknown } | null)?.tractate;
+    } catch {
+      tractate = undefined;
+    }
+    if (typeof tractate === 'string' && looksLikeYerushalmi(tractate)) return refuse();
+  }
   return next();
 });
 
@@ -3321,6 +3334,11 @@ function getGemaraSlice(
       getSefariaPageCached(cache, tractate, page),
       getSefariaSegmentsCached(cache, tractate, page),
     ]);
+    // A Yerushalmi page has one source. If it could not be read, fail the run
+    // (it retries) rather than write notes about empty text.
+    if (isYerushalmiTractate(tractate) && !sef?.mainText.hebrew) {
+      throw new Error(`${tractate} ${page}: the page text could not be read`);
+    }
     const slice: GemaraSlice = {
       tractate,
       page,
@@ -5992,6 +6010,12 @@ app.post('/api/warm-daf', async (c) => {
   const raw = parsed.value;
   const body = raw as { tractate?: string; page?: string; lang?: string };
   if (!body.tractate || !body.page) return c.json({ error: 'tractate and page required' }, 400);
+  if (
+    isYerushalmiTractate(body.tractate) &&
+    (!yerushalmiOpenInEnv(c.env) || !notesAllowedOn(body.tractate, body.page))
+  ) {
+    return c.json({ error: `no notes are written for ${body.tractate} ${body.page}` }, 404);
+  }
   if (!c.env.ENRICHMENT_QUEUE)
     return c.json({ error: 'ENRICHMENT_QUEUE binding not available' }, 503);
   // Don't fan out a deep-warm storm once the daily budget is paused.
@@ -7458,6 +7482,8 @@ app.post('/api/admin/translate-fill/:tractate/:page', async (c) => {
   const page = c.req.param('page');
   if (!isValidAmud(tractate, page))
     return c.json({ error: `unknown daf: ${tractate} ${page}` }, 404);
+  if (isYerushalmiTractate(tractate) && !notesAllowedOn(tractate, page))
+    return c.json({ error: `no notes are written for ${tractate} ${page}` }, 404);
   const requested = parseLang(c.req.query('lang'));
   const lang = requested === 'en' ? 'fr' : requested;
   const r = await fillDaf(translateFillPorts(c.env), tractate, page, lang, {
@@ -7818,6 +7844,19 @@ async function processEnrichmentJob(
   const writeResult = (payload: unknown) =>
     cache.put(jobKey, JSON.stringify(payload), { expirationTtl: 3600 });
 
+  // A queued job for a Yerushalmi page outside the trial (or on production)
+  // does no work at all, not even the deep warm's links and bridges.
+  if (
+    isYerushalmiTractate(job.tractate) &&
+    (!yerushalmiOpenInEnv(env) || !notesAllowedOn(job.tractate, job.page))
+  ) {
+    await writeResult({
+      status: 'error',
+      error: `no notes are written for ${job.tractate} ${job.page}`,
+    });
+    return;
+  }
+
   try {
     // Circuit breaker: under a HARD spend pause (credits / key limit) the LLM
     // call cannot succeed until a human acts, so fail the job immediately with
@@ -7998,6 +8037,13 @@ export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams>
   override async run(event: WorkflowEvent<DafWarmParams>, step: WorkflowStep): Promise<void> {
     const { tractate, page } = event.payload;
     const lang: ContentLang = parseLang(event.payload.lang);
+    // Whoever started it, a Yerushalmi page outside the trial generates nothing.
+    if (
+      isYerushalmiTractate(tractate) &&
+      (!yerushalmiOpenInEnv(this.env) || !notesAllowedOn(tractate, page))
+    ) {
+      return;
+    }
     const wrapped = wrapEnv(withStaging(this.env));
     // Experimental (dev-only) producers are never generated in the background.
     const marksLite = CODE_MARKS.filter(

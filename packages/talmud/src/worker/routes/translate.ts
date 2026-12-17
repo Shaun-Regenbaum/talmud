@@ -222,6 +222,10 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return c.json({ error: 'Invalid request' }, 400);
     }
+    // The separate Yerushalmi page sent `corpus: 'yerushalmi'` with
+    // `tractate: 'Berakhot'`. A tab still open on it must not have its words
+    // translated and saved under the Bavli page of the same name.
+    if ('corpus' in body) return c.json({ error: 'Invalid request' }, 400);
     if (
       ['word', 'tractate', 'page', 'hebrewBefore', 'hebrewAfter'].some((field) => {
         const value = body[field as keyof TranslateBody];

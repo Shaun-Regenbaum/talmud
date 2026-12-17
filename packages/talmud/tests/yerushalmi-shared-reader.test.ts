@@ -191,6 +191,13 @@ describe('which notes a Yerushalmi page gets', () => {
   });
 });
 
+describe('a lowercase lookalike is not a Yerushalmi tractate anywhere', () => {
+  it('fails page checks instead of passing them as an unknown Bavli tractate', () => {
+    expect(isValidAmud('jerusalem talmud berakhot', '1a')).toBe(false);
+    expect(isYerushalmiTractate('jerusalem talmud berakhot')).toBe(false);
+  });
+});
+
 describe('production serves no Yerushalmi', () => {
   const kv = { get: async () => null, put: async () => {}, list: async () => ({ keys: [] }) };
   const env = (extra: Partial<Bindings> = {}) => ({ CACHE: kv, ...extra }) as unknown as Bindings;
@@ -215,6 +222,66 @@ describe('production serves no Yerushalmi', () => {
       env(),
     );
     expect(run.status).toBe(404);
+  });
+
+  it('refuses any spelling, and a tractate in the query or the body', async () => {
+    const post = (path: string, body: unknown) =>
+      workerApp.request(
+        `https://talmud.dev${path}`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+          body: JSON.stringify(body),
+        },
+        env(),
+      );
+    for (const t of ['jerusalem talmud berakhot', 'Jerusalem_Talmud_Berakhot', Y]) {
+      expect((await post('/api/run', { tractate: t, page: '1a', mark_id: 'rabbi' })).status).toBe(
+        404,
+      );
+      expect(
+        (await post('/api/run-sources', { tractate: t, page: '1a', mark_id: 'rabbi' })).status,
+      ).toBe(404);
+      expect(
+        (
+          await post('/api/commentary-translate', {
+            tractate: t,
+            page: '1a',
+            sourceRef: 'x',
+            textHe: 'א',
+          })
+        ).status,
+      ).toBe(404);
+      expect(
+        (
+          await workerApp.request(
+            `https://talmud.dev/api/daf/${encodeURIComponent(t.toLowerCase())}/1a`,
+            {},
+            env(),
+          )
+        ).status,
+      ).toBe(404);
+    }
+    const q = await workerApp.request(
+      `https://talmud.dev/api/sage-graph/checked?tractate=${enc}&page=1a`,
+      {},
+      env(),
+    );
+    expect(q.status).toBe(404);
+  });
+
+  it('still answers Bavli requests on production', async () => {
+    const res = await workerApp.request(
+      'https://talmud.dev/api/run',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+        body: JSON.stringify({ tractate: 'Berakhot', page: '1a', mark_id: 'rabbi' }),
+      },
+      env(),
+    );
+    // Bavli Berakhot has no 1a: the ordinary page check answers, not the Yerushalmi block.
+    expect(((await res.json()) as { error: string }).error).toContain('unknown daf');
   });
 
   it('refuses note generation on staging outside the trial pages', async () => {

@@ -138,6 +138,12 @@ export function registerDafGenerateRoutes(app: Hono<{ Bindings: Bindings }>): vo
     const tractate = c.req.param('tractate');
     const page = c.req.param('page');
     const lang: ContentLang = parseLang(c.req.query('lang'));
+    if (
+      isYerushalmiTractate(tractate) &&
+      (!yerushalmiOpenInEnv(c.env) || !notesAllowedOn(tractate, page))
+    ) {
+      return c.json({ error: `no notes are written for ${tractate} ${page}` }, 404);
+    }
     const instance = await wf.create({ params: { tractate, page, lang } });
     return c.json({ ok: true, id: instance.id, tractate, page, lang });
   });

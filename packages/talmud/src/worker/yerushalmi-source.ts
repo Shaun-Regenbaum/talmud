@@ -88,13 +88,20 @@ export function getYerushalmiPageCached(
       const catalog = await getCatalogCached(cache, tractate);
       if (!catalog.refs[page]) return null;
       const loaded = await loadYerushalmiDaf(catalog, page);
-      await writeJson(cache, key, loaded);
+      // Save only a complete page. One with a commentary that failed to load is
+      // used for this request and fetched again on the next.
+      if (!commentaryMissing(loaded)) await writeJson(cache, key, loaded);
       return loaded;
     } catch (err) {
       console.warn(`[yerushalmi-source] load failed for ${tractate} ${page}:`, err);
       return null;
     }
   });
+}
+
+/** True when a side commentary could not be fetched (not merely empty on this page). */
+export function commentaryMissing(page: YerushalmiDafPage): boolean {
+  return page.commentaries.some((c) => c.availability === 'unavailable');
 }
 
 /**

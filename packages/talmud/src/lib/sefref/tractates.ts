@@ -70,6 +70,15 @@ export function isYerushalmiTractate(tractate: string): boolean {
   return YERUSHALMI_VALUES.has(tractate);
 }
 
+/**
+ * Whether a name looks like any Yerushalmi tractate, in any case or spacing
+ * ("jerusalem  talmud berakhot", "Jerusalem_Talmud_Peah"). Only the production
+ * block uses this: it refuses anything that might be Yerushalmi, supported or not.
+ */
+export function looksLikeYerushalmi(name: string): boolean {
+  return /jerusalem[\s_-]*talmud/i.test(name);
+}
+
 /** 'Jerusalem Talmud Berakhot' -> 'Berakhot'; null for anything else. */
 export function yerushalmiBaseTractate(tractate: string): string | null {
   return isYerushalmiTractate(tractate) ? tractate.slice(YERUSHALMI_PREFIX.length) : null;

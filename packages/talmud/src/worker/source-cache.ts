@@ -53,6 +53,7 @@ import { scrapeDafyomiLive } from './dafyomi-live';
 import { kvGetJSONAs, parseJSONAs } from './kv-json';
 import { sefariaSegmentsShape } from './kv-shapes';
 import {
+  commentaryMissing,
   getYerushalmiPageCached,
   yerushalmiCommentBundle,
   yerushalmiPageData,
@@ -333,7 +334,12 @@ export async function getRishonimCached(
   // A Yerushalmi page's commentary is its two printed commentaries.
   if (isYerushalmiTractate(tractate)) {
     const y = await getYerushalmiPageCached(cache, tractate, page);
-    return y ? yerushalmiCommentBundle(y) : [];
+    // Notes written without the commentary would be saved for good; fail so
+    // the run retries once the commentary can be read.
+    if (!y || commentaryMissing(y)) {
+      throw new Error(`${tractate} ${page}: the commentary could not be read`);
+    }
+    return yerushalmiCommentBundle(y);
   }
   // v2: per-comment, segment-anchored RishonComment[] (was a whole-daf blob
   // Record<label, snippet>). v3: expanded the Rishonim allowlist (Yad Ramah,

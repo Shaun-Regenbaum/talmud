@@ -2397,11 +2397,10 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       ? wrapPieces(d.tosafot.pieces, d.tosafot.pieceKeys, d.tosafot.hebrew, 'tosafot')
       : '';
 
-    // First word of the masechet (always daf 2a) renders as a centered block
-    // incipit. Source HTML from HebrewBooks inconsistently marks this word
-    // with `.gdropcap` — the helper adds it when missing.
-    const { num: pageNumNow, amud: pageAmudNow } = parsePage(page());
-    if (pageNumNow === 2 && pageAmudNow === 'a') {
+    // First word of the masechet (Bavli 2a, Yerushalmi 1a) renders as a
+    // centered block incipit. Source HTML from HebrewBooks inconsistently marks
+    // this word with `.gdropcap` — the helper adds it when missing.
+    if (page() === firstPage(tractate())) {
       main = ensureMasechetIncipit(main);
     }
 

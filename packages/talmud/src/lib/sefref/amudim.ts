@@ -61,13 +61,16 @@ export const TRACTATE_END_AMUD: Record<string, string> = {
 };
 
 /**
- * Last Vilna page per Yerushalmi tractate, keyed like TRACTATE_END_AMUD. The
- * Vilna Yerushalmi starts at 1a. The full "Jerusalem Talmud ..." name keeps
- * these apart from the Bavli tractate of the same name. Berakhot checked
- * against Sefaria's Vilna page index on 2026-12-17.
+ * Last Vilna page per Yerushalmi tractate. The Vilna Yerushalmi starts at 1a.
+ * The full "Jerusalem Talmud ..." name keeps these apart from the Bavli
+ * tractate of the same name. Unlike TRACTATE_END_AMUD this is keyed by the
+ * exact name: every other Yerushalmi check (isYerushalmiTractate, the
+ * production block) is exact, so a lowercase lookalike must not pass here and
+ * then be treated as a Bavli tractate everywhere else. Berakhot checked against
+ * Sefaria's Vilna page index on 2026-12-17.
  */
-export const YERUSHALMI_END_PAGE: Record<string, string> = {
-  'jerusalem talmud berakhot': '68a',
+export const YERUSHALMI_END_PAGE: Readonly<Record<string, string>> = {
+  'Jerusalem Talmud Berakhot': '68a',
 };
 
 /** Page number counting from 1a = 1, or null for a malformed page. */
@@ -85,7 +88,7 @@ function vilnaPage(n: number): string {
 
 /** The Yerushalmi page range as numbers, or null when `tractate` is not a Yerushalmi tractate. */
 function yerushalmiExtent(tractate: string): { start: number; end: number } | null {
-  const end = YERUSHALMI_END_PAGE[tractate.toLowerCase()];
+  const end = Object.hasOwn(YERUSHALMI_END_PAGE, tractate) ? YERUSHALMI_END_PAGE[tractate] : null;
   const endNum = end ? vilnaNumber(end) : null;
   return endNum ? { start: 1, end: endNum } : null;
 }
