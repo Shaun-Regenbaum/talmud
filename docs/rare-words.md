@@ -104,7 +104,7 @@ planted ones and does not fail the meanings every reader and the dictionary agre
 Keep adding checked meanings, starting with the Torah. Position addresses now place
 11,855 of 11,856 source marks on the intended word, with none on a wrong word.
 The 54 restored marks include written/read forms that share one printed word, so
-they do not all add a separate visible underline. All 7,050 reachable notes remain
+they do not all add a separate visible underline. All 7,049 reachable notes remain
 on exactly the same text. Counts and places are unchanged. The placement change
 kept all 407 checked entries. Later exports brought the total to 4,111, with every
 earlier checked meaning unchanged. All 11,440 quotes match their passages.
@@ -118,9 +118,15 @@ The two tagged Bibles still disagree about 77 listed words.
 The re-read of 600 notes found 20 where two readers, working alone, pointed at the
 same words as wrong. Those 20 were corrected on 2026-12-16: a view was credited to
 the wrong commentator, a note said more than its source, or a verse number was wrong.
-A second reader then checked every corrected note against its passages. The other
-6,457 notes have not been re-read. The sample suggests that about 240 of them
-misstate a source.
+A second reader then checked every corrected note against its passages.
+
+The other 6,457 notes were re-read on 2026-12-17. One reader read them all and
+questioned 674. A second reader then read all 674 alone, and a third read most of
+them. In 288 notes at least two readers objected, nearly always to the same words.
+Those 288 were corrected: 287 were reworded and one was removed, because no source
+carried its point. A second reader checked every corrected note against its
+passages. Where that reader found something still wrong, the note was corrected
+again and checked again.
 
 Screenshots of position placement: [Daniel 1:8](images/rare-word-placement-daniel-1-8.png) and [Ruth 3:14](images/rare-word-placement-ruth-3-14.png).
 

@@ -27,6 +27,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-17',
+    title: 'Read corrected notes on 287 Tanach words',
+    body: 'A re-read of every word note found 288 that misstated a source: a view credited to the wrong commentator, a claim the source does not make, or a wrong verse number. 287 now say what their sources say, and one was removed.',
+  },
+  {
+    date: '2026-12-17',
     title: 'Read checked meanings for 143 more Tanach words',
     body: 'Another 143 rare words now have checked meanings and quotes from the commentators. That brings the total to 4,111 words.',
   },
