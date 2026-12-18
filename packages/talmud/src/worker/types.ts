@@ -150,6 +150,9 @@ export interface Bindings {
   // Spend-budget overrides (USD) read by ./budget. Default 300 / 10 when unset.
   DAILY_BUDGET_USD?: string;
   HOURLY_CUSTOM_BUDGET_USD?: string;
+  // 'quotes' = rishonim.synthesis returns claims whose quoted words are checked
+  // against the named source (src/lib/check/attribution.ts). Unset = old behavior.
+  RISHONIM_GROUNDING?: string;
   // Which deployment this is: "generator" (talmud-gen — queue consumer +
   // DafWarmWorkflow host + heavy crons) or "reader"/unset (talmud — read-only,
   // runs only the health-watch cron). Read by scheduled() in index.ts to route

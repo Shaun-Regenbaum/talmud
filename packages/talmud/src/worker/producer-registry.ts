@@ -37,7 +37,13 @@ import {
   producerFromMark,
 } from '@corpus/core/model/compat';
 import type { Producer } from '@corpus/core/model/producer';
-import { CODE_ENRICHMENTS, CODE_MARKS, findCodeEnrichment, findCodeMark } from './code-marks';
+import {
+  CODE_ENRICHMENTS,
+  CODE_MARKS,
+  findCodeEnrichment,
+  findCodeMark,
+  RISHONIM_SYNTHESIS_GROUNDED,
+} from './code-marks';
 import {
   type EnrichmentDefinition as KvEnrichmentDefinition,
   type MarkDefinition as KvMarkDefinition,
@@ -222,6 +228,12 @@ async function resolveEnrichmentRich(
   | { def: SchemaEnrichmentDefinition; from: 'code' }
   | null
 > {
+  // Flag: RISHONIM_GROUNDING=quotes serves the grounded rishonim.synthesis
+  // (claims + checked quotes) under the SAME id and cache key, ahead of any KV
+  // copy, so the flag is the one switch. Unset = byte-identical to before.
+  if (id === 'rishonim.synthesis' && env.RISHONIM_GROUNDING === 'quotes') {
+    return { def: RISHONIM_SYNTHESIS_GROUNDED, from: 'code' };
+  }
   const kv = await readEnrichment(env, id);
   // The verbatim parsed KV object rides along so the legacy loader can return
   // it UNTOUCHED (identity, like the old loadEnrichmentDef) — the rich

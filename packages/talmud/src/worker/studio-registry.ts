@@ -94,6 +94,8 @@ export interface EnrichmentDefinition {
 
 export interface RegistryEnv {
   CACHE?: KVNamespace;
+  /** 'quotes' swaps in the grounded variant of rishonim.synthesis (same key). */
+  RISHONIM_GROUNDING?: string;
 }
 
 // ---------------------------------------------------------------------------
