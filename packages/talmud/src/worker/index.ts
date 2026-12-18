@@ -172,6 +172,7 @@ import {
   type DafViewPiece,
   dafViewCacheControl,
   dafViewCompleteness,
+  dafViewResultFields,
   type EnumeratedPiece,
   pieceKey,
 } from './daf-view';
@@ -313,7 +314,7 @@ import {
   readCachedTalmudParallels,
   readCachedYerushalmi,
 } from './source-cache';
-import { correctServedParsed, correctServedResult } from './source-corrections';
+import { correctServedResult } from './source-corrections';
 import { computeCoverage, isKnownTractate } from './spine-coverage';
 import {
   isStagingOnlyId,
@@ -2684,8 +2685,6 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // earlier list is empty while this read has instances, and the enrichments
   // must count as missing, not as "nothing on this daf".
   const markInstanceCount = new Map<string, number>();
-  const depsOf = (res: RunResult | null) =>
-    (res as { deps_resolved?: Record<string, unknown> } | null)?.deps_resolved;
 
   // Marks — one cache entry each. (Awaited before the enrichments pass below, so
   // markCached is populated when the per-instance cold check reads it.)
@@ -2717,8 +2716,9 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
           producerId: def.id,
           kind: 'mark',
           label: def.label ?? def.id,
-          // Source typo fixes apply to what is sent, never to what is cached.
-          parsed: await correctServedParsed(res.parsed),
+          // Correct parsed output and its JSON content together, without
+          // rewriting the cache or dropping rendering metadata.
+          ...dafViewResultFields(await correctServedResult(res)),
         };
       }
     }),
@@ -2766,9 +2766,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
                 label: def.label,
                 instanceId,
                 instanceLabel: instanceLabel((inst as { fields?: Record<string, unknown> }).fields),
-                parsed: res.parsed,
-                content: res.content,
-                deps_resolved: depsOf(res),
+                ...dafViewResultFields(await correctServedResult(res)),
               };
             } else {
               anyCold = true;
@@ -2789,9 +2787,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
             producerId: def.id,
             kind: 'enrichment',
             label: def.label,
-            parsed: res.parsed,
-            content: res.content,
-            deps_resolved: depsOf(res),
+            ...dafViewResultFields(await correctServedResult(res)),
           };
         }
       }

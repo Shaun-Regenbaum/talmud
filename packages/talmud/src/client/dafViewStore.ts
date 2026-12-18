@@ -32,6 +32,10 @@ export interface DafViewPiece {
   parsed: unknown;
   content?: string;
   deps_resolved?: Record<string, unknown>;
+  anchors_resolved?: Record<string, unknown>;
+  stand_in?: boolean;
+  stale?: boolean;
+  refreshing?: boolean;
 }
 
 interface DafViewPayload {
@@ -337,6 +341,10 @@ export function synthRunResult(piece: DafViewPiece): RunResult {
     total_ms: 0,
     cache_hit: true,
     deps_resolved: piece.deps_resolved,
+    anchors_resolved: piece.anchors_resolved,
+    stand_in: piece.stand_in,
+    stale: piece.stale,
+    refreshing: piece.refreshing,
   };
 }
 

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-18',
+    title: 'Show available notes without waiting for the rest',
+    body: 'Opened study cards now load independently. Relationship lists and argument diagrams show saved information before extra links arrive. Tanach keeps matching saved drawer content visible and shows biblical text before commentary finishes loading.',
+  },
+  {
+    date: '2026-12-18',
     title: 'Finish loading new pages on talmud.dev',
     body: 'New pages sometimes stopped partway through writing their notes and kept showing that more was on the way. They now finish, and no longer wait for notes that are only made on the test site.',
   },
