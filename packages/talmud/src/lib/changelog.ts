@@ -27,6 +27,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-18',
+    title: 'Read the daf without waiting for commentary links',
+    body: 'The daf can now appear before missing commentary links finish loading. Rabbi details start loading when you open them instead of waiting for the rest of the page’s notes.',
+  },
+  {
+    date: '2026-12-18',
     title: 'Read corrected notes on 9 more Tanach words',
     body: 'Nine more word notes misstated a source and now say what their sources say. They were found when the last reader finished the re-read of every note.',
   },
