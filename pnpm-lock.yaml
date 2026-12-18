@@ -19,16 +19,16 @@ importers:
         version: 4.1.1
       '@cloudflare/codemode':
         specifier: ^0.5.2
-        version: 0.5.2(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5))(zod@4.6.5)
+        version: 0.5.2(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5))(zod@4.6.5)
       '@hono/mcp':
-        specifier: ^0.3.2
-        version: 0.3.2(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5))(hono-rate-limiter@0.5.3(hono@4.13.7))(hono@4.13.7)(zod@4.6.5)
+        specifier: ^0.4.0
+        version: 0.4.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5))(hono-rate-limiter@0.5.3(hono@5.0.3))(hono@5.0.3)(zod@4.6.5)
       '@modelcontextprotocol/sdk':
-        specifier: ^1.30.0
-        version: 1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5)
+        specifier: ^1.32.3
+        version: 1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5)
       hono:
-        specifier: ^4.13.7
-        version: 4.13.7
+        specifier: ^5.0.3
+        version: 5.0.3
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20260914.1
@@ -53,7 +53,7 @@ importers:
         version: 0.0.9
       '@cloudflare/codemode':
         specifier: ^0.5.2
-        version: 0.5.2(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5))(zod@4.6.5)
+        version: 0.5.2(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5))(zod@4.6.5)
       '@corpus/core':
         specifier: workspace:*
         version: link:../core
@@ -61,17 +61,17 @@ importers:
         specifier: workspace:*
         version: link:../ui
       '@hono/mcp':
-        specifier: ^0.3.2
-        version: 0.3.2(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5))(hono-rate-limiter@0.5.3(hono@4.13.7))(hono@4.13.7)(zod@4.6.5)
+        specifier: ^0.4.0
+        version: 0.4.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5))(hono-rate-limiter@0.5.3(hono@5.0.3))(hono@5.0.3)(zod@4.6.5)
       '@modelcontextprotocol/sdk':
-        specifier: ^1.30.0
-        version: 1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5)
+        specifier: ^1.32.3
+        version: 1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5)
       daf-renderer:
         specifier: ^1.1.4
         version: 1.1.4
       hono:
-        specifier: ^4.13.7
-        version: 4.13.7
+        specifier: ^5.0.3
+        version: 5.0.3
       node-html-parser:
         specifier: ^7.1.0
         version: 7.1.0
@@ -122,8 +122,8 @@ importers:
         specifier: workspace:*
         version: link:../ui
       hono:
-        specifier: ^4.13.7
-        version: 4.13.7
+        specifier: ^5.0.3
+        version: 5.0.3
       solid-js:
         specifier: ^1.9.15
         version: 1.9.15
@@ -809,12 +809,12 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@hono/mcp@0.3.2':
-    resolution: {integrity: sha512-IJQ4RazhwFLRwcTM95Dj9YfNBYXwOQzd1IfnDy4S3hiaBbtnVY0sWiT83auOOnhaCiE0TTbud4JV9UD30zknXA==}
+  '@hono/mcp@0.4.0':
+    resolution: {integrity: sha512-wRpk4sCU04xpW1HM7Ln6bHfp8pQypfn0pwt2uxB9f2YykqHRJo+gnJfO1kc2XVfBkwiF/s2ReI3TKIGd9xwfqw==}
     peerDependencies:
-      '@modelcontextprotocol/sdk': ^1.29.0
+      '@modelcontextprotocol/sdk': ^1.32.2
       hono: '*'
-      hono-rate-limiter: ^0.5.3
+      hono-rate-limiter: ^0.5.4
       zod: ^3.25.0 || ^4.0.0
 
   '@hono/node-server@2.1.1':
@@ -1130,8 +1130,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
-  '@modelcontextprotocol/sdk@1.30.0':
-    resolution: {integrity: sha512-xKd8OIzlqNzcqcNumGAa6g+PW2kjD5vrpcKOnfldAUPP3j7lnqMPwlTXQm8gF+UwH72z0lqaRbjr9hqGz0eITA==}
+  '@modelcontextprotocol/sdk@1.32.3':
+    resolution: {integrity: sha512-S6tReHTa9RR8WYYnofFPnLG4nqKWAQV6Oso4565HRMaPf0UwwMnfjM1SM+7wwVWhnleXTxuf0C1C6CAqUjE90w==}
     engines: {node: '>=18'}
     peerDependencies:
       '@cfworker/json-schema': ^4.1.1
@@ -1694,6 +1694,10 @@ packages:
   hono@4.13.7:
     resolution: {integrity: sha512-c8/gF9ac8Y78/agExVocyLevgR+JlpNB444Py0FSX8pJoPdYUfUzRcXtYEYGwt6l19qIlVZPN5Mfsw9jFShmQQ==}
     engines: {node: '>=16.9.0'}
+
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   html-encoding-sniffer@6.0.0:
     resolution: {integrity: sha512-CV9TW3Y3f8/wT0BRFc1/KAVQ3TUHiXmaAb6VW9vtiMFf7SLoMd1PdAc4W3KFOFETBJUb90KatHqlsZMWV+R9Gg==}
@@ -2497,12 +2501,12 @@ snapshots:
 
   '@chenglou/pretext@0.0.9': {}
 
-  '@cloudflare/codemode@0.5.2(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5))(zod@4.6.5)':
+  '@cloudflare/codemode@0.5.2(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5))(zod@4.6.5)':
     dependencies:
       '@types/json-schema': 7.0.15
       acorn: 8.18.0
     optionalDependencies:
-      '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5)
+      '@modelcontextprotocol/sdk': 1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5)
       zod: 4.6.5
 
   '@cloudflare/kv-asset-handler@0.5.0': {}
@@ -2750,11 +2754,11 @@ snapshots:
 
   '@exodus/bytes@1.15.1': {}
 
-  '@hono/mcp@0.3.2(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5))(hono-rate-limiter@0.5.3(hono@4.13.7))(hono@4.13.7)(zod@4.6.5)':
+  '@hono/mcp@0.4.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5))(hono-rate-limiter@0.5.3(hono@5.0.3))(hono@5.0.3)(zod@4.6.5)':
     dependencies:
-      '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5)
-      hono: 4.13.7
-      hono-rate-limiter: 0.5.3(hono@4.13.7)
+      '@modelcontextprotocol/sdk': 1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5)
+      hono: 5.0.3
+      hono-rate-limiter: 0.5.3(hono@5.0.3)
       pkce-challenge: 5.0.1
       zod: 4.6.5
 
@@ -2996,7 +3000,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.5)':
+  '@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5)':
     dependencies:
       '@hono/node-server': 2.1.1(hono@4.13.7)
       ajv: 8.20.0
@@ -3562,11 +3566,13 @@ snapshots:
 
   he@1.2.0: {}
 
-  hono-rate-limiter@0.5.3(hono@4.13.7):
+  hono-rate-limiter@0.5.3(hono@5.0.3):
     dependencies:
-      hono: 4.13.7
+      hono: 5.0.3
 
   hono@4.13.7: {}
+
+  hono@5.0.3: {}
 
   html-encoding-sniffer@6.0.0:
     dependencies:

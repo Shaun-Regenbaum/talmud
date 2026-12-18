@@ -41,7 +41,8 @@ describe('MCP transport rejections', () => {
     expect(events).toEqual([
       {
         status: 400,
-        error: 'Bad Request: Unsupported protocol version (client sent 2026-07-28)',
+        // Exact wording comes from the MCP SDK and changes between releases.
+        error: expect.stringContaining('Bad Request: Unsupported protocol version'),
       },
     ]);
   });
