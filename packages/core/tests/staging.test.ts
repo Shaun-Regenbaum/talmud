@@ -135,8 +135,17 @@ describe('reader bug reports in production storage', () => {
   it('are never served to staging', async () => {
     await source.put('reports:v1:recent', '[{"ts":1,"description":"PRIVATE-REPORT-TEXT"}]');
     await source.put('reports:v1:dismissed', '[1]');
-    expect(await cache.get('reports:v1:recent')).toBeNull();
-    expect(await cache.get('reports:v1:dismissed')).toBeNull();
+    // Dashboard caches older builds filled with reports.
+    await source.put('usage-backlog:v1', '{"reports":{"active":[{"ts":1}]}}');
+    await source.put('usage-payload:v2:abc', '{"reports":[{"ts":1}]}');
+    for (const key of [
+      'reports:v1:recent',
+      'reports:v1:dismissed',
+      'usage-backlog:v1',
+      'usage-payload:v2:abc',
+    ]) {
+      expect(await cache.get(key)).toBeNull();
+    }
     const direct = await sourceWorker.fetch(
       new Request('https://saved/talmud/value?key=reports%3Av1%3Arecent'),
       { TALMUD: source, TANACH: source },

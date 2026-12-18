@@ -654,6 +654,34 @@ describe('reading reader bug reports', () => {
     expect(leaks(owner)).toEqual([]);
     expect(publicMcpEvent(failed, false)).toBe(failed);
     expect(publicMcpEvent(ev, true)).toBe(ev);
+    // A protocol answer, not a script: kept, so it still counts as a version probe.
+    const probe = {
+      method: 'initialize',
+      ms: 1,
+      status: 400,
+      timedOut: false,
+      error: 'Bad Request: Unsupported protocol version: 2099-01-01',
+    };
+    expect(publicMcpEvent(probe, true)).toBe(probe);
+  });
+
+  it('a new report is not written to the Workers log', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { kv } = fakeKV();
+    const res = await call(
+      '/api/report',
+      { CACHE: kv },
+      {
+        method: 'POST',
+        body: { tractate: 'Berakhot', page: '2a', description: 'PRIVATE-REPORT-TEXT' },
+        headers: { 'user-agent': 'PRIVATE-BROWSER/1.0' },
+        cf: { country: 'ZZ' },
+      },
+    );
+    expect(res.status).toBe(200);
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).toContain('[bug-report]');
+    expect(leaks(logged)).toEqual([]);
   });
 
   it('/api/usage/backlog never carries them, even for the owner', async () => {

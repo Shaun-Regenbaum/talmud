@@ -414,7 +414,12 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
         console.warn('[report] KV write failed:', String(err));
       }
     }
-    console.warn('[bug-report]', JSON.stringify(rec));
+    // Not the report itself: Workers logs are another place it could be read,
+    // and reports are read only through talmud.dev's MCP.
+    console.warn(
+      '[bug-report]',
+      JSON.stringify({ ts: rec.ts, tractate, page, chars: description.length }),
+    );
     return c.json({ ok: true });
   });
 

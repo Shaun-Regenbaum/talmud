@@ -606,11 +606,13 @@ app.get('/', async (c) => {
 /**
  * The MCP event as the public MCP statistics record it. A connection holding
  * the studio secret can read reader bug reports, and an error its script
- * throws may quote one, so the error text is replaced. The call still counts
- * as failed, or timed out.
+ * throws may quote one, so a tool call's error text is replaced. The call
+ * still counts as failed, or timed out. Protocol-level errors (version
+ * negotiation and the like) never carry script output and are kept as they
+ * are, since the statistics classify them by their text.
  */
 export function publicMcpEvent(ev: McpEvent, ownerConnection: boolean): McpEvent {
-  if (!ownerConnection || !ev.error) return ev;
+  if (!ownerConnection || !ev.error || ev.method !== 'tools/call') return ev;
   return { ...ev, error: 'error in an owner session (text not recorded)' };
 }
 
