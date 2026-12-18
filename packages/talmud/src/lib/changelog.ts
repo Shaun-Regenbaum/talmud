@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-18',
+    title: 'Finish loading new pages on talmud.dev',
+    body: 'New pages sometimes stopped partway through writing their notes and kept showing that more was on the way. They now finish, and no longer wait for notes that are only made on the test site.',
+  },
+  {
+    date: '2026-12-18',
     title: 'Read the daf without waiting for commentary links',
     body: 'The daf can now appear before missing commentary links finish loading. Rabbi details start loading when you open them instead of waiting for the rest of the page’s notes.',
   },
