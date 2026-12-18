@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-18',
+    title: 'Finish loading new pages on talmud.dev',
+    body: 'New pages sometimes stopped partway through writing their notes and kept showing that more was on the way. They now finish, and no longer wait for notes that are only made on the test site.',
+  },
+  {
+    date: '2026-12-18',
     title: 'Read corrected notes on 9 more Tanach words',
     body: 'Nine more word notes misstated a source and now say what their sources say. They were found when the last reader finished the re-read of every note.',
   },

@@ -2772,7 +2772,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
       enumerated.push({
         producerId: def.id,
         cold: !res || isStandIn(res),
-        demandDriven: isExperimentalProducer(def.id),
+        demandDriven: notWarmedHere(def.id, c.env),
       });
       if (res) {
         pieces[pieceKey(def.id)] = {
@@ -2796,8 +2796,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
       // view completeness (which gates the hard edge cache).
       // Experimental (dev-only) enrichments are treated the same way: never warmed.
       const demandDriven =
-        (def as { demand_driven?: boolean }).demand_driven === true ||
-        isExperimentalProducer(def.id);
+        (def as { demand_driven?: boolean }).demand_driven === true || notWarmedHere(def.id, c.env);
       if (perInstance) {
         const insts = instancesByMark.get(targetMark as string) ?? [];
         // Zero instances is "cold" ONLY if the parent mark itself isn't cached
@@ -5627,6 +5626,20 @@ export function producerRunsOn(id: string, tractate: string): boolean {
   return !BAVLI_ONLY_PRODUCERS.has(id) && !BAVLI_ONLY_PRODUCERS.has(target);
 }
 
+/**
+ * Producers this environment never generates in the background: experimental
+ * (dev-only) ones everywhere, and staging-only ones (Questions, every
+ * suggested-questions and Q&A producer, archived marks) wherever they are
+ * blocked, which is production. The warm workflow skips them, and the daf view
+ * does not count them as missing. Without this, production scheduled the
+ * staging-only `questions` mark, which refuses to run there, so the workflow
+ * stopped partway, and every new daf stayed "partial" waiting for notes that
+ * can never be written.
+ */
+export function notWarmedHere(id: string, env: { APP_ENV?: string }): boolean {
+  return isExperimentalProducer(id) || (isStagingOnlyId(id) && stagingOnlyBlockedInRun(env));
+}
+
 export function isExperimentalProducer(id: string): boolean {
   const m = findCodeMark(id);
   if (m) return m.experimental === true;
@@ -8119,15 +8132,16 @@ export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams>
     // name) generates nothing.
     if (notesRefusal(this.env, tractate, page)) return;
     const wrapped = wrapEnv(withStaging(this.env));
-    // Experimental (dev-only) producers are never generated in the background.
+    // Experimental (dev-only) producers, and staging-only ones where they are
+    // blocked, are never generated in the background (see notWarmedHere).
     const marksLite = CODE_MARKS.filter(
-      (m) => !isExperimentalProducer(m.id) && producerRunsOn(m.id, tractate),
+      (m) => !notWarmedHere(m.id, this.env) && producerRunsOn(m.id, tractate),
     ).map((m) => ({
       id: m.id,
       anchor: (m as { anchor?: string }).anchor,
     }));
     const enrichLite = CODE_ENRICHMENTS.filter(
-      (e) => !isExperimentalProducer(e.id) && producerRunsOn(e.id, tractate),
+      (e) => !notWarmedHere(e.id, this.env) && producerRunsOn(e.id, tractate),
     ).map((e) => ({
       id: e.id,
       scope: e.scope,
