@@ -7,6 +7,8 @@
 export const FR: Record<string, string> = {
   'yerushalmi.title': 'Talmud de Jérusalem',
   'yerushalmi.bavli': 'Retour au Bavli',
+  'yerushalmi.notesLater':
+    "Les notes de cette page ne sont pas encore écrites. L'essai couvre les pages 1a à 2b.",
   'shiur.studyNotes': 'Notes d’étude occasionnelles',
   'shiur.openStudyNote': 'Ouvrir la note',
   'shiur.details': 'Détails du lecteur',

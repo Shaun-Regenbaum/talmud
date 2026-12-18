@@ -39,6 +39,7 @@ import {
   Show,
   untrack,
 } from 'solid-js';
+import { notesAllowedOn } from '../lib/yerushalmi-trial';
 import { trackAI } from './aiActivity';
 import { devModeActive } from './DevModeShelf';
 import type { RunResult } from './enrichmentQueue';
@@ -431,6 +432,8 @@ export default function MarksRegistryPanel(props: Props) {
     // request + the worker's :he cache namespace). Without it, switching
     // EN↔HE left the previous language's mark output rendered until reload.
     const stamp = `${props.tractate}/${props.page}/${lang()}`;
+    // A Yerushalmi page outside the trial has no notes to load or write.
+    if (!notesAllowedOn(props.tractate, props.page)) return;
 
     untrack(() => {
       for (const m of visibleMarks(reg)) {
@@ -518,6 +521,8 @@ export default function MarksRegistryPanel(props: Props) {
     const on = enabled();
     const r = runs();
     const stamp = `${props.tractate}/${props.page}/${lang()}`;
+    // A Yerushalmi page outside the trial has no notes to load or write.
+    if (!notesAllowedOn(props.tractate, props.page)) return;
 
     untrack(() => {
       for (const m of visibleMarks(reg)) {

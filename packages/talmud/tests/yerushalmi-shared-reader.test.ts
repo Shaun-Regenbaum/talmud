@@ -317,6 +317,8 @@ describe('the Yerushalmi on talmud.dev', () => {
       for (const t of [
         'jerusalem talmud berakhot',
         'Jerusalem_Talmud_Berakhot',
+        'Jerusalem:Talmud Berakhot',
+        'JerusalemTalmudBerakhot',
         'Yerushalmi Berakhot',
         'JT Berakhot',
         'ירושלמי ברכות',
@@ -334,6 +336,16 @@ describe('the Yerushalmi on talmud.dev', () => {
         }
       }
     }
+  });
+
+  it('does not run the paid citation matcher on a page outside the trial', async () => {
+    const res = await post('talmud.dev', '/api/context/match', {
+      tractate: Y,
+      page: '3a',
+      items: [{ key: 'a', text: 'x' }],
+    });
+    expect(res.status).toBe(404);
+    expect(await errorOf(res)).toContain('no notes are written');
   });
 
   it('keeps the Yerushalmi parallels route of Bavli pages working', async () => {

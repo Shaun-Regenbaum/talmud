@@ -42,7 +42,7 @@ import {
   YERUSHALMI_TRACTATE_OPTIONS,
 } from '../lib/sefref';
 import { conceptToTerm, glossaryForDaf, type Term } from '../lib/terms/registry';
-import { yerushalmiInMenuOnHost } from '../lib/yerushalmi-trial';
+import { notesAllowedOn, yerushalmiInMenuOnHost } from '../lib/yerushalmi-trial';
 import { cachedYomi, fetchYomi } from '../lib/yomi';
 import {
   ArgumentSidebar,
@@ -581,8 +581,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // drive generation from the parallel Workflow (POST /api/daf-generate) +
   // re-poll the view so cards fill in progressively — instead of each card
   // fanning out its own /api/run. Best-effort + fail-safe (see openDafView).
+  // Notes exist only for Bavli pages and the Yerushalmi trial pages. Elsewhere
+  // the reader shows the text and commentary, and asks for no notes at all.
+  const notesHere = createMemo(() => notesAllowedOn(tractate(), page()));
   createEffect(() => {
-    void openDafView(tractate(), page(), lang());
+    if (notesHere()) void openDafView(tractate(), page(), lang());
   });
 
   // Per-daf rabbi list — derived from the `rabbi` mark run (see dafRabbis()
@@ -913,6 +916,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     const t = tractate();
     const p = page();
     const l = lang();
+    if (!notesAllowedOn(t, p)) return;
     const statuses = markStatuses();
     const relevant = statuses.filter((s) => s.kind !== 'idle');
     if (relevant.length === 0) return; // no marks enabled / loaded yet
@@ -1045,6 +1049,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     () => `${tractate()}/${page()}/${lang()}`,
     async () => {
       bgTermsAbort?.abort();
+      if (!notesAllowedOn(tractate(), page())) return [];
       const ac = new AbortController();
       bgTermsAbort = ac;
       try {
@@ -4093,13 +4098,26 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           inside the daf body column, pinned (sticky) directly above the daf.
           On mobile it moves into the bottom shelf (above Read/Translate) so it
           never sits on top of the daf — see MobileShelf. */}
-            <Show when={!isMobile()}>
+            <Show when={!isMobile() && notesHere()}>
               <DafLoadProgress />
             </Show>
 
             {/* Whole-daf chip marks (the Overview) — shown to all readers now that the
           per-daf overview is promoted and its flow is warmed globally. */}
-            <Show when={chipMarks().length > 0}>
+            <Show when={!notesHere()}>
+              <p
+                class="daf-notes-later"
+                style={{
+                  'text-align': 'center',
+                  color: '#666',
+                  'font-size': '0.9rem',
+                  margin: '0 0 0.6rem',
+                }}
+              >
+                {t('yerushalmi.notesLater')}
+              </p>
+            </Show>
+            <Show when={chipMarks().length > 0 && notesHere()}>
               <div
                 class="daf-chip-bar"
                 data-tour="chips"
