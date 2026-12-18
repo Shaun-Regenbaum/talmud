@@ -115,6 +115,7 @@ const EXPECTED_ROUTES = [
   'GET /api/usage/health',
   'GET /api/usage/surfaces',
   'GET /api/worker-health',
+  'GET /api/admin/reports',
   'POST /api/admin/report-dismiss',
   'GET /api/usage/daf/:tractate/:page',
   'GET /api/commentaries/:tractate/:page',

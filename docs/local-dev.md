@@ -60,6 +60,7 @@ Routes that spend money on someone else's behalf or change stored content check 
 - the `/api/admin/*` mutations (rewarm, cache eviction and the cache cleanup scan, the rabbi compile steps);
 - every `/api/admin/*` route that starts a model call: the gateway probe (`ai-gateway-test?run=1`), `translate-bio`, `rabbi-relationships`, `rabbi-family`, `rabbi-orientation`, the Revach AI pass (`revach-check?ai=1`), and the generate-or-refresh half of `enrich-rabbi`, `rabbi-enrich-unified`, `rabbi-wikidata` and `rabbi-wiki-bio` (their saved copies stay readable by anyone);
 - the HebrewBooks probe (`hb-probe`) and reading the client log back (`GET /api/log/recent`);
+- reader bug reports (`GET /api/admin/reports`, `POST /api/admin/report-dismiss`). These also refuse a direct request: they answer only through talmud.dev's MCP (see `docs/mcp.md`);
 - the privileged knobs on `POST /api/run` (`ad_hoc`, `model_override`, `bypass_cache`).
 
 Ordinary reads, `POST /api/run` for a registered producer, and `POST /api/daf-generate` are public, because the reader itself calls them.
