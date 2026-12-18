@@ -56,6 +56,7 @@ import {
 } from '../lib/wordLens.ts';
 import { ChapterLoadProgress } from './ChapterLoadProgress.tsx';
 import { reportLoad, resetChapterLoad } from './chapterLoad.ts';
+import { currentChapter, currentReference } from './currentContent';
 import { Inspector } from './Inspector.tsx';
 import { checkedWordCount, t, wordKindLabel } from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
@@ -1044,9 +1045,8 @@ export function App(): JSX.Element {
   // Only the geography for the chapter on screen (createResource retains the
   // previous chapter's value across a refetch).
   const currentGeography = createMemo(() => {
-    if (geography.loading || geography.error) return null;
-    const g = geography();
-    return g && g.book === loc().book && g.chapter === loc().chapter ? g : null;
+    if (geography.error) return null;
+    return currentChapter(geography(), loc().book, loc().chapter);
   });
   // Clicking a Geography place pin highlights the verse(s) it's named in (and
   // scrolls to the first), the way clicking a place works on the Talmud daf.
@@ -1107,9 +1107,8 @@ export function App(): JSX.Element {
     if (perekPill() !== 'geography') clearPlace();
   });
   const currentParshaStudy = createMemo(() => {
-    if (parshaStudy.loading || parshaStudy.error) return null;
-    const study = parshaStudy();
-    return study && study.ref === parsha()?.ref ? study : null;
+    if (parshaStudy.error) return null;
+    return currentReference(parshaStudy(), parsha()?.ref);
   });
   // Opening a verse-source drawer closes any open pill / inspector (one panel).
   createEffect(() => {
@@ -1278,6 +1277,7 @@ export function App(): JSX.Element {
           book={loc().book}
           chapter={loc().chapter}
           lang={loc().lang}
+          biblicalText={data.error ? null : data()}
           sections={events() ?? []}
           sources={sourcesIndex()?.verses ?? []}
           activeVerse={source()?.verse ?? null}

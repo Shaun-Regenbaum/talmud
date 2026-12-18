@@ -35,6 +35,36 @@ export interface DafViewPiece {
   content?: string;
   /** Aggregate enrichments: each dependency's parsed output (RunResult.deps_resolved). */
   deps_resolved?: Record<string, unknown>;
+  anchors_resolved?: Record<string, unknown>;
+  /** A translated placeholder, not a finished native-language result. This does
+   *  not imply generation is running: daf-view is a cache-only read. */
+  stand_in?: boolean;
+  stale?: boolean;
+  refreshing?: boolean;
+}
+
+/** Keep the same rendering metadata for marks and both enrichment shapes. */
+export function dafViewResultFields(
+  result: Pick<
+    DafViewPiece,
+    | 'parsed'
+    | 'content'
+    | 'deps_resolved'
+    | 'anchors_resolved'
+    | 'stand_in'
+    | 'stale'
+    | 'refreshing'
+  >,
+) {
+  return {
+    parsed: result.parsed,
+    content: result.content,
+    deps_resolved: result.deps_resolved,
+    anchors_resolved: result.anchors_resolved,
+    stand_in: result.stand_in,
+    stale: result.stale,
+    refreshing: result.refreshing,
+  };
 }
 
 export interface DafView {
