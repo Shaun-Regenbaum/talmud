@@ -20,6 +20,12 @@ export default defineConfig({
   test: {
     projects: [
       {
+        // Some node tests import pure helpers that live in .tsx files and never
+        // render. Vite 8 honours tsconfig's `jsx: preserve`, which leaves raw
+        // JSX that cannot be parsed. Compile it to plain calls that never run,
+        // as Vite 6 did. The Solid compiler is wrong here: its browser output
+        // touches `window` when the file loads.
+        oxc: { jsx: { runtime: 'classic' } },
         resolve: { alias: { 'cloudflare:workers': cloudflareWorkersStub } },
         test: {
           name: 'node',
