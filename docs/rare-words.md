@@ -123,8 +123,8 @@ A second reader then checked every corrected note against its passages.
 
 The other 6,457 notes were re-read on 2026-12-17. One reader read them all and
 questioned 674. A second reader then read all 674 alone, and a third read most of
-them. In 288 notes at least two readers objected, nearly always to the same words.
-Those 288 were corrected: 287 were reworded and one was removed, because no source
+them. In 297 notes at least two readers objected, nearly always to the same words.
+Those 297 were corrected: 296 were reworded and one was removed, because no source
 carried its point. A second reader checked every corrected note against its
 passages. Where that reader found something still wrong, the note was corrected
 again and checked again.
