@@ -74,3 +74,32 @@ describe('daf-view treats a junk-shaped whole-daf enrichment as cold', () => {
     expect(v.pieces['argument-overview.synthesis']).toBeTruthy();
   });
 });
+
+describe('daf-view does not call a page done when a mark lands mid-read', () => {
+  it("counts a mark's notes as missing when the mark appeared between its two reads", async () => {
+    const { CODE_MARKS } = await import('../src/worker/code-marks');
+    const { keyForMark } = await import('../src/worker/cache-keys');
+    const aggadata = CODE_MARKS.find((m) => m.id === 'aggadata');
+    if (!aggadata) throw new Error('expected the aggadata mark');
+    const markKey = keyForMark(aggadata, 'Berakhot', '5a');
+    const landed = JSON.stringify({
+      ...ENVELOPE,
+      content: '{}',
+      parsed: {
+        instances: [{ startSegIdx: 0, endSegIdx: 0, fields: { title: 'A story', summary: 'x' } }],
+      },
+    });
+    // The first read of the mark (the per-instance list) finds nothing; every
+    // later read (the mark's own status) finds it written.
+    let reads = 0;
+    const env = makeEnv({});
+    const kv = env.CACHE as unknown as { get: (k: string) => Promise<string | null> };
+    const base = kv.get;
+    kv.get = async (k: string) => {
+      if (k === markKey) return reads++ === 0 ? null : landed;
+      return base(k);
+    };
+    const out = await view(env);
+    expect(out.cold).toContain('aggadata.synthesis');
+  });
+});

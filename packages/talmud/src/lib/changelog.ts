@@ -27,6 +27,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-18',
+    title: 'Finish loading new pages on talmud.dev',
+    body: 'New pages sometimes stopped partway through writing their notes and kept showing that more was on the way. They now finish, and no longer wait for notes that are only made on the test site.',
+  },
+  {
+    date: '2026-12-18',
     title: 'Read the daf without waiting for commentary links',
     body: 'The daf can now appear before missing commentary links finish loading. Rabbi details start loading when you open them instead of waiting for the rest of the page’s notes.',
   },
@@ -70,7 +75,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-17',
     title: 'Read the Yerushalmi in the same reader as the Bavli',
-    body: 'Yerushalmi Berakhot now opens in the normal reader, with Penei Moshe and Sirilio beside the text. Pages 1a to 2b get the same notes as a Bavli page: the overview, the argument map, sages with their cards, verses, places, background and the rest. Abbreviations in the commentaries use Hebrew marks (ס״ל, not ס"ל). The separate Yerushalmi page is gone. The preview remains staging-only.',
+    body: 'Yerushalmi Berakhot now opens in the normal reader, with Penei Moshe and Sirilio beside the text. Pages 1a to 2b get the same notes as a Bavli page: the overview, the argument map, sages with their cards, verses, places, background and the rest. Abbreviations in the commentaries use Hebrew marks (ס״ל, not ס"ל). The notes for these pages are kept for good, so they open at once instead of being written again each day. The separate Yerushalmi page is gone. It opens on talmud.dev from its link, and is not in the menu yet.',
   },
   {
     date: '2026-12-17',
