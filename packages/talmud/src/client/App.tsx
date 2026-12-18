@@ -1,6 +1,5 @@
 import { startStudy } from '@corpus/ui/studyMetrics';
 import { createEffect, createSignal, Match, Show, Switch } from 'solid-js';
-import { yerushalmiOpenOnHost } from '../lib/yerushalmi-trial';
 import { AboutPage } from './AboutPage';
 import { AiPausedBanner } from './AiPausedBanner';
 import { AlignPage } from './AlignPage';
@@ -81,7 +80,6 @@ function currentRoute() {
     return 'argument';
   }
   if (raw === 'yerushalmi' || raw.startsWith('yerushalmi/')) {
-    if (!yerushalmiOpenOnHost(window.location.hostname)) return 'notfound';
     // The Yerushalmi opens in the same reader as the Bavli, addressed like a
     // Bavli page. Old #yerushalmi links land on the page they name, or on 1a.
     // A chapter link needs the page index first; nothing shows meanwhile.

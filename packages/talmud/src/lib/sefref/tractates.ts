@@ -79,7 +79,10 @@ export function isYerushalmiTractate(tractate: string): boolean {
  * notes under the real Yerushalmi page's keys.
  */
 export function looksLikeYerushalmi(name: string): boolean {
-  return /jerusalem[\s_+-]*talmud|yerushalmi|ירושלמי|^\s*jt\b/i.test(name);
+  // Letters only, like the cache keys' own folding: "Jerusalem:Talmud",
+  // "jerusalem_talmud" and "JerusalemTalmud" all become "jerusalemtalmud".
+  const letters = name.toLowerCase().replace(/[^a-z\u05D0-\u05EA]/g, '');
+  return /jerusalemtalmud|yerushalmi|ירושלמי|^jt/.test(letters);
 }
 
 /** 'Jerusalem Talmud Berakhot' -> 'Berakhot'; null for anything else. */

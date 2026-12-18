@@ -28,7 +28,6 @@ const EXPECTED_ROUTES = [
   'ALL /api/*',
   'GET /api/usage/tanach-cost',
   'ALL /api/*',
-  'ALL /api/*',
   'GET /api/health',
   'POST /api/usage-report',
   'GET /',

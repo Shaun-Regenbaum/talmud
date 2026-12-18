@@ -134,6 +134,10 @@ type Entry = { en: string; he: string };
 const CATALOG = {
   'yerushalmi.title': { en: 'Yerushalmi', he: 'תלמוד ירושלמי' },
   'yerushalmi.bavli': { en: 'Back to Bavli', he: 'חזרה לבבלי' },
+  'yerushalmi.notesLater': {
+    en: 'Notes for this page are not written yet. The trial covers pages 1a to 2b.',
+    he: 'ההערות לדף הזה עוד לא נכתבו. הניסיון כולל את הדפים א. עד ב:.',
+  },
   'shiur.studyNotes': { en: 'Occasional study notes', he: 'הערות לימוד מדי פעם' },
   'shiur.openStudyNote': { en: 'Open study note', he: 'פתח הערת לימוד' },
   'shiur.details': { en: 'Player details', he: 'פרטי הנגן' },

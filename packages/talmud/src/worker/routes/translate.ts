@@ -10,7 +10,6 @@ import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import { runLLM } from '@corpus/core/llm/llm';
 import type { Hono } from 'hono';
 import { isYerushalmiTractate } from '../../lib/sefref/tractates';
-import { yerushalmiOpenInEnv } from '../../lib/yerushalmi-trial';
 import { noteAiDown, readAiDown } from '../ai-down';
 import { aiUnavailableJson } from '../ai-failure';
 import { keyForTranslate } from '../cache-keys';
@@ -236,9 +235,7 @@ export function registerTranslateRoutes(app: Hono<{ Bindings: Bindings }>): void
     }
     const word = (body.word ?? '').trim();
     const tractate = (body.tractate ?? '').trim();
-    // The Yerushalmi reader is a staging trial (see yerushalmi-trial.ts).
     const isYerushalmi = isYerushalmiTractate(tractate);
-    if (isYerushalmi && !yerushalmiOpenInEnv(c.env)) return c.json({ error: 'not_found' }, 404);
     const page = (body.page ?? '').trim();
     const hebrewBefore = (body.hebrewBefore ?? '').trim();
     const hebrewAfter = (body.hebrewAfter ?? '').trim();
