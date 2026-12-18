@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-18',
+    title: 'Read corrected notes on 9 more Tanach words',
+    body: 'Nine more word notes misstated a source and now say what their sources say. They were found when the last reader finished the re-read of every note.',
+  },
+  {
     date: '2026-12-17',
     title: 'Keep "report a problem" messages private',
     body: 'Messages sent with "report a problem" are now seen only by the site owner. The Analytics page no longer lists them, or the country and browser they came from, for other visitors.',
