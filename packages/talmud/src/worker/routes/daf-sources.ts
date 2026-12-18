@@ -26,6 +26,7 @@ import {
   getHebrewBooksDafCached,
   getSefariaPageCached,
   getSefariaSegmentsCached,
+  readCachedSefariaPage,
 } from '../source-cache';
 import { correctDafPage } from '../source-corrections';
 import type { Bindings } from '../types';
@@ -218,6 +219,7 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
     const tractate = c.req.param('tractate');
     const page = c.req.param('page');
     const source = c.req.query('source');
+    const progressive = c.req.query('commentary') === 'defer';
     const cache = c.env.CACHE;
 
     // Track KV hit/miss state across all slice fetches so we can emit an
@@ -250,7 +252,10 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
       const [hb, segments, sefariaBundle] = await Promise.all([
         getHebrewBooksDafCached(cache, tractate, page, track),
         getSefariaSegmentsCached(cache, tractate, page, track),
-        getSefariaPageCached(cache, tractate, page, track).catch(() => null),
+        (progressive
+          ? readCachedSefariaPage(cache, tractate, page, track)
+          : getSefariaPageCached(cache, tractate, page, track)
+        ).catch(() => null),
       ]);
       if (hb) {
         const data: TalmudPageData = {
@@ -276,6 +281,7 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
         return c.json({
           ...data,
           _source: 'hebrewbooks',
+          ...(progressive && !sefariaBundle ? { commentaryPending: true } : {}),
           mainSegmentsHe: segments?.he ?? [],
           mainSegmentsEn: segments?.en ?? [],
         });
