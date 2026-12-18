@@ -123,7 +123,7 @@ import {
 } from '../lib/typing/profile';
 import { buildStatementSpine, crossSectionStatementFlow } from '../lib/typing/statementSpine';
 import { deriveVoiceEdges } from '../lib/typing/voices';
-import { notesRefusal, yerushalmiOpenInEnv } from '../lib/yerushalmi-trial';
+import { notesRefusal } from '../lib/yerushalmi-trial';
 import {
   alignOutlineToSegments,
   flattenYerushalmiOutline,
@@ -509,77 +509,6 @@ app.use('/api/*', async (c, next) => {
     },
   });
 });
-
-// The Yerushalmi reader is a staging trial. To the public, production answers
-// nothing that names a Yerushalmi tractate ("Jerusalem Talmud Berakhot", in any
-// case) in its path, its `tractate` query parameter or its JSON body's
-// `tractate`, so no page, note, translation or generation is served or started.
-app.use('/api/*', async (c, next) => {
-  // An admin request (the studio secret) gets through: it is how the trial's
-  // notes are written and kept on production, where staging reads them.
-  if (yerushalmiOpenInEnv(c.env) || isTrustedRequest(c)) return next();
-  const refuse = () => c.json({ error: 'not available here' }, 404);
-  let url: URL;
-  let path: string;
-  try {
-    url = new URL(c.req.url);
-    path = decodeURIComponent(url.pathname);
-  } catch {
-    return refuse();
-  }
-  // Check each part of the path except the route names themselves: the Bavli
-  // reader's Yerushalmi parallels live at /api/yerushalmi/<Bavli tractate>/<page>.
-  const parts = path.split('/').filter(Boolean);
-  if (parts.some((part) => !/^yerushalmi(-daf)?$/i.test(part) && looksLikeYerushalmi(part))) {
-    return refuse();
-  }
-  if (looksLikeYerushalmi(url.searchParams.get('tractate') ?? '')) return refuse();
-  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
-    const tractate = await bodyTractate(c.req.raw);
-    if (tractate !== null && looksLikeYerushalmi(tractate)) return refuse();
-  }
-  return next();
-});
-
-/**
- * The `tractate` field of a small JSON request body, or null. Reads at most
- * 64 KB of a copy of the body: every request that names a tractate is far
- * smaller, and a larger body is left whole for the route's own size limit.
- */
-async function bodyTractate(req: Request): Promise<string | null> {
-  if (!req.body) return null;
-  const declared = Number(req.headers.get('content-length') ?? '0');
-  if (declared > 64 * 1024) return null;
-  const reader = req.clone().body?.getReader();
-  if (!reader) return null;
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 64 * 1024) return null;
-      chunks.push(value);
-    }
-  } catch {
-    return null;
-  } finally {
-    reader.cancel().catch(() => {});
-  }
-  try {
-    const bytes = new Uint8Array(size);
-    let at = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, at);
-      at += chunk.byteLength;
-    }
-    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as { tractate?: unknown } | null;
-    return typeof parsed?.tractate === 'string' ? parsed.tractate : null;
-  } catch {
-    return null;
-  }
-}
 
 app.get('/api/health', (c) => c.json({ ok: true }));
 registerUsageReportRoutes(app);

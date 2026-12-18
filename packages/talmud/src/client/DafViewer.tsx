@@ -42,7 +42,7 @@ import {
   YERUSHALMI_TRACTATE_OPTIONS,
 } from '../lib/sefref';
 import { conceptToTerm, glossaryForDaf, type Term } from '../lib/terms/registry';
-import { yerushalmiOpenOnHost } from '../lib/yerushalmi-trial';
+import { yerushalmiInMenuOnHost } from '../lib/yerushalmi-trial';
 import { cachedYomi, fetchYomi } from '../lib/yomi';
 import {
   ArgumentSidebar,
@@ -448,13 +448,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     !params.get('tractate') &&
     !params.get('page');
   const savedYomi = wantsYomi ? cachedYomi() : null;
-  const requestedTractate =
-    props.initialTractate ?? params.get('tractate') ?? savedYomi?.tractate ?? 'Berakhot';
-  // The Yerushalmi is a staging trial; elsewhere a Yerushalmi link opens the Bavli.
   const initialTractate =
-    isYerushalmiTractate(requestedTractate) && !yerushalmiOpenOnHost(window.location.hostname)
-      ? 'Berakhot'
-      : requestedTractate;
+    props.initialTractate ?? params.get('tractate') ?? savedYomi?.tractate ?? 'Berakhot';
   const [tractate, setTractate] = createSignal(initialTractate);
   // Clamp the arrival page too — a shared/stale URL past the tractate's end
   // (?page=32b on Megillah) would otherwise open a page that doesn't exist
@@ -462,10 +457,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const [page, setPage] = createSignal(
     clampAmud(
       initialTractate,
-      props.initialPage ??
-        (initialTractate === requestedTractate ? params.get('page') : null) ??
-        savedYomi?.page ??
-        firstPage(initialTractate),
+      props.initialPage ?? params.get('page') ?? savedYomi?.page ?? firstPage(initialTractate),
     ),
   );
   createEffect(() => {
@@ -3882,19 +3874,21 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               >
                 {t('tutorial.help')}
               </Button>
-              <Show when={yerushalmiOpenOnHost(window.location.hostname)}>
-                <Show
-                  when={isYerushalmiTractate(tractate())}
-                  fallback={
+              {/* The Yerushalmi opens everywhere by link; the menu lists it on
+                  staging only for now. Back to Bavli shows wherever it is open. */}
+              <Show
+                when={isYerushalmiTractate(tractate())}
+                fallback={
+                  <Show when={yerushalmiInMenuOnHost(window.location.hostname)}>
                     <a class="ui-button" href="#yerushalmi">
                       {t('yerushalmi.title')}
                     </a>
-                  }
-                >
-                  <a class="ui-button" href="/?tractate=Berakhot&page=2a">
-                    {t('yerushalmi.bavli')}
-                  </a>
-                </Show>
+                  </Show>
+                }
+              >
+                <a class="ui-button" href="/?tractate=Berakhot&page=2a">
+                  {t('yerushalmi.bavli')}
+                </a>
               </Show>
               <a class="ui-button" href="#about">
                 {t('header.about')}
