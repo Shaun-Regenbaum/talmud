@@ -17,6 +17,11 @@ export default {
     }
     const key = url.searchParams.get('key');
     if (operation !== 'value' || !key) return new Response('Not found', { status: 404 });
+    // Reader bug reports (`reports:v1:recent`, `reports:v1:dismissed`) hold what
+    // readers wrote, their country and browser. Production's are read only
+    // through talmud.dev's MCP, so staging never gets them: answered as
+    // missing, staging starts its own empty list instead.
+    if (key.startsWith('reports:')) return new Response(null, { status: 404 });
     const result = await cache.getWithMetadata(key, 'stream');
     if (result.value === null) return new Response(null, { status: 404 });
     return new Response(result.value, {

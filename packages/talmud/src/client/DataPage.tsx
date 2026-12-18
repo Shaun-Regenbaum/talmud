@@ -11,13 +11,12 @@ import { DataFlow } from './DataFlow';
 import { DataSky, loadSageNetwork } from './DataSky';
 import { DataStart } from './DataStart';
 import './data-page.css';
+import { BACKLOG_SNAPSHOT_KEY, keepBacklogSnapshot } from './backlogSnapshot';
 import { t } from './i18n';
 import {
-  BACKLOG_SNAPSHOT_KEY,
   type BacklogSectionData,
   type CacheStats,
   EntityGapsSection,
-  keepBacklogSnapshot,
   SectionShell,
   sectionResource,
 } from './UsagePage';

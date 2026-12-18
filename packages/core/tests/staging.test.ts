@@ -127,3 +127,23 @@ describe('staging content isolation', () => {
     expect(response?.headers.get('cache-control')).toBe('no-store');
   });
 });
+
+describe('reader bug reports in production storage', () => {
+  // Production's reports are read only through talmud.dev's MCP. Staging reads
+  // production for any key it lacks, so the read-only source answers report
+  // keys as missing, and staging starts its own empty list.
+  it('are never served to staging', async () => {
+    await source.put('reports:v1:recent', '[{"ts":1,"description":"PRIVATE-REPORT-TEXT"}]');
+    await source.put('reports:v1:dismissed', '[1]');
+    expect(await cache.get('reports:v1:recent')).toBeNull();
+    expect(await cache.get('reports:v1:dismissed')).toBeNull();
+    const direct = await sourceWorker.fetch(
+      new Request('https://saved/talmud/value?key=reports%3Av1%3Arecent'),
+      { TALMUD: source, TANACH: source },
+    );
+    expect(direct.status).toBe(404);
+    expect(await direct.text()).not.toContain('PRIVATE');
+    // Other saved content still comes through.
+    expect(await cache.get('captured')).toBe(content);
+  });
+});

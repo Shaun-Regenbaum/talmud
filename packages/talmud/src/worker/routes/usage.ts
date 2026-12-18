@@ -551,8 +551,14 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
   // direct request is refused even with the secret, so the reports never reach
   // a browser. Neither route may use c.executionCtx: the MCP bridge calls the
   // app without one.
+  //
+  // Staging refuses both. Its storage falls back to production's for any key
+  // it lacks, so on staging these would read production's reports with
+  // staging's secret, and a check-off would land only in staging.
   const ownerOnly = { error: 'owner only: use talmud.dev/mcp with the studio secret' };
+  const onStaging = { error: 'reader reports are read on production: talmud.dev/mcp' };
   app.get('/api/admin/reports', async (c) => {
+    if (c.env.APP_ENV === 'staging') return c.json(onStaging, 403);
     if (!isOwnerViaMcp(c)) return c.json(ownerOnly, 403);
     const cache = c.env.CACHE;
     if (!cache) return c.json({ error: 'no cache binding' }, 503);
@@ -562,6 +568,7 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
   // Check off / restore a bug report (by its timestamp id). Toggles membership in
   // the dismissed set, which GET /api/admin/reports splits active vs. done by.
   app.post('/api/admin/report-dismiss', async (c) => {
+    if (c.env.APP_ENV === 'staging') return c.json(onStaging, 403);
     if (!isOwnerViaMcp(c)) return c.json(ownerOnly, 403);
     const cache = c.env.CACHE;
     if (!cache) return c.json({ error: 'no cache binding' }, 503);

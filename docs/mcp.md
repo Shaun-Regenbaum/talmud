@@ -31,7 +31,11 @@ The isolate has no secrets and no network. Its only way out is a bridge into thi
 
 Reader bug reports ("report a problem") are readable only this way. `GET /api/admin/reports` lists them and `POST /api/admin/report-dismiss` checks one off. Both answer only when the request came through the bridge and carries the studio secret (`isOwnerViaMcp` in `request-guards.ts`). A direct request is refused even with the secret. The bridge calls the app with a settings object that `mcpBridgeEnv` marks, and a request from outside can never arrive with one. No dashboard page or `/api/usage` payload carries the reports.
 
-To read them, connect an MCP client to `https://talmud.dev/mcp` with the header `x-studio-secret: <secret>`. The secret is in the vault at `legacy/prod/talmud/studio-secret` (staging: `legacy/prod/talmud/studio-secret-staging`, which reads staging's own reports).
+Staging refuses both routes. Its storage falls back to production's for any key it lacks, so on staging they would read production's reports with staging's secret. The read-only source service behind that fallback (`packages/core/src/cache/staging-source.ts`) also answers report keys as missing.
+
+An owner connection's script errors are not recorded as text in the public MCP statistics (`publicMcpEvent`), since a script that read the reports could quote one in an error.
+
+To read them, connect an MCP client to `https://talmud.dev/mcp` with the header `x-studio-secret: <secret>`. The secret is in the vault at `legacy/prod/talmud/studio-secret`. In Claude Code, a user-scope server entry can fetch it at connect time with a `headersHelper` command instead of storing it in the config.
 
 One `execute` call may run for 90 seconds. The number lives in `packages/core/src/mcp/code-mode.ts` and is re-exported by `mcp-limits.ts`, so the limit the executor enforces and the limit the spec tells the model cannot drift. `tests/mcp-spec.test.ts` pins that.
 

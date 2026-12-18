@@ -1,11 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { createRoot } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  type BacklogSectionData,
-  keepBacklogSnapshot,
-  scrubBacklogSnapshot,
-  sectionResource,
-} from '../src/client/UsagePage';
+import { keepBacklogSnapshot, scrubBacklogSnapshot } from '../src/client/backlogSnapshot';
+import { type BacklogSectionData, sectionResource } from '../src/client/UsagePage';
 import { TABS, tabFromHash } from '../src/client/usageTabs';
 
 // Reader bug reports are read only through talmud.dev's MCP, so the dashboard
@@ -71,10 +68,31 @@ describe('the backlog snapshot', () => {
     });
   });
 
-  it('is wiped by the usage page, which no longer loads it', () => {
+  it('is cleaned at app start (talmud and tanach main.tsx), not only on a dashboard page', () => {
     localStorage.setItem(SNAP, JSON.stringify(oldSnapshot));
     scrubBacklogSnapshot();
     expect(JSON.parse(localStorage.getItem(SNAP) ?? '{}')).toEqual(lists);
+  });
+
+  it('leaves a clean copy alone and removes one that does not parse', () => {
+    const clean = JSON.stringify(lists);
+    localStorage.setItem(SNAP, clean);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    scrubBacklogSnapshot();
+    expect(setItem).not.toHaveBeenCalled();
+    expect(localStorage.getItem(SNAP)).toBe(clean);
+    setItem.mockRestore();
+
+    localStorage.setItem(SNAP, '{"reports":');
+    scrubBacklogSnapshot();
+    expect(localStorage.getItem(SNAP)).toBeNull();
+  });
+
+  it('runs at startup in both apps', () => {
+    for (const f of ['../src/client/main.tsx', '../../tanach/src/client/main.tsx']) {
+      const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+      expect(src).toMatch(/^scrubBacklogSnapshot\(\);$/m);
+    }
   });
 
   it('stores only the lists from a fresh answer', async () => {

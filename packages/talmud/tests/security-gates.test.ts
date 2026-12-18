@@ -1,7 +1,7 @@
 import { apiRequestBridge } from '@corpus/core/mcp/code-mode';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keyForRabbiBioBySlug } from '../src/worker/cache-keys';
-import worker, { app } from '../src/worker/index';
+import worker, { app, publicMcpEvent } from '../src/worker/index';
 import { applicationKeyHash } from '../src/worker/openrouter-cost';
 import { RABBI_PLACES } from '../src/worker/rabbi-places';
 import { isGenerationRequest, mcpBridgeEnv } from '../src/worker/request-guards';
@@ -630,6 +630,32 @@ describe('reading reader bug reports', () => {
     expect(leaks(res.body)).toEqual([]);
   });
 
+  it('is refused on staging, where storage falls back to production', async () => {
+    const { kv, spy } = seedReports();
+    const staging = { CACHE: kv, STUDIO_SECRET: SECRET, APP_ENV: 'staging' };
+    const res = await viaMcp('/api/admin/reports', staging, { secret: SECRET });
+    expect(res.status).toBe(403);
+    expect(leaks(res.body)).toEqual([]);
+    const off = await viaMcp('/api/admin/report-dismiss', staging, {
+      method: 'POST',
+      body: { ts: report.ts, done: true },
+      secret: SECRET,
+    });
+    expect(off.status).toBe(403);
+    expect(spy.get).not.toHaveBeenCalledWith(REPORTS);
+    expect(spy.put).not.toHaveBeenCalled();
+  });
+
+  it('an owner session error never reaches the public MCP statistics as text', () => {
+    const ev = { method: 'tools/call', tool: 'execute', ms: 5, status: 200, timedOut: false };
+    const failed = { ...ev, error: 'Error: PRIVATE-REPORT-TEXT' };
+    const owner = publicMcpEvent(failed, true);
+    expect(owner.error).toBeTruthy();
+    expect(leaks(owner)).toEqual([]);
+    expect(publicMcpEvent(failed, false)).toBe(failed);
+    expect(publicMcpEvent(ev, true)).toBe(ev);
+  });
+
   it('/api/usage/backlog never carries them, even for the owner', async () => {
     const { kv } = seedReports();
     const env = { CACHE: kv, STUDIO_SECRET: SECRET };
@@ -642,7 +668,26 @@ describe('reading reader bug reports', () => {
       expect(leaks(body)).toEqual([]);
       expect(Object.keys(body).sort()).toEqual(['concepts', 'generatedAt', 'places', 'rabbis']);
     }
-    const mcp = await viaMcp('/api/usage/backlog', env, { secret: SECRET });
+  });
+
+  it('/api/usage/backlog through the MCP answers without them, even for the owner', async () => {
+    // A fresh cached section: the cold path writes the cache with
+    // c.executionCtx, which the MCP bridge does not supply (a separate issue).
+    const cached = {
+      rabbis: { total: 0, sightings: 0, sample: [] },
+      places: { total: 0, sightings: 0, sample: [] },
+      concepts: { total: 0, sightings: 0, sample: [] },
+      reports: { active: [report], done: [doneReport] },
+      generatedAt: new Date().toISOString(),
+    };
+    const { kv } = fakeKV({ 'usage-backlog:v1': JSON.stringify(cached) });
+    const mcp = await viaMcp(
+      '/api/usage/backlog',
+      { CACHE: kv, STUDIO_SECRET: SECRET },
+      { secret: SECRET },
+    );
+    expect(mcp.status).toBe(200);
+    expect(mcp.body).toHaveProperty('rabbis');
     expect(leaks(mcp.body)).toEqual([]);
   });
 

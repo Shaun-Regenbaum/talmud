@@ -315,16 +315,6 @@ export interface BacklogSectionData {
   places: UnknownSummary<ObservedPlace>;
   concepts: UnknownSummary<ObservedConcept>;
 }
-
-/** What of the backlog may be kept in the localStorage snapshot: the three
- *  lists, and nothing else. Older builds saved reader bug reports in this
- *  snapshot; applied on read as well, and the snapshot is rewritten when the
- *  page opens (sectionResource), so those are wiped from the browser. */
-export function keepBacklogSnapshot(data: BacklogSectionData): BacklogSectionData {
-  if (!data || typeof data !== 'object') return data;
-  const { rabbis, places, concepts } = data;
-  return { rabbis, places, concepts };
-}
 interface HealthSectionData {
   jobErrors: JobError[];
   lintFailures: LintFailuresSummary;
@@ -385,17 +375,6 @@ function writeStored(key: string, v: unknown): void {
   } catch {
     /* quota / disabled */
   }
-}
-
-/** Where the backlog snapshot lives (the Data page reads it). */
-export const BACKLOG_SNAPSHOT_KEY = 'usage.snap.backlog';
-
-/** Wipe reader reports that an older build saved in the backlog snapshot. This
- *  page's old Reports tab saved it, and this page no longer loads the backlog,
- *  so it cleans the snapshot when it opens. */
-export function scrubBacklogSnapshot(): void {
-  const saved = readStored<BacklogSectionData>(BACKLOG_SNAPSHOT_KEY);
-  if (saved !== undefined) writeStored(BACKLOG_SNAPSHOT_KEY, keepBacklogSnapshot(saved));
 }
 
 interface Section<T> {
@@ -3449,7 +3428,6 @@ export function UsagePage(props: {
     'usage.snap.telemetry',
   );
   const health = sectionResource<HealthSectionData>('/api/usage/health', 'usage.snap.health');
-  scrubBacklogSnapshot();
   const cacheStats = sectionResource<CacheStats>('/api/admin/cache-stats', 'usage.snap.cacheStats');
   const llmCost = sectionResource<LlmCostData>('/api/admin/llm-cost', 'usage.snap.llmcost');
 

@@ -24,7 +24,7 @@ import {
 } from '@corpus/core/llm/llm';
 import { costSplitUsd, normalizeUsage, costUsd as priceCostUsd } from '@corpus/core/llm/pricing';
 import { isLLMModelId } from '@corpus/core/llm/settings';
-import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
+import { apiRequestBridge, type McpEvent, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { rawDependenciesOf } from '@corpus/core/model/compat';
 import type { Authority } from '@corpus/core/model/provenance';
 import {
@@ -603,18 +603,32 @@ app.get('/', async (c) => {
  * owner reads reader bug reports this way and no other (GET /api/admin/reports,
  * which checks isOwnerViaMcp).
  */
+/**
+ * The MCP event as the public MCP statistics record it. A connection holding
+ * the studio secret can read reader bug reports, and an error its script
+ * throws may quote one, so the error text is replaced. The call still counts
+ * as failed, or timed out.
+ */
+export function publicMcpEvent(ev: McpEvent, ownerConnection: boolean): McpEvent {
+  if (!ownerConnection || !ev.error) return ev;
+  return { ...ev, error: 'error in an owner session (text not recorded)' };
+}
+
 app.all('/mcp', async (c) => {
   if (!c.env.LOADER) {
     return c.json({ error: 'MCP unavailable: worker_loaders LOADER binding not configured' }, 503);
   }
   const studioSecret = c.req.header('x-studio-secret');
+  const ownerConnection = isTrustedRequest(c);
   return serveCodeModeMcp(c, {
     loader: c.env.LOADER,
     spec: TALMUD_OPENAPI,
     name: 'talmud',
     timeoutMs: MCP_EXECUTE_TIMEOUT_MS,
     onEvent: (ev) => {
-      c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev));
+      c.executionCtx.waitUntil(
+        recordMcpEvent(c.env.SURFACE, c.req.raw, publicMcpEvent(ev, ownerConnection)),
+      );
       c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'talmud', ev));
     },
     request: apiRequestBridge({
