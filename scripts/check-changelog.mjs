@@ -9,7 +9,7 @@
 //     whole release (all the pull requests since master) is covered.
 import { execFileSync } from 'node:child_process';
 
-const CHANGELOG = 'packages/talmud/src/lib/changelog.ts';
+const CHANGELOG = 'packages/ui/src/changelog.ts';
 
 // Paths whose change reaches readers or API callers.
 const SHIPPED = [
