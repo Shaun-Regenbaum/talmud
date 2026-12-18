@@ -2748,6 +2748,11 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // notes replace them.
   let standIns = 0;
   const markCached = new Map<string, boolean>();
+  // How many instances each mark had in THIS read. The per-instance lists
+  // above were read a moment earlier; if a mark finished in between, the
+  // earlier list is empty while this read has instances, and the enrichments
+  // must count as missing, not as "nothing on this daf".
+  const markInstanceCount = new Map<string, number>();
   const depsOf = (res: RunResult | null) =>
     (res as { deps_resolved?: Record<string, unknown> } | null)?.deps_resolved;
 
@@ -2764,6 +2769,8 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
       // reader re-runs it and the fresh write overwrites the junk.
       const res = raw && outputMatchesShallow(markOutputSchema(def), raw.parsed) ? raw : null;
       markCached.set(def.id, !!res);
+      const parsedInstances = (res?.parsed as { instances?: unknown } | null)?.instances;
+      markInstanceCount.set(def.id, Array.isArray(parsedInstances) ? parsedInstances.length : 0);
       // A translated stand-in is shown, but the daf still counts as missing it,
       // so opening the page writes the real note over it.
       if (res && isStandIn(res)) standIns += 1;
@@ -2803,7 +2810,11 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
         // yet (still warming). A cached-but-empty mark (this daf genuinely has no
         // pesukim/aggadata/…) is COMPLETE — nothing to render — so it must not
         // hold the whole view in the soft-cache tier forever.
-        let anyCold = insts.length === 0 ? !markCached.get(targetMark as string) : false;
+        let anyCold =
+          insts.length === 0
+            ? !markCached.get(targetMark as string) ||
+              (markInstanceCount.get(targetMark as string) ?? 0) > 0
+            : false;
         await Promise.all(
           insts.map(async (inst) => {
             const instanceId = await instanceIdOf(inst);
