@@ -32,7 +32,6 @@ import type { DafGeoModel } from '../lib/geographyModel';
 import { perakimOf, perekAt } from '../lib/perakim';
 import type { InitialPlacement } from '../lib/sage-graph/initial-placement';
 import { graphPins, type ReadingPins, readingPins } from '../lib/sage-graph/reading-pins';
-import type { TalmudPageData } from '../lib/sefref';
 import {
   adjacentAmud,
   clampAmud,
@@ -69,6 +68,7 @@ import {
 } from './commentaryAnchorIndex';
 import DafLoadProgress from './DafLoadProgress';
 import { readDevMode, setDevModeActive } from './DevModeShelf';
+import { type ReaderDaf, withCommentaryLinks } from './dafCommentary';
 import { cancelPrefetch, prefetchDaf } from './dafPrefetch';
 import { setDafRunsTarget } from './dafRunsStore';
 import { openDafView } from './dafViewStore';
@@ -191,11 +191,13 @@ function firstPage(tractate: string): string {
   return isYerushalmiTractate(tractate) ? '1a' : '2a';
 }
 
-async function fetchDaf(ref: Ref): Promise<TalmudPageData> {
+async function fetchDaf(ref: Ref): Promise<ReaderDaf> {
   const t0 = performance.now();
-  const res = await fetch(`/api/daf/${encodeURIComponent(ref.tractate)}/${ref.page}`);
+  const res = await fetch(
+    `/api/daf/${encodeURIComponent(ref.tractate)}/${ref.page}?commentary=defer`,
+  );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json = (await res.json()) as TalmudPageData & { _source?: string };
+  const json = (await res.json()) as ReaderDaf & { _source?: string };
   const ms = Math.round(performance.now() - t0);
   // The worker emits x-cache: hit|miss|partial reflecting KV state across
   // the three slice reads. 'partial' (some hit, some miss) renders as
@@ -535,7 +537,46 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // the daf load until goToYomi answers, so Berakhot 2a never flashes first.
   const [yomiPending, setYomiPending] = createSignal(wantsYomi && !savedYomi);
   const loadRef = () => (yomiPending() ? false : ref());
-  const [daf] = createResource(loadRef, fetchDaf);
+  const [daf, { mutate: updateDaf }] = createResource(loadRef, fetchDaf);
+  const [pendingCommentary, setPendingCommentary] = createSignal<{
+    initial: ReaderDaf;
+    complete: ReaderDaf;
+  } | null>(null);
+  createEffect(() => {
+    const pending = pendingCommentary();
+    // Replacing commentary columns must not move a word being translated.
+    if (!pending || active() || daf.loading || daf() !== pending.initial) return;
+    setPendingCommentary(null);
+    updateDaf(withCommentaryLinks(pending.initial, pending.complete));
+  });
+  createEffect(() => {
+    const target = loadRef();
+    setPendingCommentary(null);
+    if (!target || daf.loading) return;
+    const initial = daf();
+    if (!initial?.commentaryPending) return;
+    const controller = new AbortController();
+    let active = true;
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    onCleanup(() => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    });
+    // Keep the readable page on screen while optional commentary links arrive.
+    void fetch(`/api/daf/${encodeURIComponent(target.tractate)}/${target.page}`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const complete = (await response.json()) as ReaderDaf;
+        if (active) setPendingCommentary({ initial, complete });
+      })
+      .catch(() => {
+        // The first response remains readable if commentary is unavailable.
+      })
+      .finally(() => clearTimeout(timeout));
+  });
   let nextTarget: string | undefined;
   watchStudy(
     () => !props.embedded && loadRef(),
@@ -2382,13 +2423,15 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       comm: 'rashi' | 'tosafot',
     ): string => {
       if (!pieces || pieces.length === 0) return tokenizeHebrewHtml(joined);
-      return pieces
-        .map((p, i) => {
-          const key = pieceKeys?.[i];
-          const keyAttr = key ? ` data-piece-key="${key}"` : '';
-          return `<span class="daf-comm-piece" data-comm="${comm}"${keyAttr}>${tokenizeHebrewHtml(boldDibburHamatchil(p))}</span>`;
-        })
-        .join(' ');
+      return tokenizeHebrewHtml(
+        pieces
+          .map((p, i) => {
+            const key = pieceKeys?.[i];
+            const keyAttr = key ? ` data-piece-key="${key}"` : '';
+            return `<span class="daf-comm-piece" data-comm="${comm}"${keyAttr}>${boldDibburHamatchil(p)}</span>`;
+          })
+          .join(' '),
+      );
     };
     let inner = d.rashi
       ? wrapPieces(d.rashi.pieces, d.rashi.pieceKeys, d.rashi.hebrew, 'rashi')
