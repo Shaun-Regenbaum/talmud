@@ -49,13 +49,16 @@ export interface ResourceActions<T, R = unknown> {
 
 export type ResourceReturn<T, R = unknown> = [Resource<T>, ResourceActions<T, R>];
 
-export function createResource<T, R = unknown>(
-  fetcher: ResourceFetcher<true, T, R>,
-  options?: ResourceOptions,
-): ResourceReturn<T, R>;
+// The (source, fetcher) form must come first. A function has a `name`
+// property, so with the other order TypeScript reads the fetcher as the
+// `{ name }` options object and leaves its parameter untyped.
 export function createResource<T, S, R = unknown>(
   source: ResourceSource<S>,
   fetcher: ResourceFetcher<S, T, R>,
+  options?: ResourceOptions,
+): ResourceReturn<T, R>;
+export function createResource<T, R = unknown>(
+  fetcher: ResourceFetcher<true, T, R>,
   options?: ResourceOptions,
 ): ResourceReturn<T, R>;
 export function createResource<T, S, R>(
