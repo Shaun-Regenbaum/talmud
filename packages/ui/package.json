@@ -68,7 +68,9 @@
     "./highlightOverlay": "./src/highlightOverlay.ts",
     "./reveal": "./src/reveal.ts",
     "./hoverIntent": "./src/hoverIntent.ts",
-    "./BidiText": "./src/BidiText.tsx"
+    "./BidiText": "./src/BidiText.tsx",
+    "./changelog": "./src/changelog.ts",
+    "./ChangelogPage": "./src/ChangelogPage.tsx"
   },
   "dependencies": {
     "@corpus/core": "workspace:*"
