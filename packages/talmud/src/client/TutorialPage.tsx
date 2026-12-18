@@ -11,14 +11,15 @@
  * shows real content instead of "Learning…". (Per-question answers still
  * generate on click; the coach's note steps say so.)
  */
-import { type JSX, onMount } from 'solid-js';
+import { onSettled } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import DafViewer from './DafViewer';
 import { lang } from './i18n';
 import { TutorialCoach } from './TutorialCoach';
 import { FEATURED_DAF } from './tutorial';
 
 export function TutorialPage(): JSX.Element {
-  onMount(() => {
+  onSettled(() => {
     // Fire-and-forget warm so the featured daf is ready when the user arrives.
     try {
       void fetch('/api/warm-daf', {

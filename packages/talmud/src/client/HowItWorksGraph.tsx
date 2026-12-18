@@ -10,7 +10,8 @@
  * This renders DEFINITIONS (what connects to what), not cached instances — it
  * never calls /api/run.
  */
-import { createMemo, createSignal, For, type JSX, onCleanup, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { orthogonalEdgePath } from './flow/orthogonalEdge';
 import { ancestorsOf, connectedClosure, type Graph, type GraphNode } from './howItWorks/graphModel';
 import { ACCENTS } from './sidebar/primitives';
@@ -131,7 +132,7 @@ export function HowItWorksGraph(props: Props): JSX.Element {
     setUserZoom(Number(next.toFixed(2)));
   };
 
-  onMount(() => {
+  onSettled(() => {
     if (!containerEl) return;
     setContainerW(containerEl.clientWidth);
     if (typeof ResizeObserver === 'undefined') return; // e.g. jsdom

@@ -25,15 +25,15 @@ import {
   batch,
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   For,
-  type JSX,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
   untrack,
 } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { BOOKS, SECTIONS, type Section } from '../lib/books.ts';
 import { formatGeneratedText, generatedTextFor } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew.ts';
@@ -599,7 +599,7 @@ export function App(): JSX.Element {
     );
   };
 
-  onMount(() => {
+  onSettled(() => {
     window.addEventListener('resize', bumpReflow);
     document.fonts?.ready.then(bumpReflow);
     onCleanup(() => window.removeEventListener('resize', bumpReflow));
@@ -676,7 +676,7 @@ export function App(): JSX.Element {
     const ctx = (g.anchorNode?.parentElement?.textContent ?? '').replace(/\s+/g, ' ').trim();
     setWordSel({ he: text, ctx, x: r.left + r.width / 2, y: r.bottom });
   };
-  onMount(() => {
+  onSettled(() => {
     const clear = () => setWordSel(null);
     window.addEventListener('scroll', clear, { passive: true });
     // Dismiss the gloss popup on click-away or Escape. A fresh selection still

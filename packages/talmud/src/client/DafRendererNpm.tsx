@@ -1,6 +1,7 @@
 // @ts-expect-error - daf-renderer ships without types
 import Daf from 'daf-renderer';
-import { createEffect, type JSX, onCleanup } from 'solid-js';
+import { createEffect, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export interface NpmSpacerReport {
   start: number;

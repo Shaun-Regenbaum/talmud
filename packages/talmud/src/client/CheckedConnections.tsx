@@ -1,5 +1,6 @@
 import { SectionHeading, StatusMessage } from '@corpus/ui/Study';
-import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
 import type { CheckedConnection, CheckedGraph, CheckedNode } from '../lib/sage-graph/types';
 import { fetchCheckedGraph, type GraphQuery } from './checkedGraph';
 import { lang, t } from './i18n';

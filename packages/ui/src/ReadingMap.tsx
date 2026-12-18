@@ -15,7 +15,8 @@
  * the titles are nudged apart (`layoutParshaColumn`), because a short unit
  * cannot hold a line of text.
  */
-import { For, type JSX, onCleanup, Show } from 'solid-js';
+import { For, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createHoverIntent, hoverHeld } from './hoverIntent';
 export type ReadingKind = 'narrative' | 'law' | 'discourse' | 'poetry' | 'records';
 export interface ReadingMapStudy {

@@ -17,7 +17,8 @@
  * the generic-sidebar migration.
  */
 
-import { For, type JSX, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { InspectDot } from './MarkEnrichmentCards';
 import { activeCard, describeRecipe, type RecipeSectionInfo } from './sidebar/primitives';
 

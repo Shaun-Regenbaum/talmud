@@ -1,5 +1,6 @@
 import type { Feature, Outcome, StudyEvent } from '@corpus/core/telemetry/study';
-import { createEffect, on, onCleanup, type Resource } from 'solid-js';
+import { createEffect, on, onCleanup } from 'solid-js';
+import { type Resource } from './resource';
 import { studyJourney } from './studyJourney';
 
 const preference = 'reader:skip-study-counts';

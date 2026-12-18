@@ -1,4 +1,6 @@
-import { createResource, createSignal, For, type JSX, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
+import { createResource } from './resource';
+import type { JSX } from '@solidjs/web';
 import { GEO_CITIES } from '../../../talmud/src/client/geoShapes';
 import { ParshaMap } from '../../../tanach/src/client/ParshaMap';
 import type { ParshaStudy } from '../../../tanach/src/lib/parsha';

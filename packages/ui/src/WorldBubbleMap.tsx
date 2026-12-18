@@ -11,7 +11,8 @@
  * region-tuned one) keeps the whole-world framing honest.
  */
 
-import { createMemo, createSignal, For, type JSX, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { WORLD_MAP } from './geo/worldmap.ts';
 
 export interface CountryTraffic {

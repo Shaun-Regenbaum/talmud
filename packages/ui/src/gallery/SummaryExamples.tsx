@@ -1,4 +1,5 @@
-import { createResource, Show } from 'solid-js';
+import { Show } from 'solid-js';
+import { createResource } from './resource';
 import type { LedgerSummary } from '../../../talmud/src/client/BillingLedger';
 import { DailyComparison } from '../DailyComparison';
 import { DataTable } from '../DataTable';

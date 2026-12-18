@@ -1,4 +1,5 @@
-import { type JSX, onCleanup, onMount } from 'solid-js';
+import { onCleanup, onSettled } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 /** Native disclosure: links keep ordinary Tab navigation and browser semantics. */
 export function ToolbarMenu(props: { label: string; children: JSX.Element }): JSX.Element {
@@ -13,7 +14,7 @@ export function ToolbarMenu(props: { label: string; children: JSX.Element }): JS
       trigger.focus();
     }
   };
-  onMount(() => {
+  onSettled(() => {
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('keydown', closeOnEscape);
   });

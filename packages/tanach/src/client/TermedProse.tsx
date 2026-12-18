@@ -13,7 +13,8 @@
 
 import { BidiText } from '@corpus/ui/BidiText';
 import { InlineHint } from '@corpus/ui/InlineHint';
-import { For, type JSX, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { formatGeneratedText } from '../lib/displayText';
 import { type ParshaTerm, tokenizeTermMentions } from '../lib/parsha.ts';
 

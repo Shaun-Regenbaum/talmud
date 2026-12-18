@@ -1,4 +1,5 @@
-import { For, type JSX, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { InitialReading } from '../lib/sage-graph/initial-readings';
 import { type ReadingPins, sourcePersonHash } from '../lib/sage-graph/reading-pins';
 import { lang, t } from './i18n';

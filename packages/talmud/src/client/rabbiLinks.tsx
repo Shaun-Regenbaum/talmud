@@ -15,7 +15,8 @@
  * tracks reads inside JSX/memos and consumers re-evaluate when daf-level
  * state changes (e.g. dafContext loads async after the sidebar mounts).
  */
-import { createMemo, For, type JSX } from 'solid-js';
+import { createMemo, For } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { heKey } from '../lib/bilingual';
 import { ConceptAwareText } from './conceptLinks';
 import type { IdentifiedRabbi } from './dafContext';

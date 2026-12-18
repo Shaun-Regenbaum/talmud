@@ -10,7 +10,8 @@
  * state across reloads.
  */
 
-import { createEffect, createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import AIActivityPanel from './AIActivityPanel';
 import PipelinePanel from './PipelinePanel';
 import RecipePanel from './RecipePanel';

@@ -1,5 +1,5 @@
-import { createSignal, createUniqueId, type JSX, onCleanup, Show } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { createSignal, createUniqueId, onCleanup, Show } from 'solid-js';
+import { Portal, type JSX } from '@solidjs/web';
 
 /** An inline explanation that works with a pointer, keyboard, or touch. */
 export function InlineHint(props: {

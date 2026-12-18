@@ -1,6 +1,7 @@
 import { Button } from '@corpus/ui/Button';
 import { Input, StatusMessage } from '@corpus/ui/Study';
-import { createMemo, createResource, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
 import { lang, t } from './i18n';
 import { sefariaUrl } from './sageInteractions';
 import {

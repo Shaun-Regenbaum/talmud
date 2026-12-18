@@ -1,6 +1,7 @@
+import type { JSX } from '@solidjs/web';
 import { Button } from '@corpus/ui/Button';
 import { LangToggle } from '@corpus/ui/LangToggle';
-import type { JSX } from 'solid-js';
+
 import { setLang, t, UI_LANGS, uiLang } from './i18n';
 
 export function TopBar(props: { helpHref?: string }): JSX.Element {

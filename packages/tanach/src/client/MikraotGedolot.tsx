@@ -1,16 +1,8 @@
 import { paintRangeOverlay, resetOverlay } from '@corpus/ui/highlightOverlay';
 import { clusterByLine, MarginPod } from '@corpus/ui/MarginPod';
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  Index,
-  type JSX,
-  onCleanup,
-  Show,
-} from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Index, onCleanup, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { DafRenderer } from '../lib/daf-render/index.ts';
 import { generatedTextFor } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew.ts';

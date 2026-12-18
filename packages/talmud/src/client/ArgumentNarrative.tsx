@@ -7,7 +7,9 @@
  * an LLM call only when a dev opens a narrative section.
  */
 
-import { createEffect, createResource, createSignal, For, type JSX, Show } from 'solid-js';
+import { createEffect, createSignal, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { finishDisplayText } from './displayText';
 import { lang, t } from './i18n';
 import { runProducer } from './runProducer';

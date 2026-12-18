@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web';
 import { BidiText } from '@corpus/ui/BidiText';
-import type { JSX } from 'solid-js';
+
 import { useDisplayText } from './displayText';
 
 export { bidiSegments } from '@corpus/ui/BidiText';

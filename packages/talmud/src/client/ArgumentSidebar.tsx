@@ -37,15 +37,15 @@ import { revealInPanel, scrollParent } from '@corpus/ui/reveal';
 import {
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   For,
-  type JSX,
   Match,
   onCleanup,
   Show,
   Switch,
 } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { selectSectionMoves } from '../lib/argumentMoves';
 import type { SectionExit } from '../lib/context/sectionExits';
 import { type DafGeoModel, summarizeSplit } from '../lib/geographyModel';

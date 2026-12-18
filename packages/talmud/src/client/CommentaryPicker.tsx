@@ -1,5 +1,6 @@
 import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
-import { createEffect, createSignal, For, type JSX, Show } from 'solid-js';
+import { createEffect, createSignal, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { t } from './i18n';
 
 export interface CommentaryComment {

@@ -1,4 +1,5 @@
-import { createEffect, createMemo, createSignal, type JSX, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { mergedClasses } from '../core/columns';
 import type { LayoutResult } from '../core/layout';
 import { layoutWithImages } from '../core/layout-images';

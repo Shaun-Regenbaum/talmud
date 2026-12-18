@@ -7,7 +7,8 @@
  * The letter is written in English. French and Spanish translations are available; Hebrew readers get the English. The page is LTR
  * even when the app is in Hebrew.
  */
-import { type JSX, Match, Switch } from 'solid-js';
+import { Match, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { lang } from './i18n';
 
 const REPO = 'https://github.com/Shaun-Regenbaum/talmud';

@@ -10,7 +10,8 @@
  * the daf via onHighlightRange.
  */
 
-import { createEffect, createSignal, For, type JSX, Show } from 'solid-js';
+import { createEffect, createSignal, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { t } from './i18n';
 
 // `seq` is the chronological life-order index from rabbi.geography (v4+),

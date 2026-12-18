@@ -20,7 +20,8 @@
  * what was duplicated/divergent across the bodies.
  */
 import { INK } from '@corpus/ui/palette';
-import { createEffect, createSignal, For, type JSX, Show } from 'solid-js';
+import { createEffect, createSignal, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { isStagingOrLocalHost } from '../../lib/stagingOnly';
 import { type CatalogKey, lang, t } from '../i18n';
 import MarkEnrichmentCards, { InspectDot } from '../MarkEnrichmentCards';

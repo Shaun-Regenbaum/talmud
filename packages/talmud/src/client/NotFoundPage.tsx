@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web';
 /** Shown for any #route the app does not have. The reader never renders here. */
-import type { JSX } from 'solid-js';
+
 import { t } from './i18n';
 
 export function NotFoundPage(): JSX.Element {

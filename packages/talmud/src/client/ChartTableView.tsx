@@ -7,7 +7,8 @@
  * (ContextSourcePanel, HE) and the experimental `chart` mark's sidebar card
  * (follows the reader's language).
  */
-import { For, type JSX, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export interface ChartTableShape {
   headers: string[];

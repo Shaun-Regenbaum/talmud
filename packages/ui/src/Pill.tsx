@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 /**
  * @corpus/ui — Pill.
  *
@@ -6,8 +7,6 @@
  * components.css (`.ui-pill`), driven by the shared tokens; the app imports
  * @corpus/ui/components.css once.
  */
-
-import type { JSX } from 'solid-js';
 
 export interface PillProps {
   /** Selected state (the open pill). */

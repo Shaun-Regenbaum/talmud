@@ -8,7 +8,8 @@
  * verses" are drawn from REF_USE below: those lookups feed a note's deeper notes,
  * not the note itself, so the mark records do not list them.
  */
-import { createMemo, createSignal, For, type JSX, onCleanup, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { t } from './i18n';
 import { type CacheStats, fmtInt } from './UsagePage';
 
@@ -174,7 +175,7 @@ export function DataFlow(props: { stats: CacheStats }): JSX.Element {
       setH(grid.offsetHeight);
     });
   };
-  onMount(() => {
+  onSettled(() => {
     const ro = new ResizeObserver(measure);
     if (grid) ro.observe(grid);
     measure();

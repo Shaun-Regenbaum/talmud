@@ -36,16 +36,9 @@ import {
   variantOf,
 } from '@corpus/ui/RunTree';
 import { RunTreeCanvas } from '@corpus/ui/RunTreeCanvas';
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  Show,
-} from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import {
   type AnchorGroup as AnchorGroupT,
   type DafRun,

@@ -1,14 +1,6 @@
 import { Button } from '@corpus/ui/Button';
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  onCleanup,
-  onMount,
-  Show,
-} from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
 import DafViewer from '../DafViewer';
 import { t, uiLang } from '../i18n';
 import { currentClause, readingPosition, type Shiur, sourcePage, stamp } from './model';
@@ -234,7 +226,7 @@ export function ShiurDemo() {
         player?.querySelector<HTMLElement>('.dock-panel button')?.focus(),
       );
   });
-  onMount(() => {
+  onSettled(() => {
     const closePanel = (e: PointerEvent) => {
       if (panel() && e.target instanceof Node && !player?.contains(e.target)) setPanel(null);
     };

@@ -1,12 +1,6 @@
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  Show,
-} from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 import type { StatementSpine } from '../lib/typing/statementSpine';
 import { connectionKinds, FlowLegend } from './ArgumentFlowGraph';

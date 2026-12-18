@@ -1,6 +1,8 @@
 /** Browse a sage through names, sources and links to other people. */
 import { StatusMessage } from '@corpus/ui/Study';
-import { createMemo, createResource, createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { canonicalSlug } from '../lib/rabbi/identity';
 import type { IdentifiedRabbi } from './dafContext';
 import { GENERATION_BY_ID, type GenerationId, generationLabelHe } from './generations';

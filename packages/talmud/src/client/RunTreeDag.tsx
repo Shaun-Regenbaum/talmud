@@ -10,7 +10,9 @@
 
 import type { RunResult, RunTree, TreeNode } from '@corpus/ui/RunTree';
 import { RunTreeDag as SharedRunTreeDag } from '@corpus/ui/RunTreeDag';
-import { createEffect, createResource, createSignal, type JSX, Show } from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { lang } from './i18n';
 
 export function RunTreeDag(props: {

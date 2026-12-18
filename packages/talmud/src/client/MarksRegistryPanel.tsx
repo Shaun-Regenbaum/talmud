@@ -30,15 +30,15 @@ import type { SidebarRecipe } from '@corpus/core/sidebar/recipe';
 import {
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   For,
-  type JSX,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
   untrack,
 } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { trackAI } from './aiActivity';
 import { devModeActive } from './DevModeShelf';
 import type { RunResult } from './enrichmentQueue';
@@ -327,7 +327,7 @@ export default function MarksRegistryPanel(props: Props) {
   // a successful save. We clear all panel-side run state so enabled marks
   // re-fire under the new model. Without this, switching default models
   // leaves stale results visible until the user navigates pages.
-  onMount(() => {
+  onSettled(() => {
     const onInv = () => setRuns({});
     window.addEventListener('marks-runs-invalidate', onInv);
     onCleanup(() => window.removeEventListener('marks-runs-invalidate', onInv));

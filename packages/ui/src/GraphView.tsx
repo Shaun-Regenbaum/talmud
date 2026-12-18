@@ -4,12 +4,11 @@ import {
   createSignal,
   createUniqueId,
   For,
-  type JSX,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
 } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal, type JSX } from '@solidjs/web';
 import { GraphConnectionDetails } from './GraphConnectionDetails';
 import { GraphEdge } from './GraphEdge';
 import { type GraphConnection, type GraphGroup, type GraphNode, layoutGraph } from './graph/model';
@@ -67,7 +66,7 @@ function Canvas(
   const [width, setWidth] = createSignal(360);
   let measure: ((text: string, bold: boolean) => number) | undefined;
   const [focus, setFocus] = createSignal<string | null>(null);
-  onMount(() => {
+  onSettled(() => {
     if (typeof CanvasRenderingContext2D !== 'undefined') {
       const context = document.createElement('canvas').getContext('2d');
       if (context)
@@ -444,7 +443,7 @@ export function GraphDialog(
     ).values(),
   ];
   const clamp = (n: number) => Math.max(0.25, Math.min(2, n));
-  onMount(() => {
+  onSettled(() => {
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';

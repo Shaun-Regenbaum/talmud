@@ -1,5 +1,6 @@
 import { layoutWithLines, prepareWithSegments } from '@chenglou/pretext';
-import { createEffect, createResource, createSignal, For, Show } from 'solid-js';
+import { createEffect, createSignal, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
 import type { TalmudPageData } from '../lib/sefref';
 
 const WIDTH = 300;

@@ -7,16 +7,9 @@
  * Links come from /api/sage-graph/network. The hand-curated layer is left out, so
  * only links found in the text are shown.
  */
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  Show,
-} from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { t } from './i18n';
 
 interface NetNode {

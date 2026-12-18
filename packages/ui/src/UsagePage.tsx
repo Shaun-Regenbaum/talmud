@@ -1,5 +1,6 @@
 import type { UsageBucket, UsageEntry, UsageSummary } from '@corpus/core/telemetry/types';
-import { createSignal, For, type JSX, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { DataTable, Meter } from './DataTable';
 import { LangToggle } from './LangToggle';
 import { FilterChip, StatCard } from './Study';

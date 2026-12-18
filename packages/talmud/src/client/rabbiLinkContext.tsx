@@ -1,4 +1,5 @@
-import { type Accessor, createContext, type JSX, useContext } from 'solid-js';
+import { type Accessor, createContext, useContext } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { IdentifiedRabbi } from './dafContext';
 
 export interface RabbiLinkContextValue {

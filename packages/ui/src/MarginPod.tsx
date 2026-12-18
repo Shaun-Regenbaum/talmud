@@ -16,15 +16,8 @@
  * Only one pod is open on the page at a time, and the others fade back.
  */
 
-import {
-  createMemo,
-  createSignal,
-  createUniqueId,
-  Index,
-  type JSX,
-  onCleanup,
-  onMount,
-} from 'solid-js';
+import { createMemo, createSignal, createUniqueId, Index, onCleanup, onSettled } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { colorForKind, GLYPH_SCALE, ReaderIcon, type ReaderIconKind } from './ReaderIcon';
 import './marginpod.css';
 
@@ -172,7 +165,7 @@ export function MarginPod(props: MarginPodProps): JSX.Element {
     preview(null);
   };
 
-  onMount(() => {
+  onSettled(() => {
     listen();
     pods.set(id, { root: () => root, close });
   });

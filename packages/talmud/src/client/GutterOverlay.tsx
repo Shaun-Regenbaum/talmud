@@ -18,7 +18,8 @@
 
 import { paintRangeOverlay, resetOverlay } from '@corpus/ui/highlightOverlay';
 import { clusterByLine, MarginPod, type MarginPodItem } from '@corpus/ui/MarginPod';
-import { createMemo, For, type JSX } from 'solid-js';
+import { createMemo, For } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { type GutterItem, type GutterKind, titleForKind } from './GutterIcons';
 import { type GutterSide, type GutterStackEntry, gutterEntries } from './gutterStack';
 

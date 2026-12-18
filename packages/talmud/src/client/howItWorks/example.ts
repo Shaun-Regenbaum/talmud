@@ -1,3 +1,4 @@
+import { createResource, type Resource } from '@corpus/ui/resource';
 /**
  * Real data for the "show, don't tell" worked example on #howitworks. A spine
  * IS the text, so we show the actual daf: Berakhot 2a's ordered segments
@@ -5,7 +6,6 @@
  * piece can anchor to. The page demonstrates spine -> anchor -> artifact ->
  * producer on this live content.
  */
-import { createResource, type Resource } from 'solid-js';
 
 const TRACTATE = 'berakhot';
 const PAGE = '2a';

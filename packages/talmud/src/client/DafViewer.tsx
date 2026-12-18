@@ -16,15 +16,15 @@ import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
 import {
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   For,
-  type JSX,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
   untrack,
 } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { dedupeBy, partitionSections } from '../lib/argumentMoves';
 import { DafRenderer } from '../lib/daf-render';
 import type { DafTexts } from '../lib/daf-render/core/types';
@@ -484,7 +484,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // 16px main padding × 2 + 12px edge-icon slack × 2 = 56px clearance so
   // edge-positioned gutter icons stay on-screen on narrow desktops.
   const [viewportW, setViewportW] = createSignal(window.innerWidth);
-  onMount(() => {
+  onSettled(() => {
     const onResize = () => setViewportW(window.innerWidth);
     window.addEventListener('resize', onResize);
     onCleanup(() => window.removeEventListener('resize', onResize));
@@ -522,7 +522,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     return Math.min(1, w / 520);
   };
   let surfaceEl: HTMLDivElement | undefined;
-  onMount(() => {
+  onSettled(() => {
     if (typeof ResizeObserver === 'undefined' || !surfaceEl) return;
     const ro = new ResizeObserver(() => {
       if (surfaceEl) setSurfaceW(surfaceEl.clientWidth);
@@ -1339,7 +1339,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const collapseHeader = () => {
     if (isMobile() && headerOpen()) setHeaderOpen(false);
   };
-  onMount(() => {
+  onSettled(() => {
     // In the tutorial the coach fully controls the header drawer (opening it for
     // the language / nav steps), so the scroll-to-collapse behaviour must stand
     // down — otherwise the coach's scroll-into-view would slam it shut again.
@@ -2934,7 +2934,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
 
   // First visit of the day with no daf in the URL: jump to today's daf. A
   // failure leaves the default daf on screen without an error message.
-  onMount(() => {
+  onSettled(() => {
     if (wantsYomi && !savedYomi) {
       void goToYomi().finally(() => setYomiError(null));
     }
@@ -2958,7 +2958,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // The tutorial coach's note steps open a real note — an argument, a halacha,
   // or the whole-daf Overview (a side panel on desktop, a drawer on mobile) —
   // and close it again when a non-note step is shown or the tour ends.
-  onMount(() => {
+  onSettled(() => {
     const onOpen = (e: Event) => {
       const note = (e as CustomEvent<{ note?: string }>).detail?.note ?? 'overview';
       if (note === 'argument') openArgument(0);
@@ -3008,7 +3008,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // the translate steps will translate (same pick + context), so /api/translate
   // is server-cached by the time the user reaches those steps and the popup
   // resolves fast instead of generating live.
-  onMount(() => {
+  onSettled(() => {
     if (!props.embedded) return;
     let tries = 0;
     const prewarm = () => {

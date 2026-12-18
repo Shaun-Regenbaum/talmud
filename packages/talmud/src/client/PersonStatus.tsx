@@ -1,5 +1,5 @@
-import type { JSX } from 'solid-js';
 import { Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { t } from './i18n';
 import './personCard.css';
 export function PersonStatus(props: {

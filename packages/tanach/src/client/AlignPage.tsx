@@ -21,7 +21,9 @@ import { t } from './i18n';
 
 import type { RunTree } from '@corpus/ui/RunTree';
 import { RunTreeDag } from '@corpus/ui/RunTreeDag';
-import { createMemo, createResource, createSignal, For, type JSX, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { BOOKS, isBook, SECTIONS } from '../lib/books.ts';
 import { anchorLabel, versesOf } from './align.ts';
 

@@ -31,16 +31,9 @@ import { Button } from '@corpus/ui/Button';
 import { StatusMessage } from '@corpus/ui/Study';
 import { startStudy } from '@corpus/ui/studyMetrics';
 import './reader-controls.css';
-import {
-  createEffect,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  onMount,
-  Show,
-} from 'solid-js';
+import { createEffect, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { trackAI } from './aiActivity';
 import { finishDisplayText } from './displayText';
 import { isPausedError, isServiceUnavailableError, type RunResult } from './enrichmentQueue';
@@ -232,7 +225,7 @@ const MAX_QA_PREFETCH_QUESTIONS = 3;
 export default function QAPanel(props: QAPanelProps): JSX.Element {
   // During the tutorial, quietly warm a few suggested-question answers so the
   // Q&A step's questions click through instantly instead of generating live.
-  onMount(() => {
+  onSettled(() => {
     if (!tutorialPrefetch()) return;
     const key = `${props.mark}:${props.instanceId}`;
     if (qaPrefetched.has(key) || qaPrefetchPanels >= MAX_QA_PREFETCH_PANELS) return;

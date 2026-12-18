@@ -8,7 +8,8 @@
  * /api/chapter-runs); this just renders. Styling: `.runwf-*` in inspector.css.
  */
 
-import { For, type JSX, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { fmtCost, fmtMs, type IconVariant, NodeIcon } from './RunTree.tsx';
 
 export interface WaterfallRow {

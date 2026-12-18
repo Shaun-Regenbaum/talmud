@@ -6,7 +6,8 @@
  * output: every count is a passage where the two names stand together.
  */
 
-import { createSignal, For, type JSX, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { lang, t } from './i18n';
 import { useRabbiLinks } from './rabbiLinks';
 import {

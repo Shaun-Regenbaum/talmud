@@ -12,7 +12,8 @@
  */
 
 import { fitBbox, GEO_BBOX, GeoMap, type GeoTrajectoryStop } from '@corpus/ui/GeoMap';
-import { createEffect, createMemo, createSignal, For, type JSX, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { buildTrajectory, type TrajectoryStop } from '../lib/geographyModel';
 import { collapsePlaced, type PlacedStop, regionTint, stopLatLng, TRAJ_COLOR } from './geoMapBase';
 import { lang, t } from './i18n';

@@ -14,16 +14,9 @@
  */
 
 import { startStudy, watchStudy } from '@corpus/ui/studyMetrics';
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  Match,
-  Show,
-  Switch,
-} from 'solid-js';
+import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { trackAI } from './aiActivity';
 import { finishDisplayText } from './displayText';
 import { isPausedError, isServiceUnavailableError } from './enrichmentQueue';

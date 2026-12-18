@@ -1,6 +1,8 @@
 /** Every sage link in one graph: round a circle by default, or in columns by period. */
 import { StatusMessage } from '@corpus/ui/Study';
-import { createMemo, createResource, createSignal, For, type JSX, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import type { NetworkLayer, SageNetwork } from '../lib/sage-graph/network';
 import { eraOf } from '../lib/sage-graph/overview';
 import { lang, t } from './i18n';

@@ -10,7 +10,8 @@
  * dispatcher intentionally no-ops for.
  */
 
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { type PipelineStageEntry, pipelineStages } from './rendererActivity';
 
 export default function PipelinePanel(): JSX.Element {

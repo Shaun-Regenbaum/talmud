@@ -1,5 +1,6 @@
 import { SourceCard } from '@corpus/ui/Study';
-import { createMemo, createResource, For, Show } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
 import { canonicalSlug } from '../lib/rabbi/identity';
 import type { CheckedConnection, CheckedGraph } from '../lib/sage-graph/types';
 import { fetchCheckedGraph } from './checkedGraph';

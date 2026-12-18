@@ -1,6 +1,7 @@
 import { Button } from '@corpus/ui/Button';
 import { Input } from '@corpus/ui/Study';
-import { createResource, createSignal, For, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
 import type { InitialOccurrence } from '../lib/sage-graph/initial-readings';
 import { readingPins, sourcePersonHash } from '../lib/sage-graph/reading-pins';
 import { t } from './i18n';

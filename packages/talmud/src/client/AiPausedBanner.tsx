@@ -9,7 +9,8 @@
 
 import { AiStatusBanner } from '@corpus/ui/AiStatusBanner';
 import { aiStatus } from '@corpus/ui/aiStatus';
-import { createEffect, createSignal, type JSX } from 'solid-js';
+import { createEffect, createSignal } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { lang, t } from './i18n';
 
 const CONTACT_HREF = 'mailto:shaunregenbaum@gmail.com?subject=Sponsoring%20the%20Talmud%20project';

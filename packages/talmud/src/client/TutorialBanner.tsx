@@ -5,7 +5,8 @@
  * The two flags are distinct on purpose — dismissing must not mark the tour
  * done, so it stays reachable from the Help button.
  */
-import { createSignal, type JSX, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { t } from './i18n';
 import { hasCompletedTutorial, hasDismissedBanner, markBannerDismissed } from './tutorial';
 

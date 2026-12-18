@@ -1,4 +1,4 @@
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 import { defineConfig } from 'vitest/config';
 
 // Dedicated vitest config: vite.config.ts pulls in the Cloudflare plugin,

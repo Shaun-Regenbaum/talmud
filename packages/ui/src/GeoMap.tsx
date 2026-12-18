@@ -17,13 +17,12 @@ import {
   createMemo,
   createSignal,
   For,
-  type JSX,
   on,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
 } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal, type JSX } from '@solidjs/web';
 import { BASEMAP } from './geo/basemap.ts';
 import { type LabelCandidate, placeLabels } from './geo/labels.ts';
 
@@ -238,7 +237,7 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
     zoomAt(sx, sy, e.deltaY < 0 ? 1 / 1.15 : 1.15);
   };
   // wheel must be a non-passive listener to preventDefault the page scroll
-  onMount(() => {
+  onSettled(() => {
     const el = svgEl;
     if (!props.panZoom || !el) return;
     const h = (e: WheelEvent) => onWheel(e);
@@ -284,7 +283,7 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
   const onMapClick = () => {
     if (canExpand()) setModalOpen(true);
   };
-  onMount(() => {
+  onSettled(() => {
     if (!props.expandable || props.panZoom) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setModalOpen(false);

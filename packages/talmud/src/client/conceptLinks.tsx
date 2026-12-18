@@ -26,11 +26,10 @@ import {
   createMemo,
   createSignal,
   For,
-  type JSX,
   Show,
   useContext,
 } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal, type JSX } from '@solidjs/web';
 import type { Term } from '../lib/terms/registry';
 import { lang } from './i18n';
 

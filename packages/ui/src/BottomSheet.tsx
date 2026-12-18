@@ -1,4 +1,5 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+
 /** Fixed mobile shelf. Children own their scroll area and pinned controls. */
 export function BottomSheet(props: {
   children: JSX.Element;

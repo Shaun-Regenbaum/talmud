@@ -17,15 +17,9 @@
  * examinable. Direction (who acts on whom) is row-chip detail (→/←), not a
  * diagram dimension.
  */
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  Show,
-} from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { KIND_COLOR, KIND_DASH, stmtRelKind } from './ArgumentFlowGraph';
 import { type EgoRow, type EgoWire, groupEgoEdges, splitDafLabel } from './egoNetwork';
 import {

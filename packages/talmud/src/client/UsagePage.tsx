@@ -10,7 +10,9 @@ import { ChartCard, type LinePoint, LineChart as SharedLineChart } from '@corpus
 import { orderedReaders, StudyUsage } from '@corpus/ui/StudyUsage';
 import { UsageBreakdown } from '@corpus/ui/UsagePage';
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
-import { createMemo, createResource, createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
 import type { CallerGroup } from '../worker/caller-labels';
 import type { AppSurfaceUsage, SurfaceUsage } from '../worker/surface-analytics';

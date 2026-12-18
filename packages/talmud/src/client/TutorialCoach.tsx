@@ -16,8 +16,8 @@
  *     into the free area. This sidesteps the collisions that made the old
  *     overlay flaky on phones.
  */
-import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { createEffect, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+import { Portal, type JSX } from '@solidjs/web';
 import { colorForKind, GutterGlyph, type GutterKind } from './GutterIcons';
 import { colorForGeneration, type GenerationId, legibleTextColor } from './generations';
 import { lang, t } from './i18n';
@@ -385,7 +385,7 @@ export function TutorialCoach(): JSX.Element {
     setTutorialNoteInteractive(false);
   });
 
-  onMount(() => {
+  onSettled(() => {
     const onKey = (e: KeyboardEvent) => {
       const rtl = lang() === 'he';
       if (e.key === 'ArrowRight') rtl ? back() : next();

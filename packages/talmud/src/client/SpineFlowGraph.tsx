@@ -19,7 +19,8 @@ import {
  * highlighted. Reuses the daf reader's flow palette + title wrapping.
  * Hidden #spine page only.
  */
-import { createMemo, createSignal, For, type JSX, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { dafTarget } from '../lib/context/linkTarget';
 import { dafRefHe, pageLabelHe } from '../lib/sefref/tractates';
 import type { StatementLink, StatementNode } from '../lib/typing/statementSpine';

@@ -1,4 +1,5 @@
-import { createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
+import { createSignal, For, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { t } from './i18n';
 import { HIGHLIGHT_COLORS, type UserHighlight } from './userHighlights';
 

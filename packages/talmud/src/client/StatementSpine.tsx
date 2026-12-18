@@ -1,6 +1,7 @@
 /** The section drill-down uses the shared graph and preserves text-range selection. */
 import { GraphView } from '@corpus/ui/GraphView';
-import { createSignal, For, type JSX, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { StatementSpine as Spine } from '../lib/typing/statementSpine';
 import { statementGraphEdges, statementGraphNode } from './ArgumentFlowGraph';
 import { finishDisplayText } from './displayText';

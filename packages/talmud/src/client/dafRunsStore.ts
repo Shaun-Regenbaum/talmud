@@ -13,14 +13,8 @@
  * climb on aiActivity, so it never lags a cold load or stalls below 100%.
  */
 
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createRoot,
-  createSignal,
-  onCleanup,
-} from 'solid-js';
+import { createEffect, createMemo, createRoot, createSignal, onCleanup } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
 import { aiActivity } from './aiActivity';
 import {
   type AnchorGroup,

@@ -13,7 +13,8 @@
  */
 
 import type { AnchorCoord } from '@corpus/core/context/coord';
-import { type JSX, Show } from 'solid-js';
+import { Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { type LinkCorpus, linkTarget } from '../lib/context/linkTarget';
 import { dafRefHe } from '../lib/sefref/tractates';
 import { lang, t } from './i18n';

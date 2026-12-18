@@ -9,7 +9,8 @@
  * Only say here what is true of the running server. When usage reporting or app
  * registration ships, add them to the "good neighbor" section.
  */
-import { createSignal, For, type JSX } from 'solid-js';
+import { createSignal, For } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 const REPO = 'https://github.com/Shaun-Regenbaum/talmud';
 const DOCS = `${REPO}/blob/master`;

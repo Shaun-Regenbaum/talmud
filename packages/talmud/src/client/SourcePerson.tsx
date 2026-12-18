@@ -1,4 +1,5 @@
-import { createResource, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
 import {
   graphPins,
   parseSourcePersonHash,

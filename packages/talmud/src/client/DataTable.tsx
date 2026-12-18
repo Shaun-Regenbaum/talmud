@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web';
 import { type DataTableProps, DataTable as SharedDataTable } from '@corpus/ui/DataTable';
-import type { JSX } from 'solid-js';
+
 import { t } from './i18n';
 
 export {

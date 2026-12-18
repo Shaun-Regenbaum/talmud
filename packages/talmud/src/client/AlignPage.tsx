@@ -19,16 +19,9 @@ import { FilterChip, Input, StatusMessage } from '@corpus/ui/Study';
 import './debug-controls.css';
 import { isReferenceSource } from '@corpus/core/context/placement';
 import type { ContextItem } from '@corpus/core/context/types';
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onMount,
-  Show,
-} from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { TRACTATE_OPTIONS } from '../lib/sefref';
 import { colorForKind } from './GutterIcons';
 import type { GenerationId } from './generations';
@@ -678,7 +671,7 @@ export function AlignPage(): JSX.Element {
     setPinWords([]);
     setPinRabbi(null);
   }
-  onMount(() => {
+  onSettled(() => {
     inspEl.addEventListener('mouseover', (e) =>
       hoverFrom(
         (e.target as HTMLElement).closest(

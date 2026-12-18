@@ -1,4 +1,5 @@
-import { createSignal, For, type JSX } from 'solid-js';
+import { createSignal, For } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 /**
  * Guide for connecting an MCP client (Claude Code / Desktop, etc.) to this app's

@@ -8,7 +8,8 @@
  * (GET /api/marks + /api/enrichments) and the worked example from a real daf
  * (GET /api/daf + /api/daf-view), so the page documents what is deployed.
  */
-import { createMemo, createSignal, For, type JSX, onCleanup, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { familyColor, GraphLegend, HowItWorksGraph } from './HowItWorksGraph';
 import { useWorkedExample } from './howItWorks/example';
 import { assignLayers, buildGraph, type Graph, type GraphNode } from './howItWorks/graphModel';
@@ -455,7 +456,7 @@ export function HowItWorksPage(): JSX.Element {
     scrollTo('graph');
   };
 
-  onMount(() => {
+  onSettled(() => {
     const obs = new IntersectionObserver(
       (entries) => {
         const visible = entries

@@ -1,4 +1,5 @@
-import { createEffect, createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Button } from '../Button';
 import { Drawer } from '../Drawer';
 import { LangToggle } from '../LangToggle';
@@ -76,7 +77,7 @@ export function Gallery(): JSX.Element {
     document.documentElement.lang = lang();
     document.documentElement.dir = lang() === 'he' ? 'rtl' : 'ltr';
   });
-  onMount(() => {
+  onSettled(() => {
     const css = getComputedStyle(document.documentElement);
     setValues(
       Object.fromEntries(colors.map(({ token }) => [token, css.getPropertyValue(token).trim()])),

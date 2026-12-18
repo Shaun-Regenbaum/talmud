@@ -14,16 +14,9 @@
  *
  * Notes come from /api/daf-view, the text from /api/daf. Nothing is sample data.
  */
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  onMount,
-  Show,
-} from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { DafRenderer } from '../lib/daf-render';
 import { normalizeHebrew } from '../lib/sefref/alignment';
 import { ensureMasechetIncipit } from './ensureMasechetIncipit';
@@ -462,7 +455,7 @@ export function DataStart(): JSX.Element {
   };
 
   let wrap: HTMLDivElement | undefined;
-  onMount(() => {
+  onSettled(() => {
     const ro = new ResizeObserver(() => {
       if (wrap) setWidth(wrap.clientWidth);
       measure();

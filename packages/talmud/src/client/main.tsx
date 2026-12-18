@@ -1,4 +1,4 @@
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 // Shared reader theme and corpus-specific Hebrew font.
 import '@corpus/ui/tokens.css';
 import '@corpus/ui/themes/talmud.css';

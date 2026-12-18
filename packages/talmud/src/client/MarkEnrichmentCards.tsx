@@ -21,16 +21,9 @@ import { instanceIdOf } from '@corpus/core/cache/keys';
 import { detailFeature } from '@corpus/core/telemetry/study';
 import { aiStatus } from '@corpus/ui/aiStatus';
 import { watchStudy } from '@corpus/ui/studyMetrics';
-import {
-  createEffect,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  Show,
-  untrack,
-} from 'solid-js';
+import { createEffect, createSignal, For, onCleanup, Show, untrack } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 import { devModeActive } from './DevModeShelf';
 import {
   dafViewLoaded,

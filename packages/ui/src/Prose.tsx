@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 /**
  * @corpus/ui — Prose.
  *
@@ -8,8 +9,6 @@
  * treatment both apps use, so a note reads the same in tanach and talmud.
  * Styling: `.ui-prose` in components.css.
  */
-
-import type { JSX } from 'solid-js';
 
 export interface ProseProps {
   en?: string;

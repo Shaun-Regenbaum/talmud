@@ -10,7 +10,8 @@
  * RegionMapCard via children, in shape-local coordinates.
  */
 
-import { createMemo, For, type JSX } from 'solid-js';
+import { createMemo, For } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { TrajectoryStop } from '../lib/geographyModel';
 import {
   BAVEL_SHAPE,

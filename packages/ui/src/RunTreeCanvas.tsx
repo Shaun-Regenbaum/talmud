@@ -14,7 +14,8 @@ import { graphCardStyle } from './Graph';
  * Arrows point dependency → consumer.
  */
 
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { GraphEdge } from './GraphEdge';
 import {
   AuthorityBadge,

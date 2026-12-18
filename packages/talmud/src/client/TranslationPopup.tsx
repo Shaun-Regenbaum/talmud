@@ -5,12 +5,12 @@ import {
   createMemo,
   createSignal,
   For,
-  type JSX,
   on,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
 } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { LruMap } from '../lib/lruMap';
 import { phraseGloss } from '../lib/translation-phrases';
 import { lang, t } from './i18n';
@@ -198,7 +198,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   };
 
   const [popupSize, setPopupSize] = createSignal({ width: 240, height: 128 });
-  onMount(() => {
+  onSettled(() => {
     if (!popupRef || typeof ResizeObserver === 'undefined') return;
     const measure = () => {
       if (popupRef) setPopupSize({ width: popupRef.offsetWidth, height: popupRef.offsetHeight });

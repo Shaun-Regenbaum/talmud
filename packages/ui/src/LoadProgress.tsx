@@ -15,7 +15,8 @@
  * Styling: `.loadprogress*` in loadprogress.css (shared design tokens).
  */
 
-import { createEffect, createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 /** A top-level alert shown in place of the bar (a budget pause / a wave of
  *  failures) so a stuck generation doesn't read as a silently-frozen bar. */

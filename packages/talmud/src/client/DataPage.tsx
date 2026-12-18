@@ -5,7 +5,8 @@
  * explorer; and the names we have not matched yet.
  */
 import { FilterChip } from '@corpus/ui/Study';
-import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import './debug-controls.css';
 import { DataFlow } from './DataFlow';
 import { DataSky, loadSageNetwork } from './DataSky';
@@ -37,7 +38,7 @@ export function DataPage(): JSX.Element {
     keep: keepBacklogSnapshot,
   });
   // Start the sage map's download now, so it is usually ready by the time its tab is opened.
-  onMount(() => {
+  onSettled(() => {
     void loadSageNetwork();
   });
   return (

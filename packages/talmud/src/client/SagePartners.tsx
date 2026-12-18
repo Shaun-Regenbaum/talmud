@@ -9,7 +9,8 @@
  * name; everyone else gets an honest "still being worked out" note, never a
  * guessed list.
  */
-import { createResource, createSignal, For, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 import { lang, t } from './i18n';
 import {

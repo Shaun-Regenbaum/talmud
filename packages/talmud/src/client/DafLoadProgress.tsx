@@ -15,7 +15,8 @@
 
 import { aiStatus } from '@corpus/ui/aiStatus';
 import { LoadProgress, type LoadProgressNotice } from '@corpus/ui/LoadProgress';
-import { createMemo, type JSX } from 'solid-js';
+import { createMemo } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { loadNotice, prefetchProgress } from './dafPrefetch';
 import { dafCacheProgress } from './dafRunsStore';
 import { isServiceUnavailableError, PAUSED_ERROR } from './enrichmentQueue';

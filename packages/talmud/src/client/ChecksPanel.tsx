@@ -10,7 +10,9 @@
  * users and never on a reader's page load.
  */
 
-import { createResource, For, type JSX, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
 
 interface CheckIssue {
   kind: string;

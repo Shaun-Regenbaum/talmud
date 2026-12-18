@@ -17,7 +17,8 @@ export { colorForKind, GutterGlyph, type GutterKind } from '@corpus/ui/ReaderIco
  * topmost would be clickable.
  */
 
-import { createEffect, type JSX, onCleanup, onMount } from 'solid-js';
+import { createEffect, onCleanup, onSettled } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { DafTexts } from '../lib/daf-render/core/types';
 import { clearGutterEntry, type GutterSide, publishGutterEntry } from './gutterStack';
 import { t } from './i18n';
@@ -170,7 +171,7 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
     schedule();
   });
 
-  onMount(() => {
+  onSettled(() => {
     window.addEventListener('resize', schedule);
     const root = props.containerRef();
     let ro: ResizeObserver | null = null;
