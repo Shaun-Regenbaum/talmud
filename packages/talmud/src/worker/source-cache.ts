@@ -262,6 +262,22 @@ export async function getHebrewBooksDafCached(
   }
 }
 
+/** Cache-only lookup for optional commentary on the reader's first response. */
+export async function readCachedSefariaPage(
+  cache: KVNamespace | undefined,
+  tractate: string,
+  page: string,
+  track?: CacheTrack,
+): Promise<TalmudPageData | null> {
+  const hit = await readCache<TalmudPageData>(
+    cache,
+    keyForSefariaBundle(tractate, page),
+    talmudPageData,
+  );
+  track?.onCache?.(hit ? 'hit' : 'miss');
+  return hit ?? null;
+}
+
 export async function getSefariaPageCached(
   cache: KVNamespace | undefined,
   tractate: string,

@@ -88,6 +88,9 @@ export function isViewDriven(tractate: string, page: string, lang: ContentLang):
 // key is still the latest — so a slow/failed load for a daf the user already
 // navigated away from can never clobber the view of the daf now on screen.
 let latestKey = '';
+// Distinguish repeated openings of the same daf: an older trigger or poll
+// must never clear the generation state owned by the newer opening.
+let latestOpening = 0;
 
 // In-flight load promise per daf key, so concurrent callers (DafViewer's open
 // effect + the prefetcher) share ONE fetch instead of racing two. Cleared once
@@ -111,9 +114,9 @@ export function loadDafView(
   lang: ContentLang,
 ): Promise<DafViewPayload | null> {
   const key = dafKey(tractate, page, lang);
+  latestKey = key;
   const existing = inflight.get(key);
   if (existing) return existing;
-  latestKey = key;
   const run = fetchViewOnce(key, tractate, page, lang, true);
   inflight.set(key, run);
   void run.finally(() => {
@@ -230,19 +233,25 @@ export async function openDafView(
   lang: ContentLang,
 ): Promise<void> {
   const key = dafKey(tractate, page, lang);
+  const opening = ++latestOpening;
+  const isCurrent = () => latestOpening === opening && latestKey === key;
+  setGenKey(null);
   const first = await loadDafView(tractate, page, lang);
-  if (latestKey !== key) return; // navigated away mid-load
+  if (!isCurrent()) return; // navigated away mid-load
   if (isSavedOnlyReader() || !first || first.complete) return; // warm (or load failed → cards fetch as today)
 
   // Optimistically enter view-driven BEFORE the async trigger resolves, so the
   // prefetcher (firing around now) sees it and suppresses its fan-out.
   setGenKey(key);
   let triggered = false;
+  const triggerController = new AbortController();
+  const triggerTimer = setTimeout(() => triggerController.abort(), 15000);
   try {
     const r = await fetch(
       `/api/daf-generate/${encodeURIComponent(tractate)}/${page}?lang=${lang}`,
       {
         method: 'POST',
+        signal: triggerController.signal,
       },
     );
     // Parse the body even on a non-2xx: a refused trigger carries the AI-paused
@@ -251,14 +260,16 @@ export async function openDafView(
     // the cards' /api/run fallback.
     const resp = (await r.json().catch(() => null)) as { generating?: boolean } | null;
     if (resp) noteAiResponse(resp);
-    triggered = !!resp?.generating;
+    triggered = r.ok && !!resp?.generating;
   } catch {
     triggered = false;
+  } finally {
+    clearTimeout(triggerTimer);
   }
-  if (!triggered) {
+  if (!triggered || !isCurrent()) {
     // Couldn't kick generation (paused/error/network) — leave view-driven so the
     // cards fall back to their own /api/run exactly as before.
-    if (genKey() === key) setGenKey(null);
+    if (latestOpening === opening) setGenKey(null);
     return;
   }
 
@@ -271,9 +282,9 @@ export async function openDafView(
     let stalls = 0;
     while (Date.now() < deadline) {
       await sleep(POLL_MS);
-      if (latestKey !== key) return; // navigated away
+      if (!isCurrent()) return; // navigated away
       const payload = await fetchViewOnce(key, tractate, page, lang);
-      if (latestKey !== key) return;
+      if (!isCurrent()) return;
       if (payload?.complete) return; // fully generated
       // AI spending went unavailable mid-generation — the cold pieces can't
       // fill, so stop polling (fetchViewOnce already raised the banner) and let
@@ -289,7 +300,7 @@ export async function openDafView(
       if (stalls >= STALL_LIMIT) return; // stuck → drop view-driven, cards fetch
     }
   } finally {
-    if (genKey() === key) setGenKey(null);
+    if (latestOpening === opening) setGenKey(null);
   }
 }
 
