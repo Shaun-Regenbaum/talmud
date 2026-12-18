@@ -13,6 +13,7 @@ import { DataStart } from './DataStart';
 import './data-page.css';
 import { t } from './i18n';
 import {
+  BACKLOG_SNAPSHOT_KEY,
   type BacklogSectionData,
   type CacheStats,
   EntityGapsSection,
@@ -31,9 +32,8 @@ const TABS: Array<{ id: string; labelKey: string }> = [
 export function DataPage(): JSX.Element {
   const [tab, setTab] = createSignal('overview');
   const stats = sectionResource<CacheStats>('/api/admin/cache-stats', 'usage.snap.cacheStats');
-  // Only the unknown names are shown here, so no studio secret is sent and the
-  // shared snapshot is written without reports.
-  const gaps = sectionResource<BacklogSectionData>('/api/usage/backlog', 'usage.snap.backlog', {
+  // keepBacklogSnapshot wipes reader reports an older build saved here.
+  const gaps = sectionResource<BacklogSectionData>('/api/usage/backlog', BACKLOG_SNAPSHOT_KEY, {
     keep: keepBacklogSnapshot,
   });
   // Start the sage map's download now, so it is usually ready by the time its tab is opened.

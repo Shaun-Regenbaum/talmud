@@ -848,11 +848,10 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     '/api/usage': {
       get: {
         summary:
-          'Full usage dashboard payload (telemetry + cost + activity + backlog + health). Section endpoints below load the same data piecemeal. Reader bug reports are included only with the x-studio-secret header; without it they are left out and reportsLocked is true.',
+          'Full usage dashboard payload (telemetry + cost + activity + backlog + health). Section endpoints below load the same data piecemeal. Reader bug reports are not included; see /api/admin/reports.',
         responses: {
           '200': {
-            description:
-              '{ telemetry, cost, activity, unknowns, jobErrors, lintFailures, reports } (reports only with the secret; otherwise reportsLocked: true)',
+            description: '{ telemetry, cost, activity, unknowns, jobErrors, lintFailures }',
           },
         },
       },
@@ -883,13 +882,8 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     '/api/usage/backlog': {
       get: {
         summary:
-          'Needs-enrichment backlog: unknown rabbis / observed places / observed concepts. Reader bug reports are included only with the x-studio-secret header; without it they are left out and reportsLocked is true.',
-        responses: {
-          '200': {
-            description:
-              '{ rabbis, places, concepts, reports } (reports only with the secret; otherwise reportsLocked: true)',
-          },
-        },
+          'Needs-enrichment backlog: unknown rabbis / observed places / observed concepts. Reader bug reports are not included; see /api/admin/reports.',
+        responses: { '200': { description: '{ rabbis, places, concepts }' } },
       },
     },
     '/api/usage/health': {
@@ -950,6 +944,45 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
       get: {
         summary: 'KV cache hit/miss rates across buckets.',
         responses: { '200': { description: 'cache stats' } },
+      },
+    },
+    '/api/admin/reports': {
+      get: {
+        summary:
+          'Reader bug reports ("report a problem"), newest first, split into active and done: what the reader wrote, the page, their country and browser. Owner only, and only through this MCP: the MCP connection must send the x-studio-secret header. Answers 403 otherwise, including to a direct request that has the secret.',
+        responses: {
+          '200': {
+            description:
+              '{ active: [...], done: [...] }; each report { ts, tractate, page, description, ua, country }. ts is its id.',
+          },
+          '403': { description: 'Not the owner through this MCP.' },
+        },
+      },
+    },
+    '/api/admin/report-dismiss': {
+      post: {
+        summary:
+          'Check a reader bug report off (done: true, the default) or put it back (done: false), by its ts. Same access rule as /api/admin/reports.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['ts'],
+                properties: {
+                  ts: { type: 'number', description: 'The report id, from /api/admin/reports.' },
+                  done: { type: 'boolean' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: '{ ok: true }' },
+          '403': { description: 'Not the owner through this MCP.' },
+          '404': { description: 'No report with that ts.' },
+        },
       },
     },
     '/api/log/recent': {

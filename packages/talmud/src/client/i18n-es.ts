@@ -1198,7 +1198,6 @@ export const ES: Record<string, string> = {
   'usage.tab.activity': 'Actividad',
   'usage.tab.coverage': 'Cobertura',
   'usage.tab.health': 'Estado',
-  'usage.tab.reports': 'Informes',
   'usage.tab.backlog': 'Pendientes',
   'study.allow': 'Permitir el recuento anónimo de la actividad de estudio en este navegador',
   'study.title': 'Recorridos de estudio',
@@ -1523,19 +1522,6 @@ export const ES: Record<string, string> = {
     'tarjetas fijadas tras fallar repetidamente la revisión del estilo de las glosas o de su ubicación en el texto hebreo',
   'usage.bugReports.title': 'Informes de errores ({count})',
   'usage.bugReports.empty': 'Bandeja vacía.',
-  'usage.reports.title': 'Avisos de lectores ({count})',
-  'usage.reports.empty': 'No hay avisos abiertos.',
-  'usage.reports.doneTitle': 'Resueltos ({count})',
-  'usage.reports.markDone': 'Marcar como resuelto',
-  'usage.reports.restore': 'Restaurar',
-  'usage.reports.locked':
-    "Solo el propietario del sitio ve los avisos de lectores. Propietario: ejecuta localStorage.setItem('talmud_studio_secret', '<secret>') en la consola de este navegador y recarga la página.",
-  'usage.reports.readOnly':
-    'El entorno de pruebas muestra los avisos de producción, solo para lectura. Márcalos como resueltos en talmud.dev.',
-  'usage.reports.stagingLocked':
-    "El entorno de pruebas muestra los avisos de lectores de producción, así que necesita el secreto de producción. Propietario: guárdalo con localStorage.setItem('talmud_studio_secret', '<secret>') en la consola de este navegador y recarga la página.",
-  'usage.reports.badSecret':
-    "No se aceptó el secreto guardado en este navegador, así que los avisos de lectores están ocultos. Revisa localStorage 'talmud_studio_secret' y recarga la página.",
   'usage.notTracked': 'sin seguimiento',
   'usage.missing': 'faltan {count}',
   'usage.activity.title': 'Actividad',

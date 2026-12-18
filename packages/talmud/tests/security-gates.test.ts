@@ -1,9 +1,10 @@
+import { apiRequestBridge } from '@corpus/core/mcp/code-mode';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keyForRabbiBioBySlug } from '../src/worker/cache-keys';
-import worker from '../src/worker/index';
+import worker, { app } from '../src/worker/index';
 import { applicationKeyHash } from '../src/worker/openrouter-cost';
 import { RABBI_PLACES } from '../src/worker/rabbi-places';
-import { isGenerationRequest } from '../src/worker/request-guards';
+import { isGenerationRequest, mcpBridgeEnv } from '../src/worker/request-guards';
 import { trimStoredClientLog } from '../src/worker/routes/admin-ops';
 import type { Bindings } from '../src/worker/types';
 
@@ -524,51 +525,217 @@ describe('the client log', () => {
   });
 });
 
+// Reader bug reports hold what a reader typed, the page, their country and
+// their browser. The owner reads them, and checks them off, only through
+// talmud.dev's MCP with the studio secret. A direct request is refused even
+// with the secret, and no dashboard payload carries them.
+
+/** Call a route the way talmud.dev's /mcp does: through the request bridge,
+ *  with the settings object it marks, and the MCP client's secret if any. */
+async function viaMcp(
+  path: string,
+  env: Partial<Bindings>,
+  o: { method?: string; body?: unknown; secret?: string } = {},
+): Promise<{ status: number; body: unknown }> {
+  let status = 0;
+  const request = apiRequestBridge({
+    app,
+    env: mcpBridgeEnv(env as Bindings),
+    ...(o.secret ? { headers: { 'x-studio-secret': o.secret } } : {}),
+    onRequest: (ev) => {
+      status = ev.status;
+    },
+  });
+  const body = await request({ method: o.method ?? 'GET', path, body: o.body } as never);
+  return { status, body };
+}
+
+const REPORTS = 'reports:v1:recent';
+const DISMISSED = 'reports:v1:dismissed';
+const report = {
+  ts: 1_765_000_000_000,
+  tractate: 'Berakhot',
+  page: '2a',
+  description: 'PRIVATE-REPORT-TEXT',
+  ua: 'PRIVATE-BROWSER/1.0',
+  country: 'ZZ',
+};
+const doneReport = { ...report, ts: 1_765_000_000_001, description: 'PRIVATE-DONE-TEXT' };
+const leaks = (body: unknown) => {
+  const text = typeof body === 'string' ? body : JSON.stringify(body);
+  return [
+    'PRIVATE-REPORT-TEXT',
+    'PRIVATE-DONE-TEXT',
+    'PRIVATE-BROWSER',
+    '"ZZ"',
+    '1765000000000',
+  ].filter((x) => text.includes(x));
+};
+const seedReports = () =>
+  fakeKV({
+    [REPORTS]: JSON.stringify([report, doneReport]),
+    [DISMISSED]: JSON.stringify([doneReport.ts]),
+  });
+
+describe('reading reader bug reports', () => {
+  it('works for the owner through the MCP', async () => {
+    const { kv } = seedReports();
+    const res = await viaMcp(
+      '/api/admin/reports',
+      { CACHE: kv, STUDIO_SECRET: SECRET },
+      {
+        secret: SECRET,
+      },
+    );
+    expect(res.status).toBe(200);
+    const body = res.body as {
+      active: { description: string }[];
+      done: { description: string }[];
+    };
+    expect(body.active.map((r) => r.description)).toEqual(['PRIVATE-REPORT-TEXT']);
+    expect(body.done.map((r) => r.description)).toEqual(['PRIVATE-DONE-TEXT']);
+  });
+
+  it('is refused to a direct request, even with the secret', async () => {
+    const { kv } = seedReports();
+    const env = { CACHE: kv, STUDIO_SECRET: SECRET };
+    const attempts: CallOptions[] = [
+      {},
+      { secret: SECRET },
+      { headers: { authorization: `Bearer ${SECRET}` } },
+      // The bridge's own "came through the MCP" header proves nothing.
+      { secret: SECRET, headers: { 'x-corpus-via': 'mcp' } },
+    ];
+    for (const o of attempts) {
+      const res = await call('/api/admin/reports', env, o);
+      expect(res.status).toBe(403);
+      expect(leaks(await res.text())).toEqual([]);
+    }
+  });
+
+  it('is refused through the MCP without the secret, or with the wrong one', async () => {
+    const { kv } = seedReports();
+    const env = { CACHE: kv, STUDIO_SECRET: SECRET };
+    for (const secret of [undefined, 'not-the-secret']) {
+      const res = await viaMcp('/api/admin/reports', env, { secret });
+      expect(res.status).toBe(403);
+      expect(leaks(res.body)).toEqual([]);
+    }
+  });
+
+  it('is refused when no secret is configured, whatever the MCP client sends', async () => {
+    const { kv } = seedReports();
+    const res = await viaMcp('/api/admin/reports', { CACHE: kv }, { secret: SECRET });
+    expect(res.status).toBe(403);
+    expect(leaks(res.body)).toEqual([]);
+  });
+
+  it('/api/usage/backlog never carries them, even for the owner', async () => {
+    const { kv } = seedReports();
+    const env = { CACHE: kv, STUDIO_SECRET: SECRET };
+    for (const res of [
+      await call('/api/usage/backlog', env),
+      await call('/api/usage/backlog', env, { secret: SECRET }),
+    ]) {
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as Record<string, unknown>;
+      expect(leaks(body)).toEqual([]);
+      expect(Object.keys(body).sort()).toEqual(['concepts', 'generatedAt', 'places', 'rabbis']);
+    }
+    const mcp = await viaMcp('/api/usage/backlog', env, { secret: SECRET });
+    expect(leaks(mcp.body)).toEqual([]);
+  });
+
+  it('a backlog section an earlier build cached with reports is cut on the way out', async () => {
+    const cached = {
+      rabbis: { total: 0, sightings: 0, sample: [] },
+      places: { total: 0, sightings: 0, sample: [] },
+      concepts: { total: 0, sightings: 0, sample: [] },
+      reports: { active: [report], done: [doneReport] },
+      reportsLocked: false,
+      generatedAt: new Date().toISOString(),
+    };
+    const { kv, spy } = fakeKV({ 'usage-backlog:v1': JSON.stringify(cached) });
+    const res = await call(
+      '/api/usage/backlog',
+      { CACHE: kv, STUDIO_SECRET: SECRET },
+      { secret: SECRET },
+    );
+    expect(spy.get).toHaveBeenCalledWith('usage-backlog:v1');
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(leaks(body)).toEqual([]);
+    expect(body).not.toHaveProperty('reportsLocked');
+    expect(body).toHaveProperty('rabbis');
+  });
+
+  it('the combined /api/usage payload never carries them, even cached', async () => {
+    // The key is the route's own, unchanged.
+    const key = `usage-payload:v2:${await applicationKeyHash('')}`;
+    const cached = {
+      telemetry: {},
+      unknowns: {
+        rabbis: { total: 0, sightings: 0, sample: [] },
+        reports: { active: [report], done: [doneReport] },
+      },
+      reports: [report],
+      generatedAt: new Date().toISOString(),
+    };
+    const { kv } = fakeKV({ [key]: JSON.stringify(cached) });
+    const res = await call('/api/usage', { CACHE: kv, STUDIO_SECRET: SECRET }, { secret: SECRET });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { unknowns: Record<string, unknown> } & Record<
+      string,
+      unknown
+    >;
+    expect(leaks(body)).toEqual([]);
+    expect(body).not.toHaveProperty('reports');
+    expect(body.unknowns).not.toHaveProperty('reports');
+    expect(body.unknowns).toHaveProperty('rabbis');
+  });
+});
+
 describe('ticking off a bug report', () => {
-  const REPORTS = 'reports:v1:recent';
-  const DISMISSED = 'reports:v1:dismissed';
   const reports = JSON.stringify([
     { ts: 111, description: 'a' },
     { ts: 222, description: 'b' },
   ]);
   const env = (kv: KVNamespace) => ({ CACHE: kv, STUDIO_SECRET: SECRET });
 
-  it('is refused without the secret, and stores nothing', async () => {
+  it('is refused to a direct request, even with the secret, and stores nothing', async () => {
     const { kv, spy } = fakeKV({ [REPORTS]: reports });
-    const res = await call('/api/admin/report-dismiss', env(kv), {
-      method: 'POST',
-      body: { ts: 111, done: true },
-    });
-    expect(res.status).toBe(403);
-    expect(spy.get).not.toHaveBeenCalled();
+    for (const secret of [undefined, SECRET]) {
+      const res = await call('/api/admin/report-dismiss', env(kv), {
+        method: 'POST',
+        body: { ts: 111, done: true },
+        secret,
+      });
+      expect(res.status).toBe(403);
+    }
     expect(spy.put).not.toHaveBeenCalled();
   });
 
-  it('is refused with the wrong secret', async () => {
+  it('is refused through the MCP without the secret, or with the wrong one', async () => {
     const { kv, spy } = fakeKV({ [REPORTS]: reports });
-    const res = await call('/api/admin/report-dismiss', env(kv), {
-      method: 'POST',
-      body: { ts: 111, done: true },
-      secret: 'not-the-secret',
-    });
-    expect(res.status).toBe(403);
-    expect(spy.put).not.toHaveBeenCalled();
-  });
-
-  it('is refused when no secret is configured, whatever the caller sends', async () => {
-    const { kv, spy } = fakeKV({ [REPORTS]: reports });
-    const res = await call(
+    for (const secret of [undefined, 'not-the-secret']) {
+      const res = await viaMcp('/api/admin/report-dismiss', env(kv), {
+        method: 'POST',
+        body: { ts: 111, done: true },
+        secret,
+      });
+      expect(res.status).toBe(403);
+    }
+    const unset = await viaMcp(
       '/api/admin/report-dismiss',
       { CACHE: kv },
       { method: 'POST', body: { ts: 111, done: true }, secret: SECRET },
     );
-    expect(res.status).toBe(403);
+    expect(unset.status).toBe(403);
     expect(spy.put).not.toHaveBeenCalled();
   });
 
   it('refuses an id that is not a real report, and stores nothing', async () => {
     const { kv, spy } = fakeKV({ [REPORTS]: reports });
-    const res = await call('/api/admin/report-dismiss', env(kv), {
+    const res = await viaMcp('/api/admin/report-dismiss', env(kv), {
       method: 'POST',
       body: { ts: 999_999, done: true },
       secret: SECRET,
@@ -577,17 +744,19 @@ describe('ticking off a bug report', () => {
     expect(spy.put).not.toHaveBeenCalled();
   });
 
-  it('ticks off and restores a real report', async () => {
+  it('ticks off and restores a real report through the MCP', async () => {
     const { kv, store } = fakeKV({ [REPORTS]: reports });
-    const off = await call('/api/admin/report-dismiss', env(kv), {
+    const off = await viaMcp('/api/admin/report-dismiss', env(kv), {
       method: 'POST',
       body: { ts: 111, done: true },
       secret: SECRET,
     });
     expect(off.status).toBe(200);
     expect(JSON.parse(store.get(DISMISSED) ?? '[]')).toEqual([111]);
+    const listed = await viaMcp('/api/admin/reports', env(kv), { secret: SECRET });
+    expect((listed.body as { done: { ts: number }[] }).done.map((r) => r.ts)).toEqual([111]);
 
-    const back = await call('/api/admin/report-dismiss', env(kv), {
+    const back = await viaMcp('/api/admin/report-dismiss', env(kv), {
       method: 'POST',
       body: { ts: 111, done: false },
       secret: SECRET,
@@ -601,165 +770,12 @@ describe('ticking off a bug report', () => {
       [REPORTS]: reports,
       [DISMISSED]: JSON.stringify([1, 2, 3, 222]),
     });
-    await call('/api/admin/report-dismiss', env(kv), {
+    await viaMcp('/api/admin/report-dismiss', env(kv), {
       method: 'POST',
       body: { ts: 111, done: true },
       secret: SECRET,
     });
     expect(JSON.parse(store.get(DISMISSED) ?? '[]').sort()).toEqual([111, 222]);
-  });
-});
-
-// Reader bug reports hold what a reader typed, the page, their country and
-// their browser. The backlog section around them (unknown rabbis, places,
-// concepts) stays public for the Data page; the reports go only to the owner.
-describe('reading reader bug reports', () => {
-  const REPORTS = 'reports:v1:recent';
-  const DISMISSED = 'reports:v1:dismissed';
-  const report = {
-    ts: 1_765_000_000_000,
-    tractate: 'Berakhot',
-    page: '2a',
-    description: 'PRIVATE-REPORT-TEXT',
-    ua: 'PRIVATE-BROWSER/1.0',
-    country: 'ZZ',
-  };
-  const done = { ...report, ts: 1_765_000_000_001, description: 'PRIVATE-DONE-TEXT' };
-  const seed = () =>
-    fakeKV({
-      [REPORTS]: JSON.stringify([report, done]),
-      [DISMISSED]: JSON.stringify([done.ts]),
-    });
-  const leaks = (body: unknown) => {
-    const text = JSON.stringify(body);
-    return [
-      'PRIVATE-REPORT-TEXT',
-      'PRIVATE-DONE-TEXT',
-      'PRIVATE-BROWSER',
-      '"ZZ"',
-      '1765000000000',
-    ].filter((s) => text.includes(s));
-  };
-
-  it('/api/usage/backlog leaves the reports out without the secret', async () => {
-    const { kv } = seed();
-    const res = await call('/api/usage/backlog', { CACHE: kv, STUDIO_SECRET: SECRET });
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(leaks(body)).toEqual([]);
-    expect(body.reports).toBeUndefined();
-    expect(body.reportsLocked).toBe(true);
-    // The public part of the section is still there.
-    expect(body).toHaveProperty('rabbis');
-    expect(body).toHaveProperty('places');
-    expect(body).toHaveProperty('concepts');
-  });
-
-  it('/api/usage/backlog leaves the reports out with the wrong secret', async () => {
-    const { kv } = seed();
-    const res = await call(
-      '/api/usage/backlog',
-      { CACHE: kv, STUDIO_SECRET: SECRET },
-      { secret: 'not-the-secret' },
-    );
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(leaks(body)).toEqual([]);
-    expect(body.reportsLocked).toBe(true);
-  });
-
-  it('/api/usage/backlog leaves the reports out when no secret is configured', async () => {
-    const { kv } = seed();
-    const res = await call('/api/usage/backlog', { CACHE: kv }, { secret: SECRET });
-    expect(leaks(await res.json())).toEqual([]);
-  });
-
-  it('/api/usage/backlog sends the reports with the secret, and asks not to be cached', async () => {
-    const { kv } = seed();
-    const res = await call(
-      '/api/usage/backlog',
-      { CACHE: kv, STUDIO_SECRET: SECRET },
-      { secret: SECRET },
-    );
-    expect(res.status).toBe(200);
-    expect(res.headers.get('cache-control')).toBe('private, no-store');
-    const body = (await res.json()) as {
-      reports: { active: { description: string }[]; done: { description: string }[] };
-      reportsLocked?: boolean;
-    };
-    expect(body.reportsLocked).toBeUndefined();
-    expect(body.reports.active.map((r) => r.description)).toEqual(['PRIVATE-REPORT-TEXT']);
-    expect(body.reports.done.map((r) => r.description)).toEqual(['PRIVATE-DONE-TEXT']);
-  });
-
-  it('/api/usage/backlog accepts the secret as a bearer token', async () => {
-    const { kv } = seed();
-    const res = await call(
-      '/api/usage/backlog',
-      { CACHE: kv, STUDIO_SECRET: SECRET },
-      { headers: { authorization: `Bearer ${SECRET}` } },
-    );
-    const body = (await res.json()) as { reports?: unknown };
-    expect(body.reports).toBeDefined();
-  });
-
-  it('a cached backlog section with reports in it is still cut for an untrusted caller', async () => {
-    // The KV section cache keeps the full payload; who filled it must not matter.
-    const cached = {
-      rabbis: { total: 0, sightings: 0, sample: [] },
-      places: { total: 0, sightings: 0, sample: [] },
-      concepts: { total: 0, sightings: 0, sample: [] },
-      reports: { active: [report], done: [done] },
-      generatedAt: new Date().toISOString(),
-    };
-    const { kv, spy } = fakeKV({ 'usage-backlog:v1': JSON.stringify(cached) });
-    const res = await call('/api/usage/backlog', { CACHE: kv, STUDIO_SECRET: SECRET });
-    expect(spy.get).toHaveBeenCalledWith('usage-backlog:v1');
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(leaks(body)).toEqual([]);
-    expect(body.reportsLocked).toBe(true);
-
-    const owner = await call(
-      '/api/usage/backlog',
-      { CACHE: kv, STUDIO_SECRET: SECRET },
-      { secret: SECRET },
-    );
-    expect(leaks(await owner.json()).length).toBeGreaterThan(0);
-  });
-
-  it('the combined /api/usage payload leaves the reports out in both places', async () => {
-    // Seed the combined payload's own cache so the test does not build the
-    // cost and activity sections. The key is the route's, unchanged.
-    const key = `usage-payload:v2:${await applicationKeyHash('')}`;
-    const cached = {
-      telemetry: {},
-      unknowns: {
-        rabbis: { total: 0, sightings: 0, sample: [] },
-        reports: { active: [report], done: [done] },
-      },
-      reports: [report],
-      generatedAt: new Date().toISOString(),
-    };
-    const { kv } = fakeKV({ [key]: JSON.stringify(cached) });
-
-    const res = await call('/api/usage', { CACHE: kv, STUDIO_SECRET: SECRET });
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { unknowns: Record<string, unknown> } & Record<
-      string,
-      unknown
-    >;
-    expect(leaks(body)).toEqual([]);
-    expect(body.reports).toBeUndefined();
-    expect(body.unknowns.reports).toBeUndefined();
-    expect(body.unknowns).toHaveProperty('rabbis');
-    expect(body.reportsLocked).toBe(true);
-
-    const owner = await call(
-      '/api/usage',
-      { CACHE: kv, STUDIO_SECRET: SECRET },
-      { secret: SECRET },
-    );
-    const ownerBody = (await owner.json()) as { reports: unknown[] };
-    expect(ownerBody.reports).toHaveLength(1);
   });
 });
 
@@ -796,47 +812,32 @@ describe('the run-status cache-key fallback', () => {
   }
 });
 
-// Staging's analytics pages read production's numbers. The owner's secret is
-// passed on for the two reads that carry reader reports, and for no other.
+// Staging's analytics pages read production's numbers. None of those reads
+// carries reports any more, so no secret is passed on for any of them.
 describe('staging forwarding usage reads to production', () => {
-  const forwarded = () => {
-    const seen: { url: string; headers: Headers }[] = [];
+  it('never passes the studio secret on', async () => {
+    const seen: Headers[] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        seen.push({ url, headers: new Headers(init?.headers) });
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        seen.push(new Headers(init?.headers));
         return new Response('{}', { headers: { 'content-type': 'application/json' } });
       }),
     );
-    return seen;
-  };
-  // The forward runs before anything is read from storage, so the staging
-  // bindings only have to exist.
-  const staging = {
-    APP_ENV: 'staging',
-    STUDIO_SECRET: SECRET,
-    CACHE: fakeKV().kv,
-    STAGING_SOURCE: { fetch: vi.fn() },
-    BILLING_APP: 'talmud',
-  } as unknown as Partial<Bindings>;
-
-  it('passes the secret on for the backlog and the combined payload', async () => {
-    const seen = forwarded();
-    await call('/api/usage/backlog', staging, { secret: SECRET });
-    await call('/api/usage', staging, { secret: SECRET });
-    expect(seen.map((s) => s.url)).toEqual([
-      'https://talmud.dev/api/usage/backlog',
-      'https://talmud.dev/api/usage',
-    ]);
-    expect(seen.map((s) => s.headers.get('x-studio-secret'))).toEqual([SECRET, SECRET]);
-  });
-
-  it('does not pass the secret on for any other forwarded read', async () => {
-    const seen = forwarded();
-    await call('/api/admin/llm-cost?clear=1', staging, { secret: SECRET });
-    await call('/api/usage/cost', staging, { secret: SECRET });
-    expect(seen).toHaveLength(2);
-    for (const s of seen) expect(s.headers.get('x-studio-secret')).toBeNull();
+    // The forward runs before anything is read from storage, so the staging
+    // bindings only have to exist.
+    const staging = {
+      APP_ENV: 'staging',
+      STUDIO_SECRET: SECRET,
+      CACHE: fakeKV().kv,
+      STAGING_SOURCE: { fetch: vi.fn() },
+      BILLING_APP: 'talmud',
+    } as unknown as Partial<Bindings>;
+    for (const path of ['/api/usage/backlog', '/api/usage', '/api/admin/llm-cost?clear=1']) {
+      await call(path, staging, { secret: SECRET });
+    }
+    expect(seen).toHaveLength(3);
+    for (const h of seen) expect(h.get('x-studio-secret')).toBeNull();
   });
 });
 

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-18',
+    title: 'Remove the Reports tab from Analytics',
+    body: 'The Analytics page no longer has a Reports tab. Messages sent with "report a problem" still reach the site owner, who now reads them through the site’s assistant connection instead of a web page.',
+  },
+  {
+    date: '2026-12-18',
     title: 'Read corrected notes on 9 more Tanach words',
     body: 'Nine more word notes misstated a source and now say what their sources say. They were found when the last reader finished the re-read of every note.',
   },

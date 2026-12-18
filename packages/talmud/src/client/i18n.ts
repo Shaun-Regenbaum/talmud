@@ -2381,7 +2381,6 @@ const CATALOG = {
   'usage.tab.activity': { en: 'Activity', he: 'פעילות' },
   'usage.tab.coverage': { en: 'Coverage', he: 'כיסוי' },
   'usage.tab.health': { en: 'Health', he: 'תקינות' },
-  'usage.tab.reports': { en: 'Reports', he: 'דיווחים' },
   'usage.tab.backlog': { en: 'Backlog', he: 'מצבור' },
   'study.allow': {
     en: 'Allow anonymous study counts on this browser',
@@ -2923,31 +2922,6 @@ const CATALOG = {
   },
   'usage.bugReports.title': { en: 'Bug reports ({count})', he: 'דיווחי תקלות ({count})' },
   'usage.bugReports.empty': { en: 'Inbox empty.', he: 'תיבת הדואר ריקה.' },
-  // Actionable bug reports at the top of Backlog
-  'usage.reports.title': { en: 'User reports ({count})', he: 'דיווחי משתמשים ({count})' },
-  'usage.reports.empty': {
-    en: 'No open reports — nicely done.',
-    he: 'אין דיווחים פתוחים — כל הכבוד.',
-  },
-  'usage.reports.doneTitle': { en: 'Done ({count})', he: 'טופלו ({count})' },
-  'usage.reports.markDone': { en: 'Mark done', he: 'סמן כטופל' },
-  'usage.reports.restore': { en: 'Restore', he: 'שחזר' },
-  'usage.reports.locked': {
-    en: "Reader reports are shown only to the site owner. Owner: run localStorage.setItem('talmud_studio_secret', '<secret>') in this browser's console, then reload.",
-    he: "דיווחי הקוראים מוצגים רק לבעל האתר. בעל האתר: יש להריץ localStorage.setItem('talmud_studio_secret', '<secret>') במסוף של הדפדפן הזה ולטעון מחדש.",
-  },
-  'usage.reports.readOnly': {
-    en: 'Staging shows production’s reports, read-only. Check them off on talmud.dev.',
-    he: 'סביבת הבדיקה מציגה את הדיווחים של האתר החי לקריאה בלבד. יש לסמן אותם כטופלו ב-talmud.dev.',
-  },
-  'usage.reports.stagingLocked': {
-    en: "Staging shows production’s reader reports, so it needs production’s studio secret. Owner: save it with localStorage.setItem('talmud_studio_secret', '<secret>') in this browser's console, then reload.",
-    he: "סביבת הבדיקה מציגה את דיווחי הקוראים של האתר החי, ולכן היא צריכה את הסוד של האתר החי. בעל האתר: יש לשמור אותו עם localStorage.setItem('talmud_studio_secret', '<secret>') במסוף של הדפדפן הזה ולטעון מחדש.",
-  },
-  'usage.reports.badSecret': {
-    en: "The studio secret saved in this browser was not accepted, so reader reports are hidden. Check localStorage 'talmud_studio_secret', then reload.",
-    he: "הסוד השמור בדפדפן הזה לא התקבל, ולכן דיווחי הקוראים מוסתרים. יש לבדוק את localStorage 'talmud_studio_secret' ולטעון מחדש.",
-  },
   'usage.notTracked': { en: 'not tracked', he: 'לא במעקב' },
   'usage.missing': { en: '{count} missing', he: '{count} חסרים' },
   'usage.activity.title': { en: 'Activity', he: 'פעילות' },

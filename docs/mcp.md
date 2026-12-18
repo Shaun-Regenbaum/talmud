@@ -29,6 +29,10 @@ It is a Cloudflare "code mode" MCP server, built in `packages/core/src/mcp/code-
 
 The isolate has no secrets and no network. Its only way out is a bridge into this same app, and the bridge accepts only `/api/*` paths (the `/mcp` route in `packages/talmud/src/worker/index.ts`). If a caller sends `x-studio-secret`, the bridge forwards it, so a trusted operator can reach the gated routes; everyone else gets the public subset.
 
+Reader bug reports ("report a problem") are readable only this way. `GET /api/admin/reports` lists them and `POST /api/admin/report-dismiss` checks one off. Both answer only when the request came through the bridge and carries the studio secret (`isOwnerViaMcp` in `request-guards.ts`). A direct request is refused even with the secret. The bridge calls the app with a settings object that `mcpBridgeEnv` marks, and a request from outside can never arrive with one. No dashboard page or `/api/usage` payload carries the reports.
+
+To read them, connect an MCP client to `https://talmud.dev/mcp` with the header `x-studio-secret: <secret>`. The secret is in the vault at `legacy/prod/talmud/studio-secret` (staging: `legacy/prod/talmud/studio-secret-staging`, which reads staging's own reports).
+
 One `execute` call may run for 90 seconds. The number lives in `packages/core/src/mcp/code-mode.ts` and is re-exported by `mcp-limits.ts`, so the limit the executor enforces and the limit the spec tells the model cannot drift. `tests/mcp-spec.test.ts` pins that.
 
 ## Cold pages are reported, not waited for
