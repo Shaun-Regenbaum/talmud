@@ -251,10 +251,45 @@ describe('a lowercase lookalike is not a Yerushalmi tractate anywhere', () => {
   });
 });
 
-describe('production serves no Yerushalmi', () => {
+describe('production serves no Yerushalmi to the public', () => {
   const kv = { get: async () => null, put: async () => {}, list: async () => ({ keys: [] }) };
-  const env = (extra: Partial<Bindings> = {}) => ({ CACHE: kv, ...extra }) as unknown as Bindings;
+  const env = (extra: Partial<Bindings> = {}) =>
+    ({ CACHE: kv, STUDIO_SECRET: 'admin-secret', ...extra }) as unknown as Bindings;
   const enc = encodeURIComponent(Y);
+  const adminRun = (page: string) =>
+    workerApp.request(
+      'https://talmud.dev/api/run',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'sec-fetch-site': 'same-origin',
+          'x-studio-secret': 'admin-secret',
+        },
+        body: JSON.stringify({ tractate: Y, page, mark_id: 'rabbi' }),
+      },
+      env(),
+      { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext,
+    );
+
+  it('lets an admin request write notes for a trial page, and only a trial page', async () => {
+    // Past the Yerushalmi block and the trial check: it fails later, on the
+    // test's missing queue, not with a refusal.
+    const trial = (await (await adminRun('1a')).json().catch(() => ({}))) as { error?: string };
+    expect(trial.error ?? '').not.toMatch(/not available here|no notes are written/);
+    const outside = await adminRun('3a');
+    expect(outside.status).toBe(404);
+    expect(((await outside.json()) as { error: string }).error).toContain('no notes are written');
+  });
+
+  it('refuses a wrong admin key like any public request', async () => {
+    const res = await workerApp.request(
+      `https://talmud.dev/api/daf/${enc}/1a`,
+      { headers: { 'x-studio-secret': 'wrong' } },
+      env(),
+    );
+    expect(res.status).toBe(404);
+  });
 
   it('refuses Yerushalmi pages and note generation on production', async () => {
     for (const path of [

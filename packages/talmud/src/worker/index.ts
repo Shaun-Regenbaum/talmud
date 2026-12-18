@@ -510,12 +510,14 @@ app.use('/api/*', async (c, next) => {
   });
 });
 
-// The Yerushalmi reader is a staging trial. Production answers nothing that
-// names a Yerushalmi tractate ("Jerusalem Talmud Berakhot", in any case) in its
-// path, its `tractate` query parameter or its JSON body's `tractate`, so no
-// page, note, translation or generation is ever served or started for it there.
+// The Yerushalmi reader is a staging trial. To the public, production answers
+// nothing that names a Yerushalmi tractate ("Jerusalem Talmud Berakhot", in any
+// case) in its path, its `tractate` query parameter or its JSON body's
+// `tractate`, so no page, note, translation or generation is served or started.
 app.use('/api/*', async (c, next) => {
-  if (yerushalmiOpenInEnv(c.env)) return next();
+  // An admin request (the studio secret) gets through: it is how the trial's
+  // notes are written and kept on production, where staging reads them.
+  if (yerushalmiOpenInEnv(c.env) || isTrustedRequest(c)) return next();
   const refuse = () => c.json({ error: 'not available here' }, 404);
   let url: URL;
   let path: string;
@@ -5222,7 +5224,7 @@ async function runMarkOnce(
   if (!producerRunsOn(def.id, tractate)) {
     throw new Error(`mark ${def.id} does not apply to ${tractate}`);
   }
-  assertNotesAllowed(rc.env, def.id, tractate, page);
+  assertNotesAllowed(def.id, tractate, page);
   const res = (await runProducer(RUN_PORTS, rc, 'mark', def, tractate, page, undefined, {
     bypassCache,
     lang: rc.lang,
@@ -5333,7 +5335,7 @@ async function runEnrichmentOnce(
   if (isStagingOnlyId(def.id) && stagingOnlyBlockedInRun(rc.env)) {
     throw new StagingOnlyProducerError(def.id);
   }
-  assertNotesAllowed(rc.env, def.id, tractate, page);
+  assertNotesAllowed(def.id, tractate, page);
   const effInput = isWholeDafEnrichment(def) ? { fields: {} } : markInput;
   const res = (await runProducer(RUN_PORTS, rc, 'enrich', def, tractate, page, effInput, {
     bypassCache,
@@ -5612,13 +5614,11 @@ export async function cacheKeyForRunBody(
  */
 const BAVLI_ONLY_PRODUCERS = new Set(['yerushalmi']);
 
-/** The generation chokepoint for the Yerushalmi trial: never on production, and
- *  only on the trial pages (see yerushalmi-trial.ts). Bavli pages always pass. */
-function assertNotesAllowed(env: Bindings, id: string, tractate: string, page: string): void {
-  if (isYerushalmiTractate(tractate) && !yerushalmiOpenInEnv(env)) {
-    throw new StagingOnlyProducerError(id);
-  }
-  const refusal = notesRefusal(env, tractate, page);
+/** The generation chokepoint for the Yerushalmi trial: only the trial pages,
+ *  and never a lookalike name (see yerushalmi-trial.ts). Bavli pages always
+ *  pass. Who may start notes is decided at the door, not here. */
+function assertNotesAllowed(id: string, tractate: string, page: string): void {
+  const refusal = notesRefusal(tractate, page);
   if (refusal) throw new Error(`${id}: ${refusal}`);
 }
 export function producerRunsOn(id: string, tractate: string): boolean {
@@ -5692,7 +5692,7 @@ app.post('/api/run', async (c) => {
   if (!isValidAmud(body.tractate, body.page)) {
     return c.json({ error: `unknown daf: ${body.tractate} ${body.page}` }, 404);
   }
-  const refusal = notesRefusal(c.env, body.tractate, body.page);
+  const refusal = notesRefusal(body.tractate, body.page);
   if (refusal) return c.json({ error: refusal }, 404);
   const askedFor = body.mark_id ?? body.enrichment_id;
   if (askedFor && !producerRunsOn(askedFor, body.tractate)) {
@@ -6089,7 +6089,7 @@ app.post('/api/warm-daf', async (c) => {
   const raw = parsed.value;
   const body = raw as { tractate?: string; page?: string; lang?: string };
   if (!body.tractate || !body.page) return c.json({ error: 'tractate and page required' }, 400);
-  const refusal = notesRefusal(c.env, body.tractate, body.page);
+  const refusal = notesRefusal(body.tractate, body.page);
   if (refusal) return c.json({ error: refusal }, 404);
   if (!c.env.ENRICHMENT_QUEUE)
     return c.json({ error: 'ENRICHMENT_QUEUE binding not available' }, 503);
@@ -7564,7 +7564,7 @@ app.post('/api/admin/translate-fill/:tractate/:page', async (c) => {
   const page = c.req.param('page');
   if (!isValidAmud(tractate, page))
     return c.json({ error: `unknown daf: ${tractate} ${page}` }, 404);
-  const refusal = notesRefusal(c.env, tractate, page);
+  const refusal = notesRefusal(tractate, page);
   if (refusal) return c.json({ error: refusal }, 404);
   const requested = parseLang(c.req.query('lang'));
   const lang = requested === 'en' ? 'fr' : requested;
@@ -7929,7 +7929,7 @@ async function processEnrichmentJob(
   // A queued job for a Yerushalmi page outside the trial (or on production),
   // or for a lookalike name, does no work at all, not even the deep warm's
   // links and bridges.
-  const refusal = notesRefusal(env, job.tractate, job.page);
+  const refusal = notesRefusal(job.tractate, job.page);
   if (refusal) {
     await writeResult({ status: 'error', error: refusal });
     return;
@@ -8117,7 +8117,7 @@ export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams>
     const lang: ContentLang = parseLang(event.payload.lang);
     // Whoever started it, a Yerushalmi page outside the trial (or a lookalike
     // name) generates nothing.
-    if (notesRefusal(this.env, tractate, page)) return;
+    if (notesRefusal(tractate, page)) return;
     const wrapped = wrapEnv(withStaging(this.env));
     // Experimental (dev-only) producers are never generated in the background.
     const marksLite = CODE_MARKS.filter(
