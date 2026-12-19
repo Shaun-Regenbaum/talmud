@@ -129,6 +129,14 @@ carried its point. A second reader checked every corrected note against its
 passages. Where that reader found something still wrong, the note was corrected
 again and checked again.
 
+On 2026-12-18 one reader read every note again, as the notes then stood, with more
+time for each. Of the 297 corrected notes it passed all but 14, and two further
+readers found nothing wrong in 13 of those. It also questioned 91 notes that had
+not been corrected. Two further readers, working alone, then read every questioned
+note. Where one of them objected as well, the note was corrected on 2026-12-19:
+37 notes in all, 37 reworded and 0 removed. A second reader
+checked each of those corrections against its passages.
+
 Screenshots of position placement: [Daniel 1:8](images/rare-word-placement-daniel-1-8.png) and [Ruth 3:14](images/rare-word-placement-ruth-3-14.png).
 
 Screenshots of restored underlines: [Exodus 26:24](images/rare-word-exodus-26-24.png) and [I Kings 6:4](images/rare-word-1-kings-6-4.png).

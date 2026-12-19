@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-19',
+    title: 'Read corrected notes on 37 more Tanach words',
+    body: 'A second, slower re-read of every word note found 37 more that misstated a source. Each was confirmed by another reader before it was changed, and each now says what its sources say.',
+  },
+  {
     date: '2026-12-18',
     title: 'Show available notes without waiting for the rest',
     body: 'Opened study cards now load independently. Relationship lists and argument diagrams show saved information before extra links arrive. Tanach keeps matching saved drawer content visible and shows biblical text before commentary finishes loading.',
