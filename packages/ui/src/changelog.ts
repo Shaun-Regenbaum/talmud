@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    title: 'Name the right Rabbi Yose in the Yerushalmi',
+    body: 'In the Yerushalmi’s own discussion, a plain "Rabbi Yose" now points to Rabbi Yose bar Zevida, the colleague of Rabbi Yonah, not the earlier Rabbi Yose ben Chalafta. Sefaria notes he is likely who the Yerushalmi means. Sages that only appear inside a longer name, like "Rabbi Yose" inside "Rabbi Yose bar Bun", are no longer listed on their own, on Yerushalmi or Bavli pages.',
+  },
+  {
+    date: '2026-12-20',
     title: 'Fit the Yerushalmi commentaries to the page',
     body: 'On Yerushalmi pages, a long commentary now runs over onto the next pages the way a printed page does. Berakhot 1a used to show 1,461 words of Sirilio beside 127 words of text. It now shows about 370, and the rest continues on 1b and 2a.',
     pr: 1004,
