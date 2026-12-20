@@ -16,6 +16,9 @@ import './styles.css';
 
 const TanachCosts = lazy(() => import('./TanachCosts'));
 const UsagePage = lazy(() => import('./UsagePage'));
+const ChangelogPage = lazy(() =>
+  import('@corpus/ui/ChangelogPage').then((m) => ({ default: m.ChangelogPage })),
+);
 
 setStudyApp('tanach');
 // tanach.dev/usage once had a Reports tab that saved reader bug reports here.
@@ -30,6 +33,13 @@ const page = () => {
       <UsagePage />
     );
   }
+  if (path === '/changelog')
+    return (
+      <ChangelogPage
+        lang={new URLSearchParams(location.search).get('lang') ?? 'en'}
+        readerHref={`/${location.search}`}
+      />
+    );
   if (path === '/align') return <AlignPage />;
   if (path === '/connect') return <ConnectPage />;
   return <App />;

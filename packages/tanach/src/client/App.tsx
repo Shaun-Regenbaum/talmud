@@ -1192,6 +1192,12 @@ export function App(): JSX.Element {
               <a class="ui-button" href={`/usage?lang=${loc().lang}`}>
                 {t('usage', loc().lang)}
               </a>
+              <a
+                class="ui-button"
+                href={`/changelog?book=${encodeURIComponent(loc().book)}&chapter=${loc().chapter}&lang=${loc().lang}`}
+              >
+                {t('changelog', loc().lang)}
+              </a>
               <a class="ui-button" href="/connect">
                 {t('connect', loc().lang)}
               </a>
