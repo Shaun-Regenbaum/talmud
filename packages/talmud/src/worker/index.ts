@@ -4550,9 +4550,10 @@ const TANNAITIC_AFTER: ReadonlySet<string> = new Set(['אומר', 'אומרים'
 
 /**
  * Count the standalone mentions of `name` on a Yerushalmi page by layer: in the
- * discussion, or in tannaitic material (a passage that opens "משנה", or a
- * mention framed "תני X" / "X אומר" / "דברי X"). Mentions inside a longer name
- * in `longer` are not counted. All names are normalized Hebrew.
+ * discussion, or in tannaitic material (a passage that opens "משנה", a mention
+ * shortly after "תני" / "דברי" and the like, or "X אומר"). Mentions inside a
+ * longer name, or followed by a patronymic, are not counted. Names are
+ * normalized Hebrew.
  */
 function yerushalmiMentionLayers(
   segmentsHe: readonly string[],
@@ -4563,18 +4564,16 @@ function yerushalmiMentionLayers(
   for (const segment of segmentsHe) {
     const text = normalizeHe(expandAbbreviations(segment));
     const mishnah = /^משנה(\s|$)/.test(text);
-    let from = 0;
-    for (;;) {
-      const at = text.indexOf(name, from);
-      if (at < 0) break;
-      from = at + 1;
-      const end = at + name.length;
-      if ((at > 0 && !/\s/.test(text[at - 1])) || (end < text.length && !/\s/.test(text[end])))
-        continue;
-      if (longer.some((l) => text.startsWith(l, at))) continue;
-      const before = text.slice(0, at).trim().split(/\s+/).pop() ?? '';
-      const after = text.slice(end).trim().split(/\s+/, 1)[0] ?? '';
-      if (mishnah || TANNAITIC_BEFORE.has(before) || TANNAITIC_AFTER.has(after)) out.tannaitic++;
+    for (const at of standaloneMentions(text, name, longer, { patronymic: true })) {
+      // A few words back, so "תני אמר רבי יוסי" still reads as a baraita.
+      const before = text.slice(0, at).trim().split(/\s+/).slice(-3);
+      const after =
+        text
+          .slice(at + name.length)
+          .trim()
+          .split(/\s+/, 1)[0] ?? '';
+      const quoted = before.some((w) => TANNAITIC_BEFORE.has(w)) || TANNAITIC_AFTER.has(after);
+      if (mishnah || quoted) out.tannaitic++;
       else out.discussion++;
     }
   }
@@ -4604,7 +4603,9 @@ export function repairYerushalmiRabbis(parsed: unknown, segmentsHe: readonly str
   p.instances.forEach((inst, i) => {
     const name = names[i];
     const others = name ? names.filter((other) => other && other !== name) : [];
-    if (name && onlyInsideLongerNames(page, name, others)) {
+    // Named on the page, but never on his own: only inside another sage's name.
+    const mentioned = name ? standaloneMentions(page, name, []).length > 0 : false;
+    if (mentioned && standaloneMentions(page, name, others, { patronymic: true }).length === 0) {
       changed = true;
       return;
     }
@@ -6767,27 +6768,51 @@ export function sanitizeNameHe(nameHe: string): string {
   return keep.join(' ').trim();
 }
 
+/** Words after a name that make it someone else's: a patronymic ("רבי יוסי בר בון"). */
+const NAME_PATRONYMIC: ReadonlySet<string> = new Set(['בר', 'בן', 'ברבי', 'בריה', 'בי']);
+/** One or two letters fused to the front of a name ("ורבי", "דרבי"). */
+const NAME_PREFIX = /^[ודלכשבמה]{1,2}$/;
+
 /**
- * True when every word-boundary occurrence of `name` in `text` is the start of
- * a longer name in `longer` ("רבי יוסי" inside "רבי יוסי בר בון").
- * OCCURRENCE-AWARE: each occurrence of a covering longer name accounts for
- * exactly one occurrence of the shorter one, so a standalone mention elsewhere
- * on the daf still counts. Both arguments are normalized Hebrew.
+ * Start positions of the mentions of `name` on its own in normalized Hebrew
+ * `text`, one per occurrence, so overlapping longer names never double-count.
+ * A mention may carry a fused prefix ("ורבי יוסי"). It is not on its own when
+ * it begins a longer name in `longer` that continues the same person's name
+ * ("רבי יוסי בר בון"; a pair like "רבי אמי ורבי אסי" names two people and does
+ * not count), or is itself a son's patronymic ("ברבי יוסי", "בר רבי יוסי").
+ * With `patronymic`, a mention followed by a patronymic word ("רבי יוסי בר ...")
+ * is also not on its own, even when that longer name is not in `longer`.
  */
-export function onlyInsideLongerNames(
+export function standaloneMentions(
   text: string,
   name: string,
   longer: Iterable<string>,
-): boolean {
-  const total = countHebrewWordBoundaryMatches(text, name);
-  if (total === 0) return false;
-  let covered = 0;
-  for (const s of longer) {
-    if (!s.startsWith(`${name} `)) continue;
-    covered += countHebrewWordBoundaryMatches(text, s, total - covered);
-    if (covered >= total) return true;
+  opts: { patronymic?: boolean } = {},
+): number[] {
+  if (!name) return [];
+  const covering = [...longer].filter(
+    (l) => l.startsWith(`${name} `) && !/^ו(רבי|רב|רבן|רבנן)(\s|$)/.test(l.slice(name.length + 1)),
+  );
+  const out: number[] = [];
+  for (let from = 0; ; ) {
+    const at = text.indexOf(name, from);
+    if (at < 0) break;
+    from = at + 1;
+    const end = at + name.length;
+    if (end < text.length && !/\s/.test(text[end])) continue;
+    let wordStart = at;
+    while (wordStart > 0 && !/\s/.test(text[wordStart - 1])) wordStart--;
+    const prefix = text.slice(wordStart, at);
+    if (prefix && !NAME_PREFIX.test(prefix)) continue;
+    if (prefix.endsWith('ב') && name.startsWith('רבי')) continue; // "ברבי X": son of X
+    const before = text.slice(0, wordStart).trim().split(/\s+/).pop() ?? '';
+    if (before === 'בר' || before === 'בן' || before === 'בריה') continue;
+    if (covering.some((l) => text.startsWith(l, at))) continue;
+    const next = text.slice(end).trim().split(/\s+/, 1)[0] ?? '';
+    if (opts.patronymic && NAME_PATRONYMIC.has(next)) continue;
+    out.push(at);
   }
-  return false;
+  return out;
 }
 
 // Scan the daf's Hebrew text for canonical rabbi forms and return any that
@@ -6817,7 +6842,8 @@ export function augmentWithKnownRabbis(
     // Some full names are short ("רבי יוסי" is Rabbi Yose b. Chalafta's whole
     // name). When every occurrence sits inside a longer name already found
     // ("רבי יוסי בר בון"), that sage is not on the daf.
-    if (onlyInsideLongerNames(textNorm, k.nameHeNorm, seenHe)) continue;
+    if (standaloneMentions(textNorm, k.nameHeNorm, seenHe, { patronymic: true }).length === 0)
+      continue;
     added.push({ name: k.name, nameHe: k.nameHe, generation: 'unknown' });
     seenHe.add(k.nameHeNorm);
   }
@@ -6834,7 +6860,7 @@ export function augmentWithKnownRabbis(
     // name (the daf says "רבי תנחום בר חנילאי", which the full pass already
     // added). A daf that carries "רבן יוחנן בן זכאי" AND a later standalone
     // "רבן יוחנן" still gets the standalone mention.
-    if (onlyInsideLongerNames(textNorm, short, seenHe)) continue;
+    if (standaloneMentions(textNorm, short, seenHe).length === 0) continue;
     const unique = entries.length === 1 ? entries[0] : null;
     added.push({
       // Unique mapping → the registry entry's canonical name (this IS that

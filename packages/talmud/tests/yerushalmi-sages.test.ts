@@ -3,9 +3,9 @@ import { keyForMark } from '../src/worker/cache-keys';
 import { CODE_MARKS } from '../src/worker/code-marks';
 import {
   augmentWithKnownRabbis,
-  onlyInsideLongerNames,
   readCachedResult,
   repairYerushalmiRabbis,
+  standaloneMentions,
 } from '../src/worker/index';
 import type { Bindings } from '../src/worker/types';
 import { keyForYerushalmiPage } from '../src/worker/yerushalmi-source';
@@ -24,14 +24,33 @@ const rabbi = (name: string, nameHe: string, extra: Record<string, unknown> = {}
 });
 
 describe('a short sage name inside a longer one', () => {
-  it('counts only standalone mentions', () => {
-    expect(onlyInsideLongerNames('רבי יוסי בר בון אמר', 'רבי יוסי', ['רבי יוסי בר בון'])).toBe(
-      true,
-    );
-    expect(
-      onlyInsideLongerNames('רבי יוסי בר בון אמר רבי יוסי', 'רבי יוסי', ['רבי יוסי בר בון']),
-    ).toBe(false);
-    expect(onlyInsideLongerNames('אמר רבי יוחנן', 'רבי יוסי', [])).toBe(false);
+  const count = (text: string, name: string, longer: string[], patronymic = false) =>
+    standaloneMentions(text, name, longer, { patronymic }).length;
+
+  it('counts each standalone mention once, with or without a fused prefix', () => {
+    expect(count('רבי יוסי בר בון אמר', 'רבי יוסי', ['רבי יוסי בר בון'])).toBe(0);
+    expect(count('רבי יוסי בר בון אמר רבי יוסי', 'רבי יוסי', ['רבי יוסי בר בון'])).toBe(1);
+    expect(count('רבי יוסי בר חנינא ורבי יוסי אומר', 'רבי יוסי', ['רבי יוסי בר חנינא'])).toBe(1);
+    expect(count('אמר רבי יוחנן', 'רבי יוסי', [])).toBe(0);
+  });
+
+  it('does not let two overlapping longer names hide a real mention', () => {
+    const longer = ['רבי יוסי בר חנינא', 'רבי יוסי בר חנינא אמר'];
+    expect(count('רבי יוסי בר חנינא אמר וכו רבי יוסי אומר', 'רבי יוסי', longer)).toBe(1);
+  });
+
+  it('treats a pair of sages as two people, not one longer name', () => {
+    expect(count('רבי אמי ורבי אסי אמרו', 'רבי אמי', ['רבי אמי ורבי אסי'])).toBe(1);
+  });
+
+  it('does not count a father named in a patronymic', () => {
+    expect(count('רבי ישמעאל ברבי יוסי אומר', 'רבי יוסי', [])).toBe(0);
+    expect(count('רבי ישמעאל בר רבי יוסי אומר', 'רבי יוסי', [])).toBe(0);
+  });
+
+  it('with patronymic set, skips a name that a patronymic continues', () => {
+    expect(count('רבי יוסי בר בון בעי', 'רבי יוסי', [], true)).toBe(0);
+    expect(count('רבי יוסי בר בון בעי', 'רבי יוסי', [])).toBe(1);
   });
 
   it('no longer adds Rabbi Yose b. Chalafta to a Bavli daf that only says "רבי יוסי בר חנינא"', () => {
@@ -113,6 +132,21 @@ describe('Yerushalmi sage corrections', () => {
       const parsed = tanna();
       expect(repairYerushalmiRabbis(parsed, segments)).toBe(parsed);
     }
+  });
+
+  it('drops a bare Rabbi Yose on 2a even when "רבי יוסי בר בון" was not listed', () => {
+    const parsed = {
+      instances: [rabbi('Rabbi Yose b. Chalafta', 'רבי יוסי', { slug: 'rabbi-yose-b-chalafta' })],
+    };
+    const out = repairYerushalmiRabbis(parsed, [SEG_2A_BUN]) as typeof parsed;
+    expect(out.instances).toEqual([]);
+  });
+
+  it('reads "תני ... אמר רבי יוסי" as a baraita and leaves the tanna', () => {
+    const parsed = {
+      instances: [rabbi('Rabbi Yose', 'רבי יוסי', { slug: 'rabbi-yose-b-chalafta' })],
+    };
+    expect(repairYerushalmiRabbis(parsed, ['תני אמר רבי יוסי עד שתשקע החמה'])).toBe(parsed);
   });
 
   it('returns the same object when nothing changes', () => {
