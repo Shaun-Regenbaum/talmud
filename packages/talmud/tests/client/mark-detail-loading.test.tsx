@@ -1,6 +1,6 @@
 import { instanceIdOf } from '@corpus/core/cache/keys';
 import { cleanup, render, waitFor } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadDafView } from '../../src/client/dafViewStore';
 import { runCacheKey, runResultCache } from '../../src/client/enrichmentQueue';
@@ -149,6 +149,7 @@ describe('focused rabbi loading', () => {
     ));
     await waitFor(() => expect(runProducer).toHaveBeenCalledTimes(1));
     setInstance({ fields: {} });
+    flush();
     hashes[1]('current-instance');
     await waitFor(() => expect(runProducer).toHaveBeenCalledTimes(2));
     hashes[0]('obsolete-instance');

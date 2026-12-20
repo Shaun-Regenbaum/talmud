@@ -42,6 +42,7 @@ export default defineConfig({
         },
         test: {
           name: 'client',
+          setupFiles: ['./tests/setup/solid-flush.ts'],
           include: ['tests/**/*.test.tsx'],
           exclude: ['**/node_modules/**', '**/dist/**'],
           environment: 'jsdom',

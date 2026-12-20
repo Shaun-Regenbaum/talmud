@@ -1,6 +1,5 @@
-// @ts-expect-error - daf-renderer ships without types
-
 import type { JSX } from '@solidjs/web';
+// @ts-expect-error - daf-renderer ships without types
 import Daf from 'daf-renderer';
 import { createEffect, onCleanup } from 'solid-js';
 

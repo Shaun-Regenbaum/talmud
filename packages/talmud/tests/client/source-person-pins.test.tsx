@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SourcePerson, SourcePersonPage } from '../../src/client/SourcePerson';
 import {
@@ -70,11 +70,13 @@ describe('a person card opened from a page', () => {
     expect(fetch).not.toHaveBeenCalled();
     // The page's graph failed: an error with a retry that reloads the page, still no read.
     setPage({ loading: false });
+    flush();
     const button = await waitFor(() => container.querySelector<HTMLButtonElement>('button')!);
     fireEvent.click(button);
     expect(retry).toHaveBeenCalledTimes(1);
     expect(fetch).not.toHaveBeenCalled();
     setPage({ loading: false, pins });
+    flush();
     await waitFor(() => expect(container.querySelector('h2')?.textContent).toBe('רבה'));
     expect(fetch).toHaveBeenCalledTimes(1);
     const url = new URL(String(fetch.mock.calls[0][0]), 'https://talmud.dev');

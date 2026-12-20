@@ -39,14 +39,17 @@ function browserStorage(): Storage | null {
   }
 }
 
-const [textZoom, setTextZoomSignal] = createSignal(
-  parseTextZoom(browserStorage()?.getItem(TEXT_ZOOM_KEY) ?? null),
-);
+// The level as last set, kept beside the signal. Solid 2 shows a write only
+// when its batch flushes, so two steps in one tick would both read the old
+// signal value and move one step instead of two.
+let level = parseTextZoom(browserStorage()?.getItem(TEXT_ZOOM_KEY) ?? null);
+const [textZoom, setTextZoomSignal] = createSignal(level);
 
 export { textZoom };
 
 export function setTextZoom(next: number): void {
   const clamped = clampTextZoom(next);
+  level = clamped;
   setTextZoomSignal(clamped);
   try {
     browserStorage()?.setItem(TEXT_ZOOM_KEY, String(clamped));
@@ -56,11 +59,11 @@ export function setTextZoom(next: number): void {
 }
 
 export function zoomIn(): void {
-  setTextZoom(textZoom() + TEXT_ZOOM_STEP);
+  setTextZoom(level + TEXT_ZOOM_STEP);
 }
 
 export function zoomOut(): void {
-  setTextZoom(textZoom() - TEXT_ZOOM_STEP);
+  setTextZoom(level - TEXT_ZOOM_STEP);
 }
 
 export function resetTextZoom(): void {

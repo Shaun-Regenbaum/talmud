@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { setLang, t } from '../../src/client/i18n';
 
@@ -15,6 +15,8 @@ describe('render harness', () => {
     const { getByTestId } = render(() => <span data-testid="n">{n()}</span>);
     expect(getByTestId('n').textContent).toBe('0');
     setN(1);
+    // Solid 2 shows a write when its batch flushes, not at once.
+    flush();
     expect(getByTestId('n').textContent).toBe('1');
   });
 
@@ -23,8 +25,10 @@ describe('render harness', () => {
     const { container } = render(() => <p>{t('app.title')}</p>);
     expect(container.querySelector('p')!.textContent).toBe('Talmud');
     setLang('he');
+    flush();
     expect(container.querySelector('p')!.textContent).toBe('תלמוד');
     expect(document.documentElement.dir).toBe('rtl');
     setLang('en'); // reset for other suites
+    flush();
   });
 });
