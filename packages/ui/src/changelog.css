@@ -1,0 +1,67 @@
+.reader-changelog {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 72px 24px 64px;
+  color: var(--fg);
+  background: var(--bg);
+  font-family: var(--font-serif);
+}
+.reader-changelog .reader-changelog-header {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+}
+.reader-changelog h1 {
+  font-size: 2rem;
+  margin: 0 0 8px;
+}
+.reader-changelog h2 {
+  font-size: 1.15rem;
+  margin: 0 0 8px;
+  text-transform: none;
+  color: var(--fg);
+  letter-spacing: normal;
+}
+.reader-changelog p {
+  margin: 0;
+  line-height: 1.65;
+  font-size: 1rem;
+}
+.reader-changelog nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 16px;
+}
+.reader-changelog a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+.reader-changelog a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.reader-changelog-day {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 32px;
+  margin: 0 0 32px;
+}
+.reader-changelog time {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding-top: 4px;
+}
+.reader-changelog article {
+  margin-bottom: 24px;
+}
+@media (max-width: 600px) {
+  .reader-changelog {
+    padding: 72px 16px 48px;
+  }
+  .reader-changelog-day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}

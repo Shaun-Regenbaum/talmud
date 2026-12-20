@@ -24,7 +24,7 @@ import {
 } from '@corpus/core/llm/llm';
 import { costSplitUsd, normalizeUsage, costUsd as priceCostUsd } from '@corpus/core/llm/pricing';
 import { isLLMModelId } from '@corpus/core/llm/settings';
-import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
+import { apiRequestBridge, type McpEvent, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { rawDependenciesOf } from '@corpus/core/model/compat';
 import type { Authority } from '@corpus/core/model/provenance';
 import {
@@ -274,6 +274,7 @@ import { recordRecentJobError } from './recent-errors';
 import {
   isGenerationRequest,
   isTrustedRequest,
+  mcpBridgeEnv,
   pausedAiFields,
   pauseErrorMessage,
   pauseRetryAfterSec,
@@ -488,26 +489,16 @@ app.get('/api/usage/tanach-cost', (c) => {
 // forwards those reads to talmud.dev. Staging's own usage is thin and would
 // make every chart look empty.
 const PROD_USAGE_READS = /^\/api\/(usage(\/|$)|admin\/(cache-stats|llm-cost)$)/;
-// The two reads whose reader bug reports production sends only to a caller
-// holding the studio secret (routes/usage.ts). The caller's secret is passed on
-// for these and no others: admin/llm-cost?clear=1 is also forwarded, and it
-// deletes the cost ledger for a trusted caller.
-const PROD_REPORT_READS = /^\/api\/usage(\/backlog)?$/;
 app.use('/api/*', async (c, next) => {
   if (c.env.APP_ENV !== 'staging' || c.req.method !== 'GET') return next();
   const { pathname, search } = new URL(c.req.url);
   if (!PROD_USAGE_READS.test(pathname)) return next();
-  const secret = PROD_REPORT_READS.test(pathname) ? c.req.header('x-studio-secret') : undefined;
   const prod = await fetch(`https://talmud.dev${pathname}${search}`, {
-    headers: { accept: 'application/json', ...(secret ? { 'x-studio-secret': secret } : {}) },
+    headers: { accept: 'application/json' },
   });
-  const cacheControl = prod.headers.get('cache-control');
   return new Response(prod.body, {
     status: prod.status,
-    headers: {
-      'content-type': prod.headers.get('content-type') ?? 'application/json',
-      ...(cacheControl ? { 'cache-control': cacheControl } : {}),
-    },
+    headers: { 'content-type': prod.headers.get('content-type') ?? 'application/json' },
   });
 });
 
@@ -540,25 +531,44 @@ app.get('/', async (c) => {
  * (env.LOADER) whose only outside access is the request bridge, which re-enters
  * this Hono app in-process for any /api/* path. The endpoint is public and gets
  * the untrusted safe subset; a trusted operator can forward an `x-studio-secret`
- * header on their MCP client to unlock the privileged /api/run knobs.
+ * header on their MCP client to unlock the privileged /api/run knobs. The
+ * owner reads reader bug reports this way and no other (GET /api/admin/reports,
+ * which checks isOwnerViaMcp).
  */
+/**
+ * The MCP event as the public MCP statistics record it. A connection holding
+ * the studio secret can read reader bug reports, and an error its script
+ * throws may quote one, so a tool call's error text is replaced. The call
+ * still counts as failed, or timed out. Protocol-level errors (version
+ * negotiation and the like) never carry script output and are kept as they
+ * are, since the statistics classify them by their text.
+ */
+export function publicMcpEvent(ev: McpEvent, ownerConnection: boolean): McpEvent {
+  if (!ownerConnection || !ev.error || ev.method !== 'tools/call') return ev;
+  return { ...ev, error: 'error in an owner session (text not recorded)' };
+}
+
 app.all('/mcp', async (c) => {
   if (!c.env.LOADER) {
     return c.json({ error: 'MCP unavailable: worker_loaders LOADER binding not configured' }, 503);
   }
   const studioSecret = c.req.header('x-studio-secret');
+  const ownerConnection = isTrustedRequest(c);
   return serveCodeModeMcp(c, {
     loader: c.env.LOADER,
     spec: TALMUD_OPENAPI,
     name: 'talmud',
     timeoutMs: MCP_EXECUTE_TIMEOUT_MS,
     onEvent: (ev) => {
-      c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev));
+      c.executionCtx.waitUntil(
+        recordMcpEvent(c.env.SURFACE, c.req.raw, publicMcpEvent(ev, ownerConnection)),
+      );
       c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'talmud', ev));
     },
     request: apiRequestBridge({
       app,
-      env: c.env,
+      // Marks these requests as coming through the MCP (see isOwnerViaMcp).
+      env: mcpBridgeEnv(c.env),
       waitUntil: (p) => c.executionCtx.waitUntil(p),
       ...(studioSecret ? { headers: { 'x-studio-secret': studioSecret } } : {}),
     }),

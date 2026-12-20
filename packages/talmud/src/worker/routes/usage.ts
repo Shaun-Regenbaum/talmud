@@ -1,9 +1,10 @@
 /**
  * The usage dashboard and the bug-report intake behind it.
  *
- * POST /api/report takes a reader's bug report; the dashboard's backlog
- * section lists the reports and POST /api/admin/report-dismiss checks one off.
- * Reading or checking off reports needs the studio secret (withoutReports).
+ * POST /api/report takes a reader's bug report. The owner reads them with
+ * GET /api/admin/reports and checks one off with POST /api/admin/report-dismiss,
+ * both only through talmud.dev's MCP with the studio secret (isOwnerViaMcp).
+ * No dashboard section carries them.
  * GET /api/usage returns the whole dashboard payload and GET /api/usage/<section>
  * returns one card's worth, from the same builders. GET /api/shas-cost,
  * GET /api/worker-health and GET /api/usage/daf/:tractate/:page round it out.
@@ -25,7 +26,7 @@ import { opaqueListShape, recordListShape } from '../kv-shapes';
 import { readLintFailures } from '../lint-failures';
 import { applicationKeyHash, fetchOpenRouterCost } from '../openrouter-cost';
 import { RECENT_ERRORS_KEY, type RecentJobError } from '../recent-errors';
-import { isTrustedRequest } from '../request-guards';
+import { isOwnerViaMcp } from '../request-guards';
 import { fetchSurfaceUsage } from '../surface-analytics';
 import type { TelemetryRecord } from '../telemetry';
 import type { Bindings, WaitUntilCtx } from '../types';
@@ -252,54 +253,55 @@ async function buildBacklogSection(cache?: KVNamespace) {
       console.error('[usage/backlog] registry scan failed:', err);
       return empty;
     });
-  const [rabbis, places, concepts, repRaw, disRaw] = await Promise.all([
+  const [rabbis, places, concepts] = await Promise.all([
     cache ? guarded(listUnknownRabbis(cache)) : empty,
     cache ? guarded(listObservedPlaces(cache)) : empty,
     cache ? guarded(listObservedConcepts(cache)) : empty,
-    cache ? cache.get('reports:v1:recent') : null,
-    cache ? cache.get(REPORTS_DISMISSED_KEY) : null,
   ]);
-  // Bug reports, split into active vs. checked-off ("done"). The dismissed set
-  // is a list of report timestamps (a report's `ts` is its id).
-  // recordListShape here, unlike the append path: the two filters below read
-  // `r.ts` off each report, so a member that is not an object would throw.
-  const allReports = [
+  return { rabbis, places, concepts };
+}
+
+/** The reader bug reports, newest first, split into active and checked off
+ *  ("done"). The dismissed set is a list of report timestamps (a report's `ts`
+ *  is its id). recordListShape here, unlike the append path: the two filters
+ *  below read `r.ts` off each report, so a member that is not an object would
+ *  throw. */
+async function readReports(cache: KVNamespace) {
+  const [repRaw, disRaw] = await Promise.all([
+    cache.get('reports:v1:recent'),
+    cache.get(REPORTS_DISMISSED_KEY),
+  ]);
+  const all = [
     ...(parseJSONAs<BugReport[]>(repRaw, recordListShape, 'reports:v1:recent') ?? []),
   ].reverse();
   const dismissed = parseJSONAs<number[]>(disRaw, dismissedShape, REPORTS_DISMISSED_KEY) ?? [];
   const dset = new Set(dismissed);
-  const reports = {
-    active: allReports.filter((r) => !dset.has(r.ts)),
-    done: allReports.filter((r) => dset.has(r.ts)),
+  return {
+    active: all.filter((r) => !dset.has(r.ts)),
+    done: all.filter((r) => dset.has(r.ts)),
   };
-  return { rabbis, places, concepts, reports };
 }
 
 /**
  * Reader bug reports carry each sender's words, the page they were on, their
- * country and their browser, so only the owner (a request holding the studio
- * secret) receives them. Everyone else gets the same payload with the reports
- * taken out and `reportsLocked: true`, so the dashboard can say why the list is
- * missing. The rest of the backlog (unknown rabbis, places, concepts) stays
- * public: the Data page shows it.
- *
- * This runs on the way out, after the KV section cache. The cached copy keeps
- * the reports, so whether a caller sees them never depends on who filled it.
- * Handles both shapes that carry reports: the backlog section's own `reports`,
- * and the combined /api/usage payload's top-level `reports` plus `unknowns`
- * (which is the whole backlog section, reports included).
+ * country and their browser. They are no longer part of any dashboard payload,
+ * but a section cached by an earlier build may still hold them (the backlog
+ * section's `reports`, or the combined /api/usage payload's `reports` and
+ * `unknowns.reports`) until it expires. This takes them out on the way out, so
+ * no cached copy can hand them to anyone.
  */
 export function withoutReports(body: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(body)) {
-    if (k === 'reports') continue;
+    if (k === 'reports' || k === 'reportsLocked') continue;
     if (k === 'unknowns' && v && typeof v === 'object' && !Array.isArray(v)) {
-      out[k] = Object.fromEntries(Object.entries(v).filter(([uk]) => uk !== 'reports'));
+      out[k] = Object.fromEntries(
+        Object.entries(v).filter(([uk]) => uk !== 'reports' && uk !== 'reportsLocked'),
+      );
     } else {
       out[k] = v;
     }
   }
-  out.reportsLocked = true;
   return out;
 }
 
@@ -370,19 +372,6 @@ async function serveUsageSection<T>(
   return send(data);
 }
 
-/** The view for a route whose payload holds reader reports: the full payload
- *  for the owner, marked not to be stored by any cache on the way, and
- *  `withoutReports` for everyone else. */
-function reportsView(c: {
-  req: { header: (k: string) => string | undefined };
-  env: Bindings;
-  header: (name: string, value: string) => void;
-}): (body: Record<string, unknown>) => unknown {
-  if (!isTrustedRequest(c)) return withoutReports;
-  c.header('Cache-Control', 'private, no-store');
-  return (body) => body;
-}
-
 export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
   app.post('/api/report', async (c) => {
     const parsed = await readJsonBody<{ tractate?: string; page?: string; description?: string }>(
@@ -425,7 +414,12 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
         console.warn('[report] KV write failed:', String(err));
       }
     }
-    console.warn('[bug-report]', JSON.stringify(rec));
+    // Not the report itself: Workers logs are another place it could be read,
+    // and reports are read only through talmud.dev's MCP.
+    console.warn(
+      '[bug-report]',
+      JSON.stringify({ ts: rec.ts, tractate, page, chars: description.length }),
+    );
     return c.json({ ok: true });
   });
 
@@ -448,7 +442,6 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
         unknowns: backlog,
         jobErrors: health.jobErrors,
         lintFailures: health.lintFailures,
-        reports: backlog.reports.active, // back-compat: the legacy combined payload
       };
     };
     return serveUsageSection(
@@ -457,7 +450,7 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       `usage-payload:v2:${await applicationKeyHash(c.env.OPENROUTER_API_KEY ?? '')}`,
       30_000,
       build,
-      reportsView(c),
+      withoutReports,
     );
   });
 
@@ -521,8 +514,6 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       buildActivitySection(c, c.env.CACHE),
     ),
   );
-  // Public for the unknown rabbis / places / concepts; the reader reports in
-  // it go only to the owner (see withoutReports).
   app.get('/api/usage/backlog', (c) =>
     serveUsageSection(
       c,
@@ -530,7 +521,7 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       'usage-backlog:v1',
       60_000,
       () => buildBacklogSection(c.env.CACHE),
-      reportsView(c),
+      withoutReports,
     ),
   );
   app.get('/api/usage/health', (c) =>
@@ -561,11 +552,29 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
     return c.json({ ...reader, generator });
   });
 
+  // Reader bug reports. Owner only, and only through talmud.dev's MCP: a
+  // direct request is refused even with the secret, so the reports never reach
+  // a browser. Neither route may use c.executionCtx: the MCP bridge calls the
+  // app without one.
+  //
+  // Staging refuses both. Its storage falls back to production's for any key
+  // it lacks, so on staging these would read production's reports with
+  // staging's secret, and a check-off would land only in staging.
+  const ownerOnly = { error: 'owner only: use talmud.dev/mcp with the studio secret' };
+  const onStaging = { error: 'reader reports are read on production: talmud.dev/mcp' };
+  app.get('/api/admin/reports', async (c) => {
+    if (c.env.APP_ENV === 'staging') return c.json(onStaging, 403);
+    if (!isOwnerViaMcp(c)) return c.json(ownerOnly, 403);
+    const cache = c.env.CACHE;
+    if (!cache) return c.json({ error: 'no cache binding' }, 503);
+    return c.json(await readReports(cache));
+  });
+
   // Check off / restore a bug report (by its timestamp id). Toggles membership in
-  // the dismissed set; the backlog payload splits reports into active vs. done
-  // from it. Owner only, like reading the reports.
+  // the dismissed set, which GET /api/admin/reports splits active vs. done by.
   app.post('/api/admin/report-dismiss', async (c) => {
-    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
+    if (c.env.APP_ENV === 'staging') return c.json(onStaging, 403);
+    if (!isOwnerViaMcp(c)) return c.json(ownerOnly, 403);
     const cache = c.env.CACHE;
     if (!cache) return c.json({ error: 'no cache binding' }, 503);
     let body: { ts?: number; done?: boolean };
@@ -598,17 +607,6 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
     await cache.put(REPORTS_DISMISSED_KEY, JSON.stringify([...set]), {
       expirationTtl: 60 * 60 * 24 * 365,
     });
-    // Invalidate the cached backlog payload AND the legacy combined /api/usage
-    // payload (which also carries reports) so the next load reflects the change.
-    // The client also updates optimistically.
-    c.executionCtx.waitUntil(
-      Promise.all([
-        cache.delete('usage-backlog:v1').catch(() => {}),
-        applicationKeyHash(c.env.OPENROUTER_API_KEY ?? '')
-          .then((hash) => cache.delete(`usage-payload:v2:${hash}`))
-          .catch(() => {}),
-      ]),
-    );
     return c.json({ ok: true });
   });
 
