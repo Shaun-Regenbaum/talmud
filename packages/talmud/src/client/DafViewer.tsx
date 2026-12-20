@@ -30,7 +30,7 @@ import { DafRenderer } from '../lib/daf-render';
 import type { DafTexts } from '../lib/daf-render/core/types';
 import type { DafGeoModel } from '../lib/geographyModel';
 import { perakimOf, perekAt } from '../lib/perakim';
-import { dafHref } from '../lib/routes';
+import { dafHref, pageHref, pageWithDafHref, YERUSHALMI_BERAKHOT } from '../lib/routes';
 import type { InitialPlacement } from '../lib/sage-graph/initial-placement';
 import { graphPins, type ReadingPins, readingPins } from '../lib/sage-graph/reading-pins';
 import {
@@ -434,6 +434,8 @@ export interface DafViewerProps {
   /** The daf the address names (/daf/<tractate>/<page>), from the router. */
   routeTractate?: string;
   routePage?: string;
+  /** The address's query string ("?lang=he"), from the router. */
+  routeSearch?: string;
   initialTractate?: string;
   initialPage?: string;
   embedded?: boolean;
@@ -3018,9 +3020,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     // Embedded (tutorial) reader never touches the address — it's pinned to a
     // fixed daf and the real reader keeps its own place.
     if (props.embedded) return;
-    const to = `${dafHref(t, p)}${window.location.search}`;
-    if (to === `${window.location.pathname}${window.location.search}`) return;
-    goTo(to, { ...options, scroll: false });
+    if (t === untrack(() => props.routeTractate) && p === untrack(() => props.routePage)) return;
+    // The router's query, not window.location: the browser address changes
+    // only after a page has finished building, so it can still show the last page.
+    const search = untrack(() => props.routeSearch) ?? '';
+    goTo(`${dafHref(t, p)}${search}`, { ...options, scroll: false });
   };
 
   // The reader follows the address: back, forward and links change it, and
@@ -4086,7 +4090,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               <Button
                 type="button"
                 onClick={() => {
-                  goTo('/tutorial');
+                  goTo(pageHref('tutorial'));
                 }}
                 title={t('tutorial.help.title')}
                 aria-label={t('tutorial.help.title')}
@@ -4097,26 +4101,26 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                 <Show
                   when={isYerushalmiTractate(tractate())}
                   fallback={
-                    <a class="ui-button" href="#yerushalmi">
+                    <a class="ui-button" href={dafHref(YERUSHALMI_BERAKHOT, '1a')}>
                       {t('yerushalmi.title')}
                     </a>
                   }
                 >
-                  <a class="ui-button" href="/?tractate=Berakhot&page=2a">
+                  <a class="ui-button" href={dafHref('Berakhot', '2a')}>
                     {t('yerushalmi.bavli')}
                   </a>
                 </Show>
               </Show>
-              <a class="ui-button" href="#about">
+              <a class="ui-button" href={pageHref('about')}>
                 {t('header.about')}
               </a>
-              <a class="ui-button" href="#usage">
+              <a class="ui-button" href={pageHref('usage')}>
                 {t('header.usage')}
               </a>
-              <a class="ui-button" href="#connect">
+              <a class="ui-button" href={pageHref('connect')}>
                 {t('header.connect')}
               </a>
-              <a class="ui-button" href="#data">
+              <a class="ui-button" href={pageWithDafHref('data', tractate(), page())}>
                 {t('header.data')}
               </a>
               <label>
@@ -4597,7 +4601,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               }}
             >
               <a
-                href="#about"
+                href={pageHref('about')}
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
@@ -4608,7 +4612,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href="#changelog"
+                href={pageHref('changelog')}
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
@@ -4619,7 +4623,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href="#usage"
+                href={pageHref('usage')}
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
@@ -4630,7 +4634,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href="#data"
+                href={pageWithDafHref('data', tractate(), page())}
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',
@@ -4641,7 +4645,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               </a>
               {' · '}
               <a
-                href="#connect"
+                href={pageHref('connect')}
                 style={{
                   color: 'inherit',
                   'text-decoration': 'none',

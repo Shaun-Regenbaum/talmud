@@ -9,13 +9,15 @@
  * this a Bavli daf / how do I navigate there". This pure resolver centralizes
  * that so they all agree; the chip/view layers build on it.
  *
- * Pure + DOM-free: returns either a RELATIVE in-app reader href (`?tractate=&
- * page=`) or an ABSOLUTE cross-app href (the Tanach reader), with `external`
+ * Pure + DOM-free: returns either a RELATIVE in-app reader href
+ * (`/daf/<tractate>/<page>`) or an ABSOLUTE cross-app href (the Tanach reader's
+ * `/chapter/<Book>/<chapter>`), with `external`
  * saying which — so it needs no `window` and is unit-testable.
  */
 
 import type { AnchorCoord } from '@corpus/core/context/coord';
 import { coordLabel } from '@corpus/core/context/types';
+import { chapterHref } from '@corpus/core/links/tanach';
 import { dafHref } from '../routes';
 import { codifierShort, corpusOfSpine } from './externalSpines.ts';
 
@@ -67,7 +69,7 @@ export function linkTarget(c: AnchorCoord): LinkTarget {
   if (corpus === 'tanach') {
     // A pasuk: "Genesis 19:5", opening the chapter in the Tanach reader.
     const label = `${c.tractate} ${c.page}${c.seg >= 0 ? `:${c.seg}` : ''}`;
-    const href = `${TANACH_APP}/?book=${encodeURIComponent(c.tractate)}&chapter=${encodeURIComponent(c.page)}`;
+    const href = `${TANACH_APP}${chapterHref(c.tractate, c.page)}`;
     return { label, corpus, navigable: true, href, external: true };
   }
   if (corpus === 'halacha') {

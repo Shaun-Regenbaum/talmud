@@ -2,7 +2,9 @@ import { createSignal, For, onSettled, Show } from 'solid-js';
 import { fixtureById, fixtures } from '../fixtures';
 import type { LayoutResult } from '../lib/daf-render';
 import { DafRenderer } from '../lib/daf-render';
+import { pageHref } from '../lib/routes';
 import { DafRendererNpm, type NpmSpacerReport } from './DafRendererNpm';
+import { goTo } from './navigate';
 
 // Fixed typography — the slider changes ONLY contentWidth, not fonts, so
 // visual changes as you drag are purely layout (not zoom).
@@ -71,10 +73,10 @@ export default function Compare() {
   const currentIdx = () => fixtures.findIndex((f) => f.id === fixtureId());
 
   const updateUrl = (fixture: string, width: number) => {
-    const u = new URL(window.location.href);
-    u.searchParams.set('fixture', fixture);
-    u.searchParams.set('w', String(width));
-    window.history.replaceState({}, '', u.toString());
+    const query = new URLSearchParams(window.location.search);
+    query.set('fixture', fixture);
+    query.set('w', String(width));
+    goTo(`${pageHref('compare')}?${query}`, { replace: true, scroll: false });
   };
 
   const selectFixture = (id: string) => {

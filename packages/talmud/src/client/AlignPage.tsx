@@ -20,8 +20,9 @@ import './debug-controls.css';
 import { isReferenceSource } from '@corpus/core/context/placement';
 import type { ContextItem } from '@corpus/core/context/types';
 import { createResource } from '@corpus/ui/resource';
+import type { RouteSectionProps } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from 'solid-js';
 import { TRACTATE_OPTIONS } from '../lib/sefref';
 import { colorForKind } from './GutterIcons';
 import type { GenerationId } from './generations';
@@ -163,8 +164,13 @@ const kindColor = (k: string): string =>
 const markIconHtml = (kind: string, ring = false) =>
   `<span class="aw-ic" style="background:${kindColor(kind)}${ring ? `;box-shadow:0 0 0 2px color-mix(in srgb, ${kindColor(kind)} 38%, transparent)` : ''}" title="${kind}">${GLYPH[kind] ?? ''}</span>`;
 
-export function AlignPage(): JSX.Element {
-  const params = new URLSearchParams(window.location.search);
+/** /align?tractate=Berakhot&page=2a opens the workbench on that daf. */
+export function AlignPage(props: Partial<RouteSectionProps>): JSX.Element {
+  // The router's address, not window.location: after an in-app link the
+  // window still shows the previous page while this one is built.
+  const params = new URLSearchParams(
+    untrack(() => props.location?.search) ?? window.location.search,
+  );
   const [tractate, setTractate] = createSignal(params.get('tractate') ?? 'Berakhot');
   const [page, setPage] = createSignal(params.get('page') ?? '2a');
   const [cat, setCat] = createSignal('all');

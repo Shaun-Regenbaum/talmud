@@ -1,11 +1,13 @@
 /**
- * #changelog: what changed in the app, newest first, grouped by day. Same
- * reading layout as #about. The entries live in src/lib/changelog.ts.
+ * /changelog: what changed in the app, newest first, grouped by day. Same
+ * reading layout as /about. The entries live in src/lib/changelog.ts.
  */
 
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
 import { CHANGELOG, type ChangelogEntry } from '../lib/changelog';
+import { pageHref } from '../lib/routes';
+import { readerHref } from './navigate';
 
 const REPO = 'https://github.com/Shaun-Regenbaum/talmud';
 
@@ -34,13 +36,13 @@ export function ChangelogPage(): JSX.Element {
       <header class="read-head">
         <div class="read-margin read-margin-plain">Changelog</div>
         <div class="read-head-row">
-          <a href="#daf" class="read-wordmark">
+          <a href={readerHref()} class="read-wordmark">
             Talmud.dev
           </a>
           <nav class="read-nav" aria-label="Site">
-            <a href="#daf">Reader</a>
-            <a href="#about">About</a>
-            <a href="#howitworks">How it works</a>
+            <a href={readerHref()}>Reader</a>
+            <a href={pageHref('about')}>About</a>
+            <a href={pageHref('howitworks')}>How it works</a>
           </nav>
         </div>
       </header>

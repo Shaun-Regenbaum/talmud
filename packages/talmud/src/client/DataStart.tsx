@@ -1,5 +1,5 @@
 /**
- * The "On the daf" tab of #data. It draws the real printed page for the daf the
+ * The "On the daf" tab of /data. It draws the real printed page for the daf the
  * reader is on (the reader's own renderer and word alignment) and shows it two ways:
  *
  * - Our notes: the exact words each note is tied to are marked, and the note sits
@@ -7,7 +7,7 @@
  *   was placed: by its stored word positions, by finding its quoted words, or
  *   only to whole lines.
  * - What we read: every text gathered for this side of the daf (from
- *   /api/context, the same list the #align workbench shows), grouped by kind.
+ *   /api/context, the same list the /align workbench shows), grouped by kind.
  *   Pointing at a text shades the lines it belongs to, and each says how it was
  *   tied there: a Sefaria link, its opening words, a term found in the text, or
  *   only the whole page.
@@ -17,14 +17,16 @@
 
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show, untrack } from 'solid-js';
 import { DafRenderer } from '../lib/daf-render';
+import { pageHref } from '../lib/routes';
 import { normalizeHebrew } from '../lib/sefref/alignment';
 import { ensureMasechetIncipit } from './ensureMasechetIncipit';
 import { buildTokenRange } from './highlightRange';
 import { t } from './i18n';
 import { injectHadran } from './injectHadran';
 import { injectSegmentMarkers } from './injectSegmentMarkers';
+import { goTo } from './navigate';
 import { tokenizeHebrewHtml } from './tokenize';
 
 interface Instance {
@@ -223,8 +225,11 @@ function step(page: string, dir: 1 | -1): string | null {
 const GAP = 36;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-export function DataStart(): JSX.Element {
-  const params = new URLSearchParams(window.location.search);
+/** `search` is the query of the router's address (?tractate=&page=). After an
+ *  in-app link the window still shows the previous page while this one is
+ *  built, so window.location is only the fallback. */
+export function DataStart(props: { search?: string }): JSX.Element {
+  const params = new URLSearchParams(untrack(() => props.search) ?? window.location.search);
   const [ref, setRef] = createSignal({
     tractate: params.get('tractate') ?? 'Berakhot',
     page: params.get('page') ?? '2a',
@@ -388,10 +393,12 @@ export function DataStart(): JSX.Element {
     setTops({});
     setPlaced([]);
     setHotSegs(null);
-    const u = new URL(window.location.href);
-    u.searchParams.set('tractate', r.tractate);
-    u.searchParams.set('page', r.page);
-    history.replaceState(history.state, '', u);
+    // The daf is an option of this page (/data?tractate=&page=), not the
+    // reader's address, so a copied link reopens the same daf here.
+    const query = new URLSearchParams(window.location.search);
+    query.set('tractate', r.tractate);
+    query.set('page', r.page);
+    goTo(`${pageHref('data')}?${query}`, { replace: true, scroll: false });
   };
   const move = (dir: 1 | -1) => {
     const p = step(ref().page, dir);

@@ -1,8 +1,8 @@
 /**
- * #about — the project's front door for people rather than for study: a short
+ * /about — the project's front door for people rather than for study: a short
  * signed letter from the author and the two ways in. Laid out like the introduction to a sefer: one reading
  * column with marginalia in the left margin. The technical story lives on
- * #howitworks and in docs/, not here.
+ * /howitworks and in docs/, not here.
  *
  * The letter is written in English. French and Spanish translations are available; Hebrew readers get the English. The page is LTR
  * even when the app is in Hebrew.
@@ -10,7 +10,9 @@
 
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import { lang } from './i18n';
+import { readerHref } from './navigate';
 
 const REPO = 'https://github.com/Shaun-Regenbaum/talmud';
 
@@ -38,14 +40,16 @@ export function AboutPage(): JSX.Element {
       <header class="read-head">
         <div class="read-margin read-margin-plain">{text('About', 'À propos', 'Acerca de')}</div>
         <div class="read-head-row">
-          <a href="#daf" class="read-wordmark">
+          <a href={readerHref()} class="read-wordmark">
             Talmud.dev
           </a>
           <nav class="read-nav" aria-label="Site">
-            <a href="#daf">{text('Reader', 'Lecteur', 'Lector')}</a>
-            <a href="#tutorial">{text('Tour', 'Visite', 'Recorrido')}</a>
-            <a href="#howitworks">{text('How it works', 'Comment ça marche', 'Cómo funciona')}</a>
-            <a href="#changelog">{text('Changelog', 'Nouveautés', 'Novedades')}</a>
+            <a href={readerHref()}>{text('Reader', 'Lecteur', 'Lector')}</a>
+            <a href={pageHref('tutorial')}>{text('Tour', 'Visite', 'Recorrido')}</a>
+            <a href={pageHref('howitworks')}>
+              {text('How it works', 'Comment ça marche', 'Cómo funciona')}
+            </a>
+            <a href={pageHref('changelog')}>{text('Changelog', 'Nouveautés', 'Novedades')}</a>
             <a href={REPO} target="_blank" rel="noreferrer">
               GitHub
             </a>
@@ -140,10 +144,10 @@ export function AboutPage(): JSX.Element {
           </Switch>
           <p class="read-sig">Shaun</p>
           <div class="read-ctas">
-            <a href="#daf" class="read-btn is-fill">
+            <a href={readerHref()} class="read-btn is-fill">
               {text('Open the reader', 'Ouvrir le lecteur', 'Abrir el lector')}
             </a>
-            <a href="#tutorial" class="read-btn">
+            <a href={pageHref('tutorial')} class="read-btn">
               {text(
                 'Take the five-minute tour',
                 'Faire la visite de cinq minutes',

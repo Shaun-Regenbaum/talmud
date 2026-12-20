@@ -21,7 +21,8 @@
     "./telemetry/*": "./src/telemetry/*.ts",
     "./mcp/*": "./src/mcp/*.ts",
     "./text/*": "./src/text/*.ts",
-    "./http/*": "./src/http/*.ts"
+    "./http/*": "./src/http/*.ts",
+    "./links/*": "./src/links/*.ts"
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.1.1",

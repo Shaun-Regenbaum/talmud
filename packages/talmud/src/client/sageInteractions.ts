@@ -1,5 +1,6 @@
 import type { ContentLang } from '@corpus/core/cache/lang';
 import { canonicalSlug } from '../lib/rabbi/identity';
+import { dafHref } from '../lib/routes';
 import { isValidAmud } from '../lib/sefref/amudim';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 
@@ -278,7 +279,7 @@ export function dafUrl(ref: string): string | null {
     !isValidAmud(m[1], m[2])
   )
     return null;
-  return `?tractate=${encodeURIComponent(m[1])}&page=${m[2]}#daf`;
+  return dafHref(m[1], m[2]);
 }
 
 /** Hebrew name as the text writes it, without vowel marks, with ר' spelled out, so "רַבִּי עֲקִיבָא" and "ר' עקיבא" match. */

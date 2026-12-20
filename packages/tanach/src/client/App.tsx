@@ -23,11 +23,21 @@ import {
 } from '@corpus/ui/studyMetrics';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
-import { BOOKS, SECTIONS, type Section } from '../lib/books.ts';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  onCleanup,
+  onSettled,
+  Show,
+  untrack,
+} from 'solid-js';
+import { BOOKS, isBook, SECTIONS, type Section } from '../lib/books.ts';
 import { formatGeneratedText, generatedTextFor } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import type { ParshaFlowSection, ParshaStudy, WeeklyParsha } from '../lib/parsha.ts';
+import { alignHref, chapterHref, pageHref } from '../lib/routes.ts';
 import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts';
 import {
   type BookNotes,
@@ -49,6 +59,7 @@ import { reportLoad, resetChapterLoad } from './chapterLoad.ts';
 import { Inspector } from './Inspector.tsx';
 import { checkedWordCount, t, wordKindLabel } from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
+import { goTo } from './navigate.ts';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
 import { RelatedWord } from './RelatedWord.tsx';
 
@@ -189,21 +200,33 @@ interface Loc {
   lang: 'en' | 'he';
 }
 
-function readUrl(): Loc {
-  const p = new URLSearchParams(window.location.search);
-  const book = p.get('book') ?? 'Genesis';
-  const chapter = Number(p.get('chapter') ?? '1') || 1;
+/** The reader's place and options from its address: the book and chapter from
+ *  the path, the options from the query string. An unknown book opens Genesis,
+ *  and a chapter that is not a whole number opens chapter 1. */
+function readLoc(book: string | undefined, chapter: string | undefined, search: string): Loc {
+  const p = new URLSearchParams(search);
+  const n = Number(chapter);
   // Mikraot Gedolot is hidden for now — force the default scroll view.
   const view: View = 'scroll';
   const nikud = p.get('nikud') !== '0';
   const lang: 'en' | 'he' = p.get('lang') === 'he' ? 'he' : 'en';
   return {
-    book: BOOKS.some((b) => b.name === book) ? book : 'Genesis',
-    chapter,
+    book: book && isBook(book) ? book : 'Genesis',
+    chapter: Number.isInteger(n) && n >= 1 ? n : 1,
     view,
     nikud,
     lang,
   };
+}
+
+/** The reader's address for a place and its options: /chapter/Genesis/1?lang=he. */
+function readerHref(l: Loc): string {
+  const p = new URLSearchParams();
+  if (l.view === 'mikraot') p.set('view', 'mikraot');
+  if (!l.nikud) p.set('nikud', '0');
+  if (l.lang === 'he') p.set('lang', 'he');
+  const query = p.toString();
+  return `${chapterHref(l.book, l.chapter)}${query ? `?${query}` : ''}`;
 }
 
 async function fetchChapter(loc: { book: string; chapter: number }): Promise<Chapter> {
@@ -307,8 +330,25 @@ async function fetchEvents(loc: { book: string; chapter: number }): Promise<Even
   }
 }
 
-export function App(): JSX.Element {
-  const [loc, setLoc] = createSignal(readUrl());
+export interface AppProps {
+  /** The chapter the address names (/chapter/<Book>/<chapter>), from the router. */
+  routeBook?: string;
+  routeChapter?: string;
+  /** The address's query string, which carries the reader's options (?lang=he). */
+  routeSearch?: string;
+}
+
+export function App(props: AppProps = {}): JSX.Element {
+  // The place the address names when the reader opens. Later address changes
+  // (back, forward, a link) reach the reader through the effect further down.
+  const routeBook = untrack(() => props.routeBook);
+  const [loc, setLoc] = createSignal(
+    readLoc(
+      routeBook,
+      untrack(() => props.routeChapter),
+      untrack(() => props.routeSearch) ?? window.location.search,
+    ),
+  );
   createEffect(
     () => loc().lang,
     (lang) => {
@@ -316,6 +356,11 @@ export function App(): JSX.Element {
       document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
     },
   );
+  // The other pages set their own direction, so leave the page as it loaded.
+  onCleanup(() => {
+    document.documentElement.lang = 'en';
+    document.documentElement.removeAttribute('dir');
+  });
   // The verse RANGE the parsha drawer is pointing at (a flow move, a landmark,
   // or an "Open in the text" jump — a single verse is a degenerate range). The
   // reader highlights whatever slice of it falls in the visible chapter.
@@ -330,24 +375,42 @@ export function App(): JSX.Element {
   // stands in for the selected move's highlight; leaving restores the selection.
   const [parshaHover, setParshaHover] = createSignal<ParshaFlowSection | null>(null);
 
-  // A bare URL waits for this week's portion unless the reader chooses a passage.
-  const [awaitingDefault, setAwaitingDefault] = createSignal(
-    !new URLSearchParams(window.location.search).has('book'),
-  );
-  const writeUrl = (l: Loc) => {
-    const p = new URLSearchParams({ book: l.book, chapter: String(l.chapter) });
-    if (l.view === 'mikraot') p.set('view', 'mikraot');
-    if (!l.nikud) p.set('nikud', '0');
-    if (l.lang === 'he') p.set('lang', 'he');
-    window.history.pushState(null, '', `?${p.toString()}`);
+  // A bare visit (no chapter in the address) waits for this week's portion
+  // unless the reader chooses a passage.
+  const [awaitingDefault, setAwaitingDefault] = createSignal(!routeBook);
+  // Puts the place and options in the address, as a new history entry, so Back
+  // returns to the previous chapter. Takes the new place as an argument: a
+  // signal read right after its write still returns the old value until Solid
+  // flushes.
+  const syncUrl = (l: Loc, options: { replace?: boolean } = {}) => {
+    const to = readerHref(l);
+    if (to === `${window.location.pathname}${window.location.search}`) return;
+    goTo(to, { ...options, scroll: false });
   };
   const update = (patch: Partial<Loc>, scroll = false) => {
     const next = { ...loc(), ...patch };
-    writeUrl(next);
     if (patch.book !== undefined || patch.chapter !== undefined) setAwaitingDefault(false);
     setLoc(next);
+    syncUrl(next);
     if (scroll) window.scrollTo(0, 0);
   };
+  // The reader follows the address: back, forward and links change it, and
+  // choosing a passage goes through it too (syncUrl). An unknown book or a
+  // chapter that is not a whole number corrects the address.
+  createEffect(
+    () => [props.routeBook, props.routeChapter, props.routeSearch] as const,
+    ([book, chapter, search]) => {
+      if (!book) return;
+      const next = readLoc(book, chapter, search ?? window.location.search);
+      const cur = untrack(loc);
+      const moved = next.book !== cur.book || next.chapter !== cur.chapter;
+      if (moved) setAwaitingDefault(false);
+      if (moved || next.nikud !== cur.nikud || next.lang !== cur.lang) setLoc(next);
+      if (next.book !== book || String(next.chapter) !== chapter) {
+        syncUrl(next, { replace: true });
+      }
+    },
+  );
 
   const chapterKey = createMemo(
     () => (awaitingDefault() ? false : { book: loc().book, chapter: loc().chapter }),
@@ -381,14 +444,12 @@ export function App(): JSX.Element {
       const weekly = ready.weekly;
       if (weekly) {
         const next = { ...loc(), book: weekly.book, chapter: weekly.chapter };
-        // Replace, not push: Back should leave the site, not return to a blank default.
-        const p = new URLSearchParams({ book: next.book, chapter: String(next.chapter) });
-        if (!next.nikud) p.set('nikud', '0');
-        if (next.lang === 'he') p.set('lang', 'he');
-        window.history.replaceState(null, '', `?${p.toString()}`);
         setLoc(next);
+        // Replace, not push: Back should leave the site, not return to a blank default.
+        syncUrl(next, { replace: true });
       }
-      // If the calendar is unreachable we fall back to Genesis 1, as before.
+      // If the calendar is unreachable we fall back to Genesis 1, and the
+      // address stays bare so a reload tries the week's portion again.
       setAwaitingDefault(false);
     },
   );
@@ -461,13 +522,6 @@ export function App(): JSX.Element {
   const richSet = createMemo(
     () => new Set((sourcesIndex()?.verses ?? []).filter((v) => v.rich).map((v) => v.verse)),
   );
-
-  const onPopState = () => {
-    setAwaitingDefault(false);
-    setLoc(readUrl());
-  };
-  window.addEventListener('popstate', onPopState);
-  onCleanup(() => window.removeEventListener('popstate', onPopState));
 
   const goto = (book: string, chapter: number) => update({ book, chapter }, true);
 
@@ -1217,16 +1271,13 @@ export function App(): JSX.Element {
               >
                 נִקּוּד
               </Button>
-              <a class="ui-button" href={`/usage?lang=${loc().lang}`}>
+              <a class="ui-button" href={`${pageHref('usage')}?lang=${loc().lang}`}>
                 {t('usage', loc().lang)}
               </a>
-              <a class="ui-button" href="/connect">
+              <a class="ui-button" href={pageHref('connect')}>
                 {t('connect', loc().lang)}
               </a>
-              <a
-                class="ui-button"
-                href={`/align?book=${encodeURIComponent(loc().book)}&chapter=${loc().chapter}`}
-              >
+              <a class="ui-button" href={alignHref(loc().book, loc().chapter)}>
                 {t('align', loc().lang)}
               </a>
               <label>

@@ -8,6 +8,9 @@ export const TABS: Array<{ id: string; labelKey: string }> = [
   { id: 'study', labelKey: 'study.title' },
 ];
 
-export function tabFromHash(hash: string) {
-  return TABS.find((tab) => hash === `#usage/${tab.id}`)?.id;
+/** The tab an address under /usage names: "cost" for /usage/cost. Undefined for
+ *  /usage itself or a tab that does not exist. */
+export function tabFromRest(rest: string | undefined) {
+  const id = rest?.split('/')[0];
+  return TABS.find((tab) => tab.id === id)?.id;
 }

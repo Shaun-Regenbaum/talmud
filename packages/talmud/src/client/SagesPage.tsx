@@ -2,12 +2,15 @@
 
 import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
+import type { RouteSectionProps } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { canonicalSlug } from '../lib/rabbi/identity';
+import { pageHref } from '../lib/routes';
 import type { IdentifiedRabbi } from './dafContext';
 import { GENERATION_BY_ID, type GenerationId, generationLabelHe } from './generations';
 import { lang, t } from './i18n';
+import { goTo, readerHref } from './navigate';
 import { PersonConnections } from './PersonConnections';
 import { PersonEra } from './PersonEra';
 import { passageSearchName } from './passageSearchName';
@@ -98,41 +101,19 @@ async function getJSON<T>(url: string, missing?: T): Promise<T | null> {
     return null;
   }
 }
-export function SagesPage(): JSX.Element {
+/** /sages/<slug> opens one sage; /sages/<slug>/with/<other> opens the two of them together. */
+export function SagesPage(props: Partial<RouteSectionProps>): JSX.Element {
   const [index, { refetch }] = createResource(() => getJSON<IndexResp>('/api/sages-index'));
-  const hashSlug = () => {
-    if (!location.hash.startsWith('#sages/')) return null;
-    try {
-      return canonicalSlug(decodeURIComponent(location.hash.slice(7).split('/with/')[0])) || null;
-    } catch {
-      return null;
-    }
-  };
-  const [selected, setSelected] = createSignal(hashSlug());
-  const pairKey = () => {
-    try {
-      return decodeURIComponent(location.hash.split('/with/')[1] ?? '');
-    } catch {
-      return '';
-    }
-  };
-  const [partner, setPartner] = createSignal(pairKey());
-  const sync = () => {
-    setSelected(hashSlug());
-    setPartner(pairKey());
-  };
-  window.addEventListener('hashchange', sync);
-  onCleanup(() => window.removeEventListener('hashchange', sync));
+  const route = createMemo(() => (props.params?.rest ?? '').split('/with/'));
+  const selected = createMemo(() => canonicalSlug(route()[0]) || null);
+  const partner = createMemo(() => route()[1] ?? '');
   const rows = createMemo(() => new Map((index()?.rows ?? []).map((row) => [row.slug, row])));
   const nameFor: NameFor = (slug) => {
     const row = rows().get(canonicalSlug(slug));
     return row ? namePair(row.canonical, row.canonicalHe).main : slug;
   };
   const select = (slug: string) => {
-    slug = canonicalSlug(slug);
-    setPartner('');
-    setSelected(slug);
-    location.hash = `sages/${encodeURIComponent(slug)}`;
+    goTo(pageHref('sages', canonicalSlug(slug)));
     requestAnimationFrame(() => {
       const heading = document.querySelector<HTMLElement>('.sage-name');
       heading?.focus({ preventScroll: true });
@@ -143,7 +124,7 @@ export function SagesPage(): JSX.Element {
     <main class="page-shell sages-page sages-reading-page">
       <header class="responsive-row sages-head">
         <h1 class="sages-title">{t('sages.title')}</h1>
-        <a href="#daf" class="sages-back">
+        <a href={readerHref()} class="sages-back">
           {t('usage.backToDaf')}
         </a>
       </header>
@@ -370,16 +351,16 @@ function SageDetail(props: {
       >
         {(searchName) => (
           <p>
-            <a href={`#stories/q/${encodeURIComponent(searchName())}`}>
-              {t('stories.profileLink')}
-            </a>
+            <a href={pageHref('stories', 'q', searchName())}>{t('stories.profileLink')}</a>
           </p>
         )}
       </Show>
       <SageCoverageStrip slug={props.slug} generation={props.generationId} />
       <Show when={props.slug === 'abaye' || props.slug === 'rava'}>
         <p>
-          <a href={`#sages/${props.slug}/with/${props.slug === 'abaye' ? 'rava' : 'abaye'}`}>
+          <a
+            href={pageHref('sages', props.slug, 'with', props.slug === 'abaye' ? 'rava' : 'abaye')}
+          >
             {t('sages.review.open')}
           </a>
         </p>

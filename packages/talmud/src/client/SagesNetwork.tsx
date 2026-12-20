@@ -4,9 +4,11 @@ import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import type { NetworkLayer, SageNetwork } from '../lib/sage-graph/network';
 import { eraOf } from '../lib/sage-graph/overview';
 import { lang, t } from './i18n';
+import { goTo } from './navigate';
 import { shortGenLabel } from './sageArcLayout';
 import { bundledPath, layoutCircle } from './sageCircleLayout';
 import { HEADER, layoutTimeline } from './sageNetworkLayout';
@@ -130,7 +132,7 @@ function Graph(props: { network: SageNetwork }): JSX.Element {
   };
   const at = (i: number) => layout().positions.get(String(i));
   const open = (i: number) => {
-    location.hash = `sages/${encodeURIComponent(props.network.nodes[i].id)}`;
+    goTo(pageHref('sages', props.network.nodes[i].id));
   };
   const ring = createMemo(() =>
     layoutCircle(

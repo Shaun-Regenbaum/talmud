@@ -23,3 +23,26 @@ export function goTo(to: string, options: { replace?: boolean; scroll?: boolean 
   if (options.replace) window.history.replaceState(null, '', to);
   else window.history.pushState(null, '', to);
 }
+
+const LAST_DAF_KEY = 'talmud.lastDaf';
+
+/** Note the daf the reader is showing, for readerHref(). */
+export function rememberDaf(path: string): void {
+  try {
+    sessionStorage.setItem(LAST_DAF_KEY, path);
+  } catch {
+    /* storage blocked: "back to the daf" opens today's daf instead */
+  }
+}
+
+/**
+ * Where "back to the daf" goes from another page: the daf last shown in this
+ * tab, or today's daf ("/") when there is none.
+ */
+export function readerHref(): string {
+  try {
+    return sessionStorage.getItem(LAST_DAF_KEY) ?? '/';
+  } catch {
+    return '/';
+  }
+}

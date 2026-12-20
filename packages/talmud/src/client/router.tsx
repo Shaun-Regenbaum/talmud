@@ -26,6 +26,7 @@ function DafRoute(props: RouteSectionProps) {
     <DafViewer
       routeTractate={props.params.tractate ? tractateFromSlug(props.params.tractate) : undefined}
       routePage={props.params.page}
+      routeSearch={props.location.search}
     />
   );
 }

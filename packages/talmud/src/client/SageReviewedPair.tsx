@@ -1,6 +1,7 @@
 import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import { lang, t } from './i18n';
 import { sefariaUrl } from './sageInteractions';
 
@@ -52,16 +53,16 @@ export function SageReviewedPair(props: { slug: string }) {
   const count = (group: Group) => included().filter((r) => r.groups.includes(group)).length;
   return (
     <article class="sage-detail sage-pair sage-reviewed-pair">
-      <a href={`#sages/${props.slug}`}>{t('sages.pair.back')}</a>
+      <a href={pageHref('sages', props.slug)}>{t('sages.pair.back')}</a>
       <header>
         <p class="sages-note">{t('sages.review.title')}</p>
         <div class="sage-pair-names">
           <h2>
-            <a href="#sages/abaye">{t('sages.review.abaye')}</a>
+            <a href={pageHref('sages', 'abaye')}>{t('sages.review.abaye')}</a>
           </h2>
           <span aria-hidden="true">＋</span>
           <h2>
-            <a href="#sages/rava">{t('sages.review.rava')}</a>
+            <a href={pageHref('sages', 'rava')}>{t('sages.review.rava')}</a>
           </h2>
         </div>
       </header>
@@ -140,7 +141,7 @@ export function SageReviewedPair(props: { slug: string }) {
                       <section class="sage-pair-quote">
                         <div class="sage-review-row-heading">
                           <h3>
-                            <a href={`#stories/${row.passageId}`}>{row.ref}</a>
+                            <a href={pageHref('stories', row.passageId)}>{row.ref}</a>
                           </h3>
                           <Show when={row.mode}>
                             {(mode) => (
@@ -156,7 +157,7 @@ export function SageReviewedPair(props: { slug: string }) {
                           {(note) => <p class="sages-note">{words(note())}</p>}
                         </Show>
                         <div class="sages-reference-links">
-                          <a href={`#stories/${row.passageId}`}>{t('sages.review.full')}</a>
+                          <a href={pageHref('stories', row.passageId)}>{t('sages.review.full')}</a>
                           <a
                             href={sefariaUrl(row.ref) ?? undefined}
                             target="_blank"

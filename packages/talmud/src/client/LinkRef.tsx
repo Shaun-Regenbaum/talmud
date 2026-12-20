@@ -103,7 +103,7 @@ export function LinkRef(props: { coord: AnchorCoord }): JSX.Element {
       }
     >
       {(href) => (
-        // A real href: relative `?tractate=&page=` for our reader (middle-click /
+        // A real href: our reader's /daf/<tractate>/<page> (middle-click /
         // open-in-new-tab work), or an absolute cross-app URL (a pasuk → the
         // Tanach reader), which opens in a new tab.
         <a

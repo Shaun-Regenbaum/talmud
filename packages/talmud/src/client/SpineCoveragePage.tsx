@@ -1,10 +1,13 @@
 import { createResource } from '@corpus/ui/resource';
+import type { RouteSectionProps } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { dafHref, pageHref } from '../lib/routes';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 import type { StatementSpine } from '../lib/typing/statementSpine';
 import { connectionKinds, FlowLegend } from './ArgumentFlowGraph';
 import { ArgumentMoveCard, type ArgumentMoveInstance } from './ArgumentSidebar';
+import { goTo, readerHref } from './navigate';
 import SpineFlowGraph, { type SpineViewDaf } from './SpineFlowGraph';
 
 /**
@@ -86,17 +89,17 @@ const PANEL_H: JSX.CSSProperties = {
   margin: 0,
 };
 
-function routeTractate(): string {
-  const raw = window.location.hash.replace(/^#/, '');
-  const parts = raw.split('/');
-  // The hash route (#spine/<tractate>) wins; otherwise fall back to the
-  // ?tractate= query param so a deep link like ?tractate=Chullin&page=47b#spine
-  // (the form the reader/align pages use) opens that tractate rather than the
-  // berakhot default. Title-case query values are slugged.
-  if (parts[1]) return parts[1].toLowerCase();
-  const q = new URLSearchParams(window.location.search).get('tractate');
-  if (q?.trim()) return q.trim().toLowerCase().replace(/\s+/g, '_');
-  return 'berakhot';
+/**
+ * What an address under /spine names: /spine/bava_metzia opens that tractate,
+ * /spine/bava_metzia/flow/overview opens it on the whole-tractate overview.
+ * `rest` is everything after /spine/. A bare /spine opens Berakhot. The
+ * tractate is the lowercase slug the coverage endpoints take, so a typed
+ * "Bava Metzia" is slugged.
+ */
+export function spineAddress(rest: string | undefined): { tractate: string; overview: boolean } {
+  const [name = '', , view] = (rest ?? '').split('/');
+  const slug = name.trim().toLowerCase().replace(/\s+/g, '_');
+  return { tractate: slug || 'berakhot', overview: view === 'overview' };
 }
 
 async function fetchCoverage(tractate: string): Promise<CoverageReport> {
@@ -129,9 +132,9 @@ async function fetchSpineView(tractate: string): Promise<{
 // so the client never re-truncates the (already-bounded) server payload.
 const FLOW_VIEW_CAP = 64;
 
-export function SpineCoveragePage(): JSX.Element {
-  const [tractate, setTractate] = createSignal(routeTractate());
-  window.addEventListener('hashchange', () => setTractate(routeTractate()));
+export function SpineCoveragePage(props: Partial<RouteSectionProps>): JSX.Element {
+  const address = createMemo(() => spineAddress(props.params?.rest));
+  const tractate = createMemo(() => address().tractate);
   const [report] = createResource(tractate, fetchCoverage);
   const [expanded, setExpanded] = createSignal<string | null>(null);
   const [input, setInput] = createSignal('');
@@ -141,10 +144,11 @@ export function SpineCoveragePage(): JSX.Element {
   // sweep reads ~4 KV keys per daf and computes nothing.
   const [flowView, { refetch: refetchFlow }] = createResource(tractate, fetchSpineView);
   const [trace, setTrace] = createSignal<string | null>(null); // rabbi being traced across the tractate
-  // #spine/<tractate>/flow/overview deep-links straight to the overview.
-  const fourthSeg = () => window.location.hash.replace(/^#/, '').split('/')[3];
-  const [flowMode, setFlowMode] = createSignal<'detail' | 'overview'>(
-    fourthSeg() === 'overview' ? 'overview' : 'detail',
+  // /spine/<tractate>/flow/overview opens straight on the overview. The
+  // buttons below switch the view without changing the address.
+  const overviewInAddress = createMemo(() => address().overview);
+  const [flowMode, setFlowMode] = createSignal<'detail' | 'overview'>(() =>
+    overviewInAddress() ? 'overview' : 'detail',
   );
 
   // Statement drill-in (same as the reader Overview, lifted to the tractate map):
@@ -209,7 +213,7 @@ export function SpineCoveragePage(): JSX.Element {
 
   const go = (t: string) => {
     const slug = t.trim().toLowerCase().replace(/\s+/g, '_');
-    if (slug) window.location.hash = `spine/${slug}`;
+    if (slug) goTo(`${pageHref('spine', slug)}${window.location.search}`);
   };
 
   const prettyTractate = () => tractate().replace(/_/g, ' ');
@@ -222,22 +226,10 @@ export function SpineCoveragePage(): JSX.Element {
   const titleOf = (slug: string): string =>
     TRACTATE_OPTIONS.find((o) => o.value.toLowerCase().replace(/ /g, '_') === slug)?.value ??
     slug.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+  // The alignment workbench takes its daf as a query option of its own page.
   const alignHref = (page: string): string =>
-    `?tractate=${encodeURIComponent(titleOf(tractate()))}&page=${encodeURIComponent(page)}#align`;
-  const readerHref = (page: string): string =>
-    `?tractate=${encodeURIComponent(titleOf(tractate()))}&page=${encodeURIComponent(page)}`;
-  // Open a daf's alignment workbench / reader. A FULL url change is required (App
-  // re-renders only on hashchange; the alignment page reads its query once at
-  // construction), and stopPropagation keeps the row's expand toggle from firing.
-  const goDaf = (e: MouseEvent, page: string, align: boolean) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const u = new URL(window.location.href);
-    u.searchParams.set('tractate', titleOf(tractate()));
-    u.searchParams.set('page', page);
-    u.hash = align ? 'align' : '';
-    window.location.href = u.toString();
-  };
+    `${pageHref('align')}?${new URLSearchParams({ tractate: titleOf(tractate()), page })}`;
+  const dafPageHref = (page: string): string => dafHref(titleOf(tractate()), page);
 
   // Per-piece detail for the OPEN row only: one /api/marks fetch keyed on the
   // expanded daf, so an expanded row can show which marks (and how many of each)
@@ -262,7 +254,7 @@ export function SpineCoveragePage(): JSX.Element {
     <main class="page-shell" style={{ '--page-max': '1040px' }}>
       <header style={{ 'margin-bottom': '1.1rem' }}>
         <a
-          href="#daf"
+          href={readerHref()}
           style={{ color: 'var(--muted)', 'text-decoration': 'none', 'font-size': '0.85rem' }}
         >
           &larr; back to daf
@@ -686,7 +678,11 @@ export function SpineCoveragePage(): JSX.Element {
                         <div
                           role="button"
                           tabindex={0}
-                          onClick={toggleRow}
+                          onClick={(e) => {
+                            // The daf label inside the row is a link: let it
+                            // open the daf without also expanding the row.
+                            if (!(e.target as Element).closest('a')) toggleRow();
+                          }}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
@@ -705,7 +701,6 @@ export function SpineCoveragePage(): JSX.Element {
                         >
                           <a
                             href={alignHref(row.page)}
-                            onClick={(e) => goDaf(e, row.page, true)}
                             title={`Open ${prettyTractate()} ${row.page} in the alignment workbench`}
                             style={{
                               width: '44px',
@@ -777,7 +772,6 @@ export function SpineCoveragePage(): JSX.Element {
                             >
                               <a
                                 href={alignHref(row.page)}
-                                onClick={(e) => goDaf(e, row.page, true)}
                                 style={{
                                   color: 'var(--accent)',
                                   'text-decoration': 'none',
@@ -787,8 +781,7 @@ export function SpineCoveragePage(): JSX.Element {
                                 open in alignment →
                               </a>
                               <a
-                                href={readerHref(row.page)}
-                                onClick={(e) => goDaf(e, row.page, false)}
+                                href={dafPageHref(row.page)}
                                 style={{
                                   color: 'var(--accent)',
                                   'text-decoration': 'none',

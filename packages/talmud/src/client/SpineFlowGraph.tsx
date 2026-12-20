@@ -18,7 +18,7 @@ import type { JSX } from '@solidjs/web';
  * Each box also carries its named rabbis (from the per-section voices). Clicking
  * a rabbi traces them: every box across the tractate where that rabbi speaks is
  * highlighted. Reuses the daf reader's flow palette + title wrapping.
- * Hidden #spine page only.
+ * Hidden /spine page only.
  */
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { dafTarget } from '../lib/context/linkTarget';
@@ -36,6 +36,7 @@ import {
 } from './ArgumentFlowGraph';
 import { graphLabels } from './graphLabels';
 import { lang, t } from './i18n';
+import { goTo } from './navigate';
 
 type Kind = FlowConnection['kind'];
 
@@ -153,7 +154,7 @@ export default function SpineFlowGraph(props: {
   mode?: 'detail' | 'overview';
   onPickDaf?: (page: string) => void;
   /** Click handler for a cross-text exit chip. Defaults to opening the target daf
-   *  in our reader (`?tractate=&page=`); a non-Bavli target (Yerushalmi) is
+   *  in our reader (/daf/<tractate>/<page>); a non-Bavli target (Yerushalmi) is
    *  non-navigable. */
   onPickExit?: (ex: ExitMark) => void;
   /** The focused section, as its node key `${page}#${index}` (indices repeat
@@ -171,7 +172,7 @@ export default function SpineFlowGraph(props: {
       return;
     }
     const href = dafTarget(ex).href;
-    if (href) window.location.href = href;
+    if (href) goTo(href);
   };
   // Which section boxes have their cross-text exits expanded. Collapsed is the
   // default — a box shows only a small "⤳ N" badge until clicked.

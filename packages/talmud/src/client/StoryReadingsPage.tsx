@@ -1,8 +1,11 @@
 import { Button } from '@corpus/ui/Button';
 import { createResource } from '@corpus/ui/resource';
 import { Input, StatusMessage } from '@corpus/ui/Study';
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import type { RouteSectionProps } from '@solidjs/router';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import { lang, t } from './i18n';
+import { goTo } from './navigate';
 import { sefariaUrl } from './sageInteractions';
 import {
   loadStories,
@@ -15,30 +18,21 @@ import {
 import './story-readings.css';
 
 const PAGE_SIZE = 30;
-function readRoute() {
-  const part = location.hash.slice('#stories/'.length);
-  if (location.hash.startsWith('#stories/q/')) {
-    try {
-      return { query: decodeURIComponent(part.slice(2)), selected: '' };
-    } catch {
-      return { query: '', selected: '' };
-    }
-  }
-  return { query: '', selected: /^b\d{3}-p\d+$/.test(part) ? part : '' };
+/** The part of the address after /stories/: q/<query> is a search, b123-p4 is one passage. */
+function readStoryRoute(rest: string) {
+  if (rest === 'q' || rest.startsWith('q/')) return { query: rest.slice(2), selected: '' };
+  return { query: '', selected: /^b\d{3}-p\d+$/.test(rest) ? rest : '' };
 }
-export function StoryReadingsPage() {
-  const [route, setRoute] = createSignal(readRoute());
+export function StoryReadingsPage(props: Partial<RouteSectionProps>) {
+  const route = createMemo(() => readStoryRoute(props.params?.rest ?? ''));
   const [query, setQuery] = createSignal(route().query);
   const [corpus, setCorpus] = createSignal('');
   const [limit, setLimit] = createSignal(PAGE_SIZE);
-  const sync = () => {
-    const next = readRoute();
-    setRoute(next);
+  // Back and forward change the address under the page: show that search again.
+  createEffect(route, (next) => {
     setQuery(next.query);
     setLimit(PAGE_SIZE);
-  };
-  window.addEventListener('hashchange', sync);
-  onCleanup(() => window.removeEventListener('hashchange', sync));
+  });
   const [failed, setFailed] = createSignal(false);
   const [index, { refetch }] = createResource(async () => {
     setFailed(false);
@@ -65,7 +59,7 @@ export function StoryReadingsPage() {
     <main class="page-shell story-page">
       <header class="story-page-head">
         <h1>{t('stories.title')}</h1>
-        <a href="#sages">{t('sages.title')}</a>
+        <a href={pageHref('sages')}>{t('sages.title')}</a>
       </header>
       <p>{t('stories.intro')}</p>
       <Show when={index()}>
@@ -81,7 +75,7 @@ export function StoryReadingsPage() {
           class="story-search"
           onSubmit={(e) => {
             e.preventDefault();
-            location.hash = `stories/q/${encodeURIComponent(query())}`;
+            goTo(pageHref('stories', 'q', query()));
           }}
         >
           <label for="story-search">
@@ -134,7 +128,7 @@ export function StoryReadingsPage() {
               <For each={matches().slice(0, limit())}>
                 {(row) => (
                   <li>
-                    <a href={`#stories/${row.id}`}>{row.ref}</a>
+                    <a href={pageHref('stories', row.id)}>{row.ref}</a>
                     <span class="story-note">{t(`stories.corpus.${row.corpus}`)}</span>
                     <p class="story-result-names">
                       <For each={row.names.slice(0, 8)}>{(name) => <bdi>{name}</bdi>}</For>
@@ -224,7 +218,7 @@ function StoryDetail(props: { id: string }) {
   );
   return (
     <article class="story-detail">
-      <a href="#stories">{t('stories.back')}</a>
+      <a href={pageHref('stories')}>{t('stories.back')}</a>
       <Show
         when={!pack.loading}
         fallback={<StatusMessage tone="loading">{t('sages.list.loading')}</StatusMessage>}
@@ -314,9 +308,7 @@ function StoryDetail(props: { id: string }) {
                               <li>
                                 <strong dir="auto">
                                   <Show when={personId(p.id)} fallback={p.label}>
-                                    {(id) => (
-                                      <a href={`#sages/${encodeURIComponent(id())}`}>{p.label}</a>
-                                    )}
+                                    {(id) => <a href={pageHref('sages', id())}>{p.label}</a>}
                                   </Show>
                                 </strong>
                                 <span class="story-note">{t(`stories.named.${p.named}`)}</span>

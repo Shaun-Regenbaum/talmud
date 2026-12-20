@@ -62,7 +62,7 @@ export function setCountsEnabled(enabled: boolean) {
 export function startStudy(feature: Feature): (outcome: Outcome) => void {
   if (
     !countsEnabled() ||
-    (app === 'talmud' && window.location.hash === '#tutorial' && feature !== 'tutorial')
+    (app === 'talmud' && window.location.pathname === '/tutorial' && feature !== 'tutorial')
   )
     return () => {};
   if (!listening) {

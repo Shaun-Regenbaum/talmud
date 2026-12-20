@@ -1,3 +1,5 @@
+import { pageHref } from '../routes';
+
 /**
  * The exact graph and source-store revisions a page read. Every card and link opened from that page
  * sends them back, so it reads the same data even after a new release. `none` means the page read no
@@ -41,31 +43,26 @@ export function pinQuery(pins: ReadingPins | undefined): string {
   }).toString();
 }
 
-export function sourcePersonHash(id: string, pins?: ReadingPins): string {
+/** A person card's address: /source-person/<id>, with the pins in the query. */
+export function sourcePersonHref(id: string, pins?: ReadingPins): string {
   const query = pinQuery(pins);
-  return `#source-person/${encodeURIComponent(id)}${query ? `?${query}` : ''}`;
+  return `${pageHref('source-person', id)}${query ? `?${query}` : ''}`;
 }
 
-/**
- * Reads `#source-person/<id>?revision=..` back. A link with no pins is unpinned. A link with some pins
- * but not all three, or an empty one, or a bad ID is malformed: the card shows an error and reads
- * nothing, rather than read the newest revisions in place of the ones it was given.
- */
-export function parseSourcePersonHash(hash: string): {
+export interface SourcePersonTarget {
   id: string;
   pins?: ReadingPins;
   malformed?: true;
-} {
-  const raw = hash.replace(/^#?source-person\//, '');
-  const at = raw.indexOf('?');
-  const [encoded, query] = at < 0 ? [raw, undefined] : [raw.slice(0, at), raw.slice(at + 1)];
-  let id = '';
-  try {
-    id = decodeURIComponent(encoded);
-  } catch {
-    return { id: '', malformed: true };
-  }
-  if (query === undefined) return { id };
+}
+
+/**
+ * Reads a person card's address back from its id (the decoded part of the path after
+ * /source-person/) and its query (`?revision=..`, or '' for none). A link with no query is unpinned. A
+ * link with some pins but not all three, or an empty one, is malformed: the card shows an error and
+ * reads nothing, rather than read the newest revisions in place of the ones it was given.
+ */
+export function parseSourcePerson(id: string, query: string): SourcePersonTarget {
+  if (!query) return { id };
   const params = new URLSearchParams(query);
   const names = ['revision', 'bavliRevision', 'otherRevision'] as const;
   const [revision, bavliRevision, otherRevision] = names.map((name) => params.get(name));
@@ -79,4 +76,16 @@ export function parseSourcePersonHash(hash: string): {
   )
     return { id, malformed: true };
   return { id, pins: { revision, bavliRevision, otherRevision } };
+}
+
+/** parseSourcePerson for a whole link, as sourcePersonHref writes it. */
+export function parseSourcePersonHref(href: string): SourcePersonTarget {
+  const raw = href.replace(/^\/source-person\//, '');
+  const at = raw.indexOf('?');
+  const [encoded, query] = at < 0 ? [raw, ''] : [raw.slice(0, at), raw.slice(at)];
+  try {
+    return parseSourcePerson(decodeURIComponent(encoded), query);
+  } catch {
+    return { id: '', malformed: true };
+  }
 }

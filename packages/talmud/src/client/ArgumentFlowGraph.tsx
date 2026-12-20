@@ -22,6 +22,7 @@ import { ArgumentPassageDialog } from './ArgumentPassageDialog';
 import { finishDisplayText } from './displayText';
 import { graphLabels } from './graphLabels';
 import { lang, t } from './i18n';
+import { goTo } from './navigate';
 
 export interface FlowConnection {
   from: number;
@@ -57,7 +58,7 @@ export interface FlowNode {
 
 interface Props {
   initialFullscreen?: boolean;
-  /** Runs when the passage map is closed (the #argument page leaves for the daf). */
+  /** Runs when the passage map is closed (the /argument page leaves for the daf). */
   onFullscreenClose?: () => void;
   /** Hide the inline map and show only the expand control. */
   controlsOnly?: boolean;
@@ -399,7 +400,7 @@ export default function ArgumentFlowGraph(props: Props): JSX.Element {
         const target = linkTarget(ex.target);
         if (target.href) {
           if (target.external) window.open(target.href, '_blank', 'noopener');
-          else window.location.href = target.href;
+          else goTo(target.href);
         }
       }
       return;

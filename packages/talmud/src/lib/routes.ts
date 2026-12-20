@@ -64,6 +64,19 @@ export function pageHref(name: PageName, ...parts: string[]): string {
   return ['', name, ...parts.map(encodeURIComponent)].join('/');
 }
 
+/**
+ * A page that takes its daf as its own options: /data?tractate=Shabbat&page=3a.
+ * Used for the data and alignment pages, whose daf pickers write the same query.
+ */
+export function pageWithDafHref(name: 'data' | 'align', tractate: string, page?: string): string {
+  return `/${name}?${new URLSearchParams({ tractate, ...(page ? { page } : {}) }).toString()}`;
+}
+
+/** The argument map for a daf, written like the reader: /argument/Bava_Kamma/2a. */
+export function argumentHref(tractate: string, page?: string): string {
+  return dafHref(tractate, page).replace(/^\/daf\//, '/argument/');
+}
+
 /** The tractate and page a /daf/... path names, or null for any other path. */
 export function parseDafPath(pathname: string): { tractate: string; page?: string } | null {
   const m = /^\/daf\/([^/]+)(?:\/([^/]+))?\/?$/.exec(pathname);
@@ -103,16 +116,20 @@ export function legacyPath(url: URL): string | null {
   // arrives on a /daf/... address. The reader has no in-page anchors, so a
   // page name after # there is an old link. Elsewhere a # is an anchor.
   const onRoot = url.pathname === '/';
-  if (!onRoot && !parseDafPath(url.pathname)) return null;
+  const onDaf = onRoot ? null : parseDafPath(url.pathname);
+  if (!onRoot && !onDaf) return null;
 
+  // The daf an old link named: in its query on the root, or in the path when
+  // the server's 301 already moved ?tractate=&page= there.
   const params = new URLSearchParams(url.search);
-  const tractate = onRoot ? params.get('tractate') : null;
-  const page = onRoot ? params.get('page') : null;
+  const tractate = onRoot ? params.get('tractate') : (onDaf?.tractate ?? null);
+  const page = onRoot ? params.get('page') : (onDaf?.page ?? null);
   params.delete('tractate');
   params.delete('page');
   const rest = params.toString();
   const query = onRoot ? (rest ? `?${rest}` : '') : url.search;
-  const daf = tractate || page ? dafHref(tractate || 'Berakhot', page || undefined) : null;
+  const daf =
+    onRoot && (tractate || page) ? dafHref(tractate || 'Berakhot', page || undefined) : null;
   const here = onRoot ? daf : url.pathname;
 
   const hash = url.hash.replace(/^#/, '');
@@ -128,9 +145,28 @@ export function legacyPath(url: URL): string | null {
     // an old ?tractate= daf address.
     return onRoot && daf ? `${daf}${query}${url.hash}` : null;
   }
-  // The parts after the old # were already encoded, so they are kept as is.
+  // A few old pages read their daf from ?tractate=&page= beside the #. The
+  // argument map and the spine page now name it in the path; align and data
+  // keep it as their own query options.
+  if (tractate && more.length === 0) {
+    if (target === 'argument') return `${argumentHref(tractate, page || undefined)}${query}`;
+    if (target === 'spine') {
+      const slug = tractate.trim().toLowerCase().replace(/\s+/g, '_');
+      return `${pageHref('spine', slug)}${query}`;
+    }
+    if (target === 'align' || target === 'data') {
+      return `${pageWithDafHref(target, tractate, page || undefined)}${rest ? `&${rest}` : ''}`;
+    }
+  }
+  // Some old pages kept their own options inside the # (#source-person/x?
+  // revision=1). Those join the address's own query. The parts after the old
+  // # were already encoded, so they are kept as is.
   const keep = first === 'voices' ? [] : more;
-  return `/${[target, ...keep].join('/')}${query}`;
+  const [path, inner = ''] = [target, ...keep].join('/').split(/\?(.*)/s);
+  const merged = new URLSearchParams(query);
+  for (const [k, v] of new URLSearchParams(inner)) merged.set(k, v);
+  const options = merged.toString();
+  return `/${path}${options ? `?${options}` : ''}`;
 }
 
 /** The Yerushalmi tractate the staging trial reads. */

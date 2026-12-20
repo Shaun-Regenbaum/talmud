@@ -48,6 +48,10 @@ describe('old addresses', () => {
     expect(legacy('/#stories/q/%D7%A8%D7%91%D7%90')).toBe('/stories/q/%D7%A8%D7%91%D7%90');
     expect(legacy('/#usage/traffic?x=1')).toBe('/usage/traffic?x=1');
     expect(legacy('/?lang=he#about/sources')).toBe('/about/sources?lang=he');
+    // Options that lived inside the old # join the address's own query.
+    expect(legacy('/?lang=en#source-person/x?revision=a&otherRevision=none')).toBe(
+      '/source-person/x?lang=en&revision=a&otherRevision=none',
+    );
   });
 
   it('follows the old aliases', () => {
@@ -59,6 +63,19 @@ describe('old addresses', () => {
     expect(legacy('/#experiment')).toBe('/');
     expect(legacy('/?tractate=Shabbat&page=2a#enrichment')).toBe('/daf/Shabbat/2a');
     expect(legacy('/#daf')).toBe('/');
+  });
+
+  it('keeps the daf for the old pages that read it beside the #', () => {
+    expect(legacy('/?tractate=Bava%20Kamma&page=2a#argument')).toBe('/argument/Bava_Kamma/2a');
+    expect(legacy('/?tractate=Bava%20Metzia#spine')).toBe('/spine/bava_metzia');
+    expect(legacy('/?tractate=Shabbat&page=3a&lang=he#align')).toBe(
+      '/align?tractate=Shabbat&page=3a&lang=he',
+    );
+    expect(legacy('/?tractate=Shabbat&page=3a#data')).toBe('/data?tractate=Shabbat&page=3a');
+    expect(legacy('/?tractate=Shabbat&page=3a#spine/eruvin')).toBe('/spine/eruvin');
+    // The server's 301 moves the query into the path first; the # rides along.
+    expect(legacy('/daf/Bava_Kamma/2a?lang=he#argument')).toBe('/argument/Bava_Kamma/2a?lang=he');
+    expect(legacy('/daf/Shabbat/3a?lang=he#data')).toBe('/data?tractate=Shabbat&page=3a&lang=he');
   });
 
   it('reads an old # page that the Daf Yomi redirect carried onto a daf address', () => {

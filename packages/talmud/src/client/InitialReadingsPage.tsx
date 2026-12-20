@@ -2,8 +2,9 @@ import { Button } from '@corpus/ui/Button';
 import { createResource } from '@corpus/ui/resource';
 import { Input } from '@corpus/ui/Study';
 import { createSignal, For, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import type { InitialOccurrence } from '../lib/sage-graph/initial-readings';
-import { readingPins, sourcePersonHash } from '../lib/sage-graph/reading-pins';
+import { readingPins, sourcePersonHref } from '../lib/sage-graph/reading-pins';
 import { t } from './i18n';
 import { PersonStatus } from './PersonStatus';
 import './sourcePerson.css';
@@ -33,7 +34,7 @@ export function InitialReadingsPage() {
     <main class="source-person source-person-page initial-readings-page">
       <header>
         <h1>{t('initial.title')}</h1>
-        <a href="#sages">{t('sages.title')}</a>
+        <a href={pageHref('sages')}>{t('sages.title')}</a>
       </header>
       <p>{t('initial.description')}</p>
       <form
@@ -77,7 +78,7 @@ export function InitialReadingsPage() {
                   <For each={occurrence.people}>
                     {(person) => (
                       <p>
-                        <a href={sourcePersonHash(person.id, result().pins)}>
+                        <a href={sourcePersonHref(person.id, result().pins)}>
                           <bdi>{person.name}</bdi>
                         </a>
                       </p>

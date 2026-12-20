@@ -1,5 +1,5 @@
 /**
- * #argument — opens the passage map for the daf in the URL.
+ * /argument/<Tractate>/<page> — opens the passage map for the daf it names.
  * The page itself is empty: it reads the saved sections (never generates),
  * hands them to the same passage map the reader opens from the overview, and
  * returns to the daf when the map is closed.
@@ -9,8 +9,10 @@
  */
 
 import { createResource } from '@corpus/ui/resource';
+import type { RouteSectionProps } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
+import { dafHref, tractateFromSlug } from '../lib/routes';
 import { mergeFlows } from '../lib/typing/flowMerge';
 import type { StatementSpine as StatementSpineData } from '../lib/typing/statementSpine';
 import ArgumentFlowGraph, {
@@ -19,15 +21,21 @@ import ArgumentFlowGraph, {
   stmtRelKind,
 } from './ArgumentFlowGraph';
 import { lang, t } from './i18n';
+import { goTo } from './navigate';
 
 interface DafRef {
   tractate: string;
   page: string;
 }
 
-function readRef(): DafRef {
-  const p = new URLSearchParams(window.location.search);
-  return { tractate: p.get('tractate') ?? 'Berakhot', page: p.get('page') ?? '2a' };
+/**
+ * The daf an address under /argument names, written like the reader's:
+ * /argument/Bava_Kamma/2a. `rest` is everything after /argument/. A bare
+ * /argument opens Berakhot 2a.
+ */
+export function argumentDaf(rest: string | undefined): DafRef {
+  const [tractate, page] = (rest ?? '').split('/');
+  return { tractate: tractate ? tractateFromSlug(tractate) : 'Berakhot', page: page || '2a' };
 }
 
 interface SpineSection {
@@ -74,11 +82,8 @@ async function fetchDerived(tractate: string, page: string): Promise<DerivedFlow
   }
 }
 
-export function ArgumentGraphPage(): JSX.Element {
-  const [ref, setRef] = createSignal<DafRef>(readRef());
-  const sync = () => setRef(readRef());
-  window.addEventListener('popstate', sync);
-  window.addEventListener('hashchange', sync);
+export function ArgumentGraphPage(props: Partial<RouteSectionProps>): JSX.Element {
+  const ref = createMemo(() => argumentDaf(props.params?.rest));
 
   const [spines] = createResource(
     () => `${ref().tractate}:${ref().page}:${lang()}`,
@@ -119,8 +124,7 @@ export function ArgumentGraphPage(): JSX.Element {
 
   const [activeSection, setActiveSection] = createSignal(0);
   const [selectedStatement, setSelectedStatement] = createSignal<string | null>(null);
-  const backHref = () =>
-    `?tractate=${encodeURIComponent(ref().tractate)}&page=${encodeURIComponent(ref().page)}#daf`;
+  const backHref = () => dafHref(ref().tractate, ref().page);
 
   return (
     <Show
@@ -144,7 +148,7 @@ export function ArgumentGraphPage(): JSX.Element {
           initialFullscreen
           controlsOnly
           onFullscreenClose={() => {
-            window.location.hash = 'daf';
+            goTo(backHref());
           }}
           passage={ref()}
           nodes={sections().map((sec) => ({

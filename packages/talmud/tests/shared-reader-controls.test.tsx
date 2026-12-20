@@ -60,7 +60,7 @@ describe('shared reader controls', () => {
   it('closes the secondary links with Escape and returns focus to its trigger', () => {
     const view = render(() => (
       <ToolbarMenu label="More">
-        <a href="#about">About</a>
+        <a href="/about">About</a>
       </ToolbarMenu>
     ));
     const menu = view.container.querySelector('details')!;

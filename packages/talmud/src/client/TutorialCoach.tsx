@@ -1,6 +1,6 @@
 /**
  * The tutorial coach — walks you around the REAL daf rendered behind it on the
- * #tutorial page. Each step either spotlights a real control (a dim cutout rings
+ * /tutorial page. Each step either spotlights a real control (a dim cutout rings
  * the element; the control stays clickable because the cutout is
  * pointer-events:none) or centres with a small legend for a concept. Note steps
  * open a real note; on mobile the header drawer is opened/collapsed so the
@@ -22,6 +22,7 @@ import { createEffect, createSignal, For, onCleanup, onSettled, Show } from 'sol
 import { colorForKind, GutterGlyph, type GutterKind } from './GutterIcons';
 import { colorForGeneration, type GenerationId, legibleTextColor } from './generations';
 import { lang, t } from './i18n';
+import { goTo, readerHref } from './navigate';
 import {
   closeTutorialNote,
   markCompleted,
@@ -144,7 +145,7 @@ export function TutorialCoach(): JSX.Element {
     setTutorialHeader(false);
     triggerTutorialTranslate('clear');
     markCompleted();
-    window.location.hash = 'daf';
+    goTo(readerHref());
   };
   const next = () => (isLast() ? finish() : setI(i() + 1));
   const back = () => setI(Math.max(0, i() - 1));

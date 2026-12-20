@@ -1,5 +1,5 @@
 /**
- * The "The sages" tab of #data: one sage at a time, and everyone we found them
+ * The "The sages" tab of /data: one sage at a time, and everyone we found them
  * talking with, laid out by generation (top to bottom) and by where they lived
  * (Land of Israel, Babylonia). A search box finds any sage by English or Hebrew
  * name. Each linked sage is a chip coloured by how the two are linked most often;
@@ -11,6 +11,7 @@
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import { t } from './i18n';
 
 interface NetNode {
@@ -135,7 +136,7 @@ function rowYears(id: string): string {
 }
 
 let netLoad: Promise<Net | null> | null = null;
-/** One fetch of the sage network per page load. #data calls this when it opens so the
+/** One fetch of the sage network per page load. /data calls this when it opens so the
  *  chart is usually ready before the tab is clicked, and switching tabs never refetches. */
 export function loadSageNetwork(): Promise<Net | null> {
   netLoad ??= fetch('/api/sage-graph/network')
@@ -498,7 +499,7 @@ export function DataSky(): JSX.Element {
                         n: String(l().list.length),
                         m: String(l().sum),
                       })}
-                      <a href={`#sages/${s().id}`}>{t('data.sky.open')} →</a>
+                      <a href={pageHref('sages', s().id)}>{t('data.sky.open')} →</a>
                     </div>
                     <div class="sky-stack">
                       <For each={GROUPS.filter((g) => l().totals[g] > 0)}>

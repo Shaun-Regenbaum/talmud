@@ -13,6 +13,7 @@ import { UsageBreakdown } from '@corpus/ui/UsagePage';
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
 import type { CallerGroup } from '../worker/caller-labels';
 import type { AppSurfaceUsage, SurfaceUsage } from '../worker/surface-analytics';
@@ -20,8 +21,9 @@ import { BillingLedger } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
 import { useDashboardRequest } from './dashboardRequest';
 import { lang, t } from './i18n';
+import { goTo, readerHref } from './navigate';
 import { studioHeaders } from './studioSecret';
-import { TABS, tabFromHash } from './usageTabs';
+import { TABS, tabFromRest } from './usageTabs';
 
 interface PerEndpoint {
   count: number;
@@ -3643,6 +3645,8 @@ export function UsagePage(props: {
   backHref?: string;
   backLabel?: string;
   reader?: StudyApp;
+  /** From the router: everything after /usage/, which names the tab. */
+  params?: { rest?: string };
 }): JSX.Element {
   const readers = () => orderedReaders(props.reader);
   const [costReader, setCostReader] = createSignal<StudyApp>(readers()[0]);
@@ -3697,14 +3701,13 @@ export function UsagePage(props: {
     },
   };
 
-  const currentTab = () => tabFromHash(window.location.hash) ?? 'traffic';
-  const [tab, setTab] = createSignal(currentTab());
-  const onHashChange = () => setTab(currentTab());
-  window.addEventListener('hashchange', onHashChange);
-  onCleanup(() => window.removeEventListener('hashchange', onHashChange));
+  // The open tab is part of the address (/usage/cost), so Back steps through
+  // tabs and a copied link opens the same one. A host that passes no params
+  // (a page outside the router, a test) keeps the tab here instead.
+  const [tab, setTab] = createSignal(() => tabFromRest(props.params?.rest) ?? 'traffic');
   const selectTab = (id: string) => {
-    setTab(id);
-    window.location.hash = `usage/${id}`;
+    if (props.params) goTo(`${pageHref('usage', id)}${window.location.search}`, { scroll: false });
+    else setTab(id);
   };
 
   const interval = setInterval(() => tabRefetch[tab()]?.(), 30000);
@@ -3744,7 +3747,7 @@ export function UsagePage(props: {
           </Show>
         </h1>
         <a
-          href={props.backHref ?? '#daf'}
+          href={props.backHref ?? readerHref()}
           style={{ color: 'var(--muted)', 'font-size': '0.85rem', 'text-decoration': 'none' }}
         >
           {props.backLabel ?? t('usage.backToDaf')}

@@ -22,10 +22,13 @@ import { t } from './i18n';
 import type { RunTree } from '@corpus/ui/RunTree';
 import { RunTreeDag } from '@corpus/ui/RunTreeDag';
 import { createResource } from '@corpus/ui/resource';
+import type { RouteSectionProps } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show, untrack } from 'solid-js';
 import { BOOKS, isBook, SECTIONS } from '../lib/books.ts';
+import { alignHref } from '../lib/routes.ts';
 import { anchorLabel, versesOf } from './align.ts';
+import { goTo } from './navigate.ts';
 
 interface Verse {
   n: number;
@@ -61,8 +64,12 @@ const fmtMs = (n: number | null) =>
 const fmtUsd = (u: number | null) =>
   u == null ? '' : u < 0.01 ? `$${u.toFixed(4)}` : `$${u.toFixed(3)}`;
 
-export function AlignPage(): JSX.Element {
-  const params = new URLSearchParams(window.location.search);
+export function AlignPage(props: Partial<RouteSectionProps> = {}): JSX.Element {
+  // The router's address, not window.location: on a move from another page the
+  // browser's address changes only after this page has opened.
+  const params = new URLSearchParams(
+    untrack(() => props.location?.search) ?? window.location.search,
+  );
   const initialBook = (() => {
     const b = params.get('book');
     return b && isBook(b) ? b : 'Genesis';
@@ -88,11 +95,8 @@ export function AlignPage(): JSX.Element {
 
   // Writes land on the next flush, so callers pass the values they just set.
   const syncUrl = (next: { lang?: 'en' | 'he'; book?: string; chapter?: number } = {}) => {
-    const u = new URL(window.location.href);
-    u.searchParams.set('lang', next.lang ?? uiLang());
-    u.searchParams.set('book', next.book ?? book());
-    u.searchParams.set('chapter', String(next.chapter ?? chapter()));
-    window.history.replaceState(null, '', u);
+    const to = alignHref(next.book ?? book(), next.chapter ?? chapter(), next.lang ?? uiLang());
+    goTo(to, { replace: true, scroll: false });
   };
   const nav = (nextBook: string, nextChapter: number) => {
     const chapterValue = Number.isFinite(nextChapter) ? Math.max(1, Math.floor(nextChapter)) : 1;

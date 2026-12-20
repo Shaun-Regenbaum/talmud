@@ -21,6 +21,7 @@
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { dafHref, pageHref } from '../lib/routes';
 import { KIND_COLOR, KIND_DASH, stmtRelKind } from './ArgumentFlowGraph';
 import { type EgoRow, type EgoWire, groupEgoEdges, splitDafLabel } from './egoNetwork';
 import {
@@ -72,10 +73,9 @@ function truncateName(name: string, max = 24): string {
   return `${name.slice(0, cut > 8 ? cut : max - 1)}…`;
 }
 
-function dafHref(label: string): string | null {
+function dafLink(label: string): string | null {
   const d = splitDafLabel(label);
-  if (!d) return null;
-  return `?tractate=${encodeURIComponent(d.tractate)}&page=${encodeURIComponent(d.page)}#daf`;
+  return d ? dafHref(d.tractate, d.page) : null;
 }
 
 const GENERATION_BAR_INSET = 8;
@@ -397,7 +397,7 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
                                 <For each={g.dots}>
                                   {(d) => (
                                     <a
-                                      href={`#sages/${d.row.other.slug}`}
+                                      href={pageHref('sages', d.row.other.slug)}
                                       aria-label={d.row.other.name}
                                       onMouseEnter={() => setHover(d.row.other.slug)}
                                       onMouseLeave={() => setHover(null)}
@@ -606,7 +606,7 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
                               }}
                             >
                               <a
-                                href={`#sages/${row.other.slug}`}
+                                href={pageHref('sages', row.other.slug)}
                                 style={{
                                   'font-weight': 600,
                                   color: '#222',
@@ -674,7 +674,7 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
                                 <For each={row.dafs}>
                                   {(d) => (
                                     <a
-                                      href={dafHref(d) ?? '#'}
+                                      href={dafLink(d) ?? '#'}
                                       style={{
                                         border: '1px solid #d8d2c4',
                                         'border-radius': '6px',
