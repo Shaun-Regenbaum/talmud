@@ -10,8 +10,9 @@
  * This renders DEFINITIONS (what connects to what), not cached instances — it
  * never calls /api/run.
  */
-import { createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { orthogonalEdgePath } from './flow/orthogonalEdge';
 import { ancestorsOf, connectedClosure, type Graph, type GraphNode } from './howItWorks/graphModel';
 import { ACCENTS } from './sidebar/primitives';
@@ -138,7 +139,7 @@ export function HowItWorksGraph(props: Props): JSX.Element {
     if (typeof ResizeObserver === 'undefined') return; // e.g. jsdom
     const ro = new ResizeObserver(() => setContainerW(containerEl?.clientWidth ?? 0));
     ro.observe(containerEl);
-    onCleanup(() => ro.disconnect());
+    return () => ro.disconnect();
   });
 
   // Pan only when the drag starts on empty SVG canvas (target is the <svg>),
@@ -313,7 +314,7 @@ export function HowItWorksGraph(props: Props): JSX.Element {
                 <g
                   role="button"
                   tabindex={0}
-                  aria-pressed={isSel()}
+                  aria-pressed={isSel() ? 'true' : 'false'}
                   aria-label={`${n.kind} ${n.id}`}
                   style={{ cursor: 'pointer', opacity: lit() ? 1 : 0.22 }}
                   onMouseEnter={() => setHovered(n.id)}

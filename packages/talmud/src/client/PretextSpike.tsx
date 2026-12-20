@@ -1,6 +1,6 @@
 import { layoutWithLines, prepareWithSegments } from '@chenglou/pretext';
-import { createEffect, createSignal, For, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
+import { createEffect, createSignal, For, Show } from 'solid-js';
 import type { TalmudPageData } from '../lib/sefref';
 
 const WIDTH = 300;
@@ -77,11 +77,15 @@ export default function PretextSpike() {
     setPretext(measurePretext(text));
   };
 
-  createEffect(() => {
-    if (daf() && fontsReady()) {
-      requestAnimationFrame(run);
-    }
-  });
+  createEffect(
+    () => {
+      const d = daf();
+      return d && fontsReady() ? d : null;
+    },
+    (d) => {
+      if (d) requestAnimationFrame(run);
+    },
+  );
 
   return (
     <main style={{ 'max-width': '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>

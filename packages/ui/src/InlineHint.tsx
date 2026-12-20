@@ -1,5 +1,5 @@
+import { type JSX, Portal } from '@solidjs/web';
 import { createSignal, createUniqueId, onCleanup, Show } from 'solid-js';
-import { Portal, type JSX } from '@solidjs/web';
 
 /** An inline explanation that works with a pointer, keyboard, or touch. */
 export function InlineHint(props: {
@@ -60,8 +60,7 @@ export function InlineHint(props: {
             <div
               id={id}
               role="tooltip"
-              class="ui-hint-tip"
-              classList={{ below: point().below }}
+              class={['ui-hint-tip', { below: point().below }]}
               style={{ left: `${point().x}px`, top: `${point().y}px` }}
             >
               {props.content}

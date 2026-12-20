@@ -7,9 +7,10 @@
  *   - GET /api/derived-flow supplies the deterministic cross-section edges,
  *     merged UNDER the AI flow via mergeFlows (AI keeps final say).
  */
-import { createMemo, createSignal, Show } from 'solid-js';
+
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { mergeFlows } from '../lib/typing/flowMerge';
 import type { StatementSpine as StatementSpineData } from '../lib/typing/statementSpine';
 import ArgumentFlowGraph, {

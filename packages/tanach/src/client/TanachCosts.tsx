@@ -1,10 +1,10 @@
 import '@corpus/ui/usage.css';
 import type { UsageEntry, UsageSummary } from '@corpus/core/telemetry/types';
+import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
 import { UsagePage as SharedUsagePage } from '@corpus/ui/UsagePage';
-import { createSignal, Show } from 'solid-js';
-import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { t } from './i18n';
 
 interface UsageLedger {

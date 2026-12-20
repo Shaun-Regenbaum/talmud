@@ -1,5 +1,5 @@
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 export interface LinePoint {
   label: string;
   value: number;

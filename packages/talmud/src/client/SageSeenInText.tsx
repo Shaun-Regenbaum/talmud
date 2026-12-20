@@ -1,8 +1,9 @@
 /** What the Talmud text says about this sage: who they ask, answer, teach and are linked to, with the words. */
-import { StatusMessage } from '@corpus/ui/Study';
-import { For, Show } from 'solid-js';
+
 import { createResource } from '@corpus/ui/resource';
+import { StatusMessage } from '@corpus/ui/Study';
 import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import type { SageLink } from '../lib/sage-graph/sage-links';
 import { lang, t } from './i18n';
 import { sefariaUrl } from './sageInteractions';

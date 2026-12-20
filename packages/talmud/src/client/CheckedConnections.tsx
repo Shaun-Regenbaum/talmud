@@ -1,6 +1,6 @@
+import { createResource } from '@corpus/ui/resource';
 import { SectionHeading, StatusMessage } from '@corpus/ui/Study';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
-import { createResource } from '@corpus/ui/resource';
 import type { CheckedConnection, CheckedGraph, CheckedNode } from '../lib/sage-graph/types';
 import { fetchCheckedGraph, type GraphQuery } from './checkedGraph';
 import { lang, t } from './i18n';
@@ -16,11 +16,13 @@ export function CheckedConnections(props: {
 }) {
   const [cursor, setCursor] = createSignal('');
   const [fixedRevision, setFixedRevision] = createSignal('');
-  createEffect(() => {
-    void JSON.stringify([props.query, props.revision]);
-    setCursor('');
-    setFixedRevision('');
-  });
+  createEffect(
+    () => JSON.stringify([props.query, props.revision]),
+    () => {
+      setCursor('');
+      setFixedRevision('');
+    },
+  );
   const [result, { refetch }] = createResource(
     () =>
       props.query

@@ -16,9 +16,9 @@ import { Drawer } from '@corpus/ui/Drawer';
 import type { RunTree } from '@corpus/ui/RunTree';
 import { RunTreeDag } from '@corpus/ui/RunTreeDag';
 import { RunWaterfall, type WaterfallRow } from '@corpus/ui/RunWaterfall';
-import { createSignal, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 
 interface RunRow {
   id: string;

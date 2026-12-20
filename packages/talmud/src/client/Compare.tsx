@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { fixtureById, fixtures } from '../fixtures';
 import type { LayoutResult } from '../lib/daf-render';
 import { DafRenderer } from '../lib/daf-render';
@@ -70,10 +70,10 @@ export default function Compare() {
   const current = () => fixtureById[fixtureId()] ?? fixtures[0];
   const currentIdx = () => fixtures.findIndex((f) => f.id === fixtureId());
 
-  const updateUrl = () => {
+  const updateUrl = (fixture: string, width: number) => {
     const u = new URL(window.location.href);
-    u.searchParams.set('fixture', fixtureId());
-    u.searchParams.set('w', String(contentWidth()));
+    u.searchParams.set('fixture', fixture);
+    u.searchParams.set('w', String(width));
     window.history.replaceState({}, '', u.toString());
   };
 
@@ -81,7 +81,7 @@ export default function Compare() {
     setFixtureId(id);
     setOurs(null);
     setTheirs(null);
-    updateUrl();
+    updateUrl(id, contentWidth());
   };
 
   const goPrev = () => {
@@ -95,7 +95,7 @@ export default function Compare() {
 
   // Arrow-key navigation across fixtures. Ignore when the user is interacting
   // with form elements so dropdowns and slider still work.
-  createEffect(() => {
+  onSettled(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.isContentEditable)) return;
@@ -108,7 +108,7 @@ export default function Compare() {
       }
     };
     window.addEventListener('keydown', onKey);
-    onCleanup(() => window.removeEventListener('keydown', onKey));
+    return () => window.removeEventListener('keydown', onKey);
   });
 
   return (
@@ -187,8 +187,9 @@ export default function Compare() {
             step={10}
             value={contentWidth()}
             onInput={(e) => {
-              setContentWidth(Number(e.currentTarget.value));
-              updateUrl();
+              const width = Number(e.currentTarget.value);
+              setContentWidth(width);
+              updateUrl(fixtureId(), width);
             }}
             style={{ width: '12rem' }}
           />

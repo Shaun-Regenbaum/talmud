@@ -14,8 +14,8 @@
  * fan-in edges.
  */
 
-import { Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import {
   CANVAS,
   CANVAS_BORDER,

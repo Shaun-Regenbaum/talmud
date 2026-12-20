@@ -5,6 +5,7 @@ import {
   CONNECTOR_CLEARANCE,
   routeConnector,
 } from '@corpus/ui/graph/geometry';
+import type { JSX } from '@solidjs/web';
 /**
  * SpineFlowGraph — the whole tractate's argument flow as ONE continuous SVG.
  *
@@ -20,7 +21,6 @@ import {
  * Hidden #spine page only.
  */
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import type { JSX } from '@solidjs/web';
 import { dafTarget } from '../lib/context/linkTarget';
 import { dafRefHe, pageLabelHe } from '../lib/sefref/tractates';
 import type { StatementLink, StatementNode } from '../lib/typing/statementSpine';

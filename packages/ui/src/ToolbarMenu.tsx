@@ -1,5 +1,5 @@
-import { onCleanup, onSettled } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { onCleanup, onSettled } from 'solid-js';
 
 /** Native disclosure: links keep ordinary Tab navigation and browser semantics. */
 export function ToolbarMenu(props: { label: string; children: JSX.Element }): JSX.Element {

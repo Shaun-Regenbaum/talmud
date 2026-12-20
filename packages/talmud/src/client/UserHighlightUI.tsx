@@ -1,5 +1,5 @@
-import { createSignal, For, onCleanup, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { t } from './i18n';
 import { HIGHLIGHT_COLORS, type UserHighlight } from './userHighlights';
 
@@ -203,7 +203,7 @@ export function NotesPanel(props: {
             // biome-ignore lint/a11y/useSemanticElements: the row nests a delete button; a native button cannot contain another button
             <div
               role="button"
-              tabIndex={0}
+              tabindex={0}
               style={{
                 padding: '0.55rem 0.8rem',
                 'border-bottom': '1px solid #f3f3f3',

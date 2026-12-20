@@ -1,4 +1,6 @@
+import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
+import type { JSX } from '@solidjs/web';
 /**
  * Where in Shas does this sage speak? A SKYLINE: one column per masechet in
  * seder order (width ∝ the masechet's size), bar HEIGHT = how often the sage
@@ -14,8 +16,6 @@ import { StatusMessage } from '@corpus/ui/Study';
  * rebuild).
  */
 import { createMemo, For, Show } from 'solid-js';
-import { createResource } from '@corpus/ui/resource';
-import type { JSX } from '@solidjs/web';
 import { iterAmudim } from '../lib/sefref/amudim';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 import { colorForGeneration } from './generations';

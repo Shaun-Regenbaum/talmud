@@ -355,3 +355,101 @@ binding = "SOURCE_READINGS_OTHER_DB"
 database_name = "talmud-source-readings-other-staging"
 database_id = "57b0591f-4bf2-408f-a932-e118a0770a46"
 migrations_dir = "migrations-sage-graph"
+
+# v2: a preview of the Solid 2 build at v2.talmud.dev. It is staging with its
+# own name and address: staging's cache, databases, queue, generator and
+# capped AI key, so it never touches production data. It sends no analytics,
+# so preview traffic does not count in the production numbers.
+[env.v2]
+name = "talmud-v2"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "v2.talmud.dev", custom_domain = true }]
+worker_loaders = [{ binding = "LOADER" }]
+analytics_engine_datasets = []
+send_email = []
+
+[env.v2.ai]
+binding = "AI"
+
+[[env.v2.workflows]]
+name = "daf-warm-gen-staging"
+binding = "DAF_WARM_WORKFLOW"
+class_name = "DafWarmWorkflow"
+script_name = "talmud-gen-staging"
+
+[[env.v2.ratelimits]]
+name = "STUDY_LIMITER"
+namespace_id = "1031"
+simple = { limit = 120, period = 60 }
+
+[[env.v2.ratelimits]]
+name = "API_LIMITER"
+namespace_id = "1011"
+simple = { limit = 300, period = 60 }
+
+[[env.v2.ratelimits]]
+name = "API_GEN_LIMITER"
+namespace_id = "1012"
+simple = { limit = 20, period = 60 }
+
+[env.v2.vars]
+APP_ENV = "staging"
+BILLING_APP = "talmud"
+WORKER_ROLE = "reader"
+AI_GATEWAY_ID = "talmud"
+DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4-pro"
+OPENROUTER_GATEWAY_PROVIDER = "openrouter"
+DAILY_BUDGET_USD = "20"
+HOURLY_CUSTOM_BUDGET_USD = "5"
+PUBLIC_ORIGIN = "https://v2.talmud.dev"
+LEARNED_ADJACENCY = "1"
+
+[env.v2.triggers]
+crons = []
+
+[[env.v2.queues.producers]]
+queue = "enrichment-jobs-staging"
+binding = "ENRICHMENT_QUEUE"
+
+[[env.v2.kv_namespaces]]
+binding = "CACHE"
+id = "74de4dafe9e94071bcce4ac2873ba043"
+
+[[env.v2.d1_databases]]
+binding = "BILLING_DB"
+database_name = "corpus-billing-staging"
+database_id = "49930fc7-f92a-446b-886d-0ec8ae882dc6"
+migrations_dir = "migrations"
+
+[[env.v2.services]]
+binding = "TANACH"
+service = "tanach-staging"
+
+[[env.v2.services]]
+binding = "STAGING_SOURCE"
+service = "corpus-staging-source"
+
+[env.v2.assets]
+directory = "./dist/client"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/", "/api/*", "/mcp", "/gallery-api/*"]
+
+[[env.v2.d1_databases]]
+binding = "SAGE_GRAPH_DB"
+database_name = "talmud-sage-graph-staging"
+database_id = "c1f6d83d-bc0f-4777-bb9f-435a5adba309"
+migrations_dir = "migrations-sage-graph"
+
+[[env.v2.d1_databases]]
+binding = "SOURCE_READINGS_BAVLI_DB"
+database_name = "talmud-source-readings-bavli-staging"
+database_id = "d3f2040c-606c-449c-834a-1ab931907b40"
+migrations_dir = "migrations-sage-graph"
+
+[[env.v2.d1_databases]]
+binding = "SOURCE_READINGS_OTHER_DB"
+database_name = "talmud-source-readings-other-staging"
+database_id = "57b0591f-4bf2-408f-a932-e118a0770a46"
+migrations_dir = "migrations-sage-graph"

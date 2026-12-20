@@ -1,6 +1,6 @@
 import { Button } from '@corpus/ui/Button';
-import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import DafViewer from '../DafViewer';
 import { t, uiLang } from '../i18n';
 import { currentClause, readingPosition, type Shiur, sourcePage, stamp } from './model';
@@ -37,41 +37,48 @@ export function ShiurDemo() {
     page: string;
     segment: number;
   } | null>(null);
-  createEffect(() => {
-    const invite = noteInvite();
-    if (
-      invite &&
-      (!follow() ||
-        !autoNotes() ||
-        (invite.key === 'pious-man'
-          ? time() < 185.5 || time() >= 250
-          : time() < 793 || time() >= 850))
-    )
-      setNoteInvite(null);
-    const point = studyPoint();
-    if (
-      point &&
-      (!follow() ||
-        !autoNotes() ||
-        (point.key.startsWith('pious-man')
-          ? time() < 185.5 || time() >= 250
-          : time() < 793 || time() >= 850))
-    )
-      setStudyPoint(undefined);
-  });
+  createEffect(
+    () => {
+      const invite = noteInvite();
+      const dropInvite =
+        invite &&
+        (!follow() ||
+          !autoNotes() ||
+          (invite.key === 'pious-man'
+            ? time() < 185.5 || time() >= 250
+            : time() < 793 || time() >= 850));
+      const point = studyPoint();
+      const dropPoint =
+        point &&
+        (!follow() ||
+          !autoNotes() ||
+          (point.key.startsWith('pious-man')
+            ? time() < 185.5 || time() >= 250
+            : time() < 793 || time() >= 850));
+      return { dropInvite, dropPoint };
+    },
+    ({ dropInvite, dropPoint }) => {
+      if (dropInvite) setNoteInvite(null);
+      if (dropPoint) setStudyPoint(undefined);
+    },
+  );
   const offered = new Set<string>();
-  createEffect(() => {
-    if (!playing() || !follow() || !autoNotes()) return;
-    const points = [
-      { key: 'pious-man', start: 185.5, end: 250, page: '33a', segment: 0 },
-      { key: 'hanina', start: 793, end: 850, page: '33a', segment: 7 },
-    ];
-    const point = points.find((p) => time() >= p.start && time() < p.end);
-    if (!point || offered.has(point.key)) return;
-    offered.add(point.key);
-    if (innerWidth <= 767) setNoteInvite(point);
-    else setStudyPoint(point);
-  });
+  createEffect(
+    () => {
+      if (!playing() || !follow() || !autoNotes()) return undefined;
+      const points = [
+        { key: 'pious-man', start: 185.5, end: 250, page: '33a', segment: 0 },
+        { key: 'hanina', start: 793, end: 850, page: '33a', segment: 7 },
+      ];
+      return points.find((p) => time() >= p.start && time() < p.end);
+    },
+    (point) => {
+      if (!point || offered.has(point.key)) return;
+      offered.add(point.key);
+      if (innerWidth <= 767) setNoteInvite(point);
+      else setStudyPoint(point);
+    },
+  );
   let panelButton: HTMLButtonElement | undefined;
   let audio: HTMLAudioElement | undefined, host: HTMLDivElement | undefined;
   let repaint = 0,
@@ -213,25 +220,38 @@ export function ShiurDemo() {
       }
     }
   }
-  createEffect(() => {
-    candidate();
-    position().held;
-    follow();
-    followedPage();
-    scheduleHighlight();
-  });
-  createEffect(() => {
-    if (panel())
-      requestAnimationFrame(() =>
-        player?.querySelector<HTMLElement>('.dock-panel button')?.focus(),
-      );
-  });
+  createEffect(
+    () => [candidate(), position().held, follow(), followedPage()],
+    () => {
+      scheduleHighlight();
+    },
+  );
+  // The toolbar only renders once the shiur has loaded; track its height from then on.
+  createEffect(
+    () => !!shiur(),
+    (ready) => {
+      const el = player;
+      if (!ready || !el) return;
+      const observer = new ResizeObserver(() => setPlayerHeight(el.getBoundingClientRect().height));
+      observer.observe(el);
+      setPlayerHeight(el.getBoundingClientRect().height);
+      return () => observer.disconnect();
+    },
+  );
+  createEffect(
+    () => panel(),
+    (open) => {
+      if (open)
+        requestAnimationFrame(() =>
+          player?.querySelector<HTMLElement>('.dock-panel button')?.focus(),
+        );
+    },
+  );
   onSettled(() => {
     const closePanel = (e: PointerEvent) => {
       if (panel() && e.target instanceof Node && !player?.contains(e.target)) setPanel(null);
     };
     document.addEventListener('pointerdown', closePanel);
-    onCleanup(() => document.removeEventListener('pointerdown', closePanel));
     const observer = new MutationObserver(scheduleHighlight);
     if (host)
       observer.observe(host, {
@@ -240,12 +260,13 @@ export function ShiurDemo() {
         attributes: true,
         attributeFilter: ['data-reader-page'],
       });
-    onCleanup(() => {
+    return () => {
       observer.disconnect();
       cancelAnimationFrame(repaint);
       cancelAnimationFrame(revealFrame);
       audio?.pause();
-    });
+      document.removeEventListener('pointerdown', closePanel);
+    };
   });
   return (
     <div
@@ -261,12 +282,6 @@ export function ShiurDemo() {
             class="shiur-toolbar"
             ref={(el) => {
               player = el;
-              const observer = new ResizeObserver(() =>
-                setPlayerHeight(el.getBoundingClientRect().height),
-              );
-              observer.observe(el);
-              setPlayerHeight(el.getBoundingClientRect().height);
-              onCleanup(() => observer.disconnect());
             }}
           >
             <audio
@@ -289,7 +304,7 @@ export function ShiurDemo() {
                 onClick={() => void toggle()}
               >
                 <span
-                  classList={{ 'play-glyph': !playing(), 'pause-glyph': playing() }}
+                  class={{ 'play-glyph': !playing(), 'pause-glyph': playing() }}
                   aria-hidden="true"
                 />
               </Button>
@@ -313,8 +328,9 @@ export function ShiurDemo() {
                   value={speed()}
                   aria-label={t('shiur.speed')}
                   onChange={(e) => {
-                    setSpeed(Number(e.currentTarget.value));
-                    if (audio) audio.playbackRate = speed();
+                    const next = Number(e.currentTarget.value);
+                    setSpeed(next);
+                    if (audio) audio.playbackRate = next;
                   }}
                 >
                   <option value="1">1×</option>
@@ -447,7 +463,7 @@ export function ShiurDemo() {
                       {(c, i) => (
                         <button
                           type="button"
-                          classList={{ selected: chapter()?.start === c.start }}
+                          class={{ selected: chapter()?.start === c.start }}
                           onClick={() => {
                             seek(c.start);
                             setPanel(null);
@@ -493,8 +509,9 @@ export function ShiurDemo() {
                         <select
                           value={speed()}
                           onChange={(e) => {
-                            setSpeed(Number(e.currentTarget.value));
-                            if (audio) audio.playbackRate = speed();
+                            const next = Number(e.currentTarget.value);
+                            setSpeed(next);
+                            if (audio) audio.playbackRate = next;
                           }}
                         >
                           <option value="1">1×</option>

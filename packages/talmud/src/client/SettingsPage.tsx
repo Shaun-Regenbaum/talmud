@@ -8,9 +8,10 @@
  * task. So this page displays the config — it doesn't mutate it. The probe
  * still works for checking a model's connectivity through the AI Gateway.
  */
-import { createSignal, For, Show } from 'solid-js';
+
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show } from 'solid-js';
 import { t } from './i18n';
 
 type LLMModelId = `@cf/${string}` | `openrouter/${string}`;

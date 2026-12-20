@@ -8,8 +8,9 @@
  * verses" are drawn from REF_USE below: those lookups feed a note's deeper notes,
  * not the note itself, so the mark records do not list them.
  */
-import { createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { t } from './i18n';
 import { type CacheStats, fmtInt } from './UsagePage';
 
@@ -56,7 +57,7 @@ type Line = { src: string; mark: string; d: string; dashed: boolean };
 function Bar(props: { value: number; of: number; thin?: boolean; tone?: string }): JSX.Element {
   const pct = () => (props.of > 0 ? Math.min(100, (props.value / props.of) * 100) : 0);
   return (
-    <div class="made-bar" classList={{ thin: !!props.thin }}>
+    <div class={['made-bar', { thin: !!props.thin }]}>
       <i style={{ width: `${pct()}%`, background: props.tone }} />
     </div>
   );
@@ -179,7 +180,7 @@ export function DataFlow(props: { stats: CacheStats }): JSX.Element {
     const ro = new ResizeObserver(measure);
     if (grid) ro.observe(grid);
     measure();
-    onCleanup(() => ro.disconnect());
+    return () => ro.disconnect();
   });
 
   const toggle = (key: string) =>
@@ -219,12 +220,14 @@ export function DataFlow(props: { stats: CacheStats }): JSX.Element {
             {(l) => (
               <path
                 d={l.d}
-                class="made-line"
-                classList={{
-                  on: litLine(l.src, l.mark) === true,
-                  off: litLine(l.src, l.mark) === false,
-                  dashed: l.dashed,
-                }}
+                class={[
+                  'made-line',
+                  {
+                    on: litLine(l.src, l.mark) === true,
+                    off: litLine(l.src, l.mark) === false,
+                    dashed: l.dashed,
+                  },
+                ]}
               />
             )}
           </For>
@@ -232,13 +235,15 @@ export function DataFlow(props: { stats: CacheStats }): JSX.Element {
             {(a) => (
               <path
                 d={a.d}
-                class="made-arc"
-                classList={{
-                  on: (() => {
-                    const f = focus();
-                    return !!f && 'mark' in f && f.mark === a.from;
-                  })(),
-                }}
+                class={[
+                  'made-arc',
+                  {
+                    on: (() => {
+                      const f = focus();
+                      return !!f && 'mark' in f && f.mark === a.from;
+                    })(),
+                  },
+                ]}
               />
             )}
           </For>
@@ -257,12 +262,14 @@ export function DataFlow(props: { stats: CacheStats }): JSX.Element {
                   ref={(el) => {
                     cards[key] = el;
                   }}
-                  class="made-card"
-                  classList={{
-                    lit: litSrc(s.id) === true,
-                    dim: litSrc(s.id) === false,
-                    open: open().has(key),
-                  }}
+                  class={[
+                    'made-card',
+                    {
+                      lit: litSrc(s.id) === true,
+                      dim: litSrc(s.id) === false,
+                      open: open().has(key),
+                    },
+                  ]}
                   onMouseEnter={() => setFocus({ src: s.id })}
                   onMouseLeave={() => setFocus(null)}
                 >
@@ -345,12 +352,14 @@ export function DataFlow(props: { stats: CacheStats }): JSX.Element {
                   ref={(el) => {
                     cards[key] = el;
                   }}
-                  class="made-card note"
-                  classList={{
-                    lit: litMark(m.id) === true,
-                    dim: litMark(m.id) === false,
-                    open: open().has(key),
-                  }}
+                  class={[
+                    'made-card note',
+                    {
+                      lit: litMark(m.id) === true,
+                      dim: litMark(m.id) === false,
+                      open: open().has(key),
+                    },
+                  ]}
                   onMouseEnter={() => setFocus({ mark: m.id })}
                   onMouseLeave={() => setFocus(null)}
                 >

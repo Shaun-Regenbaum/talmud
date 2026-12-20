@@ -10,9 +10,9 @@
 
 import type { RunResult, RunTree, TreeNode } from '@corpus/ui/RunTree';
 import { RunTreeDag as SharedRunTreeDag } from '@corpus/ui/RunTreeDag';
-import { createEffect, createSignal, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, Show } from 'solid-js';
 import { lang } from './i18n';
 
 export function RunTreeDag(props: {
@@ -23,11 +23,13 @@ export function RunTreeDag(props: {
 }): JSX.Element {
   const [expanded, setExpanded] = createSignal<Set<string>>(new Set([props.pieceId]));
   const [selected, setSelected] = createSignal<string | null>(props.pieceId);
-  createEffect(() => {
-    const p = props.pieceId;
-    setExpanded(new Set([p]));
-    setSelected(p);
-  });
+  createEffect(
+    () => props.pieceId,
+    (p) => {
+      setExpanded(new Set([p]));
+      setSelected(p);
+    },
+  );
   const toggleExpand = (id: string) =>
     setExpanded((prev) => {
       const n = new Set(prev);

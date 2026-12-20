@@ -5,8 +5,8 @@
  * `.ui-lang-toggle` in components.css.
  */
 
-import { For } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 
 type ToggleLang = 'en' | 'he' | 'fr' | 'es';
 
@@ -37,8 +37,8 @@ export function LangToggle<L extends ToggleLang = 'en' | 'he'>(
         {(l) => (
           <button
             type="button"
-            classList={{ active: props.lang === l }}
-            aria-pressed={props.lang === l}
+            class={{ active: props.lang === l }}
+            aria-pressed={props.lang === l ? 'true' : 'false'}
             onClick={() => props.onChange(l)}
           >
             {LABELS[l]}

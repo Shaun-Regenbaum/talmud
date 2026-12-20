@@ -13,8 +13,8 @@ import {
   routeConnector,
   assignLanes as sharedLanes,
 } from '@corpus/ui/graph/geometry';
-import { createMemo, createSignal, For } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For } from 'solid-js';
 import { linkTarget } from '../lib/context/linkTarget';
 import type { SectionExit } from '../lib/context/sectionExits';
 import type { StatementLink, StatementNode } from '../lib/typing/statementSpine';

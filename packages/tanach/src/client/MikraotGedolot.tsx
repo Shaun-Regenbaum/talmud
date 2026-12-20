@@ -1,8 +1,8 @@
 import { paintRangeOverlay, resetOverlay } from '@corpus/ui/highlightOverlay';
 import { clusterByLine, MarginPod } from '@corpus/ui/MarginPod';
-import { createEffect, createMemo, createSignal, For, Index, onCleanup, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { DafRenderer } from '../lib/daf-render/index.ts';
 import { generatedTextFor } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew.ts';
@@ -226,27 +226,26 @@ export function MikraotGedolot(props: {
 
   // Re-measure after the daf lays out / inputs change. The daf renders async, so
   // give it a couple of frames.
-  createEffect(() => {
-    data();
-    width();
-    reflow();
-    props.sections;
-    props.sources;
-    props.lang;
-    requestAnimationFrame(() =>
+  createEffect(
+    () => [data(), width(), reflow(), props.sections, props.sources, props.lang],
+    () => {
       requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          measure();
-          paintSegments();
-        }),
-      ),
-    );
-  });
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            measure();
+            paintSegments();
+          }),
+        ),
+      );
+    },
+  );
   // Persist-highlight the verse whose drawer is open.
-  createEffect(() => {
-    const v = props.activeVerse;
-    requestAnimationFrame(() => highlight(v == null ? null : String(v)));
-  });
+  createEffect(
+    () => props.activeVerse,
+    (v) => {
+      requestAnimationFrame(() => highlight(v == null ? null : String(v)));
+    },
+  );
 
   return (
     <main class="mg-main" ref={mainEl}>
@@ -294,7 +293,7 @@ export function MikraotGedolot(props: {
                 </button>
               )}
             </For>
-            <Index each={icons()}>
+            <For each={icons()} keyed={false}>
               {(pod) => (
                 <MarginPod
                   items={pod().items.map(({ verse, kind }) => ({
@@ -325,7 +324,7 @@ export function MikraotGedolot(props: {
                   }
                 />
               )}
-            </Index>
+            </For>
             <p class="mg-caption">
               <span class="he">{d().heRef}</span>
               <span class="apparatus">פנים · רש״י · אונקלוס</span>

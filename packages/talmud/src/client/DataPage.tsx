@@ -5,8 +5,8 @@
  * explorer; and the names we have not matched yet.
  */
 import { FilterChip } from '@corpus/ui/Study';
-import { createSignal, For, onSettled, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import './debug-controls.css';
 import { DataFlow } from './DataFlow';
 import { DataSky, loadSageNetwork } from './DataSky';

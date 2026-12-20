@@ -16,8 +16,8 @@
  * Only one pod is open on the page at a time, and the others fade back.
  */
 
-import { createMemo, createSignal, createUniqueId, Index, onCleanup, onSettled } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, createUniqueId, For, onSettled } from 'solid-js';
 import { colorForKind, GLYPH_SCALE, ReaderIcon, type ReaderIconKind } from './ReaderIcon';
 import './marginpod.css';
 
@@ -168,19 +168,21 @@ export function MarginPod(props: MarginPodProps): JSX.Element {
   onSettled(() => {
     listen();
     pods.set(id, { root: () => root, close });
-  });
-  onCleanup(() => {
-    clearTimeout(openTimer);
-    clearTimeout(closeTimer);
-    pods.delete(id);
-    if (openPod() === id) setOpenPod(null);
-    // A pod removed while pointed at leaves no highlight behind. Deferred: the
-    // reader must not write state in the middle of this teardown.
-    if (previewOwner === id) {
-      previewOwner = null;
-      const clear = props.onPreview;
-      queueMicrotask(() => clear?.(null));
-    }
+    // Returned rather than onCleanup: it writes openPod, and a signal write
+    // inside onCleanup throws in dev.
+    return () => {
+      clearTimeout(openTimer);
+      clearTimeout(closeTimer);
+      pods.delete(id);
+      if (openPod() === id) setOpenPod(null);
+      // A pod removed while pointed at leaves no highlight behind. Deferred: the
+      // reader must not write state in the middle of this teardown.
+      if (previewOwner === id) {
+        previewOwner = null;
+        const clear = props.onPreview;
+        queueMicrotask(() => clear?.(null));
+      }
+    };
   });
 
   const layout = createMemo(() => {
@@ -241,8 +243,10 @@ export function MarginPod(props: MarginPodProps): JSX.Element {
     // biome-ignore lint/a11y/noStaticElementInteractions: the pod listens for its own buttons (hover to spread, focus to open, arrows to move); every action is one of those buttons
     <div
       ref={root}
-      class="margin-pod"
-      classList={{ 'is-open': layout().spread, 'is-touch': mode() === 'touch', 'is-dim': dim() }}
+      class={[
+        'margin-pod',
+        { 'is-open': layout().spread, 'is-touch': mode() === 'touch', 'is-dim': dim() },
+      ]}
       data-count={count()}
       data-text-side={props.textSide}
       style={{ left: typeof props.x === 'number' ? px(props.x) : props.x, top: px(props.y) }}
@@ -333,12 +337,11 @@ export function MarginPod(props: MarginPodProps): JSX.Element {
           left: px(props.textSide === 'left' ? -layout().podW / 2 - 8 : layout().podW / 2),
         }}
       />
-      <Index each={props.items}>
+      <For each={props.items} keyed={false}>
         {(item, i) => (
           <button
             type="button"
-            class="margin-pod-icon"
-            classList={{ 'is-active': props.activeId === item().id }}
+            class={['margin-pod-icon', { 'is-active': props.activeId === item().id }]}
             data-index={i}
             data-kind={item().kind}
             aria-label={item().label}
@@ -353,7 +356,7 @@ export function MarginPod(props: MarginPodProps): JSX.Element {
             <ReaderIcon kind={item().kind} size={Math.round(layout().size * GLYPH_SCALE)} />
           </button>
         )}
-      </Index>
+      </For>
     </div>
   );
 }

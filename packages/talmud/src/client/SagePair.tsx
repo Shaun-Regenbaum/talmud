@@ -1,6 +1,6 @@
+import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { createResource } from '@corpus/ui/resource';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 import { lang, t } from './i18n';
 import { fetchSageInteractions, KINDS, sefariaUrl } from './sageInteractions';
@@ -106,7 +106,7 @@ export function SagePair(props: {
               {(k) => (
                 <button
                   type="button"
-                  aria-pressed={kind()?.kind === k.kind}
+                  aria-pressed={kind()?.kind === k.kind ? 'true' : 'false'}
                   onClick={() => {
                     setChosen(k.kind);
                     setSelected('');
@@ -126,7 +126,7 @@ export function SagePair(props: {
                 <button
                   type="button"
                   class="sages-person-link"
-                  aria-pressed={r === ref()}
+                  aria-pressed={r === ref() ? 'true' : 'false'}
                   onClick={() => setSelected(r)}
                 >
                   {r}
@@ -135,7 +135,7 @@ export function SagePair(props: {
             </For>
           </div>
           <Show when={ref()} fallback={<p>{t('sages.pair.unavailable')}</p>}>
-            <section class="sage-pair-quote" aria-busy={quote.loading}>
+            <section class="sage-pair-quote" aria-busy={quote.loading ? 'true' : 'false'}>
               <h4>{ref()}</h4>
               <Show when={!quote.loading} fallback={<p>{t('sages.list.loading')}</p>}>
                 <Show

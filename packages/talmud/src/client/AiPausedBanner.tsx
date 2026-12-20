@@ -9,8 +9,8 @@
 
 import { AiStatusBanner } from '@corpus/ui/AiStatusBanner';
 import { aiStatus } from '@corpus/ui/aiStatus';
-import { createEffect, createSignal } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal } from 'solid-js';
 import { lang, t } from './i18n';
 
 const CONTACT_HREF = 'mailto:shaunregenbaum@gmail.com?subject=Sponsoring%20the%20Talmud%20project';
@@ -18,19 +18,22 @@ const CONTACT_HREF = 'mailto:shaunregenbaum@gmail.com?subject=Sponsoring%20the%2
 export function AiPausedBanner(): JSX.Element {
   const [remainingUsd, setRemainingUsd] = createSignal<number | null>(null);
   let fetched = false;
-  createEffect(() => {
-    if (!aiStatus() || fetched) return;
-    fetched = true;
-    fetch('/api/shas-cost')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((raw) => {
-        const d = raw as { available?: boolean; remainingUsd?: number } | null;
-        if (d?.available && typeof d.remainingUsd === 'number' && d.remainingUsd > 0) {
-          setRemainingUsd(d.remainingUsd);
-        }
-      })
-      .catch(() => {});
-  });
+  createEffect(
+    () => aiStatus(),
+    (status) => {
+      if (!status || fetched) return;
+      fetched = true;
+      fetch('/api/shas-cost')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((raw) => {
+          const d = raw as { available?: boolean; remainingUsd?: number } | null;
+          if (d?.available && typeof d.remainingUsd === 'number' && d.remainingUsd > 0) {
+            setRemainingUsd(d.remainingUsd);
+          }
+        })
+        .catch(() => {});
+    },
+  );
 
   return (
     <AiStatusBanner

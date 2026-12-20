@@ -1,7 +1,8 @@
 // @ts-expect-error - daf-renderer ships without types
+
+import type { JSX } from '@solidjs/web';
 import Daf from 'daf-renderer';
 import { createEffect, onCleanup } from 'solid-js';
-import type { JSX } from '@solidjs/web';
 
 export interface NpmSpacerReport {
   start: number;
@@ -41,37 +42,53 @@ export function DafRendererNpm(props: DafRendererNpmProps): JSX.Element {
 
   // Recreate the daf-renderer instance whenever its construction-time options
   // (width, font sizes) change. Text-only changes reuse the same instance.
-  createEffect(() => {
-    if (!host) return;
-    const cw = props.contentWidth ?? 720;
-    const mw = props.mainWidth ?? 0.48;
-    const fs = props.fontSize ?? { main: 15, side: 10.5 };
-    const lh = props.lineHeight ?? { main: 17, side: 14 };
-    host.innerHTML = '';
-    const target = document.createElement('div');
-    host.appendChild(target);
-    instance = Daf(target, {
-      contentWidth: `${cw}px`,
-      mainWidth: `${mw * 100}%`,
-      fontSize: { main: `${fs.main}px`, side: `${fs.side}px` },
-      lineHeight: { main: `${lh.main}px`, side: `${lh.side}px` },
-      fontFamily: { main: 'Mekorot Vilna', inner: 'Mekorot Rashi', outer: 'Mekorot Rashi' },
-    });
-    instance!.render(props.main, props.inner, props.outer, props.amud ?? 'a', undefined, () => {
-      if (props.onSpacers && instance) props.onSpacers({ ...instance.spacerHeights });
-    });
-  });
+  createEffect(
+    () => ({
+      cw: props.contentWidth ?? 720,
+      mw: props.mainWidth ?? 0.48,
+      fs: props.fontSize ?? { main: 15, side: 10.5 },
+      lh: props.lineHeight ?? { main: 17, side: 14 },
+      main: props.main,
+      inner: props.inner,
+      outer: props.outer,
+      amud: props.amud ?? 'a',
+      onSpacers: props.onSpacers,
+    }),
+    ({ cw, mw, fs, lh, main, inner, outer, amud, onSpacers }) => {
+      if (!host) return;
+      host.innerHTML = '';
+      const target = document.createElement('div');
+      host.appendChild(target);
+      instance = Daf(target, {
+        contentWidth: `${cw}px`,
+        mainWidth: `${mw * 100}%`,
+        fontSize: { main: `${fs.main}px`, side: `${fs.side}px` },
+        lineHeight: { main: `${lh.main}px`, side: `${lh.side}px` },
+        fontFamily: { main: 'Mekorot Vilna', inner: 'Mekorot Rashi', outer: 'Mekorot Rashi' },
+      });
+      instance!.render(main, inner, outer, amud, undefined, () => {
+        if (onSpacers && instance) onSpacers({ ...instance.spacerHeights });
+      });
+    },
+  );
 
   // Text-only updates — re-render without recreating instance
-  createEffect(() => {
-    const _triggers = [props.main, props.inner, props.outer, props.amud];
-    void _triggers;
-    if (instance) {
-      instance.render(props.main, props.inner, props.outer, props.amud ?? 'a', undefined, () => {
-        if (props.onSpacers && instance) props.onSpacers({ ...instance.spacerHeights });
-      });
-    }
-  });
+  createEffect(
+    () => ({
+      main: props.main,
+      inner: props.inner,
+      outer: props.outer,
+      amud: props.amud ?? 'a',
+      onSpacers: props.onSpacers,
+    }),
+    ({ main, inner, outer, amud, onSpacers }) => {
+      if (instance) {
+        instance.render(main, inner, outer, amud, undefined, () => {
+          if (onSpacers && instance) onSpacers({ ...instance.spacerHeights });
+        });
+      }
+    },
+  );
 
   onCleanup(() => {
     if (host) host.innerHTML = '';

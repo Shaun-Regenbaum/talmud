@@ -14,9 +14,10 @@
  *
  * Notes come from /api/daf-view, the text from /api/daf. Nothing is sample data.
  */
-import { createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
+
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { DafRenderer } from '../lib/daf-render';
 import { normalizeHebrew } from '../lib/sefref/alignment';
 import { ensureMasechetIncipit } from './ensureMasechetIncipit';
@@ -461,7 +462,7 @@ export function DataStart(): JSX.Element {
       measure();
     });
     if (wrap) ro.observe(wrap);
-    onCleanup(() => ro.disconnect());
+    return () => ro.disconnect();
   });
 
   return (
@@ -472,8 +473,8 @@ export function DataStart(): JSX.Element {
           <button
             type="button"
             role="tab"
-            aria-selected={lens() === 'notes'}
-            classList={{ on: lens() === 'notes' }}
+            aria-selected={lens() === 'notes' ? 'true' : 'false'}
+            class={{ on: lens() === 'notes' }}
             onClick={() => {
               setLens('notes');
               setHotSegs(null);
@@ -485,8 +486,8 @@ export function DataStart(): JSX.Element {
           <button
             type="button"
             role="tab"
-            aria-selected={lens() === 'read'}
-            classList={{ on: lens() === 'read' }}
+            aria-selected={lens() === 'read' ? 'true' : 'false'}
+            class={{ on: lens() === 'read' }}
             onClick={() => setLens('read')}
           >
             {t('data.daf.lens.read', { n: String(tally().read) })}
@@ -497,8 +498,7 @@ export function DataStart(): JSX.Element {
             {(k) => (
               <button
                 type="button"
-                class="data-kind"
-                classList={{ off: off().has(k) }}
+                class={['data-kind', { off: off().has(k) }]}
                 style={{ '--c': KIND_COLOR[k] }}
                 onClick={() => toggleKind(k)}
               >
@@ -580,11 +580,13 @@ export function DataStart(): JSX.Element {
                             const b = rel(r);
                             return (
                               <div
-                                class="data-hl"
-                                classList={{
-                                  hot: hot() === p.note.id,
-                                  dim: !!hot() && hot() !== p.note.id,
-                                }}
+                                class={[
+                                  'data-hl',
+                                  {
+                                    hot: hot() === p.note.id,
+                                    dim: !!hot() && hot() !== p.note.id,
+                                  },
+                                ]}
                                 style={{
                                   left: `${b.x}px`,
                                   top: `${b.y}px`,
@@ -629,8 +631,10 @@ export function DataStart(): JSX.Element {
                             calloutEls[n.id] = el;
                           }}
                           role="presentation"
-                          class="data-callout"
-                          classList={{ hot: hot() === n.id, dim: !!hot() && hot() !== n.id }}
+                          class={[
+                            'data-callout',
+                            { hot: hot() === n.id, dim: !!hot() && hot() !== n.id },
+                          ]}
                           style={{
                             '--c': KIND_COLOR[n.kind],
                             left: sideOf(p) === 'left' ? '0px' : `${pageRight() + GAP}px`,
@@ -659,8 +663,7 @@ export function DataStart(): JSX.Element {
                       {(g) => (
                         <button
                           type="button"
-                          class="data-read-group"
-                          classList={{ on: activeGroup()?.id === g.id }}
+                          class={['data-read-group', { on: activeGroup()?.id === g.id }]}
                           style={{ '--c': g.color }}
                           onClick={() => setGroup(g.id)}
                           onMouseEnter={() =>
@@ -707,7 +710,7 @@ export function DataStart(): JSX.Element {
                             {(it) => (
                               // biome-ignore lint/a11y/noNoninteractiveElementInteractions: pointing only shades the lines on the page; the row's text says the same
                               <li
-                                classList={{ whole: !it.segs?.length }}
+                                class={{ whole: !it.segs?.length }}
                                 onMouseEnter={() =>
                                   it.segs?.length && setHotSegs({ segs: it.segs, color: g().color })
                                 }

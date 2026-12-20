@@ -139,9 +139,9 @@ describe('checking a report off', () => {
     // Open the "Done" list so its Restore buttons render.
     localStorage.setItem('usage.collapse.backlog.reportsDone', '1');
     const view = render(() => (
-      <DashboardRequest.Provider value={request}>
+      <DashboardRequest value={request}>
         <BacklogReports reports={{ active: [report], done: [] }} />
-      </DashboardRequest.Provider>
+      </DashboardRequest>
     ));
     const openCount = () => view.getByRole('heading', { level: 3 }).textContent;
     return { view, answers, bodies, openCount };
@@ -182,9 +182,9 @@ describe('checking a report off', () => {
     const request = vi.fn();
     localStorage.setItem('usage.collapse.backlog.reportsDone', '1');
     const view = render(() => (
-      <DashboardRequest.Provider value={request}>
+      <DashboardRequest value={request}>
         <BacklogReports reports={{ active: [report], done: [{ ...report, ts: 2 }] }} readOnly />
-      </DashboardRequest.Provider>
+      </DashboardRequest>
     ));
     expect(view.queryAllByRole('button', { name: /Mark done|Restore/ })).toHaveLength(0);
     expect(view.getByText(/read-only/)).toBeTruthy();

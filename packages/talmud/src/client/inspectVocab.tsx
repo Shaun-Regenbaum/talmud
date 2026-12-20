@@ -8,8 +8,8 @@
  * third kind, drawn by NodeIcon in the DAG.
  */
 
-import { Match, Switch } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { Match, Switch } from 'solid-js';
 
 export interface AnchorType {
   /** Human label (traditional term). */

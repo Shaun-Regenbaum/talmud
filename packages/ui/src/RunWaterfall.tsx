@@ -8,8 +8,8 @@
  * /api/chapter-runs); this just renders. Styling: `.runwf-*` in inspector.css.
  */
 
-import { For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { fmtCost, fmtMs, type IconVariant, NodeIcon } from './RunTree.tsx';
 
 export interface WaterfallRow {
@@ -66,8 +66,7 @@ export function RunWaterfall(props: RunWaterfallProps): JSX.Element {
           return (
             // biome-ignore lint/a11y/noStaticElementInteractions: a waterfall row can't be a real <button> (it's a flex bar layout); role=button + tabindex + keydown make it keyboard-operable
             <div
-              class="runwf-row"
-              classList={{ clickable }}
+              class={['runwf-row', { clickable }]}
               role={clickable ? 'button' : undefined}
               tabindex={clickable ? 0 : undefined}
               title={clickable ? `Inspect ${r.label}` : undefined}
@@ -80,8 +79,7 @@ export function RunWaterfall(props: RunWaterfallProps): JSX.Element {
               }}
             >
               <span
-                class="inspect-dot"
-                classList={{ hit: r.cached }}
+                class={['inspect-dot', { hit: r.cached }]}
                 title={r.cached ? 'cached' : 'not cached'}
               />
               <span class="runwf-icon">

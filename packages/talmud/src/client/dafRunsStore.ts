@@ -13,8 +13,8 @@
  * climb on aiActivity, so it never lags a cold load or stalls below 100%.
  */
 
-import { createEffect, createMemo, createRoot, createSignal, onCleanup } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
+import { createEffect, createMemo, createRoot, createSignal } from 'solid-js';
 import { aiActivity } from './aiActivity';
 import {
   type AnchorGroup,
@@ -84,16 +84,16 @@ const store = createRoot(() => {
   // The snapshot is point-in-time; while anything is warming, re-poll so finished
   // pieces flip to their real cached/cost, then once more right after the live set
   // empties to capture the final state. Bounded — only runs during active warming.
-  createEffect((wasLive: boolean) => {
-    const isLive = !!target() && liveLoading().size > 0;
-    if (isLive) {
-      const h = setInterval(() => refetch(), 2500);
-      onCleanup(() => clearInterval(h));
-    } else if (wasLive && target()) {
-      refetch();
-    }
-    return isLive;
-  }, false);
+  createEffect(
+    () => !!target() && liveLoading().size > 0,
+    (isLive, wasLive = false) => {
+      if (isLive) {
+        const h = setInterval(() => refetch(), 2500);
+        return () => clearInterval(h);
+      }
+      if (wasLive && target()) refetch();
+    },
+  );
   return { runs, refetch, liveLoading, liveCounts };
 });
 

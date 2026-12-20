@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
 import solid from '@solidjs/vite-plugin';
+import { defineConfig } from 'vite';
 
 // Reuse the workspace's existing build tools without starting either worker.
 export default defineConfig({

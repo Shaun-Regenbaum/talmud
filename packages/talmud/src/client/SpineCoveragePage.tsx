@@ -1,6 +1,6 @@
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 import type { StatementSpine } from '../lib/typing/statementSpine';
 import { connectionKinds, FlowLegend } from './ArgumentFlowGraph';
@@ -154,14 +154,18 @@ export function SpineCoveragePage(): JSX.Element {
   type SectionSpine = { index: number; spine: StatementSpine; moves: ArgumentMoveInstance[] };
   const [focusedSec, setFocusedSec] = createSignal<{ page: string; index: number } | null>(null);
   const [selectedStmt, setSelectedStmt] = createSignal<string | null>(null);
-  createEffect(() => {
-    void tractate();
-    setFocusedSec(null);
-  });
-  createEffect(() => {
-    void focusedSec();
-    setSelectedStmt(null);
-  });
+  createEffect(
+    () => tractate(),
+    () => {
+      setFocusedSec(null);
+    },
+  );
+  createEffect(
+    () => focusedSec(),
+    () => {
+      setSelectedStmt(null);
+    },
+  );
   const [spineDaf] = createResource(
     () => (focusedSec() ? `${tractate()}|${focusedSec()!.page}` : null),
     async (key: string): Promise<SectionSpine[]> => {
@@ -681,7 +685,7 @@ export function SpineCoveragePage(): JSX.Element {
                         {/* biome-ignore lint/a11y/useSemanticElements: a native <button> would inject UA layout/typography into this tightly inline-styled grid row; role+tabIndex+keydown give the same semantics */}
                         <div
                           role="button"
-                          tabIndex={0}
+                          tabindex={0}
                           onClick={toggleRow}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {

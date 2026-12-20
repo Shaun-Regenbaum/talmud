@@ -12,8 +12,8 @@
  */
 
 import { fitBbox, GEO_BBOX, GeoMap, type GeoTrajectoryStop } from '@corpus/ui/GeoMap';
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { buildTrajectory, type TrajectoryStop } from '../lib/geographyModel';
 import { collapsePlaced, type PlacedStop, regionTint, stopLatLng, TRAJ_COLOR } from './geoMapBase';
 import { lang, t } from './i18n';
@@ -58,12 +58,14 @@ export default function RabbiTrajectoryMap(props: Props): JSX.Element {
   // never toggles to remount us, and these interaction signals (plus any daf
   // highlight we painted) would otherwise carry the PREVIOUS rabbi's selection
   // into the new card. Reset them whenever the rabbi (its geography data) changes.
-  createEffect(() => {
-    void props.data;
-    setPicked(null);
-    setActiveEvidenceKey(null);
-    props.onHighlightRange?.(null);
-  });
+  createEffect(
+    () => props.data,
+    () => {
+      setPicked(null);
+      setActiveEvidenceKey(null);
+      props.onHighlightRange?.(null);
+    },
+  );
 
   const hasOrder = () => buildTrajectory(props.data).every((s) => s.seq != null);
   const placed = (): PlacedStop[] => collapsePlaced(buildTrajectory(props.data));
@@ -194,7 +196,7 @@ export default function RabbiTrajectoryMap(props: Props): JSX.Element {
   return (
     <Show when={positioned().length > 0}>
       <div
-        classList={{ 'journey-map': !!props.journeyControls }}
+        class={{ 'journey-map': !!props.journeyControls }}
         style={{
           border: props.journeyControls ? '0' : '1px solid #eae8e0',
           'border-radius': '6px',

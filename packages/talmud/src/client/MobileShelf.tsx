@@ -1,8 +1,8 @@
 import { Button } from '@corpus/ui/Button';
 import './reader-controls.css';
 import { BottomSheet } from '@corpus/ui/BottomSheet';
-import { Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type { Term } from '../lib/terms/registry';
 import { ArgumentSidebar, type GeographyExtras, type SidebarContent } from './ArgumentSidebar';
 import DafLoadProgress from './DafLoadProgress';

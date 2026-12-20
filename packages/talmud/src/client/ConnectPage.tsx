@@ -9,8 +9,9 @@
  * Only say here what is true of the running server. When usage reporting or app
  * registration ships, add them to the "good neighbor" section.
  */
-import { createSignal, For } from 'solid-js';
+
 import type { JSX } from '@solidjs/web';
+import { createSignal, For } from 'solid-js';
 
 const REPO = 'https://github.com/Shaun-Regenbaum/talmud';
 const DOCS = `${REPO}/blob/master`;
@@ -187,8 +188,7 @@ function CopyButton(props: { text: string }): JSX.Element {
   return (
     <button
       type="button"
-      class="read-copy"
-      classList={{ 'is-copied': copied() }}
+      class={['read-copy', { 'is-copied': copied() }]}
       onClick={() => {
         navigator.clipboard?.writeText(props.text).then(
           () => {

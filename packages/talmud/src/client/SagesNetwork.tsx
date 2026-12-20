@@ -1,8 +1,9 @@
 /** Every sage link in one graph: round a circle by default, or in columns by period. */
-import { StatusMessage } from '@corpus/ui/Study';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+
 import { createResource } from '@corpus/ui/resource';
+import { StatusMessage } from '@corpus/ui/Study';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import type { NetworkLayer, SageNetwork } from '../lib/sage-graph/network';
 import { eraOf } from '../lib/sage-graph/overview';
 import { lang, t } from './i18n';
@@ -181,14 +182,14 @@ function Graph(props: { network: SageNetwork }): JSX.Element {
         <fieldset class="sages-view" aria-label={t('sages.network.view')}>
           <button
             type="button"
-            aria-pressed={view() === 'circle'}
+            aria-pressed={view() === 'circle' ? 'true' : 'false'}
             onClick={() => setView('circle')}
           >
             {t('sages.network.view.circle')}
           </button>
           <button
             type="button"
-            aria-pressed={view() === 'period'}
+            aria-pressed={view() === 'period' ? 'true' : 'false'}
             onClick={() => setView('period')}
           >
             {t('sages.network.view.period')}
@@ -201,7 +202,7 @@ function Graph(props: { network: SageNetwork }): JSX.Element {
             viewBox={`${-(RING + SIDE)} ${-(RING + 40)} ${2 * (RING + SIDE)} ${2 * (RING + 40)}`}
             role="img"
             aria-label={t('sages.network.label')}
-            classList={{ 'has-hover': focus() !== null }}
+            class={{ 'has-hover': focus() !== null }}
           >
             <For each={edges()}>
               {(e) => {
@@ -210,10 +211,12 @@ function Graph(props: { network: SageNetwork }): JSX.Element {
                 return (
                   <Show when={a() && b()}>
                     <path
-                      class={`sages-link layer-${e[2]}`}
-                      classList={{
-                        'is-active': focus() !== null && (e[0] === focus() || e[1] === focus()),
-                      }}
+                      class={[
+                        `sages-link layer-${e[2]}`,
+                        {
+                          'is-active': focus() !== null && (e[0] === focus() || e[1] === focus()),
+                        },
+                      ]}
                       d={bundledPath(a() as Pt, b() as Pt)}
                     />
                   </Show>
@@ -227,8 +230,10 @@ function Graph(props: { network: SageNetwork }): JSX.Element {
                   <Show when={p()}>
                     {/* biome-ignore lint/a11y/useSemanticElements: an <a> inside this SVG did not draw when tried */}
                     <circle
-                      class={`sages-graph-node is-named era-${eraOf(item.n.generation)}`}
-                      classList={{ 'is-dim': focus() !== null && !near().has(item.i) }}
+                      class={[
+                        `sages-graph-node is-named era-${eraOf(item.n.generation)}`,
+                        { 'is-dim': focus() !== null && !near().has(item.i) },
+                      ]}
                       cx={p()?.x}
                       cy={p()?.y}
                       r={3 + Math.min(5, item.degree * 0.22)}
@@ -274,7 +279,7 @@ function Graph(props: { network: SageNetwork }): JSX.Element {
             viewBox={`0 0 ${Math.max(layout().width, 300)} ${Math.max(layout().height, 80)}`}
             role="img"
             aria-label={t('sages.network.label')}
-            classList={{ 'has-hover': focus() !== null }}
+            class={{ 'has-hover': focus() !== null }}
           >
             <For each={layout().bands}>
               {(b, k) => (
@@ -299,10 +304,12 @@ function Graph(props: { network: SageNetwork }): JSX.Element {
                 return (
                   <Show when={a() && b()}>
                     <path
-                      class={`sages-link layer-${e[2]}`}
-                      classList={{
-                        'is-active': focus() !== null && (e[0] === focus() || e[1] === focus()),
-                      }}
+                      class={[
+                        `sages-link layer-${e[2]}`,
+                        {
+                          'is-active': focus() !== null && (e[0] === focus() || e[1] === focus()),
+                        },
+                      ]}
                       d={curve(a() as Pt, b() as Pt, e[0] + e[1])}
                     />
                   </Show>
@@ -316,8 +323,10 @@ function Graph(props: { network: SageNetwork }): JSX.Element {
                   <Show when={p()}>
                     {/* biome-ignore lint/a11y/useSemanticElements: an <a> inside this SVG did not draw when tried */}
                     <circle
-                      class={`sages-graph-node is-named era-${eraOf(item.n.generation)}`}
-                      classList={{ 'is-dim': focus() !== null && !near().has(item.i) }}
+                      class={[
+                        `sages-graph-node is-named era-${eraOf(item.n.generation)}`,
+                        { 'is-dim': focus() !== null && !near().has(item.i) },
+                      ]}
                       cx={p()?.x}
                       cy={p()?.y}
                       r={3 + Math.min(3.5, item.degree * 0.25)}

@@ -14,8 +14,8 @@
  * heartbeat for what the worker is chewing on.
  */
 
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { type ActivityEntry, aiActivity } from './aiActivity';
 
 function fmtMs(ms: number): string {

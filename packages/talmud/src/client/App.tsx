@@ -107,21 +107,23 @@ function currentRoute() {
 
 export default function App() {
   const [route, setRoute] = createSignal(currentRoute());
-  createEffect(() => {
-    const page = route();
-    switch (page) {
-      case 'sages':
-      case 'stories':
-      case 'compare':
-      case 'tutorial':
-      case 'spine':
-        startStudy(page)('opened');
-        break;
-      case 'argument':
-        startStudy('argument-map')('opened');
-        break;
-    }
-  });
+  createEffect(
+    () => route(),
+    (page) => {
+      switch (page) {
+        case 'sages':
+        case 'stories':
+        case 'compare':
+        case 'tutorial':
+        case 'spine':
+          startStudy(page)('opened');
+          break;
+        case 'argument':
+          startStudy('argument-map')('opened');
+          break;
+      }
+    },
+  );
   window.addEventListener('hashchange', () => setRoute(currentRoute()));
 
   return (

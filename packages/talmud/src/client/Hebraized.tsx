@@ -1,5 +1,5 @@
-import type { JSX } from '@solidjs/web';
 import { BidiText } from '@corpus/ui/BidiText';
+import type { JSX } from '@solidjs/web';
 
 import { useDisplayText } from './displayText';
 

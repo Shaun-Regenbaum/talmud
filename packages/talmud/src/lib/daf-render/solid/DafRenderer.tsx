@@ -1,5 +1,5 @@
-import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { mergedClasses } from '../core/columns';
 import type { LayoutResult } from '../core/layout';
 import { layoutWithImages } from '../core/layout-images';
@@ -62,10 +62,15 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
   const inner = createMemo(() => prepared()?.texts.inner ?? props.inner);
   const outer = createMemo(() => prepared()?.texts.outer ?? props.outer);
 
-  createEffect(() => {
-    const result = layout();
-    if (result && props.onLayout) props.onLayout(result);
-  });
+  createEffect(
+    () => {
+      const result = layout();
+      return result ? { result, onLayout: props.onLayout } : null;
+    },
+    (v) => {
+      if (v?.onLayout) v.onLayout(v.result);
+    },
+  );
 
   const rootStyle = createMemo<JSX.CSSProperties>(() => {
     const opts = options();
@@ -139,30 +144,33 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
 
   let rootRef: HTMLDivElement | undefined;
 
-  createEffect(() => {
-    if (!layout() || !rootRef) return;
-    queueMicrotask(() => {
-      if (!rootRef) return;
-      const q = (sel: string) => rootRef!.querySelector(sel) as HTMLElement | null;
-      const h = (el: HTMLElement | null) =>
-        el ? Math.round(el.getBoundingClientRect().height) : 0;
-      const spans = {
-        main: h(q('.daf-main .daf-text span')),
-        inner: h(q('.daf-inner .daf-text span')),
-        outer: h(q('.daf-outer .daf-text span')),
-      };
-      const spacers = {
-        'main-start': h(q('.daf-main .daf-start')),
-        'main-inner-mid': h(q('.daf-main .daf-inner-mid')),
-        'main-outer-mid': h(q('.daf-main .daf-outer-mid')),
-        'inner-mid': h(q('.daf-inner .daf-mid')),
-        'outer-mid': h(q('.daf-outer .daf-mid')),
-        'inner-end': h(q('.daf-inner .daf-end')),
-        'outer-end': h(q('.daf-outer .daf-end')),
-      };
-      console.log('[daf-render DOM] spans:', spans, 'spacers:', spacers);
-    });
-  });
+  createEffect(
+    () => layout(),
+    (result) => {
+      if (!result || !rootRef) return;
+      queueMicrotask(() => {
+        if (!rootRef) return;
+        const q = (sel: string) => rootRef!.querySelector(sel) as HTMLElement | null;
+        const h = (el: HTMLElement | null) =>
+          el ? Math.round(el.getBoundingClientRect().height) : 0;
+        const spans = {
+          main: h(q('.daf-main .daf-text span')),
+          inner: h(q('.daf-inner .daf-text span')),
+          outer: h(q('.daf-outer .daf-text span')),
+        };
+        const spacers = {
+          'main-start': h(q('.daf-main .daf-start')),
+          'main-inner-mid': h(q('.daf-main .daf-inner-mid')),
+          'main-outer-mid': h(q('.daf-main .daf-outer-mid')),
+          'inner-mid': h(q('.daf-inner .daf-mid')),
+          'outer-mid': h(q('.daf-outer .daf-mid')),
+          'inner-end': h(q('.daf-inner .daf-end')),
+          'outer-end': h(q('.daf-outer .daf-end')),
+        };
+        console.log('[daf-render DOM] spans:', spans, 'spacers:', spacers);
+      });
+    },
+  );
 
   return (
     <div class="daf-root" style={rootStyle()} ref={rootRef}>

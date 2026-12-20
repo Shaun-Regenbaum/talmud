@@ -5,8 +5,9 @@
  * producer; choosing a section (a real `argument` span) highlights it on the
  * text, and that section IS the artifact.
  */
-import { createMemo, createSignal, For, Show } from 'solid-js';
+
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { familyColor } from './HowItWorksGraph';
 import type { WorkedExample as Example, Section } from './howItWorks/example';
 import type { Graph } from './howItWorks/graphModel';

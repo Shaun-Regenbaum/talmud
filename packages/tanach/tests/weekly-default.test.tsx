@@ -1,4 +1,5 @@
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/client/App';
 import calendar from './fixtures/weekly-parsha.json';
@@ -108,6 +109,8 @@ describe('weekly reading default', () => {
     ({ choose, book, chapter }) => {
       mount();
       choose();
+      // Solid 2 applies the choice when its batch flushes, not inside the click.
+      flush();
       expect(requests.filter((url) => url.startsWith('/api/chapter/'))).toEqual([
         `/api/chapter/${book}/${chapter}`,
       ]);

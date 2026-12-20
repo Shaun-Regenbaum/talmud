@@ -31,9 +31,9 @@ import { Button } from '@corpus/ui/Button';
 import { StatusMessage } from '@corpus/ui/Study';
 import { startStudy } from '@corpus/ui/studyMetrics';
 import './reader-controls.css';
-import { createEffect, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { trackAI } from './aiActivity';
 import { finishDisplayText } from './displayText';
 import { isPausedError, isServiceUnavailableError, type RunResult } from './enrichmentQueue';
@@ -284,15 +284,17 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
   // The resources below re-key on instanceId(), but these fold/draft signals do
   // not, so reset them on instance change — otherwise the previous instance's
   // expanded state and opened answers bleed into the next one.
-  createEffect(() => {
-    void props.instanceId;
-    setExpanded(false);
-    setShowAll(false);
-    setAskingOpen(false);
-    setAskText('');
-    setAskError(null);
-    setOpenAnswers({});
-  });
+  createEffect(
+    () => props.instanceId,
+    () => {
+      setExpanded(false);
+      setShowAll(false);
+      setAskingOpen(false);
+      setAskText('');
+      setAskError(null);
+      setOpenAnswers({});
+    },
+  );
 
   // Two parallel resources, both gated on `expanded` so we don't pay
   // anything until the user opens the panel for the first time.
@@ -366,14 +368,13 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
   };
 
   const activeAttempts = new Map<string, ReturnType<typeof startStudy>>();
-  createEffect(() => {
-    void props.instanceId;
-    void expanded();
-    onCleanup(() => {
+  createEffect(
+    () => [props.instanceId, expanded()],
+    () => () => {
       for (const finish of activeAttempts.values()) finish('left');
       activeAttempts.clear();
-    });
-  });
+    },
+  );
   const handleQuestionClick = async (q: string) => {
     const key = normalizeQ(q);
     const cur = openAnswers()[key];

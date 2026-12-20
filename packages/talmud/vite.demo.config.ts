@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
 import solid from '@solidjs/vite-plugin';
+import { defineConfig } from 'vite';
 
 const root = fileURLToPath(new URL('./demo', import.meta.url));
 export default defineConfig({

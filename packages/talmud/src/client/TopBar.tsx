@@ -1,6 +1,6 @@
-import type { JSX } from '@solidjs/web';
 import { Button } from '@corpus/ui/Button';
 import { LangToggle } from '@corpus/ui/LangToggle';
+import type { JSX } from '@solidjs/web';
 
 import { setLang, t, UI_LANGS, uiLang } from './i18n';
 

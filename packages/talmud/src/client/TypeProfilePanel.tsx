@@ -8,9 +8,9 @@
  * content. Dev mode only (mounted in DevModeShelf).
  */
 
-import { For, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 
 interface Claim {
   layer: string;
@@ -124,7 +124,7 @@ export default function TypeProfilePanel(props: {
               // biome-ignore lint/a11y/useSemanticElements: a native <button> would inject UA layout/typography into this tightly inline-styled flex row; role+tabIndex+keydown give the same semantics
               <div
                 role="button"
-                tabIndex={0}
+                tabindex={0}
                 onClick={toggleHighlight}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {

@@ -20,8 +20,8 @@
  * what was duplicated/divergent across the bodies.
  */
 import { INK } from '@corpus/ui/palette';
-import { createEffect, createSignal, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, Show } from 'solid-js';
 import { isStagingOrLocalHost } from '../../lib/stagingOnly';
 import { type CatalogKey, lang, t } from '../i18n';
 import MarkEnrichmentCards, { InspectDot } from '../MarkEnrichmentCards';
@@ -240,8 +240,8 @@ export function SectionCard(props: {
         <div
           onClick={() => setOpen((v) => !v)}
           role="button"
-          tabIndex={0}
-          aria-expanded={open()}
+          tabindex={0}
+          aria-expanded={open() ? 'true' : 'false'}
           onKeyDown={(e) => {
             // Only the wrapper itself toggles — a keydown bubbled up from the
             // focused inspect 'i' button must not also flip the fold.
@@ -604,12 +604,14 @@ export function SidebarCardFromHint(props: {
   // Reset captured leaves/anchors + the synthesis-ready flag when the instance
   // changes (mirrors each old body's handleResolved reset) so a new instance
   // doesn't show the previous one's deps or skip its placeholder.
-  createEffect(() => {
-    void props.instanceKey;
-    setDeps({});
-    setAnchors({});
-    setSynthesisReady(false);
-  });
+  createEffect(
+    () => props.instanceKey,
+    () => {
+      setDeps({});
+      setAnchors({});
+      setSynthesisReady(false);
+    },
+  );
 
   const renderSection = (s: SectionSpec): JSX.Element => {
     switch (s.type) {

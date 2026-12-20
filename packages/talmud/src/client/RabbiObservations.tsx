@@ -12,9 +12,9 @@
  * renders nothing until there is accumulated data.
  */
 
-import { For, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { t } from './i18n';
 
 interface AggEntry {

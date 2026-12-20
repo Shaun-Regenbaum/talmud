@@ -2,8 +2,9 @@
  * #changelog: what changed in the app, newest first, grouped by day. Same
  * reading layout as #about. The entries live in src/lib/changelog.ts.
  */
-import { For } from 'solid-js';
+
 import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { CHANGELOG, type ChangelogEntry } from '../lib/changelog';
 
 const REPO = 'https://github.com/Shaun-Regenbaum/talmud';

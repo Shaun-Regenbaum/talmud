@@ -99,7 +99,7 @@ export function StudyUsage(props: {
                     <button
                       type="button"
                       class="study-feature"
-                      aria-pressed={selected()?.feature === feature}
+                      aria-pressed={selected()?.feature === feature ? 'true' : 'false'}
                       onClick={() => {
                         setChosen(feature);
                         if (window.matchMedia('(max-width: 650px)').matches)

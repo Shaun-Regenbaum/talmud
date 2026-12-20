@@ -20,9 +20,8 @@ export function Pill(props: PillProps): JSX.Element {
   return (
     <button
       type="button"
-      class="ui-pill"
-      classList={{ active: props.active }}
-      aria-pressed={props.active ?? false}
+      class={['ui-pill', { active: props.active }]}
+      aria-pressed={props.active ? 'true' : 'false'}
       title={props.title}
       onClick={() => props.onClick?.()}
     >

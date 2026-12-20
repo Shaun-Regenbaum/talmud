@@ -1,6 +1,6 @@
+import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { createResource } from '@corpus/ui/resource';
 import { lang, t } from './i18n';
 import { sefariaUrl } from './sageInteractions';
 
@@ -92,7 +92,7 @@ export function SageReviewedPair(props: { slug: string }) {
                   {(group) => (
                     <button
                       type="button"
-                      aria-pressed={chosen() === group}
+                      aria-pressed={chosen() === group ? 'true' : 'false'}
                       onClick={() => setChosen(group)}
                     >
                       <span>{t(`sages.review.group.${group}`)}</span>
@@ -112,7 +112,7 @@ export function SageReviewedPair(props: { slug: string }) {
               <div class="sage-pair-kinds">
                 <button
                   type="button"
-                  aria-pressed={chosen() === 'all'}
+                  aria-pressed={chosen() === 'all' ? 'true' : 'false'}
                   onClick={() => setChosen('all')}
                 >
                   {t('sages.review.all')}
@@ -121,7 +121,7 @@ export function SageReviewedPair(props: { slug: string }) {
                   {(status) => (
                     <button
                       type="button"
-                      aria-pressed={chosen() === status}
+                      aria-pressed={chosen() === status ? 'true' : 'false'}
                       onClick={() => setChosen(status)}
                     >
                       {t(`sages.review.${status}`)} (

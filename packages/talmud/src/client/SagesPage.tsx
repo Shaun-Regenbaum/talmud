@@ -1,8 +1,9 @@
 /** Browse a sage through names, sources and links to other people. */
-import { StatusMessage } from '@corpus/ui/Study';
-import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+
 import { createResource } from '@corpus/ui/resource';
+import { StatusMessage } from '@corpus/ui/Study';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { canonicalSlug } from '../lib/rabbi/identity';
 import type { IdentifiedRabbi } from './dafContext';
 import { GENERATION_BY_ID, type GenerationId, generationLabelHe } from './generations';
@@ -251,7 +252,7 @@ function SageDetail(props: {
     <article class="sage-detail">
       <header class="sage-head">
         <div class="sage-head-titles">
-          <h2 class="sage-name" tabIndex={-1}>
+          <h2 class="sage-name" tabindex={-1}>
             <span>
               {
                 namePair(
@@ -347,8 +348,7 @@ function SageDetail(props: {
                 {(l) => (
                   <Show when={u().bio[l]}>
                     <p
-                      class="sage-prose"
-                      classList={{ 'sage-prose-he': l === 'he' }}
+                      class={['sage-prose', { 'sage-prose-he': l === 'he' }]}
                       dir={l === 'he' ? 'rtl' : undefined}
                       lang={l === 'he' ? 'he' : undefined}
                     >

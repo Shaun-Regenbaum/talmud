@@ -9,7 +9,7 @@ export default function UsagePage() {
   const readerLang = () => (lang() === 'he' ? 'he' : 'en');
   const talmudHost = location.hostname.startsWith('staging.') ? 'staging.talmud.dev' : 'talmud.dev';
   return (
-    <DashboardRequest.Provider
+    <DashboardRequest
       value={(path, init) => {
         if (path === '/api/usage/tanach-cost') return fetch('/api/usage', init);
         return fetch(path === '/api/usage/study' ? path : `/usage/data${path}`, init);
@@ -21,6 +21,6 @@ export default function UsagePage() {
         backLabel={t('usage.tanach.back')}
         reader="tanach"
       />
-    </DashboardRequest.Provider>
+    </DashboardRequest>
   );
 }

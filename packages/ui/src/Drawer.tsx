@@ -8,8 +8,8 @@
  * in components.css.
  */
 
-import { createUniqueId, onCleanup, onSettled } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createUniqueId, onCleanup, onSettled } from 'solid-js';
 
 export interface DrawerProps {
   /** The reference shown at the head, e.g. "Genesis 22" or "Genesis 22:5". */

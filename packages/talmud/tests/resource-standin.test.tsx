@@ -123,6 +123,25 @@ describe('createResource stand-in on Solid 2', () => {
     dispose();
   });
 
+  it('lets a fetcher set a signal before its first await', async () => {
+    let failed!: () => boolean;
+    let res!: ReturnType<typeof createResource<number>>[0];
+    const dispose = createRoot((d) => {
+      const [f, setFailed] = createSignal(true);
+      failed = f;
+      [res] = createResource(async () => {
+        setFailed(false);
+        return 1;
+      });
+      return d;
+    });
+    await tick();
+    flush();
+    expect(failed()).toBe(false);
+    expect(res()).toBe(1);
+    dispose();
+  });
+
   it('reports a failed fetch through .error and throws when read, as Solid 1 did', async () => {
     let res!: ReturnType<typeof createResource<number>>[0];
     const dispose = createRoot((d) => {

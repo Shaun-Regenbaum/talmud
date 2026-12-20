@@ -1,16 +1,7 @@
 import { noteAiResponse } from '@corpus/ui/aiStatus';
 import { startStudy } from '@corpus/ui/studyMetrics';
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  on,
-  onCleanup,
-  onSettled,
-  Show,
-} from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
 import { LruMap } from '../lib/lruMap';
 import { phraseGloss } from '../lib/translation-phrases';
 import { lang, t } from './i18n';
@@ -97,7 +88,8 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   const showTranslation = createMemo(() => !props.entity);
 
   createEffect(
-    on([requestBody, showTranslation], ([body, translate]) => {
+    () => [requestBody(), showTranslation()] as const,
+    ([body, translate]) => {
       setError(null);
       setTranslation(null);
       if (!translate) {
@@ -106,14 +98,13 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       }
       const key = cacheKey();
       const finish = startStudy('translation');
-      onCleanup(() => finish('left'));
       const cached =
         (props.corpus ? undefined : phraseGloss(props.word)?.gloss[lang()]) ?? localCache.get(key);
       if (cached !== undefined) {
         finish(cached ? 'ready' : 'empty');
         setTranslation(cached);
         setLoading(false);
-        return;
+        return () => finish('left');
       }
 
       setLoading(true);
@@ -150,11 +141,12 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         },
         props.mobile ? 220 : 80,
       );
-      onCleanup(() => {
+      return () => {
         window.clearTimeout(timer);
         controller.abort();
-      });
-    }),
+        finish('left');
+      };
+    },
   );
 
   // Dismiss on Escape or outside click
@@ -206,7 +198,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
     const observer = new ResizeObserver(measure);
     observer.observe(popupRef);
     measure();
-    onCleanup(() => observer.disconnect());
+    return () => observer.disconnect();
   });
 
   // — Desktop: above if there's room, else below (static, from the click anchor).
@@ -248,21 +240,24 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       left: clampCenterX((a.left + a.right) / 2),
     });
   };
+  // What placeAbove reads: the selection (via liveAnchor) and the popup size
+  // (via clampCenterX). Re-place when any of them change.
+  const placementInputs = () => [props.anchor, props.getAnchorRect, popupSize()];
   // Reposition (with a scroll if needed) whenever the selection changes.
-  createEffect(() => {
-    if (!props.mobile) return;
-    void props.anchor; // re-run when the selection identity changes
-    placeAbove(true);
-  });
+  createEffect(
+    () => props.mobile && placementInputs(),
+    (mobile) => {
+      if (mobile) placeAbove(true);
+    },
+  );
   // Re-place (no scroll) when the popup's height changes as the translation
   // text arrives, so it stays glued just above the words.
-  createEffect(() => {
-    if (!props.mobile) return;
-    void translation();
-    void loading();
-    void error();
-    placeAbove(false);
-  });
+  createEffect(
+    () => props.mobile && [translation(), loading(), error(), placementInputs()],
+    (mobile) => {
+      if (mobile) placeAbove(false);
+    },
+  );
 
   const positionStyle = (): JSX.CSSProperties => {
     if (!props.mobile) return popupStyle();
@@ -337,7 +332,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
                   {(scope) => (
                     <button
                       type="button"
-                      aria-pressed={props.scope === scope}
+                      aria-pressed={props.scope === scope ? 'true' : 'false'}
                       onClick={() => props.onScopeChange?.(scope)}
                     >
                       {t(`translation.${scope}`)}

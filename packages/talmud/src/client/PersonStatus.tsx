@@ -1,5 +1,5 @@
-import { Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { t } from './i18n';
 import './personCard.css';
 export function PersonStatus(props: {
@@ -9,8 +9,7 @@ export function PersonStatus(props: {
 }) {
   return (
     <p
-      class="person-status"
-      classList={{ 'person-status-error': props.error }}
+      class={['person-status', { 'person-status-error': props.error }]}
       role={props.error ? 'alert' : 'status'}
     >
       {props.children}

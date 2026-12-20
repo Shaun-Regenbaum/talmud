@@ -19,9 +19,9 @@ import { FilterChip, Input, StatusMessage } from '@corpus/ui/Study';
 import './debug-controls.css';
 import { isReferenceSource } from '@corpus/core/context/placement';
 import type { ContextItem } from '@corpus/core/context/types';
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { TRACTATE_OPTIONS } from '../lib/sefref';
 import { colorForKind } from './GutterIcons';
 import type { GenerationId } from './generations';
@@ -576,14 +576,20 @@ export function AlignPage(): JSX.Element {
 
   let inspEl!: HTMLDivElement;
   let spineBox!: HTMLDivElement;
-  createEffect(() => {
-    detail();
-    ctx();
-    marksRes();
-    daf();
-    cat();
-    if (inspEl && detail()?.t !== 'gen') inspEl.innerHTML = detail() ? detailHtml() : listHtml();
-  });
+  createEffect(
+    () => {
+      detail();
+      ctx();
+      marksRes();
+      daf();
+      cat();
+      if (detail()?.t === 'gen') return null;
+      return detail() ? detailHtml() : listHtml();
+    },
+    (html) => {
+      if (inspEl && html != null) inspEl.innerHTML = html;
+    },
+  );
 
   function scrollIntoSpine(sel: string) {
     if (!spineBox) return;
@@ -814,7 +820,7 @@ export function AlignPage(): JSX.Element {
                 class={`aw-adj${hlAdj() === 'prev' ? ' hot' : ''}`}
                 data-adj="prev"
                 role="button"
-                tabIndex={0}
+                tabindex={0}
                 onClick={togglePrevOpen}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -854,7 +860,7 @@ export function AlignPage(): JSX.Element {
                 class={`aw-adj${hlAdj() === 'next' ? ' hot' : ''}`}
                 data-adj="next"
                 role="button"
-                tabIndex={0}
+                tabindex={0}
                 onClick={toggleNextOpen}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {

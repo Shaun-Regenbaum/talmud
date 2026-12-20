@@ -1,7 +1,7 @@
 import { DetailSection, MetricSummary } from '@corpus/ui/MetricSummary';
+import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
 import { Show } from 'solid-js';
-import { createResource } from '@corpus/ui/resource';
 import { DataTable } from './DataTable';
 import { useDashboardRequest } from './dashboardRequest';
 import { lang, t } from './i18n';

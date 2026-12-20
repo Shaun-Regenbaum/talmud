@@ -15,8 +15,8 @@
  * Styling: `.loadprogress*` in loadprogress.css (shared design tokens).
  */
 
-import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 
 /** A top-level alert shown in place of the bar (a budget pause / a wave of
  *  failures) so a stuck generation doesn't read as a silently-frozen bar. */
@@ -53,18 +53,24 @@ export function LoadProgress(props: LoadProgressProps): JSX.Element {
   // reads as "done" before the bar slides away.
   const [visible, setVisible] = createSignal(false);
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(() => {
-    if (props.loading()) {
-      if (hideTimer) {
-        clearTimeout(hideTimer);
-        hideTimer = undefined;
+  createEffect(
+    () => {
+      if (props.loading()) return { loading: true, linger: null };
+      return { loading: false, linger: visible() ? (props.lingerMs ?? 700) : null };
+    },
+    ({ loading, linger }) => {
+      if (loading) {
+        if (hideTimer) {
+          clearTimeout(hideTimer);
+          hideTimer = undefined;
+        }
+        setVisible(true);
+      } else if (linger !== null) {
+        if (hideTimer) clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => setVisible(false), linger);
       }
-      setVisible(true);
-    } else if (visible()) {
-      if (hideTimer) clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => setVisible(false), props.lingerMs ?? 700);
-    }
-  });
+    },
+  );
   onCleanup(() => {
     if (hideTimer) clearTimeout(hideTimer);
   });
@@ -74,14 +80,16 @@ export function LoadProgress(props: LoadProgressProps): JSX.Element {
       <Show when={notice()}>
         {(n) => (
           <div
-            class="loadprogress-notice"
-            classList={{
-              sticky: variant() === 'sticky',
-              banner: variant() === 'banner',
-              embedded: !!props.embedded,
-              paused: n().kind === 'paused',
-              failed: n().kind === 'failed',
-            }}
+            class={[
+              'loadprogress-notice',
+              {
+                sticky: variant() === 'sticky',
+                banner: variant() === 'banner',
+                embedded: !!props.embedded,
+                paused: n().kind === 'paused',
+                failed: n().kind === 'failed',
+              },
+            ]}
             role="status"
             aria-live="polite"
           >
@@ -92,12 +100,14 @@ export function LoadProgress(props: LoadProgressProps): JSX.Element {
       </Show>
       <Show when={visible() && !notice()}>
         <div
-          class="loadprogress"
-          classList={{
-            sticky: variant() === 'sticky',
-            banner: variant() === 'banner',
-            embedded: !!props.embedded,
-          }}
+          class={[
+            'loadprogress',
+            {
+              sticky: variant() === 'sticky',
+              banner: variant() === 'banner',
+              embedded: !!props.embedded,
+            },
+          ]}
           role="status"
           aria-live="polite"
         >

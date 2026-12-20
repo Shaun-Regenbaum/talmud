@@ -29,8 +29,7 @@ export function Prose(props: ProseProps): JSX.Element {
   const text = (): string => (shown() === 'he' ? props.he : props.en) ?? '';
   return (
     <p
-      class="ui-prose"
-      classList={props.class ? { [props.class]: true } : undefined}
+      class={['ui-prose', props.class ? { [props.class]: true } : undefined]}
       dir={shown() === 'he' ? 'rtl' : 'ltr'}
     >
       {text()}

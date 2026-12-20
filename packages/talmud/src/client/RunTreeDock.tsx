@@ -36,9 +36,9 @@ import {
   variantOf,
 } from '@corpus/ui/RunTree';
 import { RunTreeCanvas } from '@corpus/ui/RunTreeCanvas';
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import {
   type AnchorGroup as AnchorGroupT,
   type DafRun,
@@ -88,7 +88,7 @@ function RunRow(props: {
     // biome-ignore lint/a11y/useSemanticElements: row contains a nested inspect <button>; a native button cannot contain another button
     <div
       role="button"
-      tabIndex={0}
+      tabindex={0}
       onClick={props.onClick}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -303,10 +303,12 @@ function FreshnessPanel(props: {
     | { kind: 'err'; msg: string }
   >({ kind: 'idle' });
   // New piece → stale rewarm status no longer applies.
-  createEffect(() => {
-    void props.pieceId;
-    setRewarm({ kind: 'idle' });
-  });
+  createEffect(
+    () => props.pieceId,
+    () => {
+      setRewarm({ kind: 'idle' });
+    },
+  );
   const [stale] = createResource(
     () => (open() ? `${props.tractate}|${props.page}|${props.pieceId}|${lang()}` : null),
     async (): Promise<StaleVerdict> => {
@@ -589,7 +591,7 @@ export default function RunTreeDock(props: {
       // biome-ignore lint/a11y/useSemanticElements: collapsible cluster header, consistent with RunRow
       <div
         role="button"
-        tabIndex={0}
+        tabindex={0}
         onClick={() => toggleTypeCluster(tp.markId)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -664,7 +666,7 @@ export default function RunTreeDock(props: {
         {/* biome-ignore lint/a11y/useSemanticElements: collapsible instance header, consistent with RunRow */}
         <div
           role="button"
-          tabIndex={0}
+          tabindex={0}
           onClick={() => toggleAnchor(k)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -736,13 +738,15 @@ export default function RunTreeDock(props: {
 
   // An (i) / card affordance anywhere asked to inspect a piece — focus its DAG.
   // (DafViewer opens the panel on the same request.)
-  createEffect(() => {
-    const req = inspectRequest();
-    if (req) {
-      setTab('build');
-      openPiece(req.piece, req.instance ?? null);
-    }
-  });
+  createEffect(
+    () => inspectRequest(),
+    (req) => {
+      if (req) {
+        setTab('build');
+        openPiece(req.piece, req.instance ?? null);
+      }
+    },
+  );
 
   // The instance query-string for the ROOT piece (omitted for whole-daf).
   const instanceQS = (): string => {
@@ -840,15 +844,18 @@ export default function RunTreeDock(props: {
   };
 
   // Push the daf left by the panel width when open (mirrors the old left shelf).
-  createEffect(() => {
-    if (props.open) {
-      document.body.style.setProperty('--dev-panel-width', `${width()}px`);
-      document.body.classList.add('dev-panel-open');
-    } else {
-      document.body.classList.remove('dev-panel-open');
-      document.body.style.removeProperty('--dev-panel-width');
-    }
-  });
+  createEffect(
+    () => (props.open ? { width: width() } : null),
+    (open) => {
+      if (open) {
+        document.body.style.setProperty('--dev-panel-width', `${open.width}px`);
+        document.body.classList.add('dev-panel-open');
+      } else {
+        document.body.classList.remove('dev-panel-open');
+        document.body.style.removeProperty('--dev-panel-width');
+      }
+    },
+  );
   onCleanup(() => {
     document.body.classList.remove('dev-panel-open');
     document.body.style.removeProperty('--dev-panel-width');

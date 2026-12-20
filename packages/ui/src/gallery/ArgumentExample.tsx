@@ -1,5 +1,5 @@
-import { createMemo, createSignal } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal } from 'solid-js';
 import { type GraphConnection, type GraphGroup, GraphView } from '../GraphView';
 import saved from './content/berakhot-argument.json';
 import { type GalleryKey, type GalleryLang, t } from './i18n';

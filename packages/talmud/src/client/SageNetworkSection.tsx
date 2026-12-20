@@ -17,9 +17,10 @@
  * examinable. Direction (who acts on whom) is row-chip detail (→/←), not a
  * diagram dimension.
  */
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { KIND_COLOR, KIND_DASH, stmtRelKind } from './ArgumentFlowGraph';
 import { type EgoRow, type EgoWire, groupEgoEdges, splitDafLabel } from './egoNetwork';
 import {
@@ -107,11 +108,13 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
   const [hover, setHover] = createSignal<string | null>(null); // partner slug OR gen key `gen:<id>`
   const [openRow, setOpenRow] = createSignal<string | null>(null);
   const [expandedGen, setExpandedGen] = createSignal<string | null>(null);
-  createEffect(() => {
-    props.slug; // re-centering resets the drill-down + any open receipts
-    setExpandedGen(null);
-    setOpenRow(null);
-  });
+  createEffect(
+    () => props.slug, // re-centering resets the drill-down + any open receipts
+    () => {
+      setExpandedGen(null);
+      setOpenRow(null);
+    },
+  );
   const genKey = (gen: string | null) => `gen:${gen ?? '?'}`;
   const expandKey = (gen: string | null) => gen ?? '?';
   const dimGen = (gen: string | null) => hover() !== null && hover() !== genKey(gen);
@@ -639,7 +642,7 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
                               </For>
                               <button
                                 type="button"
-                                aria-expanded={openRow() === row.other.slug}
+                                aria-expanded={openRow() === row.other.slug ? 'true' : 'false'}
                                 aria-controls={`sage-net-dafs-${row.other.slug}`}
                                 onClick={() =>
                                   setOpenRow((o) => (o === row.other.slug ? null : row.other.slug))

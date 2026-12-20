@@ -1,5 +1,5 @@
-import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { Button } from '../Button';
 import { Drawer } from '../Drawer';
 import { LangToggle } from '../LangToggle';
@@ -73,9 +73,9 @@ export function Gallery(): JSX.Element {
     setSection(index);
     document.getElementById(sections[index])?.scrollIntoView({ block: 'start' });
   };
-  createEffect(() => {
-    document.documentElement.lang = lang();
-    document.documentElement.dir = lang() === 'he' ? 'rtl' : 'ltr';
+  createEffect(lang, (value) => {
+    document.documentElement.lang = value;
+    document.documentElement.dir = value === 'he' ? 'rtl' : 'ltr';
   });
   onSettled(() => {
     const css = getComputedStyle(document.documentElement);
@@ -113,7 +113,7 @@ export function Gallery(): JSX.Element {
   );
 
   return (
-    <div class="gallery" classList={{ 'is-embedded': embedded }} id="top">
+    <div class={['gallery', { 'is-embedded': embedded }]} id="top">
       <header class="gallery-masthead">
         <a href="#top" class="gallery-wordmark">
           Talmud / Tanach

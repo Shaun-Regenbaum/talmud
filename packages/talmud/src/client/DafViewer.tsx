@@ -3,6 +3,7 @@ import { paintRangeOverlay as paintSharedRangeOverlay } from '@corpus/ui/highlig
 import { LangToggle } from '@corpus/ui/LangToggle';
 import { PageNavigation } from '@corpus/ui/PageNavigation';
 import { ReaderHeader } from '@corpus/ui/ReaderHeader';
+import { createResource } from '@corpus/ui/resource';
 import { Select } from '@corpus/ui/Select';
 import { StatusMessage } from '@corpus/ui/Study';
 import {
@@ -13,6 +14,7 @@ import {
   watchStudy,
 } from '@corpus/ui/studyMetrics';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
+import type { JSX } from '@solidjs/web';
 import {
   createEffect,
   createMemo,
@@ -23,8 +25,6 @@ import {
   Show,
   untrack,
 } from 'solid-js';
-import { createResource } from '@corpus/ui/resource';
-import type { JSX } from '@solidjs/web';
 import { dedupeBy, partitionSections } from '../lib/argumentMoves';
 import { DafRenderer } from '../lib/daf-render';
 import type { DafTexts } from '../lib/daf-render/core/types';
@@ -470,11 +470,16 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         firstPage(initialTractate),
     ),
   );
-  createEffect(() => {
-    props.followRevision;
-    const followed = props.followPage;
-    if (followed) setPage(clampAmud(tractate(), followed));
-  });
+  createEffect(
+    () => {
+      props.followRevision;
+      const followed = props.followPage;
+      return followed ? clampAmud(tractate(), followed) : undefined;
+    },
+    (next) => {
+      if (next) setPage(next);
+    },
+  );
   const [active, setActive] = createSignal<ActiveWord | null>(null);
 
   // Daf sizing. On desktop, scale down for narrow viewports; on phones the
@@ -487,7 +492,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   onSettled(() => {
     const onResize = () => setViewportW(window.innerWidth);
     window.addEventListener('resize', onResize);
-    onCleanup(() => window.removeEventListener('resize', onResize));
+    return () => window.removeEventListener('resize', onResize);
   });
   const dafWidth = () => {
     if (viewportW() <= 767) return 520;
@@ -529,7 +534,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     });
     ro.observe(surfaceEl);
     setSurfaceW(surfaceEl.clientWidth);
-    onCleanup(() => ro.disconnect());
+    return () => ro.disconnect();
   });
 
   const ref = createMemo<Ref>(() => ({ tractate: tractate(), page: page() }));
@@ -542,41 +547,51 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     initial: ReaderDaf;
     complete: ReaderDaf;
   } | null>(null);
-  createEffect(() => {
-    const pending = pendingCommentary();
-    // Replacing commentary columns must not move a word being translated.
-    if (!pending || active() || daf.loading || daf() !== pending.initial) return;
-    setPendingCommentary(null);
-    updateDaf(withCommentaryLinks(pending.initial, pending.complete));
-  });
-  createEffect(() => {
-    const target = loadRef();
-    setPendingCommentary(null);
-    if (!target || daf.loading) return;
-    const initial = daf();
-    if (!initial?.commentaryPending) return;
-    const controller = new AbortController();
-    let active = true;
-    const timeout = setTimeout(() => controller.abort(), 15_000);
-    onCleanup(() => {
-      active = false;
-      clearTimeout(timeout);
-      controller.abort();
-    });
-    // Keep the readable page on screen while optional commentary links arrive.
-    void fetch(`/api/daf/${encodeURIComponent(target.tractate)}/${target.page}`, {
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) return;
-        const complete = (await response.json()) as ReaderDaf;
-        if (active) setPendingCommentary({ initial, complete });
+  createEffect(
+    () => {
+      const pending = pendingCommentary();
+      // Replacing commentary columns must not move a word being translated.
+      if (!pending || active() || daf.loading || daf() !== pending.initial) return null;
+      return pending;
+    },
+    (pending) => {
+      if (!pending) return;
+      setPendingCommentary(null);
+      updateDaf(withCommentaryLinks(pending.initial, pending.complete));
+    },
+  );
+  createEffect(
+    () => {
+      const target = loadRef();
+      if (!target || daf.loading) return { target, initial: undefined };
+      return { target, initial: daf() };
+    },
+    ({ target, initial }) => {
+      setPendingCommentary(null);
+      if (!target || !initial?.commentaryPending) return;
+      const controller = new AbortController();
+      let active = true;
+      const timeout = setTimeout(() => controller.abort(), 15_000);
+      // Keep the readable page on screen while optional commentary links arrive.
+      void fetch(`/api/daf/${encodeURIComponent(target.tractate)}/${target.page}`, {
+        signal: controller.signal,
       })
-      .catch(() => {
-        // The first response remains readable if commentary is unavailable.
-      })
-      .finally(() => clearTimeout(timeout));
-  });
+        .then(async (response) => {
+          if (!response.ok) return;
+          const complete = (await response.json()) as ReaderDaf;
+          if (active) setPendingCommentary({ initial, complete });
+        })
+        .catch(() => {
+          // The first response remains readable if commentary is unavailable.
+        })
+        .finally(() => clearTimeout(timeout));
+      return () => {
+        active = false;
+        clearTimeout(timeout);
+        controller.abort();
+      };
+    },
+  );
   let nextTarget: string | undefined;
   watchStudy(
     () => !props.embedded && loadRef(),
@@ -630,9 +645,12 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // drive generation from the parallel Workflow (POST /api/daf-generate) +
   // re-poll the view so cards fill in progressively — instead of each card
   // fanning out its own /api/run. Best-effort + fail-safe (see openDafView).
-  createEffect(() => {
-    void openDafView(tractate(), page(), lang());
-  });
+  createEffect(
+    () => [tractate(), page(), lang()] as const,
+    ([t, p, l]) => {
+      void openDafView(t, p, l);
+    },
+  );
 
   // Per-daf rabbi list — derived from the `rabbi` mark run (see dafRabbis()
   // below). The legacy /api/daf-context fetch + its dafContext signal were
@@ -652,21 +670,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const [showPesukim, setShowPesukim] = createSignal(loadToggle(PESUKIM_KEY, false));
   // Dev shelf — bottom drawer with marks toggles + activity panels.
   const [devOpen, setDevOpen] = createSignal(readDevMode());
-  // Dev tooling is desktop-only. On mobile force it off so a flag persisted from
-  // a prior desktop session can't leak dev affordances (inspect dots, etc.).
-  createEffect(() => {
-    if (isMobile()) {
-      setDevOpen(false);
-      setDevModeActive(false);
-    }
-  });
-  // An inspect affordance (a sidebar card's (i)) asks to open the Inspect panel.
-  createEffect(() => {
-    if (inspectRequest() && !isMobile()) {
-      setDevOpen(true);
-      setDevModeActive(true);
-    }
-  });
+  // The effects that keep devOpen in step with isMobile() sit below isMobile's
+  // declaration: an effect's compute runs as soon as it is created.
 
   // Adapter: derive analysis() from the new registry-driven `argument` mark
   // run output. The new schema is { instances: [{startSegIdx, endSegIdx,
@@ -675,256 +680,293 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // to work. rabbiNames map to per-section rabbi entries with empty rich
   // fields (period/location/role/opinionStart will come from a follow-up
   // per-section enrichment).
-  createEffect(() => {
-    const runs = markRunsByMarkId();
-    const argRun = runs.argument;
-    if (!argRun?.parsed) return;
-    const p = argRun.parsed as {
-      summary?: string;
-      instances?: Array<{
-        startSegIdx: number;
-        endSegIdx: number;
-        fields: { title: string; summary: string; excerpt: string; rabbiNames?: string[] };
-      }>;
-    };
-    if (!Array.isArray(p.instances)) return;
-    // Collapse a doubled / overlapping section partition (the Shabbat 126a
-    // class: the argument extractor occasionally emits its partition twice).
-    // Without this, an already-cached doubled blob renders duplicate gutter
-    // icons and duplicate sidebar sections. Mirrors the server's
-    // postProcessArgument so client + worker agree on the partition.
-    const lastSeg = Math.max(0, ...p.instances.map((i) => i.endSegIdx));
-    const cleanInstances = partitionSections(p.instances, lastSeg);
-    const sections: Section[] = cleanInstances.map((inst) => ({
-      title: inst.fields.title,
-      summary: inst.fields.summary,
-      excerpt: inst.fields.excerpt,
-      startSegIdx: inst.startSegIdx,
-      endSegIdx: inst.endSegIdx,
-      rabbis: (inst.fields.rabbiNames ?? []).map((name) => ({
-        name,
-        nameHe: '',
-        period: '',
-        location: '',
-        role: '',
-        opinionStart: '',
-      })),
-    }));
-    const adapted: DafAnalysis = { summary: p.summary ?? '', sections };
-    setAnalysis(adapted);
-    analysisSessionCache.set(`${tractate()}:${page()}:${lang()}`, adapted);
-  });
-
-  // Adapter: halacha mark instances → HalachaResult shape consumed by the
-  // gutter+sidebar renderer.
-  createEffect(() => {
-    const runs = markRunsByMarkId();
-    const r = runs.halacha;
-    if (!r?.parsed) return;
-    const p = r.parsed as {
-      instances?: Array<{
-        startSegIdx: number;
-        endSegIdx: number;
-        fields: { topic: string; topicHe?: string; summary?: string; excerpt?: string };
-      }>;
-    };
-    if (!Array.isArray(p.instances)) return;
-    // Defensive: drop exact-duplicate topics (same topic at the same range)
-    // a doubled LLM output could emit, without collapsing distinct topics.
-    const topicInstances = dedupeBy(
-      p.instances,
-      (i) => `${i.fields.topic}|${i.startSegIdx}|${i.endSegIdx}`,
-    );
-    const adapted: HalachaResult = {
-      topics: topicInstances.map((inst) => ({
-        topic: inst.fields.topic,
-        topicHe: inst.fields.topicHe,
+  createEffect(
+    () => {
+      const runs = markRunsByMarkId();
+      const argRun = runs.argument;
+      if (!argRun?.parsed) return null;
+      const p = argRun.parsed as {
+        summary?: string;
+        instances?: Array<{
+          startSegIdx: number;
+          endSegIdx: number;
+          fields: { title: string; summary: string; excerpt: string; rabbiNames?: string[] };
+        }>;
+      };
+      if (!Array.isArray(p.instances)) return null;
+      // Collapse a doubled / overlapping section partition (the Shabbat 126a
+      // class: the argument extractor occasionally emits its partition twice).
+      // Without this, an already-cached doubled blob renders duplicate gutter
+      // icons and duplicate sidebar sections. Mirrors the server's
+      // postProcessArgument so client + worker agree on the partition.
+      const lastSeg = Math.max(0, ...p.instances.map((i) => i.endSegIdx));
+      const cleanInstances = partitionSections(p.instances, lastSeg);
+      const sections: Section[] = cleanInstances.map((inst) => ({
+        title: inst.fields.title,
+        summary: inst.fields.summary,
         excerpt: inst.fields.excerpt,
         startSegIdx: inst.startSegIdx,
         endSegIdx: inst.endSegIdx,
-        rulings: {},
-      })),
-    };
-    setHalacha(adapted);
-    halachaSessionCache.set(`${tractate()}:${page()}:${lang()}`, adapted);
-  });
+        rabbis: (inst.fields.rabbiNames ?? []).map((name) => ({
+          name,
+          nameHe: '',
+          period: '',
+          location: '',
+          role: '',
+          opinionStart: '',
+        })),
+      }));
+      const adapted: DafAnalysis = { summary: p.summary ?? '', sections };
+      return { adapted, key: `${tractate()}:${page()}:${lang()}` };
+    },
+    (v) => {
+      if (!v) return;
+      setAnalysis(v.adapted);
+      analysisSessionCache.set(v.key, v.adapted);
+    },
+  );
+
+  // Adapter: halacha mark instances → HalachaResult shape consumed by the
+  // gutter+sidebar renderer.
+  createEffect(
+    () => {
+      const runs = markRunsByMarkId();
+      const r = runs.halacha;
+      if (!r?.parsed) return null;
+      const p = r.parsed as {
+        instances?: Array<{
+          startSegIdx: number;
+          endSegIdx: number;
+          fields: { topic: string; topicHe?: string; summary?: string; excerpt?: string };
+        }>;
+      };
+      if (!Array.isArray(p.instances)) return null;
+      // Defensive: drop exact-duplicate topics (same topic at the same range)
+      // a doubled LLM output could emit, without collapsing distinct topics.
+      const topicInstances = dedupeBy(
+        p.instances,
+        (i) => `${i.fields.topic}|${i.startSegIdx}|${i.endSegIdx}`,
+      );
+      const adapted: HalachaResult = {
+        topics: topicInstances.map((inst) => ({
+          topic: inst.fields.topic,
+          topicHe: inst.fields.topicHe,
+          excerpt: inst.fields.excerpt,
+          startSegIdx: inst.startSegIdx,
+          endSegIdx: inst.endSegIdx,
+          rulings: {},
+        })),
+      };
+      return { adapted, key: `${tractate()}:${page()}:${lang()}` };
+    },
+    (v) => {
+      if (!v) return;
+      setHalacha(v.adapted);
+      halachaSessionCache.set(v.key, v.adapted);
+    },
+  );
 
   // Adapter: chart mark instances → ChartResult (experimental). Each instance's
   // fields ARE the comparison table.
-  createEffect(() => {
-    const runs = markRunsByMarkId();
-    const r = runs.chart;
-    if (!r?.parsed) return;
-    type BiCell = { en: string; he: string };
-    const p = r.parsed as {
-      instances?: Array<{
-        startSegIdx: number;
-        endSegIdx: number;
-        fields: {
-          caption?: string;
-          captionHe?: string;
-          headers?: BiCell[];
-          rows?: BiCell[][];
-          notes?: { marker: string; en: string; he: string }[];
-          excerpt?: string;
-          grounded?: boolean;
-          confidence?: string;
-        };
-      }>;
-    };
-    if (!Array.isArray(p.instances)) return;
-    const adapted: ChartResult = {
-      charts: p.instances
-        .filter(
-          (inst) =>
-            Array.isArray(inst.fields.headers) &&
-            Array.isArray(inst.fields.rows) &&
-            inst.fields.rows.length > 0,
-        )
-        .map((inst) => ({
-          caption: inst.fields.caption,
-          captionHe: inst.fields.captionHe,
-          headers: inst.fields.headers ?? [],
-          rows: inst.fields.rows ?? [],
-          notes: inst.fields.notes,
-          excerpt: inst.fields.excerpt,
-          grounded: inst.fields.grounded,
-          confidence: inst.fields.confidence,
-          startSegIdx: inst.startSegIdx,
-          endSegIdx: inst.endSegIdx,
-        })),
-    };
-    setChart(adapted);
-    chartSessionCache.set(`${tractate()}:${page()}:${lang()}`, adapted);
-  });
+  createEffect(
+    () => {
+      const runs = markRunsByMarkId();
+      const r = runs.chart;
+      if (!r?.parsed) return null;
+      type BiCell = { en: string; he: string };
+      const p = r.parsed as {
+        instances?: Array<{
+          startSegIdx: number;
+          endSegIdx: number;
+          fields: {
+            caption?: string;
+            captionHe?: string;
+            headers?: BiCell[];
+            rows?: BiCell[][];
+            notes?: { marker: string; en: string; he: string }[];
+            excerpt?: string;
+            grounded?: boolean;
+            confidence?: string;
+          };
+        }>;
+      };
+      if (!Array.isArray(p.instances)) return null;
+      const adapted: ChartResult = {
+        charts: p.instances
+          .filter(
+            (inst) =>
+              Array.isArray(inst.fields.headers) &&
+              Array.isArray(inst.fields.rows) &&
+              inst.fields.rows.length > 0,
+          )
+          .map((inst) => ({
+            caption: inst.fields.caption,
+            captionHe: inst.fields.captionHe,
+            headers: inst.fields.headers ?? [],
+            rows: inst.fields.rows ?? [],
+            notes: inst.fields.notes,
+            excerpt: inst.fields.excerpt,
+            grounded: inst.fields.grounded,
+            confidence: inst.fields.confidence,
+            startSegIdx: inst.startSegIdx,
+            endSegIdx: inst.endSegIdx,
+          })),
+      };
+      return { adapted, key: `${tractate()}:${page()}:${lang()}` };
+    },
+    (v) => {
+      if (!v) return;
+      setChart(v.adapted);
+      chartSessionCache.set(v.key, v.adapted);
+    },
+  );
 
   // Adapter: aggadata mark instances → AggadataResult.
-  createEffect(() => {
-    const runs = markRunsByMarkId();
-    const r = runs.aggadata;
-    if (!r?.parsed) return;
-    const p = r.parsed as {
-      instances?: Array<{
-        startSegIdx: number;
-        endSegIdx: number;
-        fields: {
-          title: string;
-          titleHe?: string;
-          summary: string;
-          excerpt: string;
-          endExcerpt?: string;
-          tokenStart?: number;
-          tokenEnd?: number;
-          theme?: string;
-        };
-      }>;
-    };
-    if (!Array.isArray(p.instances)) return;
-    // Defensive: drop exact-duplicate stories (same title at the same range).
-    const storyInstances = dedupeBy(
-      p.instances,
-      (i) => `${i.fields.title}|${i.startSegIdx}|${i.endSegIdx}`,
-    );
-    const adapted: AggadataResult = {
-      stories: storyInstances.map((inst) => ({
-        title: inst.fields.title,
-        titleHe: inst.fields.titleHe,
-        summary: inst.fields.summary,
-        excerpt: inst.fields.excerpt,
+  createEffect(
+    () => {
+      const runs = markRunsByMarkId();
+      const r = runs.aggadata;
+      if (!r?.parsed) return null;
+      const p = r.parsed as {
+        instances?: Array<{
+          startSegIdx: number;
+          endSegIdx: number;
+          fields: {
+            title: string;
+            titleHe?: string;
+            summary: string;
+            excerpt: string;
+            endExcerpt?: string;
+            tokenStart?: number;
+            tokenEnd?: number;
+            theme?: string;
+          };
+        }>;
+      };
+      if (!Array.isArray(p.instances)) return null;
+      // Defensive: drop exact-duplicate stories (same title at the same range).
+      const storyInstances = dedupeBy(
+        p.instances,
+        (i) => `${i.fields.title}|${i.startSegIdx}|${i.endSegIdx}`,
+      );
+      const adapted: AggadataResult = {
+        stories: storyInstances.map((inst) => ({
+          title: inst.fields.title,
+          titleHe: inst.fields.titleHe,
+          summary: inst.fields.summary,
+          excerpt: inst.fields.excerpt,
+          endExcerpt: inst.fields.endExcerpt,
+          startSegIdx: inst.startSegIdx,
+          endSegIdx: inst.endSegIdx,
+          tokenStart: inst.fields.tokenStart,
+          tokenEnd: inst.fields.tokenEnd,
+          theme: inst.fields.theme,
+        })),
+      };
+      return { adapted, key: `${tractate()}:${page()}:${lang()}` };
+    },
+    (v) => {
+      if (!v) return;
+      setAggadata(v.adapted);
+      aggadataSessionCache.set(v.key, v.adapted);
+    },
+  );
+
+  // Adapter: pesukim mark instances → PesukimResult.
+  createEffect(
+    () => {
+      const runs = markRunsByMarkId();
+      const r = runs.pesukim;
+      if (!r?.parsed) return null;
+      const p = r.parsed as {
+        instances?: Array<{
+          startSegIdx: number;
+          endSegIdx: number;
+          fields: {
+            verseRef?: string;
+            citationStyle?: string;
+            excerpt?: string;
+            endExcerpt?: string;
+            summary?: string;
+            tokenStart?: number;
+            tokenEnd?: number;
+          };
+        }>;
+      };
+      if (!Array.isArray(p.instances)) return null;
+      // Defensive: drop exact-duplicate citations (same verse, same spot, same
+      // excerpt). The location is in the key so the same verse cited at two
+      // different points on the daf is preserved.
+      const pesukimInstances = dedupeBy(
+        p.instances,
+        (i) =>
+          `${i.fields.verseRef ?? ''}|${i.startSegIdx}|${i.endSegIdx}|${i.fields.excerpt ?? ''}`,
+      );
+      const pesukim = pesukimInstances.map((inst) => ({
+        verseRef: inst.fields.verseRef ?? '',
+        citationStyle: inst.fields.citationStyle ?? 'explicit',
+        excerpt: inst.fields.excerpt ?? '',
         endExcerpt: inst.fields.endExcerpt,
+        summary: inst.fields.summary ?? '',
         startSegIdx: inst.startSegIdx,
         endSegIdx: inst.endSegIdx,
         tokenStart: inst.fields.tokenStart,
         tokenEnd: inst.fields.tokenEnd,
-        theme: inst.fields.theme,
-      })),
-    };
-    setAggadata(adapted);
-    aggadataSessionCache.set(`${tractate()}:${page()}:${lang()}`, adapted);
-  });
-
-  // Adapter: pesukim mark instances → PesukimResult.
-  createEffect(() => {
-    const runs = markRunsByMarkId();
-    const r = runs.pesukim;
-    if (!r?.parsed) return;
-    const p = r.parsed as {
-      instances?: Array<{
-        startSegIdx: number;
-        endSegIdx: number;
-        fields: {
-          verseRef?: string;
-          citationStyle?: string;
-          excerpt?: string;
-          endExcerpt?: string;
-          summary?: string;
-          tokenStart?: number;
-          tokenEnd?: number;
-        };
-      }>;
-    };
-    if (!Array.isArray(p.instances)) return;
-    // Defensive: drop exact-duplicate citations (same verse, same spot, same
-    // excerpt). The location is in the key so the same verse cited at two
-    // different points on the daf is preserved.
-    const pesukimInstances = dedupeBy(
-      p.instances,
-      (i) => `${i.fields.verseRef ?? ''}|${i.startSegIdx}|${i.endSegIdx}|${i.fields.excerpt ?? ''}`,
-    );
-    const pesukim = pesukimInstances.map((inst) => ({
-      verseRef: inst.fields.verseRef ?? '',
-      citationStyle: inst.fields.citationStyle ?? 'explicit',
-      excerpt: inst.fields.excerpt ?? '',
-      endExcerpt: inst.fields.endExcerpt,
-      summary: inst.fields.summary ?? '',
-      startSegIdx: inst.startSegIdx,
-      endSegIdx: inst.endSegIdx,
-      tokenStart: inst.fields.tokenStart,
-      tokenEnd: inst.fields.tokenEnd,
-    })) as unknown as PesukimResult['pesukim'];
-    const adapted: PesukimResult = { pesukim };
-    setPesukim(adapted);
-    pesukimSessionCache.set(`${tractate()}:${page()}:${lang()}`, adapted);
-  });
+      })) as unknown as PesukimResult['pesukim'];
+      const adapted: PesukimResult = { pesukim };
+      return { adapted, key: `${tractate()}:${page()}:${lang()}` };
+    },
+    (v) => {
+      if (!v) return;
+      setPesukim(v.adapted);
+      pesukimSessionCache.set(v.key, v.adapted);
+    },
+  );
 
   // Adapter: yerushalmi mark instances → YerushalmiResult.
-  createEffect(() => {
-    const runs = markRunsByMarkId();
-    const r = runs.yerushalmi;
-    if (!r?.parsed) return;
-    const p = r.parsed as {
-      instances?: Array<{
-        startSegIdx: number;
-        endSegIdx: number;
-        fields: {
-          yerushalmiRef?: string;
-          yerushalmiRefHe?: string;
-          summary?: string;
-          differences?: string;
-          excerpt?: string;
-        };
-      }>;
-    };
-    if (!Array.isArray(p.instances)) return;
-    // Defensive: drop exact-duplicate parallels (same ref at the same span).
-    const instances = dedupeBy(
-      p.instances,
-      (i) => `${i.fields.yerushalmiRef ?? ''}|${i.startSegIdx}|${i.endSegIdx}`,
-    );
-    const adapted: YerushalmiResult = {
-      parallels: instances.map((inst) => ({
-        yerushalmiRef: inst.fields.yerushalmiRef ?? '',
-        yerushalmiRefHe: inst.fields.yerushalmiRefHe,
-        summary: inst.fields.summary ?? '',
-        differences: inst.fields.differences ?? '',
-        excerpt: inst.fields.excerpt ?? '',
-        startSegIdx: inst.startSegIdx,
-        endSegIdx: inst.endSegIdx,
-      })),
-    };
-    setYerushalmi(adapted);
-    yerushalmiSessionCache.set(`${tractate()}:${page()}:${lang()}`, adapted);
-  });
+  createEffect(
+    () => {
+      const runs = markRunsByMarkId();
+      const r = runs.yerushalmi;
+      if (!r?.parsed) return null;
+      const p = r.parsed as {
+        instances?: Array<{
+          startSegIdx: number;
+          endSegIdx: number;
+          fields: {
+            yerushalmiRef?: string;
+            yerushalmiRefHe?: string;
+            summary?: string;
+            differences?: string;
+            excerpt?: string;
+          };
+        }>;
+      };
+      if (!Array.isArray(p.instances)) return null;
+      // Defensive: drop exact-duplicate parallels (same ref at the same span).
+      const instances = dedupeBy(
+        p.instances,
+        (i) => `${i.fields.yerushalmiRef ?? ''}|${i.startSegIdx}|${i.endSegIdx}`,
+      );
+      const adapted: YerushalmiResult = {
+        parallels: instances.map((inst) => ({
+          yerushalmiRef: inst.fields.yerushalmiRef ?? '',
+          yerushalmiRefHe: inst.fields.yerushalmiRefHe,
+          summary: inst.fields.summary ?? '',
+          differences: inst.fields.differences ?? '',
+          excerpt: inst.fields.excerpt ?? '',
+          startSegIdx: inst.startSegIdx,
+          endSegIdx: inst.endSegIdx,
+        })),
+      };
+      return { adapted, key: `${tractate()}:${page()}:${lang()}` };
+    },
+    (v) => {
+      if (!v) return;
+      setYerushalmi(v.adapted);
+      yerushalmiSessionCache.set(v.key, v.adapted);
+    },
+  );
 
   // Bridge: when a code-defined registry mark is enabled (rabbi already has
   // its own renderer; argument/halacha/aggadata/pesukim still rely on the
@@ -932,20 +974,31 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // legacy signal so the existing rendering kicks in. When the registry
   // mark is disabled, flip it off. This is the transitional glue while the
   // four segment-range marks remain `legacy-endpoint` proxies.
-  createEffect(() => {
-    const ids = new Set(enabledMarkDefs().map((m) => m.id));
-    const want = (id: string) => ids.has(id);
-    // showGenMarkers gates a CSS class (`daf-no-rabbi-underlines`) that
-    // hides the rabbi-underline spans. Without this bridge the renderer
-    // dispatcher injects the markup correctly but CSS keeps it invisible.
-    if (showGenMarkers() !== want('rabbi')) setShowGenMarkers(want('rabbi'));
-    if (showArguments() !== want('argument')) setShowArguments(want('argument'));
-    if (showHalachot() !== want('halacha')) setShowHalachot(want('halacha'));
-    if (showChart() !== want('chart')) setShowChart(want('chart'));
-    if (showAggadatot() !== want('aggadata')) setShowAggadatot(want('aggadata'));
-    if (showYerushalmi() !== want('yerushalmi')) setShowYerushalmi(want('yerushalmi'));
-    if (showPesukim() !== want('pesukim')) setShowPesukim(want('pesukim'));
-  });
+  createEffect(
+    () => ({
+      ids: new Set(enabledMarkDefs().map((m) => m.id)),
+      rabbi: showGenMarkers(),
+      argument: showArguments(),
+      halacha: showHalachot(),
+      chart: showChart(),
+      aggadata: showAggadatot(),
+      yerushalmi: showYerushalmi(),
+      pesukim: showPesukim(),
+    }),
+    (shown) => {
+      const want = (id: string) => shown.ids.has(id);
+      // showGenMarkers gates a CSS class (`daf-no-rabbi-underlines`) that
+      // hides the rabbi-underline spans. Without this bridge the renderer
+      // dispatcher injects the markup correctly but CSS keeps it invisible.
+      if (shown.rabbi !== want('rabbi')) setShowGenMarkers(want('rabbi'));
+      if (shown.argument !== want('argument')) setShowArguments(want('argument'));
+      if (shown.halacha !== want('halacha')) setShowHalachot(want('halacha'));
+      if (shown.chart !== want('chart')) setShowChart(want('chart'));
+      if (shown.aggadata !== want('aggadata')) setShowAggadatot(want('aggadata'));
+      if (shown.yerushalmi !== want('yerushalmi')) setShowYerushalmi(want('yerushalmi'));
+      if (shown.pesukim !== want('pesukim')) setShowPesukim(want('pesukim'));
+    },
+  );
 
   // Prefetch trigger: once the daf's anchor marks have settled (none still
   // loading), warm the section-level syntheses + suggested-questions so the
@@ -955,34 +1008,45 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // generation-guarded prefetchDaf supersedes any stale cohort.
   // Point the shared daf-runs store (Inspect waterfall + the load bar's cache
   // grounding) at the open daf, so both consume one snapshot for this daf/lang.
-  createEffect(() => setDafRunsTarget(tractate(), page(), lang()));
+  createEffect(
+    () => [tractate(), page(), lang()] as const,
+    ([t, p, l]) => {
+      setDafRunsTarget(t, p, l);
+    },
+  );
 
   let lastPrefetchSig = '';
-  createEffect(() => {
-    const t = tractate();
-    const p = page();
-    const l = lang();
-    const statuses = markStatuses();
-    const relevant = statuses.filter((s) => s.kind !== 'idle');
-    if (relevant.length === 0) return; // no marks enabled / loaded yet
-    if (relevant.some((s) => s.kind === 'loading')) return; // anchors not done
-    const runs = markRunsByMarkId();
-    // The Overview is promoted to readers, so warm its flow on every daf load
-    // (cache-respecting — a hit on already-warmed dapim costs nothing). Keyed on
-    // lang too, so an EN↔HE switch re-evaluates against the view for that lang.
-    const sig =
-      `${t}:${p}:${l}:ov|` +
-      Object.entries(runs)
-        .map(
-          ([m, r]) =>
-            `${m}=${(r?.parsed as { instances?: unknown[] } | undefined)?.instances?.length ?? 0}`,
-        )
-        .sort()
-        .join(',');
-    if (sig === lastPrefetchSig) return;
-    lastPrefetchSig = sig;
-    prefetchDaf(t, p, runs, { overview: true, lang: l });
-  });
+  createEffect(
+    () => {
+      const t = tractate();
+      const p = page();
+      const l = lang();
+      const statuses = markStatuses();
+      const relevant = statuses.filter((s) => s.kind !== 'idle');
+      if (relevant.length === 0) return null; // no marks enabled / loaded yet
+      if (relevant.some((s) => s.kind === 'loading')) return null; // anchors not done
+      return { t, p, l, runs: markRunsByMarkId() };
+    },
+    (v) => {
+      if (!v) return;
+      const { t, p, l, runs } = v;
+      // The Overview is promoted to readers, so warm its flow on every daf load
+      // (cache-respecting — a hit on already-warmed dapim costs nothing). Keyed on
+      // lang too, so an EN↔HE switch re-evaluates against the view for that lang.
+      const sig =
+        `${t}:${p}:${l}:ov|` +
+        Object.entries(runs)
+          .map(
+            ([m, r]) =>
+              `${m}=${(r?.parsed as { instances?: unknown[] } | undefined)?.instances?.length ?? 0}`,
+          )
+          .sort()
+          .join(',');
+      if (sig === lastPrefetchSig) return;
+      lastPrefetchSig = sig;
+      prefetchDaf(t, p, runs, { overview: true, lang: l });
+    },
+  );
 
   // Prefetch the adjacent dapim's assembled TEXT on idle (zero LLM cost) so
   // forward/back navigation renders instantly. Deliberately NO deep-warm here:
@@ -992,25 +1056,26 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // neighbour now generates only when actually opened (openDafView's
   // single-flight Workflow + progressive render). Fired ~2.5s after the daf
   // settles and aborted on daf change so we don't fetch a page the reader left.
-  createEffect(() => {
-    const t = tractate();
-    const p = page();
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      // clampAmud folds an off-the-end neighbour back onto the current page;
-      // the Set drop skips it (nothing to prefetch past the tractate's end).
-      for (const np of new Set([clampAmud(t, nextPage(p)), clampAmud(t, pageBefore(t, p))])) {
-        if (np === p) continue;
-        void fetch(`/api/daf/${encodeURIComponent(t)}/${np}`, { signal: controller.signal }).catch(
-          () => {},
-        );
-      }
-    }, 2500);
-    onCleanup(() => {
-      clearTimeout(timer);
-      controller.abort();
-    });
-  });
+  createEffect(
+    () => [tractate(), page()] as const,
+    ([t, p]) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => {
+        // clampAmud folds an off-the-end neighbour back onto the current page;
+        // the Set drop skips it (nothing to prefetch past the tractate's end).
+        for (const np of new Set([clampAmud(t, nextPage(p)), clampAmud(t, pageBefore(t, p))])) {
+          if (np === p) continue;
+          void fetch(`/api/daf/${encodeURIComponent(t)}/${np}`, {
+            signal: controller.signal,
+          }).catch(() => {});
+        }
+      }, 2500);
+      return () => {
+        clearTimeout(timer);
+        controller.abort();
+      };
+    },
+  );
 
   // The `rabbi` mark run (post-augmentWithKnownRabbis) is the single source of
   // identified rabbis on the daf.
@@ -1318,14 +1383,35 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const [isMobile, setIsMobile] = createSignal(
     typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches,
   );
-  createEffect(() => {
+  onSettled(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(max-width: 767px)');
     const update = () => setIsMobile(mq.matches);
     update();
     mq.addEventListener('change', update);
-    onCleanup(() => mq.removeEventListener('change', update));
+    return () => mq.removeEventListener('change', update);
   });
+  // Dev tooling is desktop-only. On mobile force it off so a flag persisted from
+  // a prior desktop session can't leak dev affordances (inspect dots, etc.).
+  createEffect(
+    () => isMobile(),
+    (mobile) => {
+      if (mobile) {
+        setDevOpen(false);
+        setDevModeActive(false);
+      }
+    },
+  );
+  // An inspect affordance (a sidebar card's (i)) asks to open the Inspect panel.
+  createEffect(
+    () => inspectRequest() && !isMobile(),
+    (open) => {
+      if (open) {
+        setDevOpen(true);
+        setDevModeActive(true);
+      }
+    },
+  );
   // Tracked here so the scale frame follows text size, the phone fit, and resizes.
   const scaleFrame = createMemo(() =>
     pageScaleFrame(readingScale(isMobile(), dafScale(), textZoom()), dafWidth(), dafNaturalH()),
@@ -1352,7 +1438,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       if (window.scrollY > 16) collapseHeader();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    onCleanup(() => window.removeEventListener('scroll', onScroll));
+    return () => window.removeEventListener('scroll', onScroll);
   });
 
   // Mobile "Layers" sheet — the annotation-layer toggles (MarksRegistryPanel)
@@ -1396,17 +1482,18 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   let jumpTimer: ReturnType<typeof setTimeout> | undefined;
 
   // Load this daf's saved highlights whenever the daf changes.
-  createEffect(() => {
-    const t = tractate();
-    const p = page();
-    setUserHighlights(loadUserHighlights(t, p));
-    setOpenHighlight(null);
-    setShowNotesList(false);
-    if (jumpTimer) {
-      clearTimeout(jumpTimer);
-      jumpTimer = undefined;
-    }
-  });
+  createEffect(
+    () => [tractate(), page()] as const,
+    ([t, p]) => {
+      setUserHighlights(loadUserHighlights(t, p));
+      setOpenHighlight(null);
+      setShowNotesList(false);
+      if (jumpTimer) {
+        clearTimeout(jumpTimer);
+        jumpTimer = undefined;
+      }
+    },
+  );
 
   // Persist on every mutation (untrack the daf identity — the load effect owns
   // switching dapim; this one only mirrors in-memory changes to storage).
@@ -1481,88 +1568,111 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // Track the un-scaled daf height so the mobile scale wrapper can reserve the
   // correct (scaled) vertical space. offsetHeight is a layout value, so it is
   // unaffected by the CSS transform applied to the same element.
-  createEffect(() => {
-    const root = dafRootEl();
-    if (!root || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setDafNaturalH(root.offsetHeight));
-    ro.observe(root);
-    setDafNaturalH(root.offsetHeight);
-    onCleanup(() => ro.disconnect());
-  });
+  createEffect(
+    () => dafRootEl(),
+    (root) => {
+      if (!root || typeof ResizeObserver === 'undefined') return;
+      const ro = new ResizeObserver(() => setDafNaturalH(root.offsetHeight));
+      ro.observe(root);
+      setDafNaturalH(root.offsetHeight);
+      return () => ro.disconnect();
+    },
+  );
 
-  createEffect(() => {
+  const persistToggle = (key: string, value: boolean) => {
     if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(GEN_KEY, String(showGenMarkers()));
-  });
-  createEffect(() => {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(COMMENTARIES_KEY, String(showCommentaries()));
-  });
-  createEffect(() => {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(ARGUMENTS_KEY, String(showArguments()));
-  });
-  createEffect(() => {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(HALACHOT_KEY, String(showHalachot()));
-  });
-  createEffect(() => {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(CHART_KEY, String(showChart()));
-  });
-  createEffect(() => {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(AGGADATOT_KEY, String(showAggadatot()));
-  });
-  createEffect(() => {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(YERUSHALMI_KEY, String(showYerushalmi()));
-  });
-  createEffect(() => {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(PESUKIM_KEY, String(showPesukim()));
-  });
+    localStorage.setItem(key, String(value));
+  };
+  createEffect(
+    () => showGenMarkers(),
+    (v) => persistToggle(GEN_KEY, v),
+  );
+  createEffect(
+    () => showCommentaries(),
+    (v) => persistToggle(COMMENTARIES_KEY, v),
+  );
+  createEffect(
+    () => showArguments(),
+    (v) => persistToggle(ARGUMENTS_KEY, v),
+  );
+  createEffect(
+    () => showHalachot(),
+    (v) => persistToggle(HALACHOT_KEY, v),
+  );
+  createEffect(
+    () => showChart(),
+    (v) => persistToggle(CHART_KEY, v),
+  );
+  createEffect(
+    () => showAggadatot(),
+    (v) => persistToggle(AGGADATOT_KEY, v),
+  );
+  createEffect(
+    () => showYerushalmi(),
+    (v) => persistToggle(YERUSHALMI_KEY, v),
+  );
+  createEffect(
+    () => showPesukim(),
+    (v) => persistToggle(PESUKIM_KEY, v),
+  );
 
   // Turning off arguments/halachot/aggadatot should also dismiss any open
   // sidebar content for that category so the view doesn't strand state.
-  createEffect(() => {
-    if (!showArguments() && sidebar()?.kind === 'argument') {
-      setSidebar(null);
-      setActiveRabbi(null);
-    }
-  });
-  createEffect(() => {
-    if (!showHalachot() && sidebar()?.kind === 'halacha') {
-      setSidebar(null);
-      setActiveRabbi(null);
-    }
-  });
-  createEffect(() => {
-    if (!showChart() && sidebar()?.kind === 'chart') {
-      setSidebar(null);
-      setActiveRabbi(null);
-    }
-  });
-  createEffect(() => {
-    if (!showAggadatot() && sidebar()?.kind === 'aggadata') {
-      setSidebar(null);
-    }
-  });
-  createEffect(() => {
-    if (!showYerushalmi() && sidebar()?.kind === 'yerushalmi') {
-      setSidebar(null);
-    }
-  });
+  createEffect(
+    () => !showArguments() && sidebar()?.kind === 'argument',
+    (close) => {
+      if (close) {
+        setSidebar(null);
+        setActiveRabbi(null);
+      }
+    },
+  );
+  createEffect(
+    () => !showHalachot() && sidebar()?.kind === 'halacha',
+    (close) => {
+      if (close) {
+        setSidebar(null);
+        setActiveRabbi(null);
+      }
+    },
+  );
+  createEffect(
+    () => !showChart() && sidebar()?.kind === 'chart',
+    (close) => {
+      if (close) {
+        setSidebar(null);
+        setActiveRabbi(null);
+      }
+    },
+  );
+  createEffect(
+    () => !showAggadatot() && sidebar()?.kind === 'aggadata',
+    (close) => {
+      if (close) setSidebar(null);
+    },
+  );
+  createEffect(
+    () => !showYerushalmi() && sidebar()?.kind === 'yerushalmi',
+    (close) => {
+      if (close) setSidebar(null);
+    },
+  );
   // Close any pesuk sidebar when the toggle is turned off.
-  createEffect(() => {
-    if (!showPesukim() && sidebar()?.kind === 'pesuk') setSidebar(null);
-  });
-  createEffect(() => {
-    if (!showCommentaries()) {
-      setActiveCommentaryWork(null);
-      setActiveCommentarySegIdx(null);
-    }
-  });
+  createEffect(
+    () => !showPesukim() && sidebar()?.kind === 'pesuk',
+    (close) => {
+      if (close) setSidebar(null);
+    },
+  );
+  createEffect(
+    () => showCommentaries(),
+    (show) => {
+      if (!show) {
+        setActiveCommentaryWork(null);
+        setActiveCommentarySegIdx(null);
+      }
+    },
+  );
 
   // Generic fetcher used by both geography and generations endpoints. Probes
   // cache with ?cached_only=1 first to avoid triggering a slow AI call if the
@@ -1621,41 +1731,41 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // re-fires once the corresponding mark run lands under the new lang. Session
   // caches are keyed per-lang so back-nav and EN↔HE both restore instantly
   // without showing the other language's text.
-  createEffect(() => {
-    const t = tractate();
-    const p = page();
-    const l = lang();
-    const key = `${t}:${p}:${l}`;
-    setAnalysis(analysisSessionCache.get(key) ?? null);
-    setHalacha(halachaSessionCache.get(key) ?? null);
-    setChart(chartSessionCache.get(key) ?? null);
-    setAggadata(aggadataSessionCache.get(key) ?? null);
-    setYerushalmi(yerushalmiSessionCache.get(key) ?? null);
-    setPesukim(pesukimSessionCache.get(key) ?? null);
-  });
+  createEffect(
+    () => `${tractate()}:${page()}:${lang()}`,
+    (key) => {
+      setAnalysis(analysisSessionCache.get(key) ?? null);
+      setHalacha(halachaSessionCache.get(key) ?? null);
+      setChart(chartSessionCache.get(key) ?? null);
+      setAggadata(aggadataSessionCache.get(key) ?? null);
+      setYerushalmi(yerushalmiSessionCache.get(key) ?? null);
+      setPesukim(pesukimSessionCache.get(key) ?? null);
+    },
+  );
 
   // Fetch the list of commentaries for this daf (Sefaria links, non-Rashi/
   // Tosafot). Clears any previously-active selection on daf change.
-  createEffect(() => {
-    const t = tractate();
-    const p = page();
-    setActiveCommentaryWork(null);
-    setActiveCommentarySegIdx(null);
-    setCommentaryWorks(null);
-    setCommentariesLoading(true);
-    const controller = new AbortController();
-    fetch(`/api/commentaries/${encodeURIComponent(t)}/${p}`, { signal: controller.signal })
-      .then(async (res) => (res.ok ? ((await res.json()) as { works?: CommentaryWork[] }) : null))
-      .then((d) => {
-        if (t !== tractate() || p !== page()) return;
-        setCommentaryWorks(d?.works ?? []);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (t === tractate() && p === page()) setCommentariesLoading(false);
-      });
-    onCleanup(() => controller.abort());
-  });
+  createEffect(
+    () => [tractate(), page()] as const,
+    ([t, p]) => {
+      setActiveCommentaryWork(null);
+      setActiveCommentarySegIdx(null);
+      setCommentaryWorks(null);
+      setCommentariesLoading(true);
+      const controller = new AbortController();
+      fetch(`/api/commentaries/${encodeURIComponent(t)}/${p}`, { signal: controller.signal })
+        .then(async (res) => (res.ok ? ((await res.json()) as { works?: CommentaryWork[] }) : null))
+        .then((d) => {
+          if (t !== tractate() || p !== page()) return;
+          setCommentaryWorks(d?.works ?? []);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (t === tractate() && p === page()) setCommentariesLoading(false);
+        });
+      return () => controller.abort();
+    },
+  );
 
   // Build a Map<name, GenerationId> so the sidebar can color-code each rabbi.
   const generationByName = createMemo<Map<string, GenerationId>>(() => {
@@ -1708,70 +1818,79 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   });
 
   // Reset sidebar state on daf change.
-  createEffect(() => {
-    void tractate();
-    void page();
-    // Abort the previous daf's section-prefetch cohort so its queued/polling
-    // tasks free the shared enrichment-queue slots immediately; the
-    // prefetch-trigger effect re-arms a fresh cohort once the new daf's marks
-    // settle.
-    cancelPrefetch();
-    setSidebar(null);
-    setActiveRabbi(null);
-    setActiveLocation(null);
-    setActiveLocationRabbis([]);
-    setActivePlace(null);
-    setArgumentMoveHighlight(null);
-    setCommAnchorActive(null);
-    setCommentaryAnchorIndex(null);
-    // The mobile "Layers" sheet is a transient overlay for THIS daf's marks; it
-    // shouldn't linger open over the next daf after navigation (the sidebar
-    // above already closes on daf change — keep the two consistent).
-    setLayersOpen(false);
-  });
+  createEffect(
+    () => [tractate(), page()] as const,
+    () => {
+      // Abort the previous daf's section-prefetch cohort so its queued/polling
+      // tasks free the shared enrichment-queue slots immediately; the
+      // prefetch-trigger effect re-arms a fresh cohort once the new daf's marks
+      // settle.
+      cancelPrefetch();
+      setSidebar(null);
+      setActiveRabbi(null);
+      setActiveLocation(null);
+      setActiveLocationRabbis([]);
+      setActivePlace(null);
+      setArgumentMoveHighlight(null);
+      setCommAnchorActive(null);
+      setCommentaryAnchorIndex(null);
+      // The mobile "Layers" sheet is a transient overlay for THIS daf's marks; it
+      // shouldn't linger open over the next daf after navigation (the sidebar
+      // above already closes on daf change — keep the two consistent).
+      setLayersOpen(false);
+    },
+  );
 
   // Close any open sidebar when the language flips. Its contents are being
   // re-fetched under the new lang (see the per-lang adapter + enrichment-card
   // logic), so the stale panel — still showing the old language's text —
   // shouldn't linger. Skip the initial run (nothing is open at mount).
   let langInited = false;
-  createEffect(() => {
-    void lang();
-    if (!langInited) {
-      langInited = true;
-      return;
-    }
-    setSidebar(null);
-    setArgumentMoveHighlight(null);
-  });
+  createEffect(
+    () => lang(),
+    () => {
+      if (!langInited) {
+        langInited = true;
+        return;
+      }
+      setSidebar(null);
+      setArgumentMoveHighlight(null);
+    },
+  );
 
   // Fetch the bidirectional commentary anchor index for the current daf
   // (Sefaria links → segToPieces + pieceToSegs maps). Session-cached
   // inside the helper, so re-mounts within a single page session are
   // free. Silently noops on fetch failure — the bidirectional anchor is
   // a best-effort affordance, not load-bearing.
-  createEffect(() => {
-    const t = tractate();
-    const p = page();
-    if (!t || !p) return;
-    // A Yerushalmi page's commentary is not linked on Sefaria by page; its
-    // piece keys already name the passage each note explains.
-    if (isYerushalmiTractate(t)) {
-      const d = daf();
-      if (d) setCommentaryAnchorIndex(indexFromPieceKeys(d.rashi?.pieceKeys, d.tosafot?.pieceKeys));
-      return;
-    }
-    void (async () => {
-      try {
-        const idx = await fetchCommentaryAnchorIndex(t, p);
-        // Discard the result if the user changed daf mid-fetch.
-        if (t !== tractate() || p !== page()) return;
-        setCommentaryAnchorIndex(idx);
-      } catch (err) {
-        console.warn('[commentary-anchor] failed to fetch index:', err);
+  createEffect(
+    () => {
+      const t = tractate();
+      const p = page();
+      const d = t && p && isYerushalmiTractate(t) ? daf() : undefined;
+      return { t, p, d };
+    },
+    ({ t, p, d }) => {
+      if (!t || !p) return;
+      // A Yerushalmi page's commentary is not linked on Sefaria by page; its
+      // piece keys already name the passage each note explains.
+      if (isYerushalmiTractate(t)) {
+        if (d)
+          setCommentaryAnchorIndex(indexFromPieceKeys(d.rashi?.pieceKeys, d.tosafot?.pieceKeys));
+        return;
       }
-    })();
-  });
+      void (async () => {
+        try {
+          const idx = await fetchCommentaryAnchorIndex(t, p);
+          // Discard the result if the user changed daf mid-fetch.
+          if (t !== tractate() || p !== page()) return;
+          setCommentaryAnchorIndex(idx);
+        } catch (err) {
+          console.warn('[commentary-anchor] failed to fetch index:', err);
+        }
+      })();
+    },
+  );
 
   // Tracks the selection identity (sidebar item + optional sub-move) we last
   // auto-scrolled into view on mobile, so repaints from hover / resize / late
@@ -2353,57 +2472,43 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     }
   };
 
-  createEffect(() => {
-    // Re-run when any of these change.
-    void tokenized();
-    void sidebar();
-    void activeRabbi();
-    void activeLocationRabbis();
-    void hoveredRabbi();
-    void activeCommentaryWork();
-    void activeCommentarySegIdx();
-    void activePlace();
-    void argumentMoveHighlight();
-    void commAnchorActive();
-    void userHighlights();
-    // Defer one frame so layout is settled before we measure client rects.
-    queueMicrotask(() => queueMicrotask(applyHighlights));
-  });
-
   // Overlay rects are pixel-absolute, so we need to repaint whenever the
   // daf reflows: window resize, column-width changes, or late font loading
   // (Mekorot Vilna loads async and shifts line breaks when it lands).
-  createEffect(() => {
-    const root = dafRootEl();
-    if (!root) return;
-    const dafRootDiv = root.querySelector<HTMLElement>('.daf-root') ?? root;
-    let rafId = 0;
-    const schedule = () => {
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        applyHighlights();
+  createEffect(
+    () => dafRootEl(),
+    (root) => {
+      if (!root) return;
+      const dafRootDiv = root.querySelector<HTMLElement>('.daf-root') ?? root;
+      let rafId = 0;
+      const schedule = () => {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          applyHighlights();
+        });
+      };
+      const ro = new ResizeObserver(schedule);
+      ro.observe(dafRootDiv);
+      const fonts = (document as Document & { fonts?: { ready?: Promise<unknown> } }).fonts;
+      let cancelled = false;
+      fonts?.ready?.then(() => {
+        if (!cancelled) schedule();
       });
-    };
-    const ro = new ResizeObserver(schedule);
-    ro.observe(dafRootDiv);
-    const fonts = (document as Document & { fonts?: { ready?: Promise<unknown> } }).fonts;
-    let cancelled = false;
-    fonts?.ready?.then(() => {
-      if (!cancelled) schedule();
-    });
-    onCleanup(() => {
-      cancelled = true;
-      ro.disconnect();
-      if (rafId) cancelAnimationFrame(rafId);
-    });
-  });
+      return () => {
+        cancelled = true;
+        ro.disconnect();
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    },
+  );
 
   const printedDaf = createMemo(() => {
     // createResource keeps the previous resolved value during a refetch (default
     // behavior). Without gating on loading, switching pages shows stale tokens
     // until the new HTTP request returns — visible as "old daf sticks around".
-    if (daf.loading) return null;
+    // An errored daf throws when read. The fallback below shows daf.error.
+    if (daf.loading || daf.error) return null;
     const d = daf();
     if (!d) return null;
     let main = tokenizeHebrewHtml(boldSectionOpeners(d.mainText.hebrew));
@@ -2482,7 +2587,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     return { main, inner, outer, mainSegs };
   });
 
-  const tokenized = createMemo<DafTexts | null>((previous) => {
+  const tokenized = createMemo<DafTexts | null>((previous = null) => {
     const printed = printedDaf();
     if (!printed) return null;
     const { mainSegs } = printed;
@@ -2619,7 +2724,30 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (previous?.main === main && previous.inner === inner && previous.outer === outer)
       return previous;
     return { main, inner, outer };
-  }, null);
+  });
+
+  // Repaint the highlights when the text or a selection changes. This effect
+  // sits below `tokenized` because its compute runs as soon as it is created.
+  createEffect(
+    () => {
+      // Re-run when any of these change.
+      void tokenized();
+      void sidebar();
+      void activeRabbi();
+      void activeLocationRabbis();
+      void hoveredRabbi();
+      void activeCommentaryWork();
+      void activeCommentarySegIdx();
+      void activePlace();
+      void argumentMoveHighlight();
+      void commAnchorActive();
+      void userHighlights();
+    },
+    () => {
+      // Defer one frame so layout is settled before we measure client rects.
+      queueMicrotask(() => queueMicrotask(applyHighlights));
+    },
+  );
 
   // Mutual exclusion: opening anything in the argument/rabbi/aggadata sidebar
   // should close the commentary card, and picking a commentary should close
@@ -2682,34 +2810,43 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   };
 
   const shownStudyPoints = new Set<string>();
-  createEffect(() => {
-    const point = props.studyPoint;
-    if (!point || point.page !== page() || daf.loading || shownStudyPoints.has(point.key)) return;
-    const stories = aggadata()?.stories;
-    if (!stories?.length) return;
-    if (sidebar() || (isMobile() && !point.explicit)) {
-      shownStudyPoints.add(point.key);
-      props.onStudyPoint?.(point.key, false);
-      return;
-    }
-    const index = stories.findIndex(
-      (story) =>
-        typeof story.startSegIdx === 'number' &&
-        typeof story.endSegIdx === 'number' &&
-        point.segment >= story.startSegIdx &&
-        point.segment <= story.endSegIdx,
-    );
-    if (index < 0) return;
-    shownStudyPoints.add(point.key);
-    openStory(index);
-    requestAnimationFrame(() => {
-      const panel = document.querySelector<HTMLElement>('.daf-aside');
-      if (panel) {
-        panel.scrollTop = 0;
+  createEffect(
+    () => {
+      const point = props.studyPoint;
+      if (!point || point.page !== page() || daf.loading || shownStudyPoints.has(point.key))
+        return null;
+      const stories = aggadata()?.stories;
+      if (!stories?.length) return null;
+      const busy = !!sidebar() || (isMobile() && !point.explicit);
+      return { point, stories, busy };
+    },
+    (v) => {
+      if (!v) return;
+      const { point, stories, busy } = v;
+      if (busy) {
+        shownStudyPoints.add(point.key);
+        props.onStudyPoint?.(point.key, false);
+        return;
       }
-    });
-    props.onStudyPoint?.(point.key, true);
-  });
+      const index = stories.findIndex(
+        (story) =>
+          typeof story.startSegIdx === 'number' &&
+          typeof story.endSegIdx === 'number' &&
+          point.segment >= story.startSegIdx &&
+          point.segment <= story.endSegIdx,
+      );
+      if (index < 0) return;
+      shownStudyPoints.add(point.key);
+      openStory(index);
+      requestAnimationFrame(() => {
+        const panel = document.querySelector<HTMLElement>('.daf-aside');
+        if (panel) {
+          panel.scrollTop = 0;
+        }
+      });
+      props.onStudyPoint?.(point.key, true);
+    },
+  );
 
   const openPasuk = (index: number) => {
     const list = pesukim()?.pesukim;
@@ -2868,13 +3005,15 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const _RISHONIM_X = `calc(${100 - SIDE_PCT}% - 22px)`;
   const _RISHONIM_EDGE_X = 'calc(100% + 22px)';
 
-  const syncUrl = () => {
+  // Takes the new daf as arguments: a signal read right after its write still
+  // returns the old value until Solid flushes.
+  const syncUrl = (t: string, p: string) => {
     // Embedded (tutorial) reader never touches the URL — it's pinned to a fixed
     // daf and the real reader keeps its own place.
     if (props.embedded) return;
     const u = new URL(window.location.href);
-    u.searchParams.set('tractate', tractate());
-    u.searchParams.set('page', page());
+    u.searchParams.set('tractate', t);
+    u.searchParams.set('page', p);
     window.history.replaceState({}, '', u.toString());
   };
 
@@ -2885,8 +3024,9 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const go = (p: string) => {
     props.onNavigate?.();
     clearActive();
-    setPage(clampAmud(tractate(), p));
-    syncUrl();
+    const next = clampAmud(tractate(), p);
+    setPage(next);
+    syncUrl(tractate(), next);
   };
 
   const goNext = () => {
@@ -2902,7 +3042,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     setTractate(t);
     // Open the new tractate at its first page.
     setPage(firstPage(t));
-    syncUrl();
+    syncUrl(t, firstPage(t));
   };
 
   // First-visit banner offering the tour. Computed once at mount; the banner
@@ -2923,7 +3063,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       clearActive();
       setTractate(t);
       setPage(p);
-      syncUrl();
+      syncUrl(t, p);
     } catch (err) {
       setYomiError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -2996,12 +3136,12 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     window.addEventListener(TUTORIAL_CLOSE_NOTE_EVENT, onClose);
     window.addEventListener(TUTORIAL_HEADER_EVENT, onHeader);
     window.addEventListener(TUTORIAL_TRANSLATE_EVENT, onTranslate);
-    onCleanup(() => {
+    return () => {
       window.removeEventListener(TUTORIAL_OPEN_NOTE_EVENT, onOpen);
       window.removeEventListener(TUTORIAL_CLOSE_NOTE_EVENT, onClose);
       window.removeEventListener(TUTORIAL_HEADER_EVENT, onHeader);
       window.removeEventListener(TUTORIAL_TRANSLATE_EVENT, onTranslate);
-    });
+    };
   });
 
   // Tutorial only: as soon as the daf renders, pre-warm the exact word + phrase
@@ -3144,54 +3284,55 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
 
   // Notes can replace the column's HTML while the popup is open. Keep the
   // selection attached to the same printed words through that replacement.
-  createEffect(() => {
-    const current = active();
-    const root = dafRootEl();
-    if (!current?.printPosition || !root) return;
-    const first = current.els[0];
-    const { columnClass, firstIndex } = current.printPosition;
-    const originOffset = current.els.indexOf(current.selectionOrigin ?? first);
-    const restore = () => {
-      if (active() !== current || root !== dafRootEl() || !root.isConnected || first.isConnected)
-        return;
-      const words = root.querySelectorAll<HTMLElement>(`.${columnClass} .daf-text .daf-word`);
-      const next = Array.from(words).slice(firstIndex, firstIndex + current.els.length);
-      if (
-        next.length !== current.els.length ||
-        next.some(
-          (el, i) =>
-            el.textContent !== current.els[i].textContent ||
-            el.dataset.wordIndex !== current.els[i].dataset.wordIndex,
-        )
-      ) {
-        clearActive();
-        return;
-      }
-      const origin = next[originOffset] ?? next[0];
-      // Restore a reader-picked phrase as well as a dictionary match, even
-      // when only its original word is currently displayed.
-      const saved = current.phrase;
-      let phrase: TappedPhrase | undefined;
-      if (saved) {
-        const start = firstIndex + originOffset - saved.words.indexOf(saved.tapped);
-        const span = Array.from(words).slice(start, start + saved.words.length);
+  createEffect(
+    () => ({ current: active(), root: dafRootEl() }),
+    ({ current, root }) => {
+      if (!current?.printPosition || !root) return;
+      const first = current.els[0];
+      const { columnClass, firstIndex } = current.printPosition;
+      const originOffset = current.els.indexOf(current.selectionOrigin ?? first);
+      const restore = () => {
+        if (active() !== current || root !== dafRootEl() || !root.isConnected || first.isConnected)
+          return;
+        const words = root.querySelectorAll<HTMLElement>(`.${columnClass} .daf-text .daf-word`);
+        const next = Array.from(words).slice(firstIndex, firstIndex + current.els.length);
         if (
-          span.length === saved.words.length &&
-          span.every(
+          next.length !== current.els.length ||
+          next.some(
             (el, i) =>
-              el.textContent === saved.words[i].textContent &&
-              el.dataset.wordIndex === saved.words[i].dataset.wordIndex,
+              el.textContent !== current.els[i].textContent ||
+              el.dataset.wordIndex !== current.els[i].dataset.wordIndex,
           )
-        )
-          phrase = { ...saved, tapped: origin, words: span };
-      }
-      setActiveFromWordEls(next, undefined, current.entity, phrase, origin, current.scope);
-    };
-    const observer = new MutationObserver(restore);
-    queueMicrotask(restore);
-    observer.observe(root, { childList: true, subtree: true });
-    onCleanup(() => observer.disconnect());
-  });
+        ) {
+          clearActive();
+          return;
+        }
+        const origin = next[originOffset] ?? next[0];
+        // Restore a reader-picked phrase as well as a dictionary match, even
+        // when only its original word is currently displayed.
+        const saved = current.phrase;
+        let phrase: TappedPhrase | undefined;
+        if (saved) {
+          const start = firstIndex + originOffset - saved.words.indexOf(saved.tapped);
+          const span = Array.from(words).slice(start, start + saved.words.length);
+          if (
+            span.length === saved.words.length &&
+            span.every(
+              (el, i) =>
+                el.textContent === saved.words[i].textContent &&
+                el.dataset.wordIndex === saved.words[i].dataset.wordIndex,
+            )
+          )
+            phrase = { ...saved, tapped: origin, words: span };
+        }
+        setActiveFromWordEls(next, undefined, current.entity, phrase, origin, current.scope);
+      };
+      const observer = new MutationObserver(restore);
+      queueMicrotask(restore);
+      observer.observe(root, { childList: true, subtree: true });
+      return () => observer.disconnect();
+    },
+  );
 
   const selectTappedWord = (word: HTMLElement, e: MouseEvent) => {
     const phrase = findTappedPhrase(word);
@@ -3840,7 +3981,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
 
   // Keyboard nav — arrow keys go to prev/next page when not typing into an input.
   // +/-/0 change the desktop text size. Ctrl/cmd + plus stays browser zoom.
-  createEffect(() => {
+  onSettled(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -3882,14 +4023,13 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       }
     };
     window.addEventListener('keydown', onKey);
-    onCleanup(() => window.removeEventListener('keydown', onKey));
+    return () => window.removeEventListener('keydown', onKey);
   });
 
   return (
     <main
-      class="daf-page"
+      class={['daf-page', { 'daf-no-rabbi-underlines': !showGenMarkers() }]}
       data-reader-page={daf.loading ? '' : page()}
-      classList={{ 'daf-no-rabbi-underlines': !showGenMarkers() }}
     >
       {/* Mobile-only top-drawer handle. Always pinned at the top so the daf
           picker / nav is one tap away; the drawer itself (the shared header
@@ -3898,7 +4038,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         <button
           type="button"
           class="daf-header-handle"
-          aria-expanded={headerOpen()}
+          aria-expanded={headerOpen() ? 'true' : 'false'}
           onClick={() => setHeaderOpen((v) => !v)}
         >
           <span class="daf-header-handle-ref">
@@ -4071,9 +4211,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                   <button
                     type="button"
                     role="option"
-                    class="perek-item"
-                    aria-selected={currentPerek()?.n === pk.n}
-                    classList={{ 'is-current': currentPerek()?.n === pk.n }}
+                    class={['perek-item', { 'is-current': currentPerek()?.n === pk.n }]}
+                    aria-selected={currentPerek()?.n === pk.n ? 'true' : 'false'}
                     onClick={() => {
                       setPerekOpen(false);
                       go(pk.start);
@@ -4106,7 +4245,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         <Button
           type="button"
           variant="primary"
-          classList={{ 'is-error': !!yomiError() }}
+          class={yomiError() ? 'is-error' : undefined}
           onClick={goToYomi}
           disabled={yomiLoading()}
           title={yomiError() ?? t('header.todaysDaf.title')}
@@ -4542,7 +4681,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
             }}
           >
             <Show when={sidebar() !== null}>
-              <PagePins.Provider value={pageRevisions}>
+              <PagePins value={pageRevisions}>
                 <ArgumentSidebar
                   content={sidebar()}
                   tractate={tractate()}
@@ -4573,14 +4712,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                   onFocusSection={focusOverviewSection}
                   geography={geographyExtras()}
                 />
-              </PagePins.Provider>
+              </PagePins>
             </Show>
           </aside>
         </Show>
       </div>
 
       <Show when={isMobile()}>
-        <PagePins.Provider value={pageRevisions}>
+        <PagePins value={pageRevisions}>
           <MobileShelf
             sidebar={sidebar()}
             onCloseExpansion={() => {
@@ -4611,7 +4750,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
             onFocusSection={focusOverviewSection}
             geography={geographyExtras()}
           />
-        </PagePins.Provider>
+        </PagePins>
       </Show>
 
       {/* Mobile "Layers" sheet. MarksRegistryPanel must stay MOUNTED for its

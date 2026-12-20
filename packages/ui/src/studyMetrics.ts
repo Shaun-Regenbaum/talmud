@@ -1,5 +1,5 @@
 import type { Feature, Outcome, StudyEvent } from '@corpus/core/telemetry/study';
-import { createEffect, on, onCleanup } from 'solid-js';
+import { createEffect, onCleanup } from 'solid-js';
 import { type Resource } from './resource';
 import { studyJourney } from './studyJourney';
 
@@ -101,24 +101,35 @@ export function watchStudy<K>(
   feature: (key: K) => Feature,
   outcome: () => Outcome | undefined,
 ) {
+  // One study per active key. The outcome is only watched while a key is active.
+  let session:
+    | { key: K; name: Feature; finish: (outcome: Outcome) => void; reported: boolean }
+    | undefined;
+  const leave = () => {
+    session?.finish('left');
+    session = undefined;
+  };
+  onCleanup(leave);
   createEffect(
-    on(key, (active) => {
-      if (!active) return;
-      const name = feature(active);
-      let finish = startStudy(name);
-      let reported = false;
-      onCleanup(() => finish('left'));
-      createEffect(() => {
-        const result = outcome();
-        if (result) {
-          finish(result);
-          reported = true;
-        } else if (reported) {
-          finish = startStudy(name);
-          reported = false;
-        }
-      });
-    }),
+    () => {
+      const active = key();
+      return { active, result: active ? outcome() : undefined };
+    },
+    ({ active, result }) => {
+      if (!session || session.key !== active) {
+        leave();
+        if (!active) return;
+        const name = feature(active);
+        session = { key: active, name, finish: startStudy(name), reported: false };
+      }
+      if (result) {
+        session.finish(result);
+        session.reported = true;
+      } else if (session.reported) {
+        session.finish = startStudy(session.name);
+        session.reported = false;
+      }
+    },
   );
 }
 

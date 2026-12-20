@@ -1,5 +1,5 @@
-import type { JSX } from '@solidjs/web';
 import { ReadingMap } from '@corpus/ui/ReadingMap';
+import type { JSX } from '@solidjs/web';
 
 import { formatGeneratedText } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew';

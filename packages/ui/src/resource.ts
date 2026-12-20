@@ -14,7 +14,14 @@
  *   batch (a microtask later). Every Solid 2 write behaves this way.
  * - There is no Suspense or `Loading` integration. This app never used it.
  */
-import { type Accessor, createEffect, createSignal, onCleanup, untrack } from 'solid-js';
+import {
+  type Accessor,
+  createEffect,
+  createSignal,
+  onCleanup,
+  runWithOwner,
+  untrack,
+} from 'solid-js';
 
 export type ResourceState = 'unresolved' | 'pending' | 'ready' | 'refreshing' | 'errored';
 
@@ -119,7 +126,11 @@ export function createResource<T, S, R>(
     }
     let result: T | Promise<T>;
     try {
-      result = fetcher(src, { value: lastValue, refetching });
+      // Run the fetcher outside the component's scope, as Solid 1 did. A
+      // fetcher that sets a signal before its first await (a "failed" flag,
+      // say) would otherwise be writing during component setup, which Solid 2
+      // rejects in development.
+      result = runWithOwner(null, () => fetcher(src, { value: lastValue, refetching }));
     } catch (e) {
       current = null;
       finish(null, undefined, e);

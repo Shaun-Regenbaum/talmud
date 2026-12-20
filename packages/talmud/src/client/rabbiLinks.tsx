@@ -15,8 +15,9 @@
  * tracks reads inside JSX/memos and consumers re-evaluate when daf-level
  * state changes (e.g. dafContext loads async after the sidebar mounts).
  */
-import { createMemo, For } from 'solid-js';
+
 import type { JSX } from '@solidjs/web';
+import { createMemo, For } from 'solid-js';
 import { heKey } from '../lib/bilingual';
 import { ConceptAwareText } from './conceptLinks';
 import type { IdentifiedRabbi } from './dafContext';
@@ -166,7 +167,7 @@ export function RabbiText(props: {
           // biome-ignore lint/a11y/useSemanticElements: inline span inside flowing prose; <a>/<button> drop the name from text selection/copy (see comment above)
           <span
             role="link"
-            tabIndex={0}
+            tabindex={0}
             onClick={(e) => {
               e.stopPropagation();
               props.onPushRabbi(targetName);

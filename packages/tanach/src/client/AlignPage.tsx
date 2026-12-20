@@ -21,9 +21,9 @@ import { t } from './i18n';
 
 import type { RunTree } from '@corpus/ui/RunTree';
 import { RunTreeDag } from '@corpus/ui/RunTreeDag';
-import { createMemo, createSignal, For, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { BOOKS, isBook, SECTIONS } from '../lib/books.ts';
 import { anchorLabel, versesOf } from './align.ts';
 
@@ -86,20 +86,22 @@ export function AlignPage(): JSX.Element {
       return n;
     });
 
-  const syncUrl = () => {
+  // Writes land on the next flush, so callers pass the values they just set.
+  const syncUrl = (next: { lang?: 'en' | 'he'; book?: string; chapter?: number } = {}) => {
     const u = new URL(window.location.href);
-    u.searchParams.set('lang', uiLang());
-    u.searchParams.set('book', book());
-    u.searchParams.set('chapter', String(chapter()));
+    u.searchParams.set('lang', next.lang ?? uiLang());
+    u.searchParams.set('book', next.book ?? book());
+    u.searchParams.set('chapter', String(next.chapter ?? chapter()));
     window.history.replaceState(null, '', u);
   };
   const nav = (nextBook: string, nextChapter: number) => {
+    const chapterValue = Number.isFinite(nextChapter) ? Math.max(1, Math.floor(nextChapter)) : 1;
     setPicked(null);
     setCat('all');
     setHl(new Set<number>());
     setBook(nextBook);
-    setChapter(Number.isFinite(nextChapter) ? Math.max(1, Math.floor(nextChapter)) : 1);
-    syncUrl();
+    setChapter(chapterValue);
+    syncUrl({ book: nextBook, chapter: chapterValue });
   };
 
   const ref = createMemo(() => ({ b: book(), c: chapter() }));
@@ -202,7 +204,7 @@ export function AlignPage(): JSX.Element {
           lang={uiLang()}
           onChange={(value) => {
             setUiLang(value);
-            syncUrl();
+            syncUrl({ lang: value });
           }}
         />
         <fieldset class="align-langs" aria-label={label('textLanguage')}>
@@ -239,7 +241,7 @@ export function AlignPage(): JSX.Element {
             </Show>
             <For each={verses()}>
               {(v) => (
-                <div class="align-verse" classList={{ hot: hl().has(v.n) }} data-verse={v.n}>
+                <div class={['align-verse', { hot: hl().has(v.n) }]} data-verse={v.n}>
                   <span class="align-vn">{v.n}</span>
                   {/* innerHTML: Sefaria verse text carries legitimate markup
                       (nikud spans, emphasis, footnotes), so it is shown as HTML,

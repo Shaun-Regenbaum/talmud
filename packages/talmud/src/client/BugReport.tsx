@@ -1,5 +1,5 @@
-import { createSignal, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { t } from './i18n';
 
 export interface BugReportProps {

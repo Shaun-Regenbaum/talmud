@@ -1,5 +1,5 @@
-import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { createResource } from '@corpus/ui/resource';
+import { createSignal, For, onCleanup, Show } from 'solid-js';
 import {
   graphPins,
   parseSourcePersonHash,
@@ -54,8 +54,7 @@ export function SourcePerson(props: {
     });
   return (
     <section
-      class="source-person"
-      classList={{ 'source-person-initial': !!person()?.initialReading }}
+      class={['source-person', { 'source-person-initial': !!person()?.initialReading }]}
       dir={lang() === 'he' ? 'rtl' : 'ltr'}
     >
       <Show when={person.loading || (waiting() && props.pinsLoading)}>

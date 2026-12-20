@@ -7,8 +7,8 @@
  * usage page's convention) but funneled through these primitives.
  */
 
-import { createMemo, createSignal, For, Show } from 'solid-js';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 
 export type Align = 'left' | 'right' | 'center';
 
