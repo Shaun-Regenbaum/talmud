@@ -293,9 +293,11 @@ function pagesFrom(from: string, to: string): string[] {
  * plan gives this page, so a long commentary runs over onto the next pages the
  * way a printed book does, instead of piling up beside the passage it
  * explains. A note carried over from an earlier page has no passage here to
- * point at, so its piece key is "0:n". Falls back to the notes on this page's
- * own passages (yerushalmiPageData) when there is no plan for the page or an
- * earlier page cannot be read whole.
+ * point at, so its piece key is "0:n". A column falls back to the notes on
+ * this page's own passages (as in yerushalmiPageData) when there is no plan
+ * for the page, an earlier page cannot be read, or that column's commentary
+ * could not be read on one of the pages it draws from. The other column keeps
+ * its plan.
  */
 export async function yerushalmiDisplayData(
   cache: KVNamespace | undefined,
@@ -309,7 +311,14 @@ export async function yerushalmiDisplayData(
       label === page.page ? page : getYerushalmiPageCached(cache, tractate, label),
     ),
   );
-  if (loaded.some((p) => !p || commentaryMissing(p))) return yerushalmiPageData(page);
+  const byPassage = yerushalmiPageData(page);
+  if (loaded.some((p) => !p)) return byPassage;
+  const ready = (side: 'inner' | 'outer') =>
+    loaded.every(
+      (p) =>
+        (p as YerushalmiDafPage).commentaries.find((c) => c.column === side)?.availability !==
+        'unavailable',
+    );
   const passageHere = new Map(page.fragments.map((f, i) => [f.ref, i]));
   const column = (side: 'inner' | 'outer', range: FlowRange) => {
     if (!range) return undefined;
@@ -341,11 +350,10 @@ export async function yerushalmiDisplayData(
       pieceKeys: ordered.map((n) => n.key),
     };
   };
-  const segs = yerushalmiSegments(page);
   return {
-    mainText: { hebrew: segs.he.join(' '), english: segs.en.filter(Boolean).join(' ') },
-    rashi: column('inner', plan.inner),
-    tosafot: column('outer', plan.outer),
+    mainText: byPassage.mainText,
+    rashi: ready('inner') ? column('inner', plan.inner) : byPassage.rashi,
+    tosafot: ready('outer') ? column('outer', plan.outer) : byPassage.tosafot,
   };
 }
 

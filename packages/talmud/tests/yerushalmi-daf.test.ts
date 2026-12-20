@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pageForYerushalmiRef, yerushalmiCommentaryColumns } from '../src/lib/yerushalmi-daf';
 import {
+  confirmNoComments,
   cutVilnaPage,
   dafSourceUrl,
   fetchDafSource,
@@ -79,10 +80,18 @@ describe('real Vilna page sources', () => {
     expect(parsed.fragments[0].he).toContain('יציאות השבת');
     expect(parsed.source).toMatchObject({ title: 'Piotrków, 1898-1900', license: 'Public Domain' });
   });
-  it('reads a commentary range whose last passages have no comments', () => {
+  it('reads a commentary range whose last passages have no comments, once confirmed', async () => {
     // Sefaria leaves off the empty comment group of the trailing passage (3:6:4).
     const ref = 'Sirilio on Jerusalem Talmud Berakhot 3:6:3-4';
-    const { fragments } = parseDafRange(capture('sirilio-3-6-3-4'), ref, true);
+    const { fragments, omitted } = parseDafRange(capture('sirilio-3-6-3-4'), ref, true);
+    expect(omitted).toEqual({ chapter: 3, halakhah: 6, from: 4, to: 4 });
+    // Asked about 3:6:4 alone, Sefaria answers with an empty list: accepted.
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(capture('sirilio-3-6-4'))));
+    await expect(confirmNoComments('Sirilio', omitted!)).resolves.toBeUndefined();
+    // Any comment text there means the first answer was cut short: refused.
+    const cut = { ...capture('sirilio-3-6-4'), he: ['<b>מלה.</b> פירוש:'] };
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(cut)));
+    await expect(confirmNoComments('Sirilio', omitted!)).rejects.toThrow();
     expect(fragments.length).toBeGreaterThan(0);
     expect(
       fragments.every((f) => f.ref.startsWith('Sirilio on Jerusalem Talmud Berakhot 3:6:3:')),

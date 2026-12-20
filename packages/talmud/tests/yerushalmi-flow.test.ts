@@ -137,4 +137,17 @@ describe('page 1a in the reader', () => {
     const words = (t: string | undefined) => (t ?? '').split(/\s+/).filter(Boolean).length;
     expect(words(shown.tosafot?.hebrew)).toBeLessThan(words(byPassage.tosafot?.hebrew) / 2);
   });
+  it('keeps one column on its plan when the other commentary could not be read', async () => {
+    const page = await page1a();
+    const broken = {
+      ...page,
+      commentaries: page.commentaries.map((c) =>
+        c.column === 'outer' ? { ...c, availability: 'unavailable' as const, fragments: [] } : c,
+      ),
+    };
+    const shown = await yerushalmiDisplayData(undefined, Y, broken);
+    const planned = await yerushalmiDisplayData(undefined, Y, page);
+    expect(shown.rashi?.pieceKeys).toEqual(planned.rashi?.pieceKeys);
+    expect(shown.tosafot).toBeUndefined();
+  });
 });
