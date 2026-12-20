@@ -76,9 +76,29 @@ No single model's word is taken for it.
 3. **A blind check with a planted mistake.** A model from yet another maker gets the referee's short meaning with
    no author named and says right, close or wrong. Every batch of twelve hides one meaning that belongs to a
    different word. A marker that passes the planted one has its whole batch thrown away and redone.
+   From 2026-12-16 a batch also carries a harder planted meaning: a real word shown with the site's old
+   meaning, which the referee and every reader had called wrong. It is measured only and does not void a batch.
+4. **A second referee for held words.** When the first referee refuses a word, or the blind check says close,
+   another referee model looks at it again with the first decision in front of it. A word the commentators
+   disagree about can pass if the entry says who reads it which way. The newer decision replaces the older one,
+   and a blind check counts only for the exact meaning it marked.
 
 An entry goes to the site only if the referee passed it, a commentator states or implies the meaning, and the
 blind check said right. Everything else is held, with the reason.
+
+## Where the whole list ended
+
+All 4,600 rare words had been read by both readers and judged by a referee by 2026-12-17. 4,116 of the 4,320
+listed words show a checked entry, and 1,158 of those entries say the meaning is uncertain. The other 204 listed
+words keep the dictionary meaning. Counted over all 4,600 words, 235 are not ready: two referees refused 105, the
+blind check said close on 60, 40 rest on the dictionary alone, in 29 the listed uses are not all one word, and
+one still waits for its blind check.
+
+A second marker, from a different maker than the first, then repeated all 371 blind-check batches. This was a
+measurement only and changed no entry. Both markers caught the planted meaning in every batch. The first caught
+the harder planted meaning 228 times in 228 and the second 227 times. Of 3,676 ready words the second marker
+called 3,622 right, 54 close and none wrong. The first marker is the stricter of the two: it called 323 words
+close that the second called right.
 
 ## The fixed test set
 
@@ -128,6 +148,14 @@ Those 297 were corrected: 296 were reworded and one was removed, because no sour
 carried its point. A second reader checked every corrected note against its
 passages. Where that reader found something still wrong, the note was corrected
 again and checked again.
+
+On 2026-12-18 one reader read every note again, as the notes then stood, with more
+time for each. Of the 297 corrected notes it passed all but 14, and two further
+readers found nothing wrong in 13 of those. It also questioned 91 notes that had
+not been corrected. Two further readers, working alone, then read every questioned
+note. Where one of them objected as well, the note was corrected on 2026-12-19:
+37 notes in all, 37 reworded and 0 removed. A second reader
+checked each of those corrections against its passages.
 
 Screenshots of position placement: [Daniel 1:8](images/rare-word-placement-daniel-1-8.png) and [Ruth 3:14](images/rare-word-placement-ruth-3-14.png).
 

@@ -20,9 +20,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-12-18',
+    date: '2026-12-20',
     title: 'One changelog for Talmud and Tanach',
     body: 'Both sites now show the same release history. Open Changelog on either reader to see what changed across both.',
+  },
+  {
+    date: '2026-12-19',
+    title: 'Read corrected notes on 37 more Tanach words',
+    body: 'A second, slower re-read of every word note found 37 more that misstated a source. Each was confirmed by another reader before it was changed, and each now says what its sources say.',
   },
   {
     date: '2026-12-18',
