@@ -349,6 +349,8 @@ describe('the Yerushalmi on talmud.dev', () => {
   });
 
   it('keeps the Yerushalmi parallels route of Bavli pages working', async () => {
+    // No network: only the route's answer matters, not Sefaria's.
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }));
     const res = await workerApp.request(
       'https://talmud.dev/api/yerushalmi/Berakhot/2a',
       {},

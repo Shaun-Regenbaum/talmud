@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-20',
+    title: 'Fit the Yerushalmi commentaries to the page',
+    body: 'On Yerushalmi pages, a long commentary now runs over onto the next pages the way a printed page does. Berakhot 1a used to show 1,461 words of Sirilio beside 127 words of text. It now shows about 370, and the rest continues on 1b and 2a.',
+  },
+  {
     date: '2026-12-19',
     title: 'Read corrected notes on 37 more Tanach words',
     body: 'A second, slower re-read of every word note found 37 more that misstated a source. Each was confirmed by another reader before it was changed, and each now says what its sources say.',

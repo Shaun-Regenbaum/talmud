@@ -138,8 +138,11 @@ export function parseDafRange(raw: unknown, expectedRef: string, commentary = fa
     }
     if (!Array.isArray(he) || he.length > 10000) return invalid();
     const start = first ? (d.sections[path.length] ?? 1) : 1;
-    // A range's final branch has a known endpoint, including empty comment groups.
-    if (last && path.length < 3 && he.length !== d.toSections[path.length] - start + 1)
+    // A range's final branch has a known endpoint. Main text has every passage.
+    // A commentary may stop early: Sefaria leaves off the empty comment groups
+    // of trailing passages it says nothing on (Sirilio on 3:6:3-4 returns one).
+    const expected = d.toSections[path.length] - start + 1;
+    if (last && path.length < 3 && (commentary ? he.length > expected : he.length !== expected))
       return invalid();
     he.forEach((value, i) => {
       walk(

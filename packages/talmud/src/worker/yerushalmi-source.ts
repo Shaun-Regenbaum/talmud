@@ -14,9 +14,24 @@
  */
 
 import { type Node as HtmlNode, NodeType, parse } from 'node-html-parser';
+import berakhotFlow from '../lib/data/yerushalmi-flow-berakhot.json';
 import type { RishonimBundle, TalmudPageData } from '../lib/sefref/sefaria/client';
 import { yerushalmiBaseTractate } from '../lib/sefref/tractates';
-import type { YerushalmiDafCatalog, YerushalmiDafPage } from '../lib/yerushalmi-daf';
+import {
+  vilnaPageLabel,
+  vilnaPageNumber,
+  type YerushalmiDafCatalog,
+  type YerushalmiDafPage,
+} from '../lib/yerushalmi-daf';
+import {
+  compareNoteAddress,
+  type FlowNote,
+  type FlowRange,
+  flowColumn,
+  flowRoom,
+  parseFlowPlan,
+  type YerushalmiFlowPlan,
+} from '../lib/yerushalmi-flow';
 import { coalesce } from './coalesce';
 import {
   fetchDafSource,
@@ -260,6 +275,80 @@ export function yerushalmiPageData(page: YerushalmiDafPage): TalmudPageData {
   };
 }
 
+/** Saved flow plans (see yerushalmi-flow.ts), by tractate. */
+const FLOW_PLANS: Readonly<Record<string, YerushalmiFlowPlan>> = {
+  'Jerusalem Talmud Berakhot': parseFlowPlan(berakhotFlow),
+};
+
+/** Page labels from `from` to `to`, inclusive, in Vilna order. */
+function pagesFrom(from: string, to: string): string[] {
+  const start = vilnaPageNumber(from);
+  const end = vilnaPageNumber(to);
+  if (start === null || end === null || start > end || end - start > 6) return [to];
+  return Array.from({ length: end - start + 1 }, (_, i) => vilnaPageLabel(start + i));
+}
+
+/**
+ * The page as the reader shows it. Each side column holds the notes the flow
+ * plan gives this page, so a long commentary runs over onto the next pages the
+ * way a printed book does, instead of piling up beside the passage it
+ * explains. A note carried over from an earlier page has no passage here to
+ * point at, so its piece key is "0:n". Falls back to the notes on this page's
+ * own passages (yerushalmiPageData) when there is no plan for the page or an
+ * earlier page cannot be read whole.
+ */
+export async function yerushalmiDisplayData(
+  cache: KVNamespace | undefined,
+  tractate: string,
+  page: YerushalmiDafPage,
+): Promise<TalmudPageData> {
+  const plan = FLOW_PLANS[tractate]?.pages[page.page];
+  if (!plan) return yerushalmiPageData(page);
+  const loaded = await Promise.all(
+    pagesFrom(plan.from, page.page).map((label) =>
+      label === page.page ? page : getYerushalmiPageCached(cache, tractate, label),
+    ),
+  );
+  if (loaded.some((p) => !p || commentaryMissing(p))) return yerushalmiPageData(page);
+  const passageHere = new Map(page.fragments.map((f, i) => [f.ref, i]));
+  const column = (side: 'inner' | 'outer', range: FlowRange) => {
+    if (!range) return undefined;
+    const notes = new Map<string, { he: string; key: string }>();
+    for (const p of loaded) {
+      for (const c of (p as YerushalmiDafPage).commentaries) {
+        if (c.column !== side) continue;
+        for (const f of c.fragments) {
+          const address = addressOf(f.ref);
+          if (!address || notes.has(address)) continue;
+          if (compareNoteAddress(address, range[0]) < 0) continue;
+          if (compareNoteAddress(address, range[1]) > 0) continue;
+          const he = cleanYerushalmiHtml(f.he).trim();
+          if (!he) continue;
+          const at = passageHere.get(f.sourceRef);
+          const noteNo = address.split(':')[3];
+          notes.set(address, { he, key: at === undefined ? `0:${noteNo}` : `${at + 1}:${noteNo}` });
+        }
+      }
+    }
+    const ordered = [...notes.entries()]
+      .sort(([a], [b]) => compareNoteAddress(a, b))
+      .map(([, n]) => n);
+    if (!ordered.length) return undefined;
+    return {
+      hebrew: ordered.map((n) => n.he).join(' '),
+      english: '',
+      pieces: ordered.map((n) => n.he),
+      pieceKeys: ordered.map((n) => n.key),
+    };
+  };
+  const segs = yerushalmiSegments(page);
+  return {
+    mainText: { hebrew: segs.he.join(' '), english: segs.en.filter(Boolean).join(' ') },
+    rashi: column('inner', plan.inner),
+    tosafot: column('outer', plan.outer),
+  };
+}
+
 /** One entry per passage on the page. English only for passages printed whole. */
 export function yerushalmiSegments(page: YerushalmiDafPage): { he: string[]; en: string[] } {
   return {
@@ -303,4 +392,94 @@ export function yerushalmiCommentaryWorks(page: YerushalmiDafPage, tractate: str
     })
     .filter((w) => w.count > 0);
   return { works, tractate, page: page.page, fetchedAt: new Date().toISOString() };
+}
+
+/** Words in a piece of Yerushalmi HTML, as shown. */
+export function yerushalmiWords(html: string): number {
+  return normalizeHebrewWords(cleanYerushalmiHtml(html)).length;
+}
+
+const addressOf = (ref: string) => /(\d+:\d+:\d+:\d+)$/.exec(ref)?.[1] ?? '';
+
+/**
+ * Every note of one side column across a run of consecutive pages, in reading
+ * order, each with the page that owns it: the page that prints its passage, or,
+ * for a passage split between pages, the page whose words the note quotes (the
+ * first page of the passage when it quotes neither). Owners never go backwards,
+ * so a note is never shown before an earlier one. Used to build a flow plan.
+ */
+export function commentaryFlowNotes(
+  pages: readonly YerushalmiDafPage[],
+  column: 'inner' | 'outer',
+): FlowNote[] {
+  const seen = new Map<string, { candidates: number[]; quoted: number | null; words: number }>();
+  pages.forEach((page, p) => {
+    const commentary = page.commentaries.find((c) => c.column === column);
+    if (!commentary) return;
+    const printed = new Map(
+      page.fragments.map((f) => [f.ref, normalizeHebrewWords(cleanYerushalmiHtml(f.he))]),
+    );
+    const partial = new Set(page.fragments.filter((f) => f.partial).map((f) => f.ref));
+    for (const note of commentary.fragments) {
+      const address = addressOf(note.ref);
+      const words = printed.get(note.sourceRef);
+      if (!address || !words || !cleanYerushalmiHtml(note.he).trim()) continue;
+      const entry = seen.get(address) ?? {
+        candidates: [],
+        quoted: null,
+        words: yerushalmiWords(note.he),
+      };
+      entry.candidates.push(p);
+      const here = !partial.has(note.sourceRef) || quotesPrintedText(note.he, words);
+      if (here && entry.quoted === null) entry.quoted = p;
+      seen.set(address, entry);
+    }
+  });
+  const notes = [...seen.entries()]
+    .sort(([a], [b]) => compareNoteAddress(a, b))
+    .map(([address, e]) => ({
+      address,
+      owner: e.quoted ?? e.candidates[0],
+      words: e.words,
+    }));
+  for (let i = 1; i < notes.length; i++) {
+    if (notes[i].owner < notes[i - 1].owner) notes[i].owner = notes[i - 1].owner;
+  }
+  return notes;
+}
+
+/**
+ * Build a tractate's flow plan from every one of its pages, in order. Used by
+ * scripts/build-yerushalmi-flow.mjs; the result is saved under src/lib/data.
+ */
+export function buildFlowPlan(
+  tractate: string,
+  labels: readonly string[],
+  pages: readonly YerushalmiDafPage[],
+): YerushalmiFlowPlan {
+  const main = pages.map((page) => page.fragments.reduce((n, f) => n + yerushalmiWords(f.he), 0));
+  const notes = {
+    inner: commentaryFlowNotes(pages, 'inner'),
+    outer: commentaryFlowNotes(pages, 'outer'),
+  };
+  const total = (list: FlowNote[]) => list.reduce((n, note) => n + note.words, 0);
+  const room = flowRoom(main, total(notes.inner), total(notes.outer));
+  const shown = {
+    inner: flowColumn(notes.inner, main, room.inner),
+    outer: flowColumn(notes.outer, main, room.outer),
+  };
+  const ownerOf = new Map(
+    [...notes.inner, ...notes.outer].map((n) => [n.address, n.owner] as const),
+  );
+  const range = (list: string[]): FlowRange =>
+    list.length ? [list[0], list[list.length - 1]] : null;
+  const title = (column: 'inner' | 'outer') =>
+    pages.flatMap((p) => p.commentaries).find((c) => c.column === column)?.title ?? '';
+  const out: YerushalmiFlowPlan['pages'] = {};
+  labels.forEach((label, i) => {
+    const firsts = [shown.inner[i][0], shown.outer[i][0]].filter(Boolean);
+    const from = Math.min(i, ...firsts.map((a) => ownerOf.get(a) ?? i));
+    out[label] = { from: labels[from], inner: range(shown.inner[i]), outer: range(shown.outer[i]) };
+  });
+  return { tractate, titles: { inner: title('inner'), outer: title('outer') }, room, pages: out };
 }
