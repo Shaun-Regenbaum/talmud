@@ -49,6 +49,32 @@ afterEach(() => {
 });
 
 describe('passage dialog loading and selection', () => {
+  it('shows saved statements without waiting for inferred links', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url.includes('derived-flow')
+          ? new Promise<Response>(() => {})
+          : Promise.resolve(Response.json(pageData)),
+      ),
+    );
+    render(() => (
+      <ArgumentPassageDialog
+        tractate="Berakhot"
+        page="2a"
+        labels={graphLabels()}
+        groups={graph.groups}
+        edges={graph.edges}
+        onClose={() => {}}
+      />
+    ));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Continue to 2b' }).hasAttribute('disabled')).toBe(
+        false,
+      ),
+    );
+  });
+
   it('keeps current-page source buttons after loading and forwards their selection', async () => {
     const [expanded, setExpanded] = createSignal(false);
     const select = vi.fn();
