@@ -11,6 +11,7 @@
  */
 
 import type { ContentLang } from '@corpus/core/cache/lang';
+import { dafHref } from '../lib/routes';
 
 /** The public origin every follow-up URL is built on. The bridge calls the
  *  worker in-process (no real host), so URLs are built from this constant, not
@@ -41,14 +42,10 @@ export function pesukimViewUrl(tractate: string, page: string, lang: ContentLang
   return `${PUBLIC_ORIGIN}/api/pesukim/${encodeURIComponent(tractate)}/${encodeURIComponent(page)}${langQuery(lang)}`;
 }
 
-/** The human page for the daf. It renders whatever exists and fills in live.
- *  The reader addresses a daf by query (`?tractate=&page=`) under the `#daf`
- *  route — a bare `/Tractate/page` path serves the app but opens the default
- *  daf, which is how this URL was first (wrongly) written. */
+/** The human page for the daf (/daf/<tractate>/<page>). It renders whatever
+ *  exists and fills in live. */
 export function readerUrl(tractate: string, page: string, lang: ContentLang): string {
-  const q = new URLSearchParams({ tractate, page });
-  if (lang !== 'en') q.set('lang', lang);
-  return `${PUBLIC_ORIGIN}/?${q.toString()}#daf`;
+  return `${PUBLIC_ORIGIN}${dafHref(tractate, page)}${lang === 'en' ? '' : `?lang=${lang}`}`;
 }
 
 /** Where to poll one queued run (the `k` fallback lets it recover a result whose

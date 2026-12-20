@@ -66,6 +66,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.3
         version: 1.32.3(@cfworker/json-schema@4.1.1)(zod@4.6.5)
+      '@solidjs/router':
+        specifier: ^2.0.1
+        version: 2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@solidjs/web':
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
@@ -124,6 +127,9 @@ importers:
       '@corpus/ui':
         specifier: workspace:*
         version: link:../ui
+      '@solidjs/router':
+        specifier: ^2.0.1
+        version: 2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@solidjs/web':
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
@@ -1115,6 +1121,16 @@ packages:
 
   '@solidjs/compiler@2.0.4':
     resolution: {integrity: sha512-RKpjb0DietZiM0vAixqJZxkGNhu0zjBzitrk5yGqKW81wLckpNJpEi4c07bZ+Z62MWLAWrh95V1zvLTG+V4eMw==}
+
+  '@solidjs/router@2.0.1':
+    resolution: {integrity: sha512-XFmb2A08mcvSnhKoM4x16Kt6olZMlnDUlzHA3w8nX3gpxPxOs40YP07rH2uNuTliTU7lavkcKIlpQzWzRi4yDw==}
+    peerDependencies:
+      '@solidjs/web': ^2.0.0
+      filesystem-routing: '>=0.4.0'
+      solid-js: ^2.0.0
+    peerDependenciesMeta:
+      filesystem-routing:
+        optional: true
 
   '@solidjs/signals@2.0.5':
     resolution: {integrity: sha512-oiqlo1pQYs6YjXqmdHv7Iw8K8LPUeez0JHrLCViZg7JfPGyF+0yTjPLoI9tsW6GIla6dPwFuVX+1ChSWpuGugQ==}
@@ -2990,6 +3006,11 @@ snapshots:
       '@solidjs/compiler-linux-x64-gnu': 2.0.4
       '@solidjs/compiler-wasm32-wasi': 2.0.4
       '@solidjs/compiler-win32-x64-msvc': 2.0.4
+
+  '@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
+    dependencies:
+      '@solidjs/web': 2.0.5(solid-js@2.0.5)
+      solid-js: 2.0.5
 
   '@solidjs/signals@2.0.5': {}
 

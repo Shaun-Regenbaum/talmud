@@ -30,6 +30,7 @@ import { DafRenderer } from '../lib/daf-render';
 import type { DafTexts } from '../lib/daf-render/core/types';
 import type { DafGeoModel } from '../lib/geographyModel';
 import { perakimOf, perekAt } from '../lib/perakim';
+import { dafHref } from '../lib/routes';
 import type { InitialPlacement } from '../lib/sage-graph/initial-placement';
 import { graphPins, type ReadingPins, readingPins } from '../lib/sage-graph/reading-pins';
 import {
@@ -91,6 +92,7 @@ import MarksRegistryPanel, {
   markStatuses,
 } from './MarksRegistryPanel';
 import { MobileShelf } from './MobileShelf';
+import { goTo } from './navigate';
 import { PagePins } from './pagePins';
 import { TextZoomControl } from './TextZoomControl';
 import { findTappedPhrase, readingRanges, type TappedPhrase } from './tappedPhrase';
@@ -424,10 +426,14 @@ function unionRectOf(
 }
 
 /** Props let the tutorial pin a fixed daf and run "embedded": the reader is
- *  rendered inside the #tutorial page (not as the route) so the coach can walk
- *  around it. Embedded mode initialises from the props instead of the URL and
- *  never writes the URL, so touring doesn't disturb where the real reader sits. */
+ *  rendered inside the /tutorial page (not as the route) so the coach can walk
+ *  around it. Embedded mode initialises from the props instead of the address
+ *  and never changes the address, so touring doesn't disturb where the real
+ *  reader sits. */
 export interface DafViewerProps {
+  /** The daf the address names (/daf/<tractate>/<page>), from the router. */
+  routeTractate?: string;
+  routePage?: string;
   initialTractate?: string;
   initialPage?: string;
   embedded?: boolean;
@@ -440,18 +446,18 @@ export interface DafViewerProps {
 }
 
 export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
-  const params = new URLSearchParams(window.location.search);
-  // A bare visit (no daf in the URL, not pinned by the tutorial) opens today's
-  // Daf Yomi. If today's answer is not saved yet it is fetched after mount; the
-  // reader shows Berakhot 2a for that moment.
+  // The daf the address names when the reader opens. Later address changes
+  // (back, forward, a link) reach the reader through the effect below.
+  const routeTractate = untrack(() => props.routeTractate);
+  const routePage = untrack(() => props.routePage);
+  // A bare visit (no daf in the address, not pinned by the tutorial) opens
+  // today's Daf Yomi. If today's answer is not saved yet it is fetched after
+  // mount; the reader shows Berakhot 2a for that moment.
   const wantsYomi =
-    !props.embedded &&
-    props.initialTractate === undefined &&
-    !params.get('tractate') &&
-    !params.get('page');
+    !props.embedded && props.initialTractate === undefined && !routeTractate && !routePage;
   const savedYomi = wantsYomi ? cachedYomi() : null;
   const requestedTractate =
-    props.initialTractate ?? params.get('tractate') ?? savedYomi?.tractate ?? 'Berakhot';
+    props.initialTractate ?? routeTractate ?? savedYomi?.tractate ?? 'Berakhot';
   // The Yerushalmi is a staging trial; elsewhere a Yerushalmi link opens the Bavli.
   const initialTractate =
     isYerushalmiTractate(requestedTractate) && !yerushalmiOpenOnHost(window.location.hostname)
@@ -465,7 +471,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     clampAmud(
       initialTractate,
       props.initialPage ??
-        (initialTractate === requestedTractate ? params.get('page') : null) ??
+        (initialTractate === requestedTractate ? routePage : undefined) ??
         savedYomi?.page ??
         firstPage(initialTractate),
     ),
@@ -3005,17 +3011,36 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const _RISHONIM_X = `calc(${100 - SIDE_PCT}% - 22px)`;
   const _RISHONIM_EDGE_X = 'calc(100% + 22px)';
 
-  // Takes the new daf as arguments: a signal read right after its write still
-  // returns the old value until Solid flushes.
-  const syncUrl = (t: string, p: string) => {
-    // Embedded (tutorial) reader never touches the URL — it's pinned to a fixed
-    // daf and the real reader keeps its own place.
+  // Puts the daf in the address, as a new history entry, so Back returns to
+  // the previous daf. Takes the new daf as arguments: a signal read right
+  // after its write still returns the old value until Solid flushes.
+  const syncUrl = (t: string, p: string, options: { replace?: boolean } = {}) => {
+    // Embedded (tutorial) reader never touches the address — it's pinned to a
+    // fixed daf and the real reader keeps its own place.
     if (props.embedded) return;
-    const u = new URL(window.location.href);
-    u.searchParams.set('tractate', t);
-    u.searchParams.set('page', p);
-    window.history.replaceState({}, '', u.toString());
+    const to = `${dafHref(t, p)}${window.location.search}`;
+    if (to === `${window.location.pathname}${window.location.search}`) return;
+    goTo(to, { ...options, scroll: false });
   };
+
+  // The reader follows the address: back, forward and links change it, and
+  // turning a page goes through it too (syncUrl). A page past the tractate's
+  // end, or a Yerushalmi page where the trial is closed, corrects the address.
+  createEffect(
+    () => [props.routeTractate, props.routePage] as const,
+    ([t, p]) => {
+      if (props.embedded || !t) return;
+      const nextTractate =
+        isYerushalmiTractate(t) && !yerushalmiOpenOnHost(window.location.hostname) ? 'Berakhot' : t;
+      const nextPage = clampAmud(nextTractate, p ?? firstPage(nextTractate));
+      if (nextTractate !== untrack(tractate) || nextPage !== untrack(page)) {
+        clearActive();
+        setTractate(nextTractate);
+        setPage(nextPage);
+      }
+      if (nextTractate !== t || nextPage !== p) syncUrl(nextTractate, nextPage, { replace: true });
+    },
+  );
 
   // Clamp navigation to the tractate's real extent — "next" from Megillah 32a
   // must not land on 32b (no such page; generating it bills a full daf of LLM
@@ -3054,7 +3079,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // the "a" amud of that daf.
   const [yomiLoading, setYomiLoading] = createSignal(false);
   const [yomiError, setYomiError] = createSignal<string | null>(null);
-  const goToYomi = async () => {
+  const goToYomi = async (options: { replace?: boolean } = {}) => {
     if (yomiLoading()) return;
     setYomiError(null);
     setYomiLoading(true);
@@ -3063,7 +3088,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       clearActive();
       setTractate(t);
       setPage(p);
-      syncUrl(t, p);
+      syncUrl(t, p, options);
     } catch (err) {
       setYomiError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -3074,9 +3099,12 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
 
   // First visit of the day with no daf in the URL: jump to today's daf. A
   // failure leaves the default daf on screen without an error message.
+  // A bare visit that opened a saved Daf Yomi names it in the address.
   onSettled(() => {
     if (wantsYomi && !savedYomi) {
-      void goToYomi().finally(() => setYomiError(null));
+      void goToYomi({ replace: true }).finally(() => setYomiError(null));
+    } else if (wantsYomi) {
+      syncUrl(untrack(tractate), untrack(page), { replace: true });
     }
   });
 
@@ -4058,7 +4086,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               <Button
                 type="button"
                 onClick={() => {
-                  window.location.hash = 'tutorial';
+                  goTo('/tutorial');
                 }}
                 title={t('tutorial.help.title')}
                 aria-label={t('tutorial.help.title')}
@@ -4246,7 +4274,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           type="button"
           variant="primary"
           class={yomiError() ? 'is-error' : undefined}
-          onClick={goToYomi}
+          onClick={() => goToYomi()}
           disabled={yomiLoading()}
           title={yomiError() ?? t('header.todaysDaf.title')}
         >

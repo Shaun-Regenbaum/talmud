@@ -16,6 +16,7 @@
 
 import type { AnchorCoord } from '@corpus/core/context/coord';
 import { coordLabel } from '@corpus/core/context/types';
+import { dafHref } from '../routes';
 import { codifierShort, corpusOfSpine } from './externalSpines.ts';
 
 /** Which text family a target belongs to. Context-free (a function of the coord
@@ -29,7 +30,7 @@ export interface LinkTarget {
   /** Whether we can open this target (the Bavli daf in our reader, a pasuk in
    *  the sister Tanach reader). */
   navigable: boolean;
-  /** The href when navigable: a RELATIVE in-app URL (`?tractate=&page=`) for a
+  /** The href when navigable: an in-app path (`/daf/<tractate>/<page>`) for a
    *  Bavli daf, or an ABSOLUTE cross-app URL for a pasuk; null otherwise. */
   href: string | null;
   /** True when `href` points to another app/site (open in a new tab); false for
@@ -84,9 +85,7 @@ export function linkTarget(c: AnchorCoord): LinkTarget {
     };
   }
   const navigable = corpus === 'bavli';
-  const href = navigable
-    ? `?tractate=${encodeURIComponent(c.tractate)}&page=${encodeURIComponent(c.page)}`
-    : null;
+  const href = navigable ? dafHref(c.tractate, c.page) : null;
   return { label: coordLabel(c), corpus, navigable, href, external: false };
 }
 

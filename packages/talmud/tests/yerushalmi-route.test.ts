@@ -5,6 +5,7 @@ import {
   chapterLinkUrl,
   yerushalmiReaderUrl,
 } from '../src/client/yerushalmiRoute';
+import { parseDafPath } from '../src/lib/routes';
 import { parseVilnaCatalog } from '../src/worker/yerushalmi-daf';
 
 // Unmodified Sefaria capture of the Vilna page index (see yerushalmi-daf.test.ts).
@@ -14,13 +15,13 @@ const catalog = parseVilnaCatalog(
   ),
 );
 const base = 'https://staging.talmud.dev/#yerushalmi';
-const pageOf = (url: string) => new URL(url).searchParams.get('page');
+const pageOf = (url: string) => parseDafPath(new URL(url).pathname)?.page;
 
 describe('Yerushalmi links open the shared reader', () => {
   it('sends a page link to that page of Jerusalem Talmud Berakhot', () => {
     const url = new URL(yerushalmiReaderUrl('yerushalmi/Berakhot/2b', base));
-    expect(url.searchParams.get('tractate')).toBe('Jerusalem Talmud Berakhot');
-    expect(url.searchParams.get('page')).toBe('2b');
+    expect(url.pathname).toBe('/daf/Jerusalem_Talmud_Berakhot/2b');
+    expect(parseDafPath(url.pathname)?.tractate).toBe('Jerusalem Talmud Berakhot');
     expect(url.hash).toBe('');
   });
 
