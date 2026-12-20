@@ -8,6 +8,7 @@ import '@corpus/ui/geomap.css';
 import '@corpus/ui/loadprogress.css';
 import '@corpus/ui/inspector.css';
 import { lazy } from 'solid-js';
+import { scrubBacklogSnapshot } from '../../../talmud/src/client/backlogSnapshot';
 import { AlignPage } from './AlignPage.tsx';
 import { App } from './App.tsx';
 import { ConnectPage } from './ConnectPage.tsx';
@@ -20,6 +21,8 @@ const ChangelogPage = lazy(() =>
 );
 
 setStudyApp('tanach');
+// tanach.dev/usage once had a Reports tab that saved reader bug reports here.
+scrubBacklogSnapshot();
 const root = document.getElementById('root');
 const path = window.location.pathname.replace(/\/+$/, '');
 const page = () => {

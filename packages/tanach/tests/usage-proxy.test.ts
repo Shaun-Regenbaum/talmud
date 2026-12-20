@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import worker from '../src/worker/index';
 
 // tanach.dev/usage reads the shared dashboard from the Talmud Worker through
-// /usage/data/*. Reader bug reports there need the owner's studio secret, so
-// the proxy passes x-studio-secret on for the backlog read and the check-off
-// POST, and for nothing else.
+// /usage/data/*. Reader bug reports are not on that dashboard (the owner reads
+// them through talmud.dev's MCP), so the proxy is read-only and never passes
+// the studio secret on.
 
 const ctx = {
   waitUntil() {},
@@ -26,43 +26,9 @@ function call(path: string, env: unknown, init: RequestInit = {}) {
 }
 
 describe('the /usage/data proxy to the Talmud Worker', () => {
-  it('passes the studio secret on for the backlog read', async () => {
+  it('never passes the studio secret on', async () => {
     const { binding, seen } = talmudBinding();
-    await call(
-      '/usage/data/api/usage/backlog',
-      { TALMUD: binding },
-      {
-        headers: { 'x-studio-secret': 'owner-secret' },
-      },
-    );
-    expect(seen).toHaveLength(1);
-    expect(new URL(seen[0].url).pathname).toBe('/api/usage/backlog');
-    expect(seen[0].headers.get('x-studio-secret')).toBe('owner-secret');
-  });
-
-  it('passes the studio secret on for checking a report off', async () => {
-    const { binding, seen } = talmudBinding();
-    await call(
-      '/usage/data/api/admin/report-dismiss',
-      { TALMUD: binding },
-      {
-        method: 'POST',
-        headers: {
-          origin: 'https://tanach.dev',
-          'content-type': 'application/json',
-          'x-studio-secret': 'owner-secret',
-        },
-        body: JSON.stringify({ ts: 1, done: true }),
-      },
-    );
-    expect(seen).toHaveLength(1);
-    expect(seen[0].method).toBe('POST');
-    expect(seen[0].headers.get('x-studio-secret')).toBe('owner-secret');
-  });
-
-  it('does not pass the studio secret on for other dashboard reads', async () => {
-    const { binding, seen } = talmudBinding();
-    for (const path of ['/api/usage/cost', '/api/admin/llm-cost', '/api/admin/cache-stats']) {
+    for (const path of ['/api/usage/backlog', '/api/usage/cost', '/api/admin/llm-cost']) {
       await call(
         `/usage/data${path}`,
         { TALMUD: binding },
@@ -75,9 +41,22 @@ describe('the /usage/data proxy to the Talmud Worker', () => {
     for (const s of seen) expect(s.headers.get('x-studio-secret')).toBeNull();
   });
 
-  it('sends no secret header when the browser has none', async () => {
+  it('does not forward a report check-off', async () => {
     const { binding, seen } = talmudBinding();
-    await call('/usage/data/api/usage/backlog', { TALMUD: binding });
-    expect(seen[0].headers.get('x-studio-secret')).toBeNull();
+    const res = await call(
+      '/usage/data/api/admin/report-dismiss',
+      { TALMUD: binding },
+      {
+        method: 'POST',
+        headers: {
+          origin: 'https://tanach.dev',
+          'content-type': 'application/json',
+          'x-studio-secret': 'owner-secret',
+        },
+        body: JSON.stringify({ ts: 1, done: true }),
+      },
+    );
+    expect(seen).toHaveLength(0);
+    expect(res.status).not.toBe(200);
   });
 });

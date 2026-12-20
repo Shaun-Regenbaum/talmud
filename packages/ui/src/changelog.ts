@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    title: 'Remove the Reports tab from Analytics',
+    body: 'The Analytics page no longer has a Reports tab. Messages sent with "report a problem" still reach the site owner, who now reads them through the site’s assistant connection instead of a web page.',
+    pr: 997,
+  },
+  {
+    date: '2026-12-20',
     title: 'One changelog for Talmud and Tanach',
     body: 'Both sites now show the same release history. Open Changelog on either reader to see what changed across both.',
   },

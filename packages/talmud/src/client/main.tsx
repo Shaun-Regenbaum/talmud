@@ -7,9 +7,11 @@ import '@corpus/ui/worldbubblemap.css';
 import '@corpus/ui/loadprogress.css';
 import '@corpus/ui/components.css';
 import App from './App';
+import { scrubBacklogSnapshot } from './backlogSnapshot';
 import { installGlobalErrorLogger } from './missLog';
 
 installGlobalErrorLogger();
+scrubBacklogSnapshot();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');

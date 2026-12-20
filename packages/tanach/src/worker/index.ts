@@ -150,10 +150,8 @@ const dashboardReads = [
   '/api/usage/daf/:tractate/:page',
 ];
 const dashboardPrefix = '/usage/data';
-/** The Talmud Worker sends reader bug reports, and lets one be checked off,
- *  only for a request holding the studio secret. The owner's dashboard sends
- *  it as x-studio-secret; it is passed on for these two paths and no others. */
-const ownerOnlyPaths = new Set(['/api/usage/backlog', '/api/admin/report-dismiss']);
+/** Read-only: the dashboard sends nothing but these GETs. Reader bug reports
+ *  are not among them; the owner reads those through talmud.dev's MCP. */
 function dashboardResponse(c: Context<{ Bindings: Env }>) {
   if (!c.env.TALMUD) return c.json({ error: 'Analytics unavailable' }, 503);
   const url = new URL(c.req.url);
@@ -162,21 +160,6 @@ function dashboardResponse(c: Context<{ Bindings: Env }>) {
   const headers = new Headers();
   const site = c.req.header('sec-fetch-site');
   if (site) headers.set('sec-fetch-site', site);
-  const secret = c.req.header('x-studio-secret');
-  if (secret && ownerOnlyPaths.has(target.pathname)) headers.set('x-studio-secret', secret);
-  if (c.req.method === 'POST') {
-    if (
-      c.req.header('origin') !== url.origin ||
-      c.req.header('content-type') !== 'application/json'
-    )
-      return c.body(null, 403);
-    headers.set('content-type', 'application/json');
-    return c.env.TALMUD.fetch(target.toString(), {
-      method: 'POST',
-      headers,
-      body: c.req.raw.body,
-    });
-  }
   return c.env.TALMUD.fetch(target.toString(), { headers });
 }
 app.on(
@@ -184,7 +167,6 @@ app.on(
   dashboardReads.map((path) => dashboardPrefix + path),
   dashboardResponse,
 );
-app.post('/usage/data/api/admin/report-dismiss', bodyLimit({ maxSize: 512 }), dashboardResponse);
 
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client). No-op without SURFACE.
