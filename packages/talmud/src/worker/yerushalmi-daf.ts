@@ -126,6 +126,9 @@ export function parseDafRange(raw: unknown, expectedRef: string, commentary = fa
   let common = 0;
   while (common < 3 && d.sections[common] === d.toSections[common]) common++;
   const fragments: YerushalmiDafFragment[] = [];
+  // Trailing passages a commentary response left off. The loader confirms they
+  // really have no comments before accepting the shorter response.
+  let omitted: OmittedPassages | null = null;
   function walk(he: unknown, en: unknown, path: number[], first: boolean, last: boolean) {
     if (path.length === (commentary ? 4 : 3)) {
       if (typeof he !== 'string') return invalid();
@@ -138,9 +141,24 @@ export function parseDafRange(raw: unknown, expectedRef: string, commentary = fa
     }
     if (!Array.isArray(he) || he.length > 10000) return invalid();
     const start = first ? (d.sections[path.length] ?? 1) : 1;
-    // A range's final branch has a known endpoint, including empty comment groups.
-    if (last && path.length < 3 && he.length !== d.toSections[path.length] - start + 1)
-      return invalid();
+    // A range's final branch has a known endpoint. Main text has every passage.
+    // A commentary's passage list may stop early: Sefaria leaves off the empty
+    // comment groups of trailing passages it says nothing on (Sirilio on
+    // 3:6:3-4 returns one group). Those are recorded, not trusted.
+    const expected = d.toSections[path.length] - start + 1;
+    if (last && path.length < 3) {
+      const shortTail = commentary && path.length === 2 && he.length < expected;
+      if (shortTail) {
+        omitted = {
+          chapter: path[0],
+          halakhah: path[1],
+          from: start + he.length,
+          to: d.toSections[2],
+        };
+      } else if (he.length !== expected) {
+        return invalid();
+      }
+    }
     he.forEach((value, i) => {
       walk(
         value,
@@ -166,7 +184,32 @@ export function parseDafRange(raw: unknown, expectedRef: string, commentary = fa
     source: d.heVersionSource,
     url: dafSourceUrl(expectedRef, commentary),
   };
-  return { fragments, source };
+  return { fragments, source, omitted };
+}
+
+/** Trailing passages of a commentary range that Sefaria's answer left off. */
+export interface OmittedPassages {
+  chapter: number;
+  halakhah: number;
+  from: number;
+  to: number;
+}
+
+/**
+ * Accept a commentary range that stopped early only when Sefaria, asked about
+ * the passages it left off, says they have no comments. Sefaria answers a
+ * passage with no comments with an empty list; any comment text there means
+ * the first answer was cut short.
+ */
+export async function confirmNoComments(title: string, gap: OmittedPassages): Promise<void> {
+  const ref = `${title} on ${YERUSHALMI_BOOK} ${gap.chapter}:${gap.halakhah}:${gap.from}${gap.to > gap.from ? `-${gap.to}` : ''}`;
+  const parsed = textSchema.safeParse(await fetchDafSource(dafSourceUrl(ref, true)));
+  if (!parsed.success) return invalid();
+  const d = parsed.data;
+  if (d.ref !== ref || d.textDepth !== 4 || d.heVersionTitle !== hebrewVersion(ref, true))
+    return invalid();
+  const text = [d.he].flat(Number.POSITIVE_INFINITY);
+  if (text.some((t) => typeof t !== 'string' || t.trim())) return invalid();
 }
 
 /** Letters only, so a cut can be compared with its whole segment regardless of markup. */
@@ -309,11 +352,13 @@ export async function loadYerushalmiDaf(
         const parts = await Promise.all(
           refs.map(async (ref) => {
             const commentaryRef = `${def.title} on ${ref}`;
-            return parseDafRange(
+            const part = parseDafRange(
               await fetchDafSource(dafSourceUrl(commentaryRef, true)),
               commentaryRef,
               true,
             );
+            if (part.omitted) await confirmNoComments(def.title, part.omitted);
+            return part;
           }),
         );
         const comments = parts

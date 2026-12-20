@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-20',
+    title: 'Fit the Yerushalmi commentaries to the page',
+    body: 'On Yerushalmi pages, a long commentary now runs over onto the next pages the way a printed page does. Berakhot 1a used to show 1,461 words of Sirilio beside 127 words of text. It now shows about 370, and the rest continues on 1b and 2a.',
+    pr: 1004,
+  },
+  {
+    date: '2026-12-20',
     title: 'Remove the Reports tab from Analytics',
     body: 'The Analytics page no longer has a Reports tab. Messages sent with "report a problem" still reach the site owner, who now reads them through the site’s assistant connection instead of a web page.',
     pr: 997,
