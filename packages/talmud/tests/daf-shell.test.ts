@@ -93,6 +93,10 @@ describe('the server-drawn daf', () => {
     expect(bar).toBeGreaterThan(0);
     expect(bar).toBeLessThan(out.indexOf('class="daf-surface"'));
     expect(out).toContain('New here?');
+    // A real link, so it opens the tour even before the app's code has loaded.
+    expect(out).toContain(
+      '<a class="tour-banner-action" href="/tutorial">Take the one-minute tour</a>',
+    );
     expect(out.indexOf(`<script>${SERVER_DAF_SCRIPTS.banner}</script>`)).toBeGreaterThan(bar);
     expect(withServerDaf(shell, saved(), 'he')).toContain('חדשים כאן?');
   });
