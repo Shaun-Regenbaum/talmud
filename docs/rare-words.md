@@ -100,6 +100,20 @@ the harder planted meaning 228 times in 228 and the second 227 times. Of 3,676 r
 called 3,622 right, 54 close and none wrong. The first marker is the stricter of the two: it called 323 words
 close that the second called right.
 
+## Tidying the card text
+
+On 2026-12-21 the text on the cards was tidied. Nothing about which meanings are shown changed.
+
+1,762 entries had two paragraphs that overlapped, because they were written at two stages of the checking. One
+writer merged each pair into a single paragraph. A script checked that no name, verse or Hebrew word had been lost
+or added. A second reader, from another maker, then compared each new paragraph with the two old ones. 1,700
+passed and now show one paragraph. The other 62 keep their two paragraphs, because the second reader still
+questioned the merge.
+
+335 short meanings carried a verse, a book or a commentator's name, such as "be gathered together; Isaiah 60:9:
+hope for, or gather". They were rewritten to give only the senses, with the same writer, script and second reader.
+324 were changed. The other 11 keep the old wording.
+
 ## The fixed test set
 
 303 rare words, picked once at random across the whole Tanach (by how often the word appears, Hebrew or Aramaic,
