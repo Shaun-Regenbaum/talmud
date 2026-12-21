@@ -28,7 +28,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
     title: 'See the daf right away on a phone',
-    body: 'A daf page now arrives with the daf already drawn, in its printed shape, so a phone shows it in about a second instead of two and a half. The page becomes tappable when the rest of the site has loaded, at the same moment as before.',
+    body: 'A daf page now arrives with the daf already drawn, in its printed shape, so a phone shows it in about a second instead of two and a half. The page becomes tappable when the rest of the site has loaded, at the same moment as before, and the daf stays exactly where it was.',
     pr: 1023,
   },
   {
