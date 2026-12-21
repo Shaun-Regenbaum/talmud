@@ -1822,83 +1822,71 @@ export const FR: Record<string, string> = {
   'tutorial.help.title': 'Ouvrir le tutoriel',
   'tutorial.next': 'Suivant',
   'tutorial.back': 'Retour',
-  'tutorial.skip': 'Passer',
-  'tutorial.done': 'Terminé',
-  'tutorial.progress': '{n} sur {total}',
-  'tutorial.chapter.welcome': 'Bienvenue',
-  'tutorial.chapter.reading': 'Lire la page',
-  'tutorial.chapter.marks': 'Notes intelligentes',
-  'tutorial.chapter.done': 'Tout est prêt',
-  'tutorial.welcome.title': 'Bienvenue sur talmud.dev',
+  'tutorial.start': 'Commencer',
+  'tutorial.showMe': 'Montrez-moi',
+  'tutorial.close': 'Quitter la visite',
+  'tutorial.progress': 'Étape {n} sur {total}',
+  'tutorial.welcome.title': 'Découvrez cette page en une minute',
   'tutorial.welcome.body':
-    'Une courte visite pour apprendre à lire un daf ici et à utiliser les notes ajoutées autour. Elle dure environ deux minutes. Vous pouvez la passer à tout moment.',
-  'tutorial.lang.title': 'Choisir la langue',
-  'tutorial.lang.body':
-    'Choisissez ici la langue des menus et des explications. La page elle-même reste en araméen et en hébreu d’origine.',
-  'tutorial.nav.title': 'Passer d’une page à l’autre',
-  'tutorial.nav.body':
-    'Choisissez un traité et une page ici, ou avancez et reculez avec les flèches. « Daf du jour » mène au Daf Yomi quotidien.',
-  'tutorial.translateWord.title': 'Traduire n’importe quel mot',
-  'tutorial.translateWord.body': 'Cliquez ou touchez un mot du texte pour voir sa traduction.',
-  'tutorial.translateWord.example': 'homme',
-  'tutorial.translatePhrase.title': '…ou toute une expression',
-  'tutorial.translatePhrase.body':
-    'Faites glisser sur quelques mots pour les traduire comme une seule expression. C’est utile quand le sens vient des mots pris ensemble. Vous pouvez aussi surligner les mots choisis pour les garder.',
-  'tutorial.translatePhrase.bodyMobile':
-    'Touchez un mot, puis un second mot proche. Tout ce qui se trouve entre les deux est traduit comme une seule expression. Touchez le nom d’un rabbin ou un lieu pour voir de qui ou de quoi il s’agit, avec un lien pour en savoir plus. Touchez ailleurs pour fermer.',
-  'tutorial.translatePhrase.exampleHe': 'כָּל הָעוֹלָם כֻּלּוֹ',
-  'tutorial.translatePhrase.exampleEn': 'le monde entier',
-  'tutorial.marks.title': 'Notes dans les marges',
-  'tutorial.marks.body':
-    'Les petites icônes dans les marges montrent où se trouve une note. Quand une ligne a plusieurs notes, leurs icônes s’empilent. Survolez-les, ou touchez-les sur téléphone, pour les écarter, puis choisissez-en une. La note s’ouvre à côté de la page sur ordinateur, ou depuis le bas sur téléphone. Chaque couleur correspond à un type de note :',
+    'Voici une vraie page du Talmud. Vous allez y essayer quatre choses vous-même.',
+  'tutorial.word.title': 'Cliquez sur un mot',
+  'tutorial.word.titleMobile': 'Touchez un mot',
+  'tutorial.word.body':
+    'Vous obtenez sa traduction. Essayez le mot entouré, ou n’importe quel autre.',
+  'tutorial.word.doneTitle': 'Voici la traduction',
+  'tutorial.word.doneBody': 'Faites glisser sur quelques mots pour les traduire ensemble.',
+  'tutorial.word.doneBodyMobile':
+    'Touchez un deuxième mot tout près. Tout ce qui se trouve entre les deux est traduit ensemble.',
+  'tutorial.note.title': 'Ouvrez une note',
+  'tutorial.note.body':
+    'Les petites icônes à côté du texte sont des notes. Pointez celles qui sont entourées, puis cliquez sur l’une d’elles.',
+  'tutorial.note.bodyMobile':
+    'Les petites icônes à côté du texte sont des notes. Touchez celles qui sont entourées, puis choisissez-en une.',
+  'tutorial.note.doneTitle': 'Voici une note',
+  'tutorial.note.doneBody':
+    'Elle porte sur les lignes surlignées. Faites défiler pour la lire. Chaque couleur est un type de note différent.',
   'tutorial.icon.argument.label': 'Argumentation',
-  'tutorial.icon.argument.desc': 'comment la sougya construit son raisonnement, étape par étape',
   'tutorial.icon.halacha.label': 'Halakha',
-  'tutorial.icon.halacha.desc': 'la décision légale pratique',
   'tutorial.icon.aggadata.label': 'Aggada',
-  'tutorial.icon.aggadata.desc': 'récits, éthique et traditions',
   'tutorial.icon.yerushalmi.label': 'Yerouchalmi',
-  'tutorial.icon.yerushalmi.desc': 'le passage parallèle dans le Talmud de Jérusalem',
   'tutorial.icon.pesuk.label': 'Versets',
-  'tutorial.icon.pesuk.desc': 'Tanakh cité ou évoqué',
   'tutorial.icon.rishonim.label': 'Richonim',
-  'tutorial.icon.rishonim.desc': 'commentaire médiéval rattaché à cet endroit',
-  'tutorial.chips.title': 'Notes sur tout le daf',
-  'tutorial.chips.body':
-    'Les boutons en haut ouvrent des notes sur toute la page, pas sur un endroit précis. Aperçu donne un court résumé au-dessus de la même carte. Contexte couvre ce qu’il faut savoir avant de commencer. Hidouch signale un point qui mérite l’attention. Géographie montre sur une carte les lieux mentionnés par la page.',
-  'tutorial.argument.title': 'Suivre l’argumentation',
-  'tutorial.argument.body':
-    'Voici une vraie note d’argumentation. Sa carte liste les sections du daf dans l’ordre. Les lignes sur le côté montrent comment elles s’enchaînent : laquelle répond à une autre, l’objecte ou s’appuie sur elle. Ouvrez une section pour voir ses énoncés. Pointez ou touchez un énoncé pour surligner ses mots sur la page.',
-  'tutorial.fullMap.title': 'Voir toute la carte d’un coup',
-  'tutorial.fullMap.body':
-    '« Carte plein écran » ouvre la même carte sur tout l’écran. Chaque section devient une colonne, avec ses énoncés listés dessous. Des flèches relient les colonnes pour suivre l’argumentation à travers la page. De là, vous pouvez zoomer, passer à une vue empilée ou continuer vers la page suivante.',
-  'tutorial.halacha.title': 'La décision pratique',
-  'tutorial.halacha.body':
-    'Une note de halakha retrace comment la discussion se fixe en loi — la codification, de la Guemara aux Richonim jusqu’au Choulhan Aroukh.',
-  'tutorial.underline.title': 'Les noms en couleur',
-  'tutorial.underline.body':
-    'Les noms des rabbins sont soulignés selon leur époque : une échelle de rouges pour l’époque talmudique (plus foncé = plus ancien) et une échelle de bleus à partir des Guéonim. Cliquez ou touchez un nom pour en savoir plus sur ce rabbin. Les soulignés en pointillés marquent les termes clés. Pointez-les ou touchez-les pour une courte explication.',
-  'tutorial.underline.early': 'Époque talmudique (du plus ancien au plus récent)',
-  'tutorial.underline.late': 'À partir des Guéonim',
-  'tutorial.underline.dotted': 'pointillés = terme clé ; touchez pour une glose',
-  'tutorial.qa.title': 'Posez votre propre question',
-  'tutorial.qa.body':
-    'La plupart des notes se terminent par une zone de questions-réponses comme celle-ci. Choisissez une question suggérée ou écrivez la vôtre sur le passage — la réponse est rédigée pour vous et appuyée sur le texte.',
-  'tutorial.qa.example1': 'Pourquoi cet ordre ?',
-  'tutorial.qa.example2': 'Qui n’est pas d’accord ?',
-  'tutorial.qa.placeholder': 'Posez une question sur ce passage…',
-  'tutorial.report.title': 'Un problème ?',
-  'tutorial.report.body':
-    'Ces notes sont générées et ne sont pas parfaites. Si quelque chose semble faux — une erreur de traduction, une note mal placée, une mauvaise lecture — utilisez « Signaler un problème » en bas du daf pour le signaler. Cela aide vraiment.',
+  'tutorial.overview.title': 'Voyez toute la page',
+  'tutorial.overview.body':
+    'Les boutons au-dessus du texte portent sur toute la page, et non sur un seul endroit. Cliquez sur {overview}.',
+  'tutorial.overview.bodyMobile':
+    'Les boutons au-dessus du texte portent sur toute la page, et non sur un seul endroit. Touchez {overview}.',
+  'tutorial.overview.doneTitle': 'La page en un coup d’œil',
+  'tutorial.overview.doneBody':
+    'Un court résumé, puis une carte de l’argumentation. Cliquez sur une section numérotée pour l’ouvrir.',
+  'tutorial.overview.doneBodyMobile':
+    'Un court résumé, puis une carte de l’argumentation. Touchez une section numérotée pour l’ouvrir.',
+  'tutorial.names.title': 'Voyez qui parle',
+  'tutorial.names.body':
+    'Les noms soulignés sont des rabbins. La couleur indique quand ils ont vécu. Cliquez sur le nom entouré.',
+  'tutorial.names.bodyMobile':
+    'Les noms soulignés sont des rabbins. La couleur indique quand ils ont vécu. Touchez le nom entouré.',
+  'tutorial.underline.early': 'Talmud, les plus anciens d’abord',
+  'tutorial.underline.late': 'Autorités postérieures',
+  'tutorial.names.doneTitle': 'Chaque rabbin a sa fiche',
+  'tutorial.names.doneBody':
+    'Elle indique quand il a vécu, où, et qui l’a formé. Un soulignement en pointillés marque un terme clé. Pointez-le pour une courte explication.',
+  'tutorial.names.doneBodyMobile':
+    '« {profile} » l’ouvre : quand il a vécu, où, et qui l’a formé. Un soulignement en pointillés marque un terme clé. Touchez-le pour une courte explication.',
+  'tutorial.nav.title': 'Allez à n’importe quelle page',
+  'tutorial.nav.body':
+    'Choisissez ici un traité et une page, ou cliquez sur {today}. Les boutons de langue changent les menus et les explications.',
+  'tutorial.nav.bodyMobile':
+    '{menu}, en haut, ouvre ceci. Choisissez un traité et une page, ou touchez {today}. Les boutons de langue changent les menus et les explications.',
   'tutorial.finish.title': 'Vous êtes prêt',
   'tutorial.finish.body':
-    'La visite est terminée. Pour la revoir, ouvrez Plus en haut de la page et choisissez Aide. Sur téléphone, ouvrez d’abord Menu. Bonne étude.',
-  'tutorial.explore.title': 'Pour aller plus loin',
-  'tutorial.explore.body':
-    'Les liens en bas mènent plus loin. Personnes a une page par rabbin : à quelle époque, où, et avec qui il a étudié et débattu. Graphe d’argumentation montre l’argumentation de ce daf sur une grande page. Tanakh ouvre le site frère consacré à la Bible.',
+    'Les notes sont écrites par une IA et peuvent se tromper. Si quelque chose semble faux, utilisez « {report} » sous la page. Pour revoir cette visite, ouvrez {more} et choisissez {help}.',
+  'tutorial.finish.bodyMobile':
+    'Les notes sont écrites par une IA et peuvent se tromper. Si quelque chose semble faux, utilisez « {report} » sous la page. Pour revoir cette visite, ouvrez {menu}, puis {more}, puis {help}.',
   'tutorial.finish.contact':
     'Des questions, des idées ou des remarques ? N’hésitez pas à nous écrire :',
-  'tutorial.banner.text': 'Nouveau ici ? Faites une courte visite.',
-  'tutorial.banner.action': 'Faire la visite',
+  'tutorial.finish.action': 'Commencer à lire',
+  'tutorial.banner.text': 'Nouveau ici ?',
+  'tutorial.banner.action': 'Visite d’une minute',
   'tutorial.banner.dismiss': 'Fermer',
 };
