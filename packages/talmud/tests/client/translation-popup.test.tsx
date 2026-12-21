@@ -94,7 +94,7 @@ describe('translation popup errors', () => {
   });
 });
 
-describe('the language and shoresh line under a one-word translation', () => {
+describe('the language and shoresh beside a tapped word', () => {
   function answer(info: unknown) {
     const urls: string[] = [];
     vi.stubGlobal(
@@ -108,18 +108,31 @@ describe('the language and shoresh line under a one-word translation', () => {
     );
     return urls;
   }
+  const text = (root: Element, selector: string) => root.querySelector(selector)?.textContent;
+  const coloured = (root: Element) =>
+    [...root.querySelectorAll('.translation-root-letter')].map((el) => el.textContent).join('|');
 
-  it('shows the language and the shoresh', async () => {
+  it('shows the language and the shoresh, and colours the root letters in the word', async () => {
     answer({ language: 'aramaic', origin: null, root: 'סבר' });
     const { container } = popup('מסתברא');
     await waitFor(() => {
-      expect(container.querySelector('.translation-word-info')?.textContent).toBe(
-        'Aramaic · root סבר',
-      );
+      expect(text(container, '.translation-word-info')).toBe('Aramaic · root סבר');
     });
+    expect(coloured(container)).toBe('ס|בר');
+    expect(text(container, '.translation-popup-word')).toBe('מסתברא');
+    expect(container.querySelector('.translation-word-note')).toBeNull();
   });
 
-  it('shows where a borrowed word comes from', async () => {
+  it('colours the letters that are there when one has dropped out', async () => {
+    answer({ language: 'aramaic', origin: null, root: 'קום' });
+    const { container } = popup('ואוקמיה');
+    await waitFor(() => {
+      expect(coloured(container)).toBe('קמ');
+    });
+    expect(text(container, '.translation-popup-word')).toBe('ואוקמיה');
+  });
+
+  it('shows where a borrowed word comes from, and colours nothing', async () => {
     answer({
       language: null,
       origin: { language: 'greek', word: 'synedrion', meaning: 'council' },
@@ -127,10 +140,10 @@ describe('the language and shoresh line under a one-word translation', () => {
     });
     const { container } = popup('סנהדרין');
     await waitFor(() => {
-      expect(container.querySelector('.translation-word-info')?.textContent).toBe(
-        'From Greek synedrion (council)',
-      );
+      expect(text(container, '.translation-word-info')).toBe('From Greek');
     });
+    expect(text(container, '.translation-word-note')).toBe('synedrion, council');
+    expect(coloured(container)).toBe('');
   });
 
   it('is written in Hebrew for a Hebrew reader, without the English meaning', async () => {
@@ -142,19 +155,20 @@ describe('the language and shoresh line under a one-word translation', () => {
     });
     const { container } = popup('פרדס');
     await waitFor(() => {
-      expect(container.querySelector('.translation-word-info')?.textContent).toBe(
-        'מפרסית pairidaeza',
-      );
+      expect(text(container, '.translation-word-info')).toBe('מפרסית');
     });
+    expect(text(container, '.translation-word-note')).toBe('pairidaeza');
   });
 
-  it('takes no room when there is nothing to say', async () => {
+  it('adds nothing when there is nothing to say', async () => {
     answer({ language: null, origin: null, root: null });
     const { container } = popup('רבינא');
     await waitFor(() => {
       expect(container.textContent).toContain('a gloss');
-      expect(container.querySelector('.translation-word-info')).toBeNull();
     });
+    expect(container.querySelector('.translation-word-info')).toBeNull();
+    expect(container.querySelector('.translation-word-note')).toBeNull();
+    expect(coloured(container)).toBe('');
   });
 
   it('shows the second word, not the first, when going between two saved words', async () => {
@@ -192,22 +206,29 @@ describe('the language and shoresh line under a one-word translation', () => {
         onClose={() => {}}
       />
     ));
-    const line = () => container.querySelector('.translation-word-info')?.textContent;
+    const shown = () =>
+      [
+        text(container, '.translation-word-info'),
+        text(container, '.translation-word-note'),
+        coloured(container),
+      ]
+        .filter(Boolean)
+        .join(' / ');
     const steps: [string, string][] = [
-      ['אזיל', 'Aramaic · root אזל'],
-      ['הקדים', 'Hebrew · root קדם'],
+      ['אזיל', 'Aramaic · root אזל / אז|ל'],
+      ['הקדים', 'Hebrew · root קדם / קד|ם'],
       // From here on every answer is already saved in the page.
-      ['אזיל', 'Aramaic · root אזל'],
-      ['הקדים', 'Hebrew · root קדם'],
-      ['אכסניא', 'From Greek xenia (hospitality)'],
-      ['דורון', 'From Greek doron (gift)'],
-      ['אכסניא', 'From Greek xenia (hospitality)'],
-      ['אזיל', 'Aramaic · root אזל'],
+      ['אזיל', 'Aramaic · root אזל / אז|ל'],
+      ['הקדים', 'Hebrew · root קדם / קד|ם'],
+      ['אכסניא', 'From Greek / xenia, hospitality'],
+      ['דורון', 'From Greek / doron, gift'],
+      ['אכסניא', 'From Greek / xenia, hospitality'],
+      ['אזיל', 'Aramaic · root אזל / אז|ל'],
     ];
-    for (const [next, shown] of steps) {
+    for (const [next, expected] of steps) {
       setWord(next);
       await waitFor(() => {
-        expect(line()).toBe(shown);
+        expect(shown()).toBe(expected);
       });
     }
   });

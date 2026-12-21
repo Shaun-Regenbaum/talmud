@@ -9,6 +9,7 @@ import '@corpus/ui/components.css';
 import { legacyPath } from '../lib/routes';
 import App from './App';
 import { scrubBacklogSnapshot } from './backlogSnapshot';
+import { lang, loadLangPack } from './i18n';
 import { installGlobalErrorLogger } from './missLog';
 import { Router } from './router';
 import {
@@ -33,5 +34,9 @@ if (isYerushalmiLink(here.hash) && chapterLinkAddress(here.hash)) {
 } else {
   const moved = isYerushalmiLink(here.hash) ? yerushalmiReaderUrl(here.hash) : legacyPath(here);
   if (moved) window.history.replaceState(null, '', moved);
-  render(() => <Router>{(props) => <App {...props} />}</Router>, root);
+  // A reader who chose French or Spanish waits for that language's text, one
+  // small file, instead of seeing English first. Other readers start at once.
+  void loadLangPack(lang()).then(() =>
+    render(() => <Router>{(props) => <App {...props} />}</Router>, root),
+  );
 }

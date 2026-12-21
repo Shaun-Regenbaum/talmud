@@ -87,6 +87,16 @@ export function parseDafPath(pathname: string): { tractate: string; page?: strin
   };
 }
 
+/**
+ * The reader's request for a daf's text. The worker names it in a daf page's
+ * HTML so the browser starts it before the app's code has loaded, and the
+ * browser only reuses that early answer when the two addresses match exactly,
+ * so both build it here.
+ */
+export function dafTextApiPath(tractate: string, page: string): string {
+  return `/api/daf/${encodeURIComponent(tractate)}/${page}?commentary=defer`;
+}
+
 /** Old # names that now open another page. #voices/... drops its rest. */
 const HASH_ALIASES: Record<string, PageName | 'daf'> = {
   experiment: 'daf',

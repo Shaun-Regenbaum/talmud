@@ -1,24 +1,47 @@
 import { createRouter, type RouteSectionProps } from '@solidjs/router';
+import { lazy } from 'solid-js';
 import { tractateFromSlug } from '../lib/routes';
-import { AboutPage } from './AboutPage';
-import { AlignPage } from './AlignPage';
-import { ArgumentGraphPage } from './ArgumentGraphPage';
-import { ChangelogPage } from './ChangelogPage';
-import Compare from './Compare';
-import { ConnectPage } from './ConnectPage';
 import DafViewer from './DafViewer';
-import { DataPage } from './DataPage';
-import { HowItWorksPage } from './HowItWorksPage';
-import { InitialReadingsPage } from './InitialReadingsPage';
-import { NotFoundPage } from './NotFoundPage';
-import PretextSpike from './PretextSpike';
-import { SagesPage } from './SagesPage';
-import SettingsPage from './SettingsPage';
-import { SourcePersonPage } from './SourcePerson';
-import { SpineCoveragePage } from './SpineCoveragePage';
-import { StoryReadingsPage } from './StoryReadingsPage';
-import { TutorialPage } from './TutorialPage';
-import { UsagePage } from './UsagePage';
+
+// Only the reader is in the first download. Every other page is its own file,
+// fetched the first time someone opens it, so a reader on a phone does not
+// wait for the Compare samples, the usage dashboard or the sages pages.
+const AboutPage = lazy(() => import('./AboutPage').then((m) => ({ default: m.AboutPage })));
+const AlignPage = lazy(() => import('./AlignPage').then((m) => ({ default: m.AlignPage })));
+const ArgumentGraphPage = lazy(() =>
+  import('./ArgumentGraphPage').then((m) => ({ default: m.ArgumentGraphPage })),
+);
+const ChangelogPage = lazy(() =>
+  import('./ChangelogPage').then((m) => ({ default: m.ChangelogPage })),
+);
+const Compare = lazy(() => import('./Compare'));
+const ConnectPage = lazy(() => import('./ConnectPage').then((m) => ({ default: m.ConnectPage })));
+const DataPage = lazy(() => import('./DataPage').then((m) => ({ default: m.DataPage })));
+const HowItWorksPage = lazy(() =>
+  import('./HowItWorksPage').then((m) => ({ default: m.HowItWorksPage })),
+);
+const InitialReadingsPage = lazy(() =>
+  import('./InitialReadingsPage').then((m) => ({ default: m.InitialReadingsPage })),
+);
+const NotFoundPage = lazy(() =>
+  import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
+const PretextSpike = lazy(() => import('./PretextSpike'));
+const SagesPage = lazy(() => import('./SagesPage').then((m) => ({ default: m.SagesPage })));
+const SettingsPage = lazy(() => import('./SettingsPage'));
+const SourcePersonPage = lazy(() =>
+  import('./SourcePerson').then((m) => ({ default: m.SourcePersonPage })),
+);
+const SpineCoveragePage = lazy(() =>
+  import('./SpineCoveragePage').then((m) => ({ default: m.SpineCoveragePage })),
+);
+const StoryReadingsPage = lazy(() =>
+  import('./StoryReadingsPage').then((m) => ({ default: m.StoryReadingsPage })),
+);
+const TutorialPage = lazy(() =>
+  import('./TutorialPage').then((m) => ({ default: m.TutorialPage })),
+);
+const UsagePage = lazy(() => import('./UsagePage').then((m) => ({ default: m.UsagePage })));
 
 /** The reader. On "/" it opens today's Daf Yomi; on /daf/... the daf named. */
 function DafRoute(props: RouteSectionProps) {

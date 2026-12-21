@@ -27,6 +27,18 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-21',
+    title: 'Tanach’s Cost and Health tabs use the same screens as Talmud’s',
+    body: 'On the Analytics page, tanach.dev’s Cost tab now has the same cards, spend charts and tables as talmud.dev’s. Its Health tab now shows speed and errors for its 500 most recent paid AI calls. When a tab cannot show Tanach’s numbers yet, it says so in plain words in place of an error.',
+    pr: 1014,
+  },
+  {
+    date: '2026-12-21',
+    title: 'Open the daf sooner on phones',
+    body: 'The reader now downloads only its own code. Other pages, and the French and Spanish menus, load when someone opens them. A daf page also starts fetching its text and fonts right away, and browsers keep the app’s files between visits instead of checking them each time.',
+    pr: 1013,
+  },
+  {
+    date: '2026-12-21',
     title: 'Give every page a normal web address',
     body: 'A daf now has its own address, like talmud.dev/daf/Berakhot/2a, and a Tanach chapter is tanach.dev/chapter/Genesis/1. The Back button now steps through the pages you read instead of leaving the site. Old links still open the same page.',
     pr: 1008,
@@ -39,7 +51,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
     title: 'See a word’s language and root when you tap it',
-    body: 'Tap one word on talmud.dev and its translation now has a line under it. The line says whether the word is Hebrew or Aramaic and gives its root. For a borrowed word it names the source instead: tap פרדס and you see it comes from Persian. When we are not sure, the line is left out.',
+    body: 'Tap one word on talmud.dev and you now see its language and root beside it, with the root letters coloured inside the word. For a borrowed word it names the source instead: tap פרדס and you see it comes from Persian. When we are not sure, nothing is added.',
     pr: 1010,
   },
   {

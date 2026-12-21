@@ -39,12 +39,23 @@
     <!-- Spectral is the English reading serif shared with the Tanach reader
          (the --font-serif token in @corpus/ui): note prose, the About page,
          the guides. Chrome stays in the system sans. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- crossorigin lets the page read this sheet's rules. The Compare
+         page's daf renderer looks through every stylesheet for its own, and
+         without it reading this one threw a SecurityError and stopped the
+         page. Google Fonts allows it (access-control-allow-origin: *). -->
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap"
+      crossorigin
     />
+    <!-- The daf's own fonts. styles.css names them, but the browser would
+         find that out only after the app's code has run and drawn the daf.
+         Asking now saves that wait on a phone. -->
+    <link rel="preload" href="/fonts/Mekorot-Vilna.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/Mekorot-Vilna-Bold.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/Mekorot-Rashi.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="/src/client/styles.css" />
   </head>
   <body>

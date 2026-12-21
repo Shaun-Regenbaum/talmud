@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   hasWordInfo,
   lexiconNotes,
+  markRootLetters,
   NO_WORD_INFO,
   rootFitsWord,
   wordInfoEligible,
@@ -56,6 +57,44 @@ describe('a shoresh has to fit the letters of the word', () => {
     ['רב', 'דרבן'], // two letters is not a shoresh
   ])('%s does not fit %s', (root, word) => {
     expect(rootFitsWord(root, word)).toBe(false);
+  });
+});
+
+describe('which letters of a word are its shoresh', () => {
+  const lit = (word: string, root: string) =>
+    markRootLetters(word, root)
+      .map((run) => (run.root ? `[${run.text}]` : run.text))
+      .join('');
+  it.each([
+    ['ואוקמיה', 'קום', 'ואו[קמ]יה'], // the ו of the root has dropped out
+    ['הציץ', 'צוץ', 'ה[צ]י[ץ]'],
+    ['יהיבנא', 'יהב', '[יה]י[ב]נא'],
+    ['קאמר', 'אמר', 'ק[אמר]'],
+    ['מוציאין', 'יצא', 'מו[צ]י[א]ין'], // the י is the binyan's, not the root's
+    ['ההולך', 'הלך', 'ההו[לך]'], // which ה is the root's is not clear, so neither
+    ['יוציא', 'יצא', 'יו[צ]י[א]'], // the first י is the future tense
+    ['שישב', 'ישב', 'ש[ישב]'], // the second ש: the first one means "that"
+    ['תתרגם', 'תרגם', 'ת[תרגם]'],
+    ['ויאמר', 'אמר', 'וי[אמר]'],
+    ['שהחיינו', 'חיה', 'שה[חי]ינו'],
+    ['אפיק', 'נפק', 'א[פ]י[ק]'],
+    ['להקל', 'קלל', 'לה[קל]'],
+    ['בתרומתן', 'רום', 'בת[רומ]תן'],
+    ['ליהוי', 'הוי', 'לי[הוי]'],
+    ['דתניא', 'תני', 'ד[תני]א'],
+  ])('%s with %s', (word, root, shown) => {
+    expect(lit(word, root)).toBe(shown);
+  });
+  it('keeps vowel points with their letter and leaves punctuation plain', () => {
+    expect(lit('אָמַר:', 'אמר')).toBe('[אָמַר]:');
+    expect(lit('אָמַר\u05C3', 'אמר')).toBe('[אָמַר]\u05C3');
+  });
+  it('reads שׁ written as one sign like ש with its dot', () => {
+    expect(lit('\uFB2Aמע', 'שמע')).toBe('[ש\u05C1מע]');
+  });
+  it('colours nothing when there is no shoresh or it does not fit', () => {
+    expect(markRootLetters('מאימתי', null)).toEqual([{ text: 'מאימתי', root: false }]);
+    expect(markRootLetters('יתיב', 'ישב')).toEqual([{ text: 'יתיב', root: false }]);
   });
 });
 

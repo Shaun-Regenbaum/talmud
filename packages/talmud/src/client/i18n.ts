@@ -18,8 +18,6 @@
 import { CONTENT_LANGS, type ContentLang, isContentLang } from '@corpus/core/cache/lang';
 import { createSignal } from 'solid-js';
 import { detectBrowserLang } from '../lib/browserLang';
-import { ES } from './i18n-es';
-import { FR } from './i18n-fr';
 import { goTo } from './navigate';
 
 /** One language runs the whole page: the interface text, the cards the
@@ -56,6 +54,36 @@ function initialLang(): UiLang {
 }
 
 const [uiLang, setLangSignal] = createSignal<UiLang>(initialLang());
+
+/**
+ * French and Spanish interface text, each in its own file. Most readers use
+ * English or Hebrew, so these are fetched only when someone picks the
+ * language. Until a file arrives, t() shows the English text.
+ */
+type PackLang = 'es' | 'fr';
+const [packs, setPacks] = createSignal<Partial<Record<PackLang, Record<string, string>>>>({});
+const packLoads = new Map<PackLang, Promise<void>>();
+
+/** Fetch a language's interface text, once. Settles when it is ready, or
+ *  when it failed (English stays, and the next call tries again). */
+export function loadLangPack(l: UiLang): Promise<void> {
+  if (l !== 'es' && l !== 'fr') return Promise.resolve();
+  let load = packLoads.get(l);
+  if (!load) {
+    const pack =
+      l === 'es' ? import('./i18n-es').then((m) => m.ES) : import('./i18n-fr').then((m) => m.FR);
+    load = pack.then(
+      (text) => {
+        setPacks((cur) => ({ ...cur, [l]: text }));
+      },
+      () => {
+        packLoads.delete(l);
+      },
+    );
+    packLoads.set(l, load);
+  }
+  return load;
+}
 
 /**
  * The buttons the language switch shows, in order: the left-to-right languages
@@ -100,6 +128,7 @@ applyLangToUrl(uiLang());
 
 export function setLang(next: UiLang): void {
   if (next === uiLang()) return;
+  void loadLangPack(next);
   setLangSignal(next);
   if (typeof window !== 'undefined') {
     try {
@@ -2351,19 +2380,42 @@ const CATALOG = {
   },
   'usage.tanach.back': { en: 'Back to Tanach', he: 'חזרה לתנ״ך' },
   'usage.site': { en: 'Site', he: 'אתר' },
-  'usage.otherSite': {
-    en: 'the server answered for the other site',
-    he: 'השרת השיב עבור האתר השני',
+  'usage.notLiveYet': {
+    en: 'Not available for tanach.dev yet. This page reads the live site’s numbers, and the live site does not have this update. It fills in after the next release.',
+    he: 'עדיין לא זמין עבור tanach.dev. הדף הזה קורא את הנתונים של האתר החי, והעדכון הזה עוד לא הגיע אליו. הנתונים יופיעו אחרי הגרסה הבאה.',
   },
-  'usage.health.tanachNone': {
-    en: 'tanach.dev does not record speed, cache use or errors yet, so there is nothing to show here.',
-    he: 'tanach.dev עדיין לא רושם מהירות, שימוש במטמון או שגיאות, ולכן אין כאן מה להציג.',
+  'usage.health.tanachSource': {
+    en: 'For tanach.dev these are its 500 most recent calls to the AI model, read from the billing record. A page served from cache makes no call, so it is not counted here.',
+    he: 'עבור tanach.dev אלה 500 הקריאות האחרונות למודל, מתוך רישום החיובים. דף שמוגש מהמטמון אינו מבצע קריאה, ולכן אינו נספר כאן.',
   },
-  'usage.tanach.costPeriod': {
-    en: 'All recorded Tanach calls. Choose a breakdown to see where the money went.',
-    he: 'כל הקריאות שנרשמו בתנ״ך. בחרו פירוט כדי לראות על מה הוצא הכסף.',
+  'usage.latency.barsHint.calls': {
+    en: 'p95 latency · tick = p50 · calls',
+    he: 'זמן p95 · סימן = p50 · קריאות',
   },
-  'usage.tanach.cost': { en: 'Tanach generation costs', he: 'עלויות יצירת תוכן לתנ״ך' },
+  'usage.recentErrors.hint.calls': { en: 'from calls to the AI model', he: 'מתוך הקריאות למודל' },
+  'usage.col.passage': { en: 'Passage', he: 'קטע' },
+  'usage.col.chapter': { en: 'Chapter', he: 'פרק' },
+  'usage.tanach.recorded': { en: 'Tanach · recorded cost', he: 'תנ״ך · עלות מתועדת' },
+  'usage.tanach.recorded.sub': { en: '{calls} calls, all time', he: '{calls} קריאות, מאז ההתחלה' },
+  'usage.tanach.perChapter': { en: 'Cost per chapter', he: 'עלות לפרק' },
+  'usage.tanach.perChapter.sub': {
+    en: 'average over {count} chapters',
+    he: 'ממוצע על פני {count} פרקים',
+  },
+  'usage.tanach.perCall': { en: 'Cost per call', he: 'עלות לקריאה' },
+  'usage.tanach.perCall.sub': {
+    en: 'known charges, last 30 days',
+    he: 'חיובים ידועים, 30 הימים האחרונים',
+  },
+  'usage.chart.perCall.title': { en: 'Cost per call over time', he: 'עלות לקריאה לאורך זמן' },
+  'usage.byProducer.count': { en: '{count} producers', he: '{count} מפיקים' },
+  'usage.byChapter.title': { en: 'Cost by chapter', he: 'עלות לפי פרק' },
+  'usage.byChapter.sub': {
+    en: 'all recorded spend, {count} chapters',
+    he: 'כל ההוצאה המתועדת, {count} פרקים',
+  },
+  'usage.recentCalls.title': { en: 'Recent calls', he: 'קריאות אחרונות' },
+  'usage.recentCalls.sub': { en: 'the last {count}', he: '{count} האחרונות' },
   'usage.backToDaf': { en: '← back to daf', he: '← חזרה לדף' },
   'usage.refresh': { en: 'Refresh', he: 'רענון' },
   'usage.refreshing': { en: 'Refreshing…', he: 'מרענן…' },
@@ -3482,7 +3534,7 @@ export type CatalogKey = keyof typeof CATALOG;
 export function t(key: string, params?: Record<string, string | number>): string {
   const entry = (CATALOG as Record<string, Entry>)[key];
   const ui = uiLang();
-  const translations = ui === 'es' ? ES : ui === 'fr' ? FR : undefined;
+  const translations = ui === 'es' || ui === 'fr' ? packs()[ui] : undefined;
   let s = entry ? (translations?.[key] ?? (ui === 'he' ? entry.he : entry.en)) : key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {

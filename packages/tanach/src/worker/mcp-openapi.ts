@@ -362,8 +362,9 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
     },
     '/api/usage': {
       get: {
-        summary: 'Self-tracked LLM usage: totals, per-producer, recent calls.',
-        responses: { '200': { description: 'usage ledger' } },
+        summary:
+          'Self-tracked LLM usage: totals, per-producer, recent calls, and the known charges for each day of the last year (byDay).',
+        responses: { '200': { description: 'usage ledger: { summary, recent, byDay? }' } },
       },
     },
     '/api/chapter-runs/{book}/{chapter}': {
