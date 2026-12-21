@@ -66,6 +66,7 @@ export const readerFeatures = {
     'geography',
     'return',
     'word-lens',
+    'tutorial',
   ],
 } as const;
 export type StudyApp = keyof typeof readerFeatures;
