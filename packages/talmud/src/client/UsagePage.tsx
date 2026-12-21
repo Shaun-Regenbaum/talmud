@@ -3583,13 +3583,13 @@ function TanachCostSection(props: {
     const totals = props.ledger.value()?.totals;
     return totals && totals.attempts > 0 ? totals.billedNanos / 1e9 / totals.attempts : null;
   };
+  // Every day is drawn, the quiet ones at zero. Leaving them out would turn a
+  // month with one paid day into "not enough data".
   const spendPoints = (): LinePoint[] =>
-    days()
-      .filter((d) => d.billedNanos > 0)
-      .map((d) => ({ label: d.day, value: d.billedNanos / 1e9 }));
+    days().map((d) => ({ label: d.day, value: d.billedNanos / 1e9 }));
   const perCallPoints = (): LinePoint[] =>
     days()
-      .filter((d) => d.billedNanos > 0 && d.attempts > 0)
+      .filter((d) => d.attempts > 0)
       .map((d) => ({ label: d.day, value: d.billedNanos / 1e9 / d.attempts }));
 
   const modelRows = (): ModelRow[] =>
