@@ -18,7 +18,7 @@ import { z } from 'zod';
 import { estimateShasCost } from '../../lib/shasCost';
 import { fetchGatewayCost } from '../aigw-analytics';
 import { readCachedCacheStats } from '../cache-stats';
-import { fetchZoneActivity } from '../cf-zone-analytics';
+import { fetchZoneActivity, type UsageSite, usageSite } from '../cf-zone-analytics';
 import { dafCostReport } from '../daf-cost';
 import { readJsonBody } from '../http-helpers';
 import { parseJSONAs } from '../kv-json';
@@ -120,21 +120,25 @@ async function loadOpenRouterCostCached(
   c.executionCtx.waitUntil(cache.put(billingKey, JSON.stringify(fresh), { expirationTtl: 300 }));
   return fresh;
 }
+/** Talmud keeps the key it always had. Each other site gets its own, so one
+ *  site's traffic is never served as another's. */
+const siteKey = (base: string, site: UsageSite) => (site === 'talmud' ? base : `${base}:${site}`);
+
 async function loadActivityCached(
   c: UsageCtx,
   cache?: KVNamespace,
+  site: UsageSite = 'talmud',
 ): Promise<Awaited<ReturnType<typeof fetchZoneActivity>>> {
-  if (!cache) return fetchZoneActivity(c.env);
+  if (!cache) return fetchZoneActivity(c.env, 30, site);
+  const key = siteKey('zone-activity:v1', site);
   const hit = parseJSONAs<Awaited<ReturnType<typeof fetchZoneActivity>>>(
-    await cache.get('zone-activity:v1'),
+    await cache.get(key),
     analyticsResultShape,
-    'zone-activity:v1',
+    key,
   );
   if (hit) return hit;
-  const fresh = await fetchZoneActivity(c.env);
-  c.executionCtx.waitUntil(
-    cache.put('zone-activity:v1', JSON.stringify(fresh), { expirationTtl: 300 }),
-  );
+  const fresh = await fetchZoneActivity(c.env, 30, site);
+  c.executionCtx.waitUntil(cache.put(key, JSON.stringify(fresh), { expirationTtl: 300 }));
   return fresh;
 }
 
@@ -237,8 +241,8 @@ async function buildCostSection(c: UsageCtx, cache?: KVNamespace) {
   };
 }
 
-async function buildActivitySection(c: UsageCtx, cache?: KVNamespace) {
-  return loadActivityCached(c, cache);
+async function buildActivitySection(c: UsageCtx, cache?: KVNamespace, site: UsageSite = 'talmud') {
+  return loadActivityCached(c, cache, site);
 }
 
 const REPORTS_DISMISSED_KEY = 'reports:v1:dismissed';
@@ -509,11 +513,14 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       buildTelemetrySection(c.env.CACHE),
     ),
   );
-  app.get('/api/usage/activity', (c) =>
-    serveUsageSection(c, c.env.CACHE, 'usage-activity:v1', 60_000, () =>
-      buildActivitySection(c, c.env.CACHE),
-    ),
-  );
+  // `?site=tanach` answers for tanach.dev's zone. The analytics page's site
+  // switch sends it; with no site this is Talmud's traffic, as before.
+  app.get('/api/usage/activity', (c) => {
+    const site = usageSite(c.req.query('site'));
+    return serveUsageSection(c, c.env.CACHE, siteKey('usage-activity:v1', site), 60_000, () =>
+      buildActivitySection(c, c.env.CACHE, site),
+    );
+  });
   app.get('/api/usage/backlog', (c) =>
     serveUsageSection(
       c,

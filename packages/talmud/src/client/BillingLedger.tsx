@@ -18,10 +18,14 @@ export interface LedgerSummary {
   byProducer: Array<{ producer: string; attempts: number; billedNanos: number }>;
 }
 
-export function BillingLedger() {
+/** Recorded charges for one site. Both sites record into the same database,
+ *  so Tanach's are read with `?site=tanach`. With no site, it is the site that
+ *  answers the request. */
+export function BillingLedger(props: { site?: 'talmud' | 'tanach' }) {
   const request = useDashboardRequest();
-  const [ledger] = createResource(async () => {
-    const response = await request('/api/billing');
+  const address = () => (props.site === 'tanach' ? '/api/billing?site=tanach' : '/api/billing');
+  const [ledger] = createResource(address, async (from) => {
+    const response = await request(from);
     if (!response.ok) throw new Error('Billing ledger unavailable');
     return (await response.json()) as LedgerSummary;
   });

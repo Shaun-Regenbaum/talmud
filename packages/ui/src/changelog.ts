@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-21',
+    title: 'One site switch for the whole Analytics page',
+    body: 'The Analytics page now has a talmud.dev / tanach.dev switch in its header, and every tab follows it. Traffic, MCP, API and Study journeys show the same screen for either site. Tanach’s Cost tab now also lists its recorded charges. Tanach has no Health numbers yet, and the tab says so.',
+  },
+  {
     date: '2026-12-20',
     title: 'Name the right Rabbi Yose in the Yerushalmi',
     body: 'In the Yerushalmi’s own discussion, a plain "Rabbi Yose" now points to Rabbi Yose bar Zevida, the colleague of Rabbi Yonah, not the earlier Rabbi Yose ben Chalafta. Sefaria notes he is likely who the Yerushalmi means. Sages that only appear inside a longer name, like "Rabbi Yose" inside "Rabbi Yose bar Bun", are no longer listed on their own, on Yerushalmi or Bavli pages.',

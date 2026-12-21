@@ -18,6 +18,7 @@ Use `--bg`, `--fg`, `--muted`, `--line`, `--surface`, `--surface-sunk`, `--accen
 | `Button` | Native button attributes, `primary`/`secondary` variants and optional `active` pressed state. |
 | `ToolbarMenu` | Secondary links or controls. Native disclosure with Tab navigation, outside-click dismissal and Escape focus return. |
 | `LangToggle` | English/Hebrew selection with pressed states. |
+| `SegmentedSwitch` | Pick one of two or three choices, such as which site a page reports on. Looks like `LangToggle`. Apps pass the group name and translated option labels. |
 | `Pill`, `PillRow` | Reader topic choices. |
 | `Drawer`, `BottomSheet`, `Prose` | Side panel on desktop, bottom sheet on phones, and bilingual reading text. |
 | `Charts`, `DataTable` | Line charts, chart cards, sortable tables, ranked bars, meters and rate chips. Used by Talmud usage. |

@@ -7,6 +7,7 @@ import './debug-controls.css';
 import type { StudyApp, StudyCount } from '@corpus/core/telemetry/study';
 import type { UsageSummary as GenerationSummary, UsageEntry } from '@corpus/core/telemetry/types';
 import { ChartCard, type LinePoint, LineChart as SharedLineChart } from '@corpus/ui/Charts';
+import { SegmentedSwitch } from '@corpus/ui/SegmentedSwitch';
 import { orderedReaders, StudyUsage } from '@corpus/ui/StudyUsage';
 import { UsageBreakdown } from '@corpus/ui/UsagePage';
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
@@ -389,41 +390,49 @@ interface SectionOptions<T> {
   keep?: (data: T) => T;
 }
 // A section's data: fetched from `url`, snapshotted to localStorage under
-// `storeKey` for instant first paint on the next visit.
+// `storeKey` for instant first paint on the next visit. Pass functions for a
+// section that follows the site switch: it reloads when its address changes.
 export function sectionResource<T>(
-  url: string,
-  storeKey: string | null,
+  url: string | (() => string),
+  storeKey: string | (() => string) | null,
   opts: SectionOptions<T> = {},
 ): Section<T> {
   const request = useDashboardRequest();
   const keep = opts.keep ?? ((data: T) => data);
-  const stored = (key: string): T | undefined => {
+  const address = typeof url === 'function' ? url : () => url;
+  const snapshotKey = (): string | null => (typeof storeKey === 'function' ? storeKey() : storeKey);
+  const stored = (key: string | null): T | undefined => {
+    if (!key) return undefined;
     const v = readStored<T>(key);
     return v === undefined ? undefined : keep(v);
   };
   // Clean what is already saved now, not on the next good fetch: an offline
   // visit or a failed fetch would otherwise leave an older build's snapshot,
   // with whatever `keep` removes, on disk.
-  if (storeKey && opts.keep) {
-    const saved = stored(storeKey);
-    if (saved !== undefined) writeStored(storeKey, saved);
+  const firstKey = snapshotKey();
+  if (firstKey && opts.keep) {
+    const saved = stored(firstKey);
+    if (saved !== undefined) writeStored(firstKey, saved);
   }
-  const [res, { refetch }] = createResource<T>(async () => {
-    const r = await request(url);
+  const [res, { refetch }] = createResource(address, async (from) => {
+    const key = snapshotKey();
+    const r = await request(from);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = (await r.json()) as T;
-    if (storeKey) writeStored(storeKey, keep(data));
-    return data;
+    if (key) writeStored(key, keep(data));
+    return { from, data };
   });
+  // While a new address loads, the resource still holds the answer from the
+  // old one. Showing it would put one site's numbers under the other's name.
+  const loaded = (): T | undefined => {
+    if (res.state !== 'ready' && res.state !== 'refreshing') return undefined;
+    const latest = res.latest;
+    return latest && latest.from === address() ? latest.data : undefined;
+  };
   return {
     // res() throws while pending/errored — guard on state and fall back to the
     // stored snapshot so a slow/failed refresh still shows the last good value.
-    value: () =>
-      res.state === 'ready' || res.state === 'refreshing'
-        ? res.latest
-        : storeKey
-          ? stored(storeKey)
-          : undefined,
+    value: () => loaded() ?? stored(snapshotKey()),
     loading: () => res.loading,
     error: () => (res.state === 'errored' ? res.error : undefined),
     refetch: () => {
@@ -3405,6 +3414,7 @@ function TanachGenerationCosts(props: { revision: number }) {
           )}
         </Show>
       </Show>
+      <BillingLedger site="tanach" />
     </section>
   );
 }
@@ -3415,12 +3425,16 @@ export function UsagePage(props: {
   reader?: StudyApp;
 }): JSX.Element {
   const readers = () => orderedReaders(props.reader);
-  const [costReader, setCostReader] = createSignal<StudyApp>(readers()[0]);
+  // Which site every tab reports on. It starts on the site this page is on.
+  const [site, setSite] = createSignal<StudyApp>(readers()[0]);
   const [costRevision, refreshTanach] = createSignal(0);
   // One resource per section, each loading from its own endpoint and snapshotted
   // to localStorage for an instant first paint on the next visit.
   const cost = sectionResource<CostSectionData>('/api/usage/cost', null);
-  const activity = sectionResource<ZoneActivity>('/api/usage/activity', 'usage.snap.activity');
+  const activity = sectionResource<ZoneActivity>(
+    () => (site() === 'tanach' ? '/api/usage/activity?site=tanach' : '/api/usage/activity'),
+    () => (site() === 'tanach' ? 'usage.snap.activity.tanach' : 'usage.snap.activity'),
+  );
   const study = sectionResource<StudyCount[]>('/api/usage/study', null);
   const surfaces = sectionResource<SurfaceUsage>('/api/usage/surfaces', 'usage.snap.surfaces');
   const telemetry = sectionResource<TelemetrySection>(
@@ -3443,7 +3457,7 @@ export function UsagePage(props: {
     },
     api: surfaces.refetch,
     cost: () => {
-      if (costReader() === 'tanach') {
+      if (site() === 'tanach') {
         refreshTanach((revision) => revision + 1);
         return;
       }
@@ -3452,6 +3466,8 @@ export function UsagePage(props: {
       llmCost.refetch();
     },
     health: () => {
+      // Only talmud.dev keeps these records.
+      if (site() === 'tanach') return;
       telemetry.refetch();
       health.refetch();
       cacheStats.refetch();
@@ -3509,12 +3525,14 @@ export function UsagePage(props: {
         >
           {props.backLabel ?? t('usage.backToDaf')}
         </a>
-        <Button
-          type="button"
-          class="usage-refresh"
-          onClick={() => tabRefetch[tab()]?.()}
-          disabled={busy()}
-        >
+        <SegmentedSwitch
+          class="usage-site"
+          label={t('usage.site')}
+          value={site()}
+          options={readers().map((reader) => ({ value: reader, label: `${reader}.dev` }))}
+          onChange={setSite}
+        />
+        <Button type="button" onClick={() => tabRefetch[tab()]?.()} disabled={busy()}>
           {busy() ? t('usage.refreshing') : t('usage.refresh')}
         </Button>
       </header>
@@ -3546,6 +3564,7 @@ export function UsagePage(props: {
               lang={lang()}
               rows={rows()}
               reader={props.reader}
+              site={site()}
               openMcp={() => selectTab('mcp')}
             />
           )}
@@ -3553,28 +3572,19 @@ export function UsagePage(props: {
       </Show>
       <Show when={tab() === 'mcp'}>
         <SectionShell section={surfaces} skeletonRows={5}>
-          {(u) => <SurfacesSection readers={readers()} usage={u()} />}
+          {(u) => <SurfacesSection readers={[site()]} usage={u()} />}
         </SectionShell>
       </Show>
 
       <Show when={tab() === 'api'}>
         <SectionShell section={surfaces} skeletonRows={5}>
-          {(u) => <ApiSection readers={readers()} usage={u()} />}
+          {(u) => <ApiSection readers={[site()]} usage={u()} />}
         </SectionShell>
       </Show>
 
       <Show when={tab() === 'cost'}>
-        <fieldset class="usage-reader-picker" aria-label={t('usage.cost.reader')}>
-          <For each={readers()}>
-            {(reader) => (
-              <FilterChip active={costReader() === reader} onClick={() => setCostReader(reader)}>
-                {reader}.dev
-              </FilterChip>
-            )}
-          </For>
-        </fieldset>
         <Show
-          when={costReader() === 'talmud'}
+          when={site() === 'talmud'}
           fallback={<TanachGenerationCosts revision={costRevision()} />}
         >
           <SectionShell section={cost} skeletonRows={6}>
@@ -3585,19 +3595,24 @@ export function UsagePage(props: {
       </Show>
 
       <Show when={tab() === 'health'}>
-        <SectionShell section={telemetry} skeletonRows={5}>
-          {(tel) => (
-            <>
-              <SpeedSection telemetry={tel()} />
-              <CacheSection telemetry={tel()} stats={cacheStats.value()} />
-            </>
-          )}
-        </SectionShell>
-        <SectionShell section={health} skeletonRows={4}>
-          {(h) => (
-            <ErrorsSection recentErrors={telemetry.value()?.recentErrors ?? []} health={h()} />
-          )}
-        </SectionShell>
+        <Show
+          when={site() === 'talmud'}
+          fallback={<StatusMessage>{t('usage.health.tanachNone')}</StatusMessage>}
+        >
+          <SectionShell section={telemetry} skeletonRows={5}>
+            {(tel) => (
+              <>
+                <SpeedSection telemetry={tel()} />
+                <CacheSection telemetry={tel()} stats={cacheStats.value()} />
+              </>
+            )}
+          </SectionShell>
+          <SectionShell section={health} skeletonRows={4}>
+            {(h) => (
+              <ErrorsSection recentErrors={telemetry.value()?.recentErrors ?? []} health={h()} />
+            )}
+          </SectionShell>
+        </Show>
       </Show>
     </main>
   );

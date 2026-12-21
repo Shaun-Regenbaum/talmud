@@ -875,7 +875,17 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     },
     '/api/usage/activity': {
       get: {
-        summary: 'Cloudflare zone traffic (requests/visits by day + country).',
+        summary:
+          'Cloudflare zone traffic (requests/visits by day + country) for talmud.dev, or for tanach.dev with site=tanach.',
+        parameters: [
+          {
+            name: 'site',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['talmud', 'tanach'] },
+            description: 'Which site to report on. Defaults to talmud.',
+          },
+        ],
         responses: { '200': { description: 'zone activity' } },
       },
     },
