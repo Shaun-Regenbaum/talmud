@@ -23,6 +23,13 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-21',
     title: 'See the daf right away on a phone',
     body: 'A daf page now arrives with the daf already drawn, in its printed shape, so a phone shows it in about a second instead of two and a half. The page becomes tappable when the rest of the site has loaded, at the same moment as before.',
+    pr: 1023,
+  },
+  {
+    date: '2026-12-21',
+    title: 'A light card for rare words on tanach.dev',
+    body: 'The card that opens when you tap a rare word used to be dark brown on a light page. It is now a white card with the same border and shadow as the passage notes, and the Hebrew word is in the site’s maroon. The small translation that appears when you double-click a word changed the same way.',
+    pr: 1022,
   },
   {
     date: '2026-12-21',
