@@ -1,0 +1,275 @@
+/* The guided tour's coach, shared by both readers: the card, the ring, the
+   dimming and the shield. The coach sets `tour-on`, `tour-note-open` and
+   `data-tour-step` on <html>; each app's own stylesheet uses those to decide
+   what a step lets through and what rises above the shield. */
+
+/* On a phone the card sits over the foot of an open note (Talmud's bottom
+   sheet, Tanach's drawer). Padding the note by the card's height keeps the
+   note's own scrolling area clear of it. On a computer the height is 0. */
+html.tour-on .ui-bottom-sheet,
+html.tour-on .ui-drawer {
+  padding-bottom: calc(var(--tour-card-h, 0px) + env(safe-area-inset-bottom, 0px));
+}
+
+.tour-shield {
+  position: fixed;
+  z-index: 5999;
+  background: transparent;
+}
+
+.tour-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 6000;
+  pointer-events: none;
+  background: rgb(17 24 39 / 55%);
+}
+.tour-cutout {
+  position: fixed;
+  z-index: 6000;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgb(17 24 39 / 55%);
+}
+.tour-ring {
+  position: fixed;
+  z-index: 6000;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 90%),
+    0 0 0 5px var(--accent);
+}
+.tour-cutout.is-moving,
+.tour-ring.is-moving {
+  transition:
+    top 0.2s ease,
+    left 0.2s ease,
+    width 0.2s ease,
+    height 0.2s ease;
+}
+/* A slow ripple says "tap here" without words. */
+.tour-ring.is-inviting::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 12px;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  animation: tour-ripple 1.8s ease-out infinite;
+}
+@keyframes tour-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+/* A finger-sized stand-in over a ringed control too small to aim at. */
+.tour-proxy {
+  position: fixed;
+  z-index: 6001;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 6002;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(380px, calc(100vw - 24px));
+  padding: 14px 18px 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e5e3dc);
+  border-radius: var(--radius-lg, 10px);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
+  font-family: var(--font-ui, system-ui, sans-serif);
+  color: var(--fg, #1a1a1a);
+}
+.tour-card.is-sheet {
+  left: 8px;
+  right: 8px;
+  width: auto;
+  /* A phone on its side: stay a readable width, in the middle. */
+  max-width: 520px;
+  margin-inline: auto;
+  border-radius: 14px;
+}
+
+.tour-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tour-progress {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 4px;
+}
+.tour-progress span {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line, #e5e3dc);
+  transition: background 0.2s ease;
+}
+.tour-progress span.is-past {
+  background: var(--accent);
+}
+.tour-exit {
+  flex: 0 0 auto;
+  /* A 44px-tall target around small text, without making the row 44px tall. */
+  min-height: 44px;
+  margin-block: -14px;
+  margin-inline: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted, #6b6b6b);
+  font: 500 13px / 1 var(--font-ui, system-ui, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tour-exit:hover {
+  color: var(--fg, #1a1a1a);
+  text-decoration: underline;
+}
+
+.tour-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.tour-check {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink-moss, #4c6b48);
+  color: #fff;
+  animation: tour-pop 0.28s ease-out;
+}
+@keyframes tour-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.tour-body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #374151;
+}
+.tour-body a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.tour-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tour-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line, #d1d5db);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--fg, #1a1a1a);
+  font: 600 15px / 1 var(--font-ui, system-ui, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tour-btn:hover {
+  border-color: var(--accent);
+}
+.tour-btn.is-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.tour-btn.is-primary:hover {
+  background: var(--accent-strong, var(--accent));
+}
+.tour-btn.is-quiet {
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted, #6b6b6b);
+  font-weight: 500;
+}
+
+/* Small screens: the card gives up room before the page does. */
+@media (max-width: 360px), (max-height: 620px) {
+  .tour-card {
+    gap: 8px;
+    padding: 10px 14px 12px;
+  }
+  .tour-title {
+    font-size: 16px;
+  }
+  .tour-body {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
+@media (max-height: 620px) {
+  .tour-foot {
+    display: none;
+  }
+}
+/* A short screen cannot hold a note and a full card. While a note is open the
+   card drops its legend, and on the shortest screens its body text too. */
+@media (max-height: 700px) {
+  html.tour-note-open .tour-card.is-sheet .tour-extra {
+    display: none;
+  }
+}
+@media (max-height: 460px) {
+  html.tour-note-open .tour-card.is-sheet .tour-body {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring.is-inviting::after,
+  .tour-check {
+    animation: none;
+  }
+  .tour-cutout.is-moving,
+  .tour-ring.is-moving {
+    transition: none;
+  }
+}

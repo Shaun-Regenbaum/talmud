@@ -128,7 +128,100 @@ const messages = {
     he: 'כך נקרא, וכתוב אחרת (קרי).',
   },
   weekly: { en: "This week's reading", he: 'קריאת השבוע' },
+  // The guided tour (/tutorial): the card's buttons, the first-visit bar, then each step.
+  'tour.help': { en: 'Help', he: 'עזרה' },
+  'tour.help.title': { en: 'Open the tour', he: 'פתחו את הסיור' },
+  'tour.next': { en: 'Next', he: 'הבא' },
+  'tour.back': { en: 'Back', he: 'הקודם' },
+  'tour.start': { en: 'Start', he: 'התחלה' },
+  'tour.showMe': { en: 'Show me', he: 'הראו לי' },
+  'tour.end': { en: 'End tour', he: 'סיום הסיור' },
+  'tour.finish': { en: 'Start reading', he: 'התחילו ללמוד' },
+  'tour.progress': { en: 'Step {n} of {total}', he: 'שלב {n} מתוך {total}' },
+  'tour.banner.text': { en: 'New here?', he: 'חדשים כאן?' },
+  'tour.banner.action': { en: 'Take the one-minute tour', he: 'סיור של דקה' },
+  'tour.banner.dismiss': { en: 'Dismiss', he: 'סגירה' },
+  'tour.welcome.title': { en: 'Learn this page in a minute', he: 'הכירו את הדף בדקה' },
+  'tour.welcome.body': {
+    en: 'This is a real chapter of the Torah: Genesis 12, where Abram is told to go. You will try a few things on it yourself.',
+    he: 'זהו פרק אמיתי מן התורה: בראשית י״ב, "לך לך". תנסו בו בעצמכם כמה דברים.',
+  },
+  'tour.word.title': { en: 'Click an underlined word', he: 'לחצו על מילה עם קו תחתון' },
+  'tour.word.titleMobile': { en: 'Tap an underlined word', he: 'הקישו על מילה עם קו תחתון' },
+  'tour.word.body': {
+    en: 'Underlined words are rare in Tanach. Try the ringed one, or any other.',
+    he: 'מילים עם קו תחתון הן נדירות בתנ״ך. נסו את המילה המוקפת, או כל מילה אחרת.',
+  },
+  'tour.word.doneTitle': { en: 'What makes this word stand out', he: 'מה מיוחד במילה הזאת' },
+  'tour.word.doneBody': {
+    en: 'A solid line means the commentators say something about the word here. A dotted line means the word is rare, and the card says how rare. Double-click any other word to translate it.',
+    he: 'קו רצוף: המפרשים אומרים כאן משהו על המילה. קו מנוקד: המילה נדירה, והכרטיס מראה עד כמה. לחיצה כפולה על כל מילה אחרת מתרגמת אותה.',
+  },
+  'tour.word.doneBodyMobile': {
+    en: 'A solid line means the commentators say something about the word here. A dotted line means the word is rare, and the card says how rare.',
+    he: 'קו רצוף: המפרשים אומרים כאן משהו על המילה. קו מנוקד: המילה נדירה, והכרטיס מראה עד כמה.',
+  },
+  'tour.verse.title': { en: 'Click a verse number', he: 'לחצו על מספר פסוק' },
+  'tour.verse.titleMobile': { en: 'Tap a verse number', he: 'הקישו על מספר פסוק' },
+  'tour.verse.body': {
+    en: 'The small red letters number the verses. Click the ringed one.',
+    he: 'האותיות האדומות הקטנות הן מספרי הפסוקים. לחצו על המוקפת.',
+  },
+  'tour.verse.bodyMobile': {
+    en: 'The small red letters number the verses. Tap the ringed one.',
+    he: 'האותיות האדומות הקטנות הן מספרי הפסוקים. הקישו על המוקפת.',
+  },
+  'tour.verse.doneTitle': { en: 'The commentators on this verse', he: 'המפרשים על הפסוק הזה' },
+  'tour.verse.doneBody': {
+    en: 'A short summary, then each commentator in turn. The icons beside each verse also show where the Talmud and the Midrash quote it.',
+    he: 'סיכום קצר, ואחריו כל מפרש בתורו. הסמלים שלצד כל פסוק מראים גם היכן התלמוד והמדרש מביאים אותו.',
+  },
+  'tour.verse.doneBodyMobile': {
+    en: 'A short summary, then each commentator in turn. Scroll to read them.',
+    he: 'סיכום קצר, ואחריו כל מפרש בתורו. גללו כדי לקרוא אותם.',
+  },
+  'tour.section.title': { en: 'Read a short note on a passage', he: 'קראו הערה קצרה על קטע' },
+  'tour.section.body': {
+    en: 'The titles in the margin name each passage. Click the ringed one.',
+    he: 'הכותרות שבשוליים נותנות שם לכל קטע. לחצו על המוקפת.',
+  },
+  'tour.section.doneTitle': { en: 'The passage in plain words', he: 'הקטע במילים פשוטות' },
+  'tour.section.doneBody': {
+    en: 'A few sentences on what happens in these verses, and where they sit in the story.',
+    he: 'כמה משפטים על מה שקורה בפסוקים האלה, ועל מקומם בסיפור.',
+  },
+  'tour.map.title': { en: 'See where it happens', he: 'ראו איפה זה קורה' },
+  'tour.map.body': {
+    en: 'The buttons above the text are about the whole chapter. Click {geography}.',
+    he: 'הכפתורים שמעל הטקסט עוסקים בפרק כולו. לחצו על "{geography}".',
+  },
+  'tour.map.bodyMobile': {
+    en: 'The buttons above the text are about the whole chapter. Tap {geography}.',
+    he: 'הכפתורים שמעל הטקסט עוסקים בפרק כולו. הקישו על "{geography}".',
+  },
+  'tour.map.doneTitle': { en: 'The places in this chapter', he: 'המקומות שבפרק' },
+  'tour.map.doneBody': {
+    en: 'Abram goes from Haran down to Egypt. The {parsha} button lays out this week’s Torah portion.',
+    he: 'אברם יורד מחרן עד מצרים. הכפתור "{parsha}" פורש את פרשת השבוע.',
+  },
+  'tour.nav.title': { en: 'Go to any chapter', he: 'עברו לכל פרק' },
+  'tour.nav.body': {
+    en: 'Choose a book and a chapter here. The red button opens this week’s Torah portion. The language buttons change the menus and the notes.',
+    he: 'כאן בוחרים ספר ופרק. הכפתור האדום פותח את פרשת השבוע. כפתורי השפה משנים את התפריטים ואת ההערות.',
+  },
+  'tour.finish.title': { en: 'You are ready', he: 'אתם מוכנים' },
+  'tour.finish.body': {
+    en: 'The notes are written by AI and can be wrong. To see this tour again, open {more} and choose {help}.',
+    he: 'ההערות נכתבות בבינה מלאכותית ועלולות לטעות. כדי לראות שוב את הסיור, פתחו את "{more}" ובחרו "{help}".',
+  },
+  'tour.finish.contact': {
+    en: 'Questions, ideas, or feedback? Feel free to reach out:',
+    he: 'שאלות, רעיונות או משוב? אתם מוזמנים לכתוב לי:',
+  },
 } as const;
+
+/** Every key in the catalog. */
+export type MessageKey = keyof typeof messages;
 
 export function t(key: keyof typeof messages, lang: 'en' | 'he'): string {
   return messages[key][lang];
