@@ -23,6 +23,13 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-21',
     title: 'Give every page a normal web address',
     body: 'A daf now has its own address, like talmud.dev/daf/Berakhot/2a, and a Tanach chapter is tanach.dev/chapter/Genesis/1. The Back button now steps through the pages you read instead of leaving the site. Old links still open the same page.',
+    pr: 1008,
+  },
+  {
+    date: '2026-12-21',
+    title: 'Hebrew moves to the end of the language switch',
+    body: 'On talmud.dev the language switch now reads EN, FR, ES, then Hebrew. The three languages written left to right sit together, and Hebrew, the one written right to left, comes last.',
+    pr: 1007,
   },
   {
     date: '2026-12-20',
