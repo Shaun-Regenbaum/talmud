@@ -128,6 +128,7 @@ const EXPECTED_ROUTES = [
   'POST /api/context/match',
   'GET /api/daf/:tractate/:page',
   'POST /api/translate',
+  'POST /api/word-info',
   'GET /api/admin/rabbi-slugs',
   'GET /api/sages-index',
   'GET /api/admin/enrich-rabbi/:slug',

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'See a word’s language and root when you tap it',
+    body: 'Tap one word on talmud.dev and its translation now has a line under it. The line says whether the word is Hebrew or Aramaic and gives its root. For a borrowed word it names the source instead: tap פרדס and you see it comes from Persian. When we are not sure, the line is left out.',
+  },
+  {
+    date: '2026-12-21',
     title: 'Hebrew moves to the end of the language switch',
     body: 'On talmud.dev the language switch now reads EN, FR, ES, then Hebrew. The three languages written left to right sit together, and Hebrew, the one written right to left, comes last.',
     pr: 1007,

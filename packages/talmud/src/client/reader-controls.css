@@ -132,6 +132,26 @@
   color: inherit;
 }
 
+/* The language and shoresh of the tapped word, under its translation. The
+   height is held while the answer loads so the popup does not jump. */
+.translation-word-info {
+  min-height: 1.4em;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 400 12.5px / 1.4 var(--font-ui);
+}
+.translation-word-info::first-letter {
+  text-transform: uppercase;
+}
+.translation-word-root {
+  color: var(--ink);
+  font-family: "Mekorot Vilna", serif;
+  font-size: 1.2em;
+  line-height: 1;
+}
+.translation-word-source {
+  font-style: italic;
+}
 .translation-scope {
   display: inline-flex;
   margin: 4px 0 0;

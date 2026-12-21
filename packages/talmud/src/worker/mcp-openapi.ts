@@ -560,6 +560,40 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
         responses: { '200': { description: '{ translation, cached }' } },
       },
     },
+    '/api/word-info': {
+      post: {
+        summary:
+          'The language, borrowed-from language and shoresh of one Hebrew or Aramaic word in its sentence. `info` is null for a phrase, an abbreviation, or when nothing is safe to say.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['word', 'tractate', 'page'],
+                properties: {
+                  word: { type: 'string', description: 'One word, as printed on the daf.' },
+                  tractate: { type: 'string' },
+                  page: { type: 'string' },
+                  hebrewBefore: {
+                    type: 'string',
+                    description: 'The words before it, to tell apart two words spelled alike.',
+                  },
+                  hebrewAfter: { type: 'string', description: 'The words after it.' },
+                  segIdx: { type: 'integer' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description:
+              '{ info: { language: "hebrew" | "aramaic" | null, origin: { language, word, meaning } | null, root: string | null } | null, cached }',
+          },
+        },
+      },
+    },
     '/api/pasuk': {
       get: {
         summary: 'Fetch a single Tanakh verse (Hebrew + English).',

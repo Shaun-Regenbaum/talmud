@@ -298,6 +298,7 @@ import { registerRegionMesorahRoutes } from './routes/region-mesorah';
 import { registerTranslateRoutes } from './routes/translate';
 import { registerUsageRoutes } from './routes/usage';
 import { registerUsageReportRoutes } from './routes/usage-report';
+import { registerWordInfoRoutes } from './routes/word-info';
 import { enqueueTsFromRunId, makeRunId } from './run-id';
 import { buildSourceResolvers, type CommentariesSlice, type GemaraSlice } from './run-sources';
 import { sageGraph } from './sage-graph';
@@ -6497,6 +6498,9 @@ registerDafSourcesRoutes(app);
 // POST /api/translate and its Sefaria context helpers now live in
 // ./routes/translate.
 registerTranslateRoutes(app);
+// POST /api/word-info: the language and shoresh line under a one-word
+// translation. See ./routes/word-info.
+registerWordInfoRoutes(app);
 
 interface GenerationsResult {
   rabbis: Array<{
