@@ -169,7 +169,13 @@ import { fetchCommentaryWorks, registerCommentaryRoutes } from './commentary';
 import { collectContext } from './context-providers';
 import { cronHeavyPhase } from './cron-schedule';
 import { recordEnrichmentDafIndex, recordMarkDafIndex } from './daf-index';
-import { withDafPreload } from './daf-shell';
+import {
+  allowServerDafScript,
+  savedShapeFor,
+  serverDafScriptHash,
+  withDafPreload,
+  withServerDaf,
+} from './daf-shell';
 import {
   type DafViewPiece,
   dafViewCacheControl,
@@ -541,15 +547,22 @@ app.get('/', async (c) => {
 // these requests reach the Worker; everything else about the shell is the
 // asset pipeline's.
 app.get('/daf/*', async (c) => {
-  const shell = await c.env.ASSETS.fetch(new Request(new URL('/', c.req.url)));
+  const pathname = new URL(c.req.url).pathname;
+  const [shell, saved] = await Promise.all([
+    c.env.ASSETS.fetch(new Request(new URL('/', c.req.url))),
+    savedShapeFor(c.env, pathname),
+  ]);
   if (!shell.ok || !shell.headers.get('content-type')?.includes('text/html')) return shell;
   const headers = new Headers(shell.headers);
   headers.delete('content-length');
   headers.delete('etag');
-  return new Response(withDafPreload(await shell.text(), new URL(c.req.url).pathname), {
-    status: 200,
-    headers,
-  });
+  let html = withDafPreload(await shell.text(), pathname);
+  if (saved) {
+    // With SERVER_DAF on and a saved shape, the daf arrives already drawn.
+    html = withServerDaf(html, saved);
+    allowServerDafScript(headers, await serverDafScriptHash());
+  }
+  return new Response(html, { status: 200, headers });
 });
 
 /**

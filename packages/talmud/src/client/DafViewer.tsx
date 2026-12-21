@@ -114,6 +114,7 @@ import RunTreeDock from './RunTreeDock';
 import { recordStage } from './rendererActivity';
 import { applyMarkRenderers } from './renderers/dispatch';
 import { buildSeedMarks } from './seed-marks';
+import { revealReader } from './serverDaf';
 import type {
   AggadataResult,
   ChartResult,
@@ -4404,6 +4405,9 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                         amud={pageAmud()}
                         options={{ contentWidth: dafWidth(), mainWidth: 0.48 }}
                         onLayout={(r) => {
+                          // The reader's own daf is drawn: it replaces the
+                          // one the server sent, if any.
+                          revealReader();
                           followSelectedLine();
                           // Surface layout/spacer computation timing in the dev
                           // renderer panel. The layout case + exception come from
