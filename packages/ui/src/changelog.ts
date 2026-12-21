@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-21',
+    title: 'Give every page a normal web address',
+    body: 'A daf now has its own address, like talmud.dev/daf/Berakhot/2a, and a Tanach chapter is tanach.dev/chapter/Genesis/1. The Back button now steps through the pages you read instead of leaving the site. Old links still open the same page.',
+  },
+  {
     date: '2026-12-20',
     title: 'Name the right Rabbi Yose in the Yerushalmi',
     body: 'In the Yerushalmi’s own discussion, a plain "Rabbi Yose" now points to Rabbi Yose bar Zevida, the colleague of Rabbi Yonah, not the earlier Rabbi Yose ben Chalafta. Sefaria notes he is likely who the Yerushalmi means. Sages that only appear inside a longer name, like "Rabbi Yose" inside "Rabbi Yose bar Bun", are no longer listed on their own, on Yerushalmi or Bavli pages.',
