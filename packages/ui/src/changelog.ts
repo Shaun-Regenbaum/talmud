@@ -23,6 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-21',
     title: 'See a word’s language and root when you tap it',
     body: 'Tap one word on talmud.dev and its translation now has a line under it. The line says whether the word is Hebrew or Aramaic and gives its root. For a borrowed word it names the source instead: tap פרדס and you see it comes from Persian. When we are not sure, the line is left out.',
+    pr: 1010,
   },
   {
     date: '2026-12-21',
