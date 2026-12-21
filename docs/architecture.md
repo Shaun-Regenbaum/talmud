@@ -26,7 +26,7 @@ The engine is four ideas. The full reference is [framework.md](framework.md); th
 
 Every artifact is stored with its provenance: who made it (a human, a rule, or a model), the producer's recipe hash, the content hashes of its inputs, the model, and the cost. That record is what lets the system tell a stale note from a fresh one.
 
-The producers themselves are declared in `packages/talmud/src/worker/code-marks.ts`, a large file of prompts, output schemas, dependencies, and cache versions. `producer-registry.ts` next to it resolves those code definitions together with any overrides stored in KV. `/#howitworks` in the reader draws this registry live.
+The producers themselves are declared in `packages/talmud/src/worker/code-marks.ts`, a large file of prompts, output schemas, dependencies, and cache versions. `producer-registry.ts` next to it resolves those code definitions together with any overrides stored in KV. `/howitworks` in the reader draws this registry live.
 
 ## Reading a warm daf
 

@@ -18,7 +18,7 @@ For a client that takes a JSON configuration:
 }
 ```
 
-The endpoint is open and read-focused. No key is needed for reading. The live connect guide is [talmud.dev/#connect](https://talmud.dev/#connect).
+The endpoint is open and read-focused. No key is needed for reading. The live connect guide is [talmud.dev/connect](https://talmud.dev/connect).
 
 ## What the server is
 
@@ -110,7 +110,7 @@ prevent work from starting. Keep paused, skipped, and error responses intact.
 
 ## Naming your app, reporting use, and the speed limit
 
-These are for people calling the HTTP API directly. The live explanation is on [talmud.dev/#connect](https://talmud.dev/#connect).
+These are for people calling the HTTP API directly. The live explanation is on [talmud.dev/connect](https://talmud.dev/connect).
 
 - **`X-App` header.** The caller's app name (letters, digits, dot, dash, underscore, space; up to 40 characters). It is written into each `hit` row as the eighth blob, by `declaredApp` in `packages/core/src/telemetry/surface.ts`.
 - **`POST /api/usage-report`.** An app that keeps its own copy sends `{ app, period, calls: [{ route, count }] }`. Each route becomes a `reported` row, kept apart from measured `hit` rows. Limits and shape are in `packages/talmud/src/worker/routes/usage-report.ts`.

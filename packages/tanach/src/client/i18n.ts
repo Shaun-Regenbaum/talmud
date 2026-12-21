@@ -90,8 +90,12 @@ const messages = {
   align: { en: 'Alignment', he: 'התאמה' },
   inspect: { en: 'Inspect', he: 'בדיקה' },
   nikud: { en: 'Vowel marks', he: 'ניקוד' },
-  lensFactCount: { en: 'In Tanach', he: 'בתנ״ך' },
-  lensFactRoot: { en: 'Shoresh', he: 'שורש' },
+  // Two counts in the same words, one under the other: this dictionary word in
+  // all its forms, then every word of its root.
+  lensFactWord: { en: 'This word', he: 'מילה זו' },
+  lensFactRoot: { en: 'Its shoresh', he: 'השורש שלה' },
+  lensFactRelated: { en: 'Related', he: 'מילה קרובה' },
+  lensInTanach: { en: '{n} in Tanach', he: '{n} בתנ״ך' },
   lensFactForm: { en: 'Form', he: 'צורה' },
   lensFactKind: { en: 'Kind', he: 'סוג' },
   lensFactWhere: { en: 'Where', he: 'היכן' },
@@ -99,15 +103,7 @@ const messages = {
   lensTwice: { en: 'twice', he: 'פעמיים' },
   lensTimes: { en: '{n} times', he: '{n} פעמים' },
   lensRootRare: { en: 'rare', he: 'נדיר' },
-  // The count is for one dictionary root. Two roots can share letters (כפר is
-  // pitch in Genesis 6:14 and frost in Exodus 16:14), so the sentence speaks of
-  // the root in this sense, not of the letters.
-  lensRootRareUses: {
-    en: '{r} in this sense appears {n} in all of Tanach',
-    he: '{r} במשמעות זו מופיע {n} בכל התנ״ך',
-  },
   lensRootCommon: { en: 'common', he: 'נפוץ' },
-  lensRootRelated: { en: 'related to', he: 'קשור אל' },
   lensFormOf: { en: 'another form of', he: 'צורה אחרת של' },
   lensFormOfCommon: { en: 'another form of a common word', he: 'צורה אחרת של מילה נפוצה' },
   lensRootUnclear: { en: 'unclear how rare', he: 'לא ברור עד כמה נדיר' },
@@ -240,15 +236,9 @@ export function rootFactLabel(kind: RootFact['kind'], lang: 'en' | 'he'): string
   return t('lensFactRoot', lang);
 }
 
-/**
- * The sentence after "rare" for a small root family, cut at the root letters
- * so the card can set them right to left: [before, after].
- */
-export function rareRootUses(uses: number, lang: 'en' | 'he'): [string, string] {
-  const [before, after = ''] = t('lensRootRareUses', lang)
-    .replace('{n}', checkedWordCount(uses, lang))
-    .split('{r}');
-  return [before, after];
+/** "twice in Tanach", "17 times in Tanach": the same words for a word's uses and for its root's. */
+export function usesInTanach(count: number, lang: 'en' | 'he'): string {
+  return t('lensInTanach', lang).replace('{n}', checkedWordCount(count, lang));
 }
 
 export function morePlacesLabel(count: number, lang: 'en' | 'he'): string {

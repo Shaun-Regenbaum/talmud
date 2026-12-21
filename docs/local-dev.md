@@ -83,7 +83,7 @@ pnpm exec vite build
 cd dist/client && python3 -m http.server 5199
 ```
 
-Then open `http://127.0.0.1:5199/#about`. Pages that read from the API (`#howitworks`, the daf itself) will show their empty state.
+Then open `http://127.0.0.1:5199/about`. Pages that read from the API (`/howitworks`, the daf itself) will show their empty state.
 
 ## Production
 

@@ -48,6 +48,7 @@ import {
   type BookNotes,
   type BookWords,
   entryBucket,
+  type Lemma,
   type LemmaIndex,
   marksForVerse,
   markVerseHtml,
@@ -55,7 +56,6 @@ import {
   PLACES_SHOWN,
   pairForm,
   type RootFact,
-  rarityLabel,
   rootFact,
   shortPlace,
   uniquePlaces,
@@ -68,13 +68,12 @@ import { reportLoad, resetChapterLoad } from './chapterLoad.ts';
 import { currentChapter, currentReference } from './currentContent';
 import { Inspector } from './Inspector.tsx';
 import {
-  checkedWordCount,
   morePlacesLabel,
-  rareRootUses,
   rootFactLabel,
   sourceCountLabel,
   sourcesButtonName,
   t,
+  usesInTanach,
 } from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
 import { goTo } from './navigate.ts';
@@ -88,44 +87,39 @@ const SECTION_HE: Record<Section, string> = {
   Ketuvim: 'כתובים',
 };
 
-/** The card's line about a word's root, in the reader's language. */
+/**
+ * The card's line about a word's root, in the reader's language. A root's
+ * count is worded like the word's own count in the row above it, so the reader
+ * compares the two at a glance.
+ */
 function RootFactText(props: { fact: RootFact; lang: 'en' | 'he' }) {
-  const rareUses = () => {
+  const counted = () => {
     const f = props.fact;
-    return f.kind === 'rare' && f.root && f.uses !== undefined
-      ? { root: f.root, text: rareRootUses(f.uses, props.lang) }
+    return (f.kind === 'rare' || f.kind === 'common') && f.root && f.uses !== undefined
+      ? { root: f.root, uses: usesInTanach(f.uses, props.lang) }
       : null;
   };
   const related = () => {
     const f = props.fact;
-    return (f.kind === 'common' || f.kind === 'form') && f.related ? f.related : null;
+    return f.kind === 'form' && f.related ? f.related : null;
   };
   return (
     <Switch>
-      <Match when={props.fact.kind === 'rare'}>
-        <b>{t('lensRootRare', props.lang)}</b>
-        <Show when={rareUses()}>
-          {(uses) => (
+      <Match when={props.fact.kind === 'rare' || props.fact.kind === 'common'}>
+        <Show when={counted()}>
+          {(root) => (
             <>
-              {' · '}
-              {uses().text[0]}
               <span class="lens-root" dir="rtl" lang="he">
-                {uses().root}
+                {root().root}
               </span>
-              {uses().text[1]}
+              {' · '}
+              {root().uses}
+              {' · '}
             </>
           )}
         </Show>
-      </Match>
-      <Match when={props.fact.kind === 'common'}>
-        {t('lensRootCommon', props.lang)}
-        <Show when={related()}>
-          {(word) => (
-            <>
-              {' · '}
-              {t('lensRootRelated', props.lang)} <RelatedWord text={word()} />
-            </>
-          )}
+        <Show when={props.fact.kind === 'rare'} fallback={t('lensRootCommon', props.lang)}>
+          <b>{t('lensRootRare', props.lang)}</b>
         </Show>
       </Match>
       <Match when={props.fact.kind === 'form'}>
@@ -141,6 +135,12 @@ function RootFactText(props: { fact: RootFact; lang: 'en' | 'he' }) {
       <Match when={props.fact.kind === 'name'}>{t('lensKindName', props.lang)}</Match>
     </Switch>
   );
+}
+
+/** The related word a checked entry names for a rare word from a common root. */
+function relatedWord(lemma: Lemma): string | undefined {
+  const fact = rootFact(lemma);
+  return fact?.kind === 'common' ? fact.related : undefined;
 }
 
 /** The quotes behind a card, folded into one line until the reader asks for them. */
@@ -1755,12 +1755,8 @@ export function App(props: AppProps = {}): JSX.Element {
                         </Show>
                         <dl class="lens-facts" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
                           <div>
-                            <dt>{t('lensFactCount', loc().lang)}</dt>
-                            <dd>
-                              <b>
-                                {m().e ? checkedWordCount(m().c, loc().lang) : rarityLabel(m().c)}
-                              </b>
-                            </dd>
+                            <dt>{t('lensFactWord', loc().lang)}</dt>
+                            <dd>{usesInTanach(m().c, loc().lang)}</dd>
                           </div>
                           <Show when={rootFact(m())}>
                             {(fact) => (
@@ -1768,6 +1764,16 @@ export function App(props: AppProps = {}): JSX.Element {
                                 <dt>{rootFactLabel(fact().kind, loc().lang)}</dt>
                                 <dd>
                                   <RootFactText fact={fact()} lang={loc().lang} />
+                                </dd>
+                              </div>
+                            )}
+                          </Show>
+                          <Show when={relatedWord(m())}>
+                            {(word) => (
+                              <div>
+                                <dt>{t('lensFactRelated', loc().lang)}</dt>
+                                <dd>
+                                  <RelatedWord text={word()} />
                                 </dd>
                               </div>
                             )}
