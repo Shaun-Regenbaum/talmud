@@ -7,6 +7,7 @@ import {
   POD_OPEN_DELAY_MS,
 } from '@corpus/ui/MarginPod';
 import { cleanup, render } from '@solidjs/testing-library';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const items: MarginPodItem[] = [
@@ -30,6 +31,7 @@ function pointer(
     clientY: { value: at.y ?? 0 },
   });
   target.dispatchEvent(e);
+  flush();
 }
 
 /** A tap: pointerdown and pointerup on the document (where the pod listens),
@@ -38,6 +40,7 @@ function tap(el: HTMLElement, at: { x?: number; y?: number } = {}): void {
   pointer(el, 'pointerdown', 'touch', at);
   pointer(el, 'pointerup', 'touch', at);
   el.click();
+  flush();
 }
 
 function mount(overrides: Partial<Parameters<typeof MarginPod>[0]> = {}) {
@@ -57,6 +60,12 @@ function mount(overrides: Partial<Parameters<typeof MarginPod>[0]> = {}) {
   const pod = r.container.querySelector<HTMLElement>('.margin-pod') as HTMLElement;
   const icons = Array.from(pod.querySelectorAll<HTMLButtonElement>('.margin-pod-icon'));
   return { ...r, pod, icons, onActivate, onPreview };
+}
+
+/** Move the fake clock, then let Solid 2 apply what the timers changed. */
+function advance(ms: number): void {
+  vi.advanceTimersByTime(ms);
+  flush();
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -89,6 +98,7 @@ describe('MarginPod', () => {
   it('opens a single icon straight away, for a click or a tap', () => {
     const one = mount({ items: [items[0]] });
     one.icons[0].click();
+    flush();
     expect(one.onActivate).toHaveBeenCalledWith(items[0]);
     tap(one.icons[0]);
     expect(one.onActivate).toHaveBeenCalledTimes(2);
@@ -99,28 +109,28 @@ describe('MarginPod', () => {
     const { pod } = mount();
     pointer(pod, 'pointerenter', 'mouse');
     expect(pod.classList.contains('is-open')).toBe(false);
-    vi.advanceTimersByTime(POD_OPEN_DELAY_MS);
+    advance(POD_OPEN_DELAY_MS);
     expect(pod.classList.contains('is-open')).toBe(true);
 
     pointer(pod, 'pointerleave', 'mouse');
-    vi.advanceTimersByTime(POD_CLOSE_GRACE_MS - 50);
+    advance(POD_CLOSE_GRACE_MS - 50);
     pointer(pod, 'pointerenter', 'mouse');
-    vi.advanceTimersByTime(POD_CLOSE_GRACE_MS);
+    advance(POD_CLOSE_GRACE_MS);
     expect(pod.classList.contains('is-open')).toBe(true);
 
     pointer(pod, 'pointerleave', 'mouse');
-    vi.advanceTimersByTime(POD_CLOSE_GRACE_MS);
+    advance(POD_CLOSE_GRACE_MS);
     expect(pod.classList.contains('is-open')).toBe(false);
   });
 
   it('reports the icon under the mouse and clears it on close', () => {
     const { pod, icons, onPreview } = mount();
     pointer(pod, 'pointerenter', 'mouse');
-    vi.advanceTimersByTime(POD_OPEN_DELAY_MS);
+    advance(POD_OPEN_DELAY_MS);
     pointer(icons[1], 'pointerover', 'mouse');
     expect(onPreview).toHaveBeenLastCalledWith(items[1]);
     pointer(pod, 'pointerleave', 'mouse');
-    vi.advanceTimersByTime(POD_CLOSE_GRACE_MS);
+    advance(POD_CLOSE_GRACE_MS);
     expect(onPreview).toHaveBeenLastCalledWith(null);
   });
 
@@ -160,12 +170,16 @@ describe('MarginPod', () => {
   it('opens for the keyboard and closes on Escape', () => {
     const { pod, icons, onPreview } = mount();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    flush();
     icons[0].focus();
+    flush();
     expect(pod.classList.contains('is-open')).toBe(true);
     expect(onPreview).toHaveBeenLastCalledWith(items[0]);
     icons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    flush();
     expect(document.activeElement).toBe(icons[1]);
     icons[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    flush();
     expect(pod.classList.contains('is-open')).toBe(false);
   });
 
@@ -178,21 +192,21 @@ describe('MarginPod', () => {
       onPreview,
     });
     pointer(a.pod, 'pointerenter', 'mouse');
-    vi.advanceTimersByTime(POD_OPEN_DELAY_MS);
+    advance(POD_OPEN_DELAY_MS);
     pointer(a.icons[0], 'pointerover', 'mouse');
     pointer(a.pod, 'pointerleave', 'mouse');
     pointer(b.pod, 'pointerenter', 'mouse');
     pointer(b.icons[0], 'pointerover', 'mouse');
     expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'rishonim:9' }));
     // A's grace period ends while the pointer is on B.
-    vi.advanceTimersByTime(POD_CLOSE_GRACE_MS);
+    advance(POD_CLOSE_GRACE_MS);
     expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'rishonim:9' }));
   });
 
   it('clears its highlight when removed while pointed at', async () => {
     const { pod, icons, onPreview, unmount } = mount();
     pointer(pod, 'pointerenter', 'mouse');
-    vi.advanceTimersByTime(POD_OPEN_DELAY_MS);
+    advance(POD_OPEN_DELAY_MS);
     pointer(icons[0], 'pointerover', 'mouse');
     unmount();
     await Promise.resolve();

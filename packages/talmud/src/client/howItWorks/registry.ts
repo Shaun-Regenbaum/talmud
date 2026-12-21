@@ -8,7 +8,8 @@
  * rabbi.identity surface as marks/derived rather than in the enrichment list.
  * The page states this honestly rather than fabricating entries.
  */
-import { createResource, type Resource } from 'solid-js';
+
+import { createResource, type Resource } from '@corpus/ui/resource';
 import type { RawEnrichment, RawMark } from './graphModel';
 
 export interface Registry {

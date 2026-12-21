@@ -1,4 +1,4 @@
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import '../tokens.css';
 import '../themes/tanach.css';
 import '../components.css';

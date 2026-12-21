@@ -31,12 +31,10 @@ const verse = {
 
 describe('tanachChapterUrl', () => {
   it('links a "Book C:V" ref to its chapter on tanach.dev', () => {
-    expect(tanachChapterUrl('Proverbs 3:12')).toBe('https://tanach.dev/?book=Proverbs&chapter=3');
+    expect(tanachChapterUrl('Proverbs 3:12')).toBe('https://tanach.dev/chapter/Proverbs/3');
   });
   it('handles multi-word books and verse ranges', () => {
-    expect(tanachChapterUrl('I Samuel 17:4-7')).toBe(
-      'https://tanach.dev/?book=I+Samuel&chapter=17',
-    );
+    expect(tanachChapterUrl('I Samuel 17:4-7')).toBe('https://tanach.dev/chapter/I_Samuel/17');
   });
   it('returns null for something that is not a ref', () => {
     expect(tanachChapterUrl('the verse about love')).toBeNull();
@@ -60,7 +58,7 @@ describe('assemblePesukimVerse', () => {
     expect(v.hebrew).toBe(verse.he);
     expect(v.english).toBe(verse.en);
     expect(v.heRef).toBe(verse.heRef);
-    expect(v.tanachUrl).toBe('https://tanach.dev/?book=Proverbs&chapter=3');
+    expect(v.tanachUrl).toBe('https://tanach.dev/chapter/Proverbs/3');
     expect(v.citation).toEqual({
       style: 'explicit',
       excerpt: 'כי את אשר יאהב',

@@ -13,7 +13,8 @@
  */
 
 import type { AnchorCoord } from '@corpus/core/context/coord';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { type LinkCorpus, linkTarget } from '../lib/context/linkTarget';
 import { dafRefHe } from '../lib/sefref/tractates';
 import { lang, t } from './i18n';
@@ -102,7 +103,7 @@ export function LinkRef(props: { coord: AnchorCoord }): JSX.Element {
       }
     >
       {(href) => (
-        // A real href: relative `?tractate=&page=` for our reader (middle-click /
+        // A real href: our reader's /daf/<tractate>/<page> (middle-click /
         // open-in-new-tab work), or an absolute cross-app URL (a pasuk → the
         // Tanach reader), which opens in a new tab.
         <a

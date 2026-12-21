@@ -1,5 +1,7 @@
+import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
-import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 import { lang, t } from './i18n';
 import { fetchSageInteractions, KINDS, sefariaUrl } from './sageInteractions';
@@ -67,7 +69,7 @@ export function SagePair(props: {
     lang() === 'he' ? partner()?.nameHe : partner()?.name || partner()?.nameHe;
   return (
     <article class="sage-detail sage-pair">
-      <a href={`#sages/${encodeURIComponent(props.slug)}`}>{t('sages.pair.back')}</a>
+      <a href={pageHref('sages', props.slug)}>{t('sages.pair.back')}</a>
       <Show when={!data.loading} fallback={<p>{t('sages.list.loading')}</p>}>
         <Show
           when={partner()}
@@ -87,12 +89,12 @@ export function SagePair(props: {
         >
           <header class="sage-pair-names">
             <h2>
-              <a href={`#sages/${encodeURIComponent(props.slug)}`}>{subjectName()}</a>
+              <a href={pageHref('sages', props.slug)}>{subjectName()}</a>
             </h2>
             <span aria-hidden="true">＋</span>
             <h2>
               <Show when={partner()?.slug} fallback={otherName()}>
-                <a href={`#sages/${encodeURIComponent(partner()!.slug!)}`}>{otherName()}</a>
+                <a href={pageHref('sages', partner()!.slug!)}>{otherName()}</a>
               </Show>
             </h2>
           </header>
@@ -105,7 +107,7 @@ export function SagePair(props: {
               {(k) => (
                 <button
                   type="button"
-                  aria-pressed={kind()?.kind === k.kind}
+                  aria-pressed={kind()?.kind === k.kind ? 'true' : 'false'}
                   onClick={() => {
                     setChosen(k.kind);
                     setSelected('');
@@ -125,7 +127,7 @@ export function SagePair(props: {
                 <button
                   type="button"
                   class="sages-person-link"
-                  aria-pressed={r === ref()}
+                  aria-pressed={r === ref() ? 'true' : 'false'}
                   onClick={() => setSelected(r)}
                 >
                   {r}
@@ -134,7 +136,7 @@ export function SagePair(props: {
             </For>
           </div>
           <Show when={ref()} fallback={<p>{t('sages.pair.unavailable')}</p>}>
-            <section class="sage-pair-quote" aria-busy={quote.loading}>
+            <section class="sage-pair-quote" aria-busy={quote.loading ? 'true' : 'false'}>
               <h4>{ref()}</h4>
               <Show when={!quote.loading} fallback={<p>{t('sages.list.loading')}</p>}>
                 <Show

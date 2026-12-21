@@ -21,14 +21,15 @@
     "./telemetry/*": "./src/telemetry/*.ts",
     "./mcp/*": "./src/mcp/*.ts",
     "./text/*": "./src/text/*.ts",
-    "./http/*": "./src/http/*.ts"
+    "./http/*": "./src/http/*.ts",
+    "./links/*": "./src/links/*.ts"
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.1.1",
     "@cloudflare/codemode": "^0.5.2",
-    "@hono/mcp": "^0.3.2",
-    "@modelcontextprotocol/sdk": "^1.30.0",
-    "hono": "^4.13.7"
+    "@hono/mcp": "^0.4.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "hono": "^5.0.3"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260914.1",

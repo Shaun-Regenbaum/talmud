@@ -11,6 +11,7 @@ import { clusterByLine, MarginPod } from '@corpus/ui/MarginPod';
 import { PageNavigation } from '@corpus/ui/PageNavigation';
 import { Pill, PillRow } from '@corpus/ui/Pill';
 import { ReaderHeader } from '@corpus/ui/ReaderHeader';
+import { createResource } from '@corpus/ui/resource';
 import { Select } from '@corpus/ui/Select';
 import { SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
 import {
@@ -21,26 +22,25 @@ import {
   watchStudy,
 } from '@corpus/ui/studyMetrics';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
+import type { JSX } from '@solidjs/web';
 import {
-  batch,
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   For,
-  type JSX,
+  flush,
   Match,
-  on,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
   Switch,
   untrack,
 } from 'solid-js';
-import { BOOKS, SECTIONS, type Section } from '../lib/books.ts';
+import { BOOKS, isBook, SECTIONS, type Section } from '../lib/books.ts';
 import { formatGeneratedText, generatedTextFor } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import type { ParshaFlowSection, ParshaStudy, WeeklyParsha } from '../lib/parsha.ts';
+import { alignHref, changelogHref, chapterHref, pageHref } from '../lib/routes.ts';
 import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts';
 import {
   type BookNotes,
@@ -75,6 +75,7 @@ import {
   t,
 } from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
+import { goTo } from './navigate.ts';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
 import { RelatedWord } from './RelatedWord.tsx';
 
@@ -155,7 +156,7 @@ function WordSources(props: {
         class="lens-sources-toggle"
         dir={props.lang === 'he' ? 'rtl' : 'ltr'}
         lang={props.lang}
-        aria-expanded={props.open}
+        aria-expanded={props.open ? 'true' : 'false'}
         aria-label={sourcesButtonName(props.part, props.sources.length, props.lang)}
         onClick={props.onToggle}
       >
@@ -293,21 +294,33 @@ interface Loc {
   lang: 'en' | 'he';
 }
 
-function readUrl(): Loc {
-  const p = new URLSearchParams(window.location.search);
-  const book = p.get('book') ?? 'Genesis';
-  const chapter = Number(p.get('chapter') ?? '1') || 1;
+/** The reader's place and options from its address: the book and chapter from
+ *  the path, the options from the query string. An unknown book opens Genesis,
+ *  and a chapter that is not a whole number opens chapter 1. */
+function readLoc(book: string | undefined, chapter: string | undefined, search: string): Loc {
+  const p = new URLSearchParams(search);
+  const n = Number(chapter);
   // Mikraot Gedolot is hidden for now — force the default scroll view.
   const view: View = 'scroll';
   const nikud = p.get('nikud') !== '0';
   const lang: 'en' | 'he' = p.get('lang') === 'he' ? 'he' : 'en';
   return {
-    book: BOOKS.some((b) => b.name === book) ? book : 'Genesis',
-    chapter,
+    book: book && isBook(book) ? book : 'Genesis',
+    chapter: Number.isInteger(n) && n >= 1 ? n : 1,
     view,
     nikud,
     lang,
   };
+}
+
+/** The reader's address for a place and its options: /chapter/Genesis/1?lang=he. */
+function readerHref(l: Loc): string {
+  const p = new URLSearchParams();
+  if (l.view === 'mikraot') p.set('view', 'mikraot');
+  if (!l.nikud) p.set('nikud', '0');
+  if (l.lang === 'he') p.set('lang', 'he');
+  const query = p.toString();
+  return `${chapterHref(l.book, l.chapter)}${query ? `?${query}` : ''}`;
 }
 
 async function fetchChapter(loc: { book: string; chapter: number }): Promise<Chapter> {
@@ -411,11 +424,36 @@ async function fetchEvents(loc: { book: string; chapter: number }): Promise<Even
   }
 }
 
-export function App(): JSX.Element {
-  const [loc, setLoc] = createSignal(readUrl());
-  createEffect(() => {
-    document.documentElement.lang = loc().lang;
-    document.documentElement.dir = loc().lang === 'he' ? 'rtl' : 'ltr';
+export interface AppProps {
+  /** The chapter the address names (/chapter/<Book>/<chapter>), from the router. */
+  routeBook?: string;
+  routeChapter?: string;
+  /** The address's query string, which carries the reader's options (?lang=he). */
+  routeSearch?: string;
+}
+
+export function App(props: AppProps = {}): JSX.Element {
+  // The place the address names when the reader opens. Later address changes
+  // (back, forward, a link) reach the reader through the effect further down.
+  const routeBook = untrack(() => props.routeBook);
+  const [loc, setLoc] = createSignal(
+    readLoc(
+      routeBook,
+      untrack(() => props.routeChapter),
+      untrack(() => props.routeSearch) ?? window.location.search,
+    ),
+  );
+  createEffect(
+    () => loc().lang,
+    (lang) => {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+    },
+  );
+  // The other pages set their own direction, so leave the page as it loaded.
+  onCleanup(() => {
+    document.documentElement.lang = 'en';
+    document.documentElement.removeAttribute('dir');
   });
   // The verse RANGE the parsha drawer is pointing at (a flow move, a landmark,
   // or an "Open in the text" jump — a single verse is a degenerate range). The
@@ -431,30 +469,45 @@ export function App(): JSX.Element {
   // stands in for the selected move's highlight; leaving restores the selection.
   const [parshaHover, setParshaHover] = createSignal<ParshaFlowSection | null>(null);
 
-  // A bare URL waits for this week's portion unless the reader chooses a passage.
-  const [awaitingDefault, setAwaitingDefault] = createSignal(
-    !new URLSearchParams(window.location.search).has('book'),
-  );
-  const writeUrl = (l: Loc) => {
-    const p = new URLSearchParams({ book: l.book, chapter: String(l.chapter) });
-    if (l.view === 'mikraot') p.set('view', 'mikraot');
-    if (!l.nikud) p.set('nikud', '0');
-    if (l.lang === 'he') p.set('lang', 'he');
-    window.history.pushState(null, '', `?${p.toString()}`);
+  // A bare visit (no chapter in the address) waits for this week's portion
+  // unless the reader chooses a passage.
+  const [awaitingDefault, setAwaitingDefault] = createSignal(!routeBook);
+  // Puts the place and options in the address, as a new history entry, so Back
+  // returns to the previous chapter. Takes the new place as an argument: a
+  // signal read right after its write still returns the old value until Solid
+  // flushes.
+  const syncUrl = (l: Loc, options: { replace?: boolean } = {}) => {
+    const to = readerHref(l);
+    if (to === `${window.location.pathname}${window.location.search}`) return;
+    goTo(to, { ...options, scroll: false });
   };
   const update = (patch: Partial<Loc>, scroll = false) => {
     const next = { ...loc(), ...patch };
-    writeUrl(next);
-    batch(() => {
-      if (patch.book !== undefined || patch.chapter !== undefined) setAwaitingDefault(false);
-      setLoc(next);
-    });
+    if (patch.book !== undefined || patch.chapter !== undefined) setAwaitingDefault(false);
+    setLoc(next);
+    syncUrl(next);
     if (scroll) window.scrollTo(0, 0);
   };
+  // The reader follows the address: back, forward and links change it, and
+  // choosing a passage goes through it too (syncUrl). An unknown book or a
+  // chapter that is not a whole number corrects the address.
+  createEffect(
+    () => [props.routeBook, props.routeChapter, props.routeSearch] as const,
+    ([book, chapter, search]) => {
+      if (!book) return;
+      const next = readLoc(book, chapter, search ?? window.location.search);
+      const cur = untrack(loc);
+      const moved = next.book !== cur.book || next.chapter !== cur.chapter;
+      if (moved) setAwaitingDefault(false);
+      if (moved || next.nikud !== cur.nikud || next.lang !== cur.lang) setLoc(next);
+      if (next.book !== book || String(next.chapter) !== chapter) {
+        syncUrl(next, { replace: true });
+      }
+    },
+  );
 
   const chapterKey = createMemo(
     () => (awaitingDefault() ? false : { book: loc().book, chapter: loc().chapter }),
-    undefined,
     {
       equals: (a, b) => a === b || (!!a && !!b && a.book === b.book && a.chapter === b.chapter),
     },
@@ -478,21 +531,22 @@ export function App(): JSX.Element {
   };
   const [events] = createResource(chapterKey, fetchEvents);
   const [parsha] = createResource(fetchParsha);
-  createEffect(() => {
-    if (!awaitingDefault() || parsha.loading) return;
-    const weekly = parsha();
-    if (weekly) {
-      const next = { ...untrack(loc), book: weekly.book, chapter: weekly.chapter };
-      // Replace, not push: Back should leave the site, not return to a blank default.
-      const p = new URLSearchParams({ book: next.book, chapter: String(next.chapter) });
-      if (!next.nikud) p.set('nikud', '0');
-      if (next.lang === 'he') p.set('lang', 'he');
-      window.history.replaceState(null, '', `?${p.toString()}`);
-      setLoc(next);
-    }
-    // If the calendar is unreachable we fall back to Genesis 1, as before.
-    setAwaitingDefault(false);
-  });
+  createEffect(
+    () => (!awaitingDefault() || parsha.loading ? null : { weekly: parsha() }),
+    (ready) => {
+      if (!ready) return;
+      const weekly = ready.weekly;
+      if (weekly) {
+        const next = { ...loc(), book: weekly.book, chapter: weekly.chapter };
+        setLoc(next);
+        // Replace, not push: Back should leave the site, not return to a blank default.
+        syncUrl(next, { replace: true });
+      }
+      // If the calendar is unreachable we fall back to Genesis 1, and the
+      // address stays bare so a reload tries the week's portion again.
+      setAwaitingDefault(false);
+    },
+  );
   const [sourcesIndex] = createResource(chapterKey, async (k) => {
     try {
       const res = await fetch(`/api/sources-index/${encodeURIComponent(k.book)}/${k.chapter}`);
@@ -562,15 +616,6 @@ export function App(): JSX.Element {
   const richSet = createMemo(
     () => new Set((sourcesIndex()?.verses ?? []).filter((v) => v.rich).map((v) => v.verse)),
   );
-
-  const onPopState = () => {
-    batch(() => {
-      setAwaitingDefault(false);
-      setLoc(readUrl());
-    });
-  };
-  window.addEventListener('popstate', onPopState);
-  onCleanup(() => window.removeEventListener('popstate', onPopState));
 
   const goto = (book: string, chapter: number) => update({ book, chapter }, true);
 
@@ -693,22 +738,26 @@ export function App(): JSX.Element {
     );
   };
 
-  onMount(() => {
+  onSettled(() => {
     window.addEventListener('resize', bumpReflow);
     document.fonts?.ready.then(bumpReflow);
-    onCleanup(() => window.removeEventListener('resize', bumpReflow));
+    return () => window.removeEventListener('resize', bumpReflow);
   });
 
-  createEffect(() => {
-    // dependencies that change the layout of .evt-pt points
-    paragraphs();
-    reflow();
-    loc().view;
-    loc().nikud;
-    richSet();
-    sourcesIndex();
-    requestAnimationFrame(() => requestAnimationFrame(measure));
-  });
+  createEffect(
+    () => {
+      // dependencies that change the layout of .evt-pt points
+      paragraphs();
+      reflow();
+      loc().view;
+      loc().nikud;
+      richSet();
+      sourcesIndex();
+    },
+    () => {
+      requestAnimationFrame(() => requestAnimationFrame(measure));
+    },
+  );
 
   // Section note popover: clicking a margin anchor opens a short p'shat note for
   // that section's verse range (start..next section - 1).
@@ -735,8 +784,7 @@ export function App(): JSX.Element {
     const res = await fetch(url);
     return res.ok ? ((await res.json()) as SectionNote) : null;
   });
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     setSelected(null);
   });
 
@@ -770,7 +818,7 @@ export function App(): JSX.Element {
     const ctx = (g.anchorNode?.parentElement?.textContent ?? '').replace(/\s+/g, ' ').trim();
     setWordSel({ he: text, ctx, x: r.left + r.width / 2, y: r.bottom });
   };
-  onMount(() => {
+  onSettled(() => {
     const clear = () => setWordSel(null);
     window.addEventListener('scroll', clear, { passive: true });
     // Dismiss the gloss popup on click-away or Escape. A fresh selection still
@@ -789,14 +837,13 @@ export function App(): JSX.Element {
     };
     window.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKey);
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('scroll', clear);
       window.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKey);
-    });
+    };
   });
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     setWordSel(null);
     setLens(null);
   });
@@ -860,60 +907,31 @@ export function App(): JSX.Element {
         }
       : null;
   };
-  // Highlight the relevant verses: a section's range (note popover), the single
-  // verse whose source drawer is open (rishonim / gemara / midrash), the
-  // verse(s) a clicked Geography place is named in, or the parsha drawer's
-  // selected (or hovered) move.
-  createEffect(() => {
-    const sel = selected();
-    const src = source();
-    const hovered = iconHoverVerse();
-    const pv = new Set(placeVerses());
-    const focus = hoveredFocus() ?? parshaFocus();
-    const jump = jumpTo();
-    paragraphs();
-    reflow();
-    requestAnimationFrame(() => {
-      if (!scrollBand) return;
-      scrollBand.querySelectorAll('.vtext.hl').forEach((e) => {
-        e.classList.remove('hl');
-      });
-      scrollBand.querySelectorAll<HTMLElement>('.vtext').forEach((e) => {
-        const vn = Number(e.dataset.vn);
-        const inNote = sel && vn >= sel.start && vn <= sel.end;
-        const inSource = src && vn === src.verse;
-        const inIconHover = vn === hovered;
-        const chapterNow = loc().chapter;
-        const inParshaFocus =
-          focus &&
-          focus.book === loc().book &&
-          chapterNow >= focus.startChapter &&
-          chapterNow <= focus.endChapter &&
-          vn >= (chapterNow === focus.startChapter ? focus.startVerse : 1) &&
-          (chapterNow === focus.endChapter ? vn <= focus.endVerse : true);
-        const inJump =
-          jump && jump.book === loc().book && jump.chapter === chapterNow && jump.verse === vn;
-        if (inNote || inSource || inIconHover || inParshaFocus || inJump || pv.has(vn))
-          e.classList.add('hl');
-      });
-      paintVerseHighlights();
-    });
-  });
 
-  createEffect(() => {
-    const focus = parshaFocus();
-    const chapter = data();
-    paragraphs();
-    if (!focus || !chapter || focus.book !== chapter.book || focus.startChapter !== chapter.chapter)
-      return;
-    requestAnimationFrame(() =>
+  createEffect(
+    () => {
+      const focus = parshaFocus();
+      const chapter = data();
+      paragraphs();
+      return { focus, chapter };
+    },
+    ({ focus, chapter }) => {
+      if (
+        !focus ||
+        !chapter ||
+        focus.book !== chapter.book ||
+        focus.startChapter !== chapter.chapter
+      )
+        return;
       requestAnimationFrame(() =>
-        scrollBand
-          ?.querySelector(`.vtext[data-vn="${focus.startVerse}"]`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-      ),
-    );
-  });
+        requestAnimationFrame(() =>
+          scrollBand
+            ?.querySelector(`.vtext[data-vn="${focus.startVerse}"]`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        ),
+      );
+    },
+  );
 
   // Verse-sources drawer: shows ONE source kind at a time (rishonim / gemara /
   // midrash) for the selected verse. Switching verse or kind remounts the panel
@@ -1034,8 +1052,7 @@ export function App(): JSX.Element {
       };
     },
   );
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     setSource(null);
   });
 
@@ -1178,34 +1195,83 @@ export function App(): JSX.Element {
     }
   };
   // Once the target chapter is on screen, scroll to the verse.
-  createEffect(() => {
-    const j = jumpTo();
-    const chapter = data();
-    paragraphs();
-    if (!j || !chapter || chapter.book !== j.book || chapter.chapter !== j.chapter) return;
-    requestAnimationFrame(() =>
+  createEffect(
+    () => {
+      const j = jumpTo();
+      const chapter = data();
+      paragraphs();
+      return { j, chapter };
+    },
+    ({ j, chapter }) => {
+      if (!j || !chapter || chapter.book !== j.book || chapter.chapter !== j.chapter) return;
       requestAnimationFrame(() =>
-        scrollBand
-          ?.querySelector(`.vtext[data-vn="${j.verse}"]`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-      ),
-    );
-  });
+        requestAnimationFrame(() =>
+          scrollBand
+            ?.querySelector(`.vtext[data-vn="${j.verse}"]`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        ),
+      );
+    },
+  );
   // Clear the place highlight when the geography pill closes or the chapter changes.
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     clearPlace();
   });
-  createEffect(() => {
-    if (perekPill() !== 'geography') clearPlace();
+  createEffect(perekPill, (pill) => {
+    if (pill !== 'geography') clearPlace();
   });
   const currentParshaStudy = createMemo(() => {
     if (parshaStudy.error) return null;
     return currentReference(parshaStudy(), parsha()?.ref);
   });
+  // Highlight the relevant verses: a section's range (note popover), the single
+  // verse whose source drawer is open (rishonim / gemara / midrash), the
+  // verse(s) a clicked Geography place is named in, or the parsha drawer's
+  // selected (or hovered) move. Declared after every signal it reads: the
+  // compute half runs as soon as the effect is created.
+  createEffect(
+    () => {
+      const sel = selected();
+      const src = source();
+      const hovered = iconHoverVerse();
+      const pv = new Set(placeVerses());
+      const focus = hoveredFocus() ?? parshaFocus();
+      const jump = jumpTo();
+      paragraphs();
+      reflow();
+      return { sel, src, hovered, pv, focus, jump };
+    },
+    ({ sel, src, hovered, pv, focus, jump }) => {
+      requestAnimationFrame(() => {
+        if (!scrollBand) return;
+        scrollBand.querySelectorAll('.vtext.hl').forEach((e) => {
+          e.classList.remove('hl');
+        });
+        scrollBand.querySelectorAll<HTMLElement>('.vtext').forEach((e) => {
+          const vn = Number(e.dataset.vn);
+          const inNote = sel && vn >= sel.start && vn <= sel.end;
+          const inSource = src && vn === src.verse;
+          const inIconHover = vn === hovered;
+          const chapterNow = loc().chapter;
+          const inParshaFocus =
+            focus &&
+            focus.book === loc().book &&
+            chapterNow >= focus.startChapter &&
+            chapterNow <= focus.endChapter &&
+            vn >= (chapterNow === focus.startChapter ? focus.startVerse : 1) &&
+            (chapterNow === focus.endChapter ? vn <= focus.endVerse : true);
+          const inJump =
+            jump && jump.book === loc().book && jump.chapter === chapterNow && jump.verse === vn;
+          if (inNote || inSource || inIconHover || inParshaFocus || inJump || pv.has(vn))
+            e.classList.add('hl');
+        });
+        paintVerseHighlights();
+      });
+    },
+  );
   // Opening a verse-source drawer closes any open pill / inspector (one panel).
-  createEffect(() => {
-    if (source()) {
+  createEffect(source, (open) => {
+    if (open) {
       setPerekPill(null);
       setInspectOpen(false);
     }
@@ -1214,8 +1280,7 @@ export function App(): JSX.Element {
   // geography / tidbit) — but NOT the parsha drawer, which is parsha-scoped
   // and deliberately navigates the reader across its chapters (a flow move's
   // range highlight) while staying open.
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     setPerekPill((cur) => (cur === 'parsha' ? cur : null));
     setInspectOpen(false);
   });
@@ -1225,33 +1290,49 @@ export function App(): JSX.Element {
   // change it runs first and clears the previous chapter's entries); then each
   // piece reports its state. The always-on chapter pieces key by a stable id so
   // they overwrite across chapters.
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     resetChapterLoad();
   });
-  createEffect(() => {
-    if (data.loading) reportLoad('text', 'loadingText', 'loading');
-    else if (data.error || data() === null) reportLoad('text', 'loadingText', 'error');
-    else if (data()) reportLoad('text', 'loadingText', 'ok');
-  });
-  createEffect(() => {
-    if (events.loading) reportLoad('events', 'loadingSections', 'loading');
-    else if (events.error) reportLoad('events', 'loadingSections', 'error');
-    else if (events()) reportLoad('events', 'loadingSections', 'ok');
-  });
-  createEffect(() => {
-    if (sourcesIndex.loading) reportLoad('sources', 'loadingSources', 'loading');
-    else if (sourcesIndex.error) reportLoad('sources', 'loadingSources', 'error');
-    else if (sourcesIndex() !== undefined) reportLoad('sources', 'loadingSources', 'ok');
-  });
+  createEffect(
+    () => {
+      if (data.loading) return 'loading';
+      if (data.error || data() === null) return 'error';
+      return data() ? 'ok' : null;
+    },
+    (status) => {
+      if (status) reportLoad('text', 'loadingText', status);
+    },
+  );
+  createEffect(
+    () => {
+      if (events.loading) return 'loading';
+      if (events.error) return 'error';
+      return events() ? 'ok' : null;
+    },
+    (status) => {
+      if (status) reportLoad('events', 'loadingSections', status);
+    },
+  );
+  createEffect(
+    () => {
+      if (sourcesIndex.loading) return 'loading';
+      if (sourcesIndex.error) return 'error';
+      return sourcesIndex() !== undefined ? 'ok' : null;
+    },
+    (status) => {
+      if (status) reportLoad('sources', 'loadingSources', status);
+    },
+  );
 
   return (
     <div
-      class="app"
-      classList={{
-        'view-scroll': loc().view === 'scroll',
-        'view-mikraot': loc().view === 'mikraot',
-      }}
+      class={[
+        'app',
+        {
+          'view-scroll': loc().view === 'scroll',
+          'view-mikraot': loc().view === 'mikraot',
+        },
+      ]}
     >
       <AiStatusBanner
         lang={() => loc().lang}
@@ -1282,22 +1363,16 @@ export function App(): JSX.Element {
               >
                 נִקּוּד
               </Button>
-              <a class="ui-button" href={`/usage?lang=${loc().lang}`}>
+              <a class="ui-button" href={`${pageHref('usage')}?lang=${loc().lang}`}>
                 {t('usage', loc().lang)}
               </a>
-              <a
-                class="ui-button"
-                href={`/changelog?book=${encodeURIComponent(loc().book)}&chapter=${loc().chapter}&lang=${loc().lang}`}
-              >
+              <a class="ui-button" href={changelogHref(loc().book, loc().chapter, loc().lang)}>
                 {t('changelog', loc().lang)}
               </a>
-              <a class="ui-button" href="/connect">
+              <a class="ui-button" href={pageHref('connect')}>
                 {t('connect', loc().lang)}
               </a>
-              <a
-                class="ui-button"
-                href={`/align?book=${encodeURIComponent(loc().book)}&chapter=${loc().chapter}`}
-              >
+              <a class="ui-button" href={alignHref(loc().book, loc().chapter)}>
                 {t('align', loc().lang)}
               </a>
               <label>
@@ -1418,12 +1493,14 @@ export function App(): JSX.Element {
               {(a) => (
                 <button
                   type="button"
-                  class="evt-margin"
-                  classList={{
-                    'evt-left': a.side === 'left',
-                    'evt-right': a.side === 'right',
-                    active: selected()?.start === Number(a.v),
-                  }}
+                  class={[
+                    'evt-margin',
+                    {
+                      'evt-left': a.side === 'left',
+                      'evt-right': a.side === 'right',
+                      active: selected()?.start === Number(a.v),
+                    },
+                  ]}
                   style={{ top: `${a.top}px`, left: `${a.left}px`, width: `${ANCHOR_W}px` }}
                   data-v={a.v}
                   title={`${a.label} (verse ${a.v})`}
@@ -1463,11 +1540,13 @@ export function App(): JSX.Element {
             <Show when={selected()}>
               {(sel) => (
                 <div
-                  class="note-pop"
-                  classList={{
-                    'note-left': sel().side === 'left',
-                    'note-right': sel().side === 'right',
-                  }}
+                  class={[
+                    'note-pop',
+                    {
+                      'note-left': sel().side === 'left',
+                      'note-right': sel().side === 'right',
+                    },
+                  ]}
                   style={{ top: `${sel().top}px` }}
                 >
                   <button
@@ -1511,7 +1590,7 @@ export function App(): JSX.Element {
               <span class="xlate-en muted">…</span>
             </Show>
             <Show when={!translation.loading}>
-              <span class="xlate-en" classList={{ muted: !translation() && !!aiStatus() }}>
+              <span class={['xlate-en', { muted: !translation() && !!aiStatus() }]}>
                 {translation() ?? (aiStatus() ? 'AI paused' : '—')}
               </span>
             </Show>
@@ -1533,23 +1612,22 @@ export function App(): JSX.Element {
           const [entrySourcesOpen, setEntrySourcesOpen] = createSignal(false);
           const [allPlaces, setAllPlaces] = createSignal(false);
           let placesEl: HTMLElement | undefined;
-          createEffect(
-            on(
-              wordKey,
-              () => {
-                setNoteSourcesOpen(false);
-                setEntrySourcesOpen(false);
-                setAllPlaces(false);
-              },
-              { defer: true },
-            ),
-          );
+          let firstWord = true;
+          createEffect(wordKey, () => {
+            if (firstWord) {
+              firstWord = false;
+              return;
+            }
+            setNoteSourcesOpen(false);
+            setEntrySourcesOpen(false);
+            setAllPlaces(false);
+          });
           // "and N more" disappears when pressed: hand the focus to the first place it revealed.
           const showAllPlaces = () => {
             setAllPlaces(true);
-            queueMicrotask(() =>
-              placesEl?.querySelectorAll<HTMLElement>('.lens-place')[PLACES_SHOWN]?.focus(),
-            );
+            // Solid 2 writes the new places to the page on flush.
+            flush();
+            placesEl?.querySelectorAll<HTMLElement>('.lens-place')[PLACES_SHOWN]?.focus();
           };
           return (
             <div
@@ -1581,7 +1659,7 @@ export function App(): JSX.Element {
                     const shown = () => (allPlaces() ? places() : places().slice(0, PLACES_SHOWN));
                     const hidden = () => places().length - shown().length;
                     return (
-                      <div classList={{ 'lens-rare': !!note() }}>
+                      <div class={{ 'lens-rare': !!note() }}>
                         <div class="lens-head">
                           <span class="lens-he" dir="rtl">
                             {m().h}

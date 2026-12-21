@@ -87,8 +87,7 @@ export function PersonEra(props: {
           <div class="person-era-line" />
           <Show when={range()}>
             <div
-              class="person-era-range"
-              classList={{ uncertain: props.uncertain || !!possible() }}
+              class={['person-era-range', { uncertain: props.uncertain || !!possible() }]}
               style={{
                 left: `${pct(range()![0])}%`,
                 width: `${pct(range()![1]) - pct(range()![0])}%`,

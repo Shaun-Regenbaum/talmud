@@ -57,7 +57,7 @@ describe('a checked person card with a registry lookup', () => {
   it('shows one exact full name as a possible identity that is not confirmed', async () => {
     const { section, card } = await shown('רמי בר חמא');
     expect(section.textContent).toContain('Possible identity, not confirmed: Rav Rami bar Hama');
-    expect(section.querySelector('a[href="#sages/rav-rami-bar-hama"]')).toBeTruthy();
+    expect(section.querySelector('a[href="/sages/rav-rami-bar-hama"]')).toBeTruthy();
     expect(card.textContent).not.toContain('Reviewed identity');
   });
   it('lists a few registry entries for a short name, chooses none, and counts the rest', async () => {
@@ -65,7 +65,7 @@ describe('a checked person card with a registry lookup', () => {
     expect(section.textContent).toContain('Not identified yet.');
     expect(section.textContent).toContain('None is chosen, and the person may not be among them:');
     expect(section.textContent).toContain('and 8 more');
-    expect(section.querySelectorAll('a[href^="#sages/"]')).toHaveLength(12);
+    expect(section.querySelectorAll('a[href^="/sages/"]')).toHaveLength(12);
     expect(section.textContent).not.toContain('Possible identity');
   });
   it('gives only the reason for a father inside a patronymic', async () => {

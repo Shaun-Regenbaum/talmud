@@ -86,6 +86,7 @@ import {
 import type { PoolEntry } from '../lib/questions/pool';
 import { filterRabbiBoundaries, nameCrossesBoundary } from '../lib/rabbi/nameBoundaries';
 import type { EntityPiece } from '../lib/registry/entity';
+import { legacyPath } from '../lib/routes';
 import type { ReviewedEra } from '../lib/sage-graph/types';
 import { adjacentAmud, sefariaAPI, TRACTATE_OPTIONS } from '../lib/sefref';
 import { isValidAmud, iterAmudim, TRACTATE_END_AMUD } from '../lib/sefref/amudim';
@@ -518,6 +519,11 @@ registerUsageReportRoutes(app);
 // other path keeps its existing behaviour (assets from the CDN, unknown paths
 // still 404 through the router, not an SPA catch-all).
 app.get('/', async (c) => {
+  // An old daf link (/?tractate=Berakhot&page=2a) moves for good to its
+  // current address (/daf/Berakhot/2a). Old # links never reach the server;
+  // the app moves those itself.
+  const moved = legacyPath(new URL(c.req.url));
+  if (moved) return c.redirect(moved, 301);
   // A bare visit opens today's Daf Yomi. The redirect is per visitor (their
   // timezone), so it must never be cached.
   const to = await yomiRedirectUrl(c.req.raw);

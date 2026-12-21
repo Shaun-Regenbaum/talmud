@@ -1,5 +1,6 @@
 import { StatusMessage } from '@corpus/ui/Study';
 import { createMemo, For, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import { t } from './i18n';
 
 export interface ProfileConnection {
@@ -89,7 +90,7 @@ export function SageConnections(props: {
                         <Show when={edge.slug} fallback={<span>{edge.name}</span>}>
                           <a
                             class="sages-person-link"
-                            href={`#sages/${encodeURIComponent(edge.slug!)}`}
+                            href={pageHref('sages', edge.slug!)}
                             onClick={(event) => {
                               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
                                 return;

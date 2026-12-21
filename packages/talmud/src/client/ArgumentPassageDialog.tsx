@@ -4,7 +4,7 @@ import {
   type GraphGroup,
   type GraphViewProps,
 } from '@corpus/ui/GraphView';
-import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, onCleanup, onSettled, Show } from 'solid-js';
 import { adjacentAmud, amudToNumber } from '../lib/sefref/amudim';
 import { pageLabelHe } from '../lib/sefref/tractates';
 import { mergeFlows } from '../lib/typing/flowMerge';
@@ -247,7 +247,7 @@ export function ArgumentPassageDialog(
   };
   // Overview may show just one discussion. Opening the passage reads every
   // saved section on its daf, without starting generation or changing the reader.
-  onMount(() => void load(props.page));
+  onSettled(() => void load(props.page));
   const groups = () =>
     pages().flatMap((p) =>
       p.groups.map((g) => ({

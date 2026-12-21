@@ -3,7 +3,8 @@ import { createRoot } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keepBacklogSnapshot, scrubBacklogSnapshot } from '../src/client/backlogSnapshot';
 import { type BacklogSectionData, sectionResource } from '../src/client/UsagePage';
-import { TABS, tabFromHash } from '../src/client/usageTabs';
+import { TABS, tabFromRest } from '../src/client/usageTabs';
+import { legacyPath } from '../src/lib/routes';
 
 // Reader bug reports are read only through talmud.dev's MCP, so the dashboard
 // has no Reports tab. Older builds saved the reports in the browser's backlog
@@ -35,10 +36,11 @@ describe('the dashboard', () => {
   });
 
   it('sends an old Reports link to the first tab, not to "page not found"', () => {
-    expect(tabFromHash('#usage/reports')).toBe('traffic');
-    expect(tabFromHash('#usage/cost')).toBe('cost');
-    expect(tabFromHash('#usage/constructor')).toBeUndefined();
-    expect(tabFromHash('#reports')).toBeUndefined();
+    expect(legacyPath(new URL('https://talmud.dev/#usage/reports'))).toBe('/usage/reports');
+    expect(tabFromRest('reports')).toBe('traffic');
+    expect(tabFromRest('cost')).toBe('cost');
+    expect(tabFromRest('constructor')).toBeUndefined();
+    expect(tabFromRest(undefined)).toBeUndefined();
   });
 });
 

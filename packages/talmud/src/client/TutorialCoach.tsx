@@ -1,6 +1,6 @@
 /**
  * The tutorial coach — walks you around the REAL daf rendered behind it on the
- * #tutorial page. Each step either spotlights a real control (a dim cutout rings
+ * /tutorial page. Each step either spotlights a real control (a dim cutout rings
  * the element; the control stays clickable because the cutout is
  * pointer-events:none) or centres with a small legend for a concept. Note steps
  * open a real note; on mobile the header drawer is opened/collapsed so the
@@ -16,11 +16,13 @@
  *     into the free area. This sidesteps the collisions that made the old
  *     overlay flaky on phones.
  */
-import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from 'solid-js';
-import { Portal } from 'solid-js/web';
+
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
 import { colorForKind, GutterGlyph, type GutterKind } from './GutterIcons';
 import { colorForGeneration, type GenerationId, legibleTextColor } from './generations';
 import { lang, t } from './i18n';
+import { goTo, readerHref } from './navigate';
 import {
   closeTutorialNote,
   markCompleted,
@@ -62,12 +64,12 @@ export function TutorialCoach(): JSX.Element {
   const [isMobile, setIsMobile] = createSignal(
     typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 767px)').matches,
   );
-  createEffect(() => {
+  onSettled(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(max-width: 767px)');
     const update = () => setIsMobile(mq.matches);
     mq.addEventListener('change', update);
-    onCleanup(() => mq.removeEventListener('change', update));
+    return () => mq.removeEventListener('change', update);
   });
 
   // The steps shown for this device — the full list on desktop, minus the
@@ -80,10 +82,12 @@ export function TutorialCoach(): JSX.Element {
   const isLast = () => i() >= total() - 1;
   // If the viewport flips to mobile mid-tour and the list shrinks, keep the
   // index in range so navigation and the spotlight stay consistent.
-  createEffect(() => {
-    const max = total() - 1;
-    if (i() > max) setI(max);
-  });
+  createEffect(
+    () => [i(), total() - 1] as const,
+    ([cur, max]) => {
+      if (cur > max) setI(max);
+    },
+  );
 
   const [rect, setRectRaw] = createSignal<DOMRect | null>(null);
   // The ring appears only once its target has held still for SETTLE_MS (the
@@ -141,7 +145,7 @@ export function TutorialCoach(): JSX.Element {
     setTutorialHeader(false);
     triggerTutorialTranslate('clear');
     markCompleted();
-    window.location.hash = 'daf';
+    goTo(readerHref());
   };
   const next = () => (isLast() ? finish() : setI(i() + 1));
   const back = () => setI(Math.max(0, i() - 1));
@@ -173,13 +177,13 @@ export function TutorialCoach(): JSX.Element {
     const sel = s.selector ?? (s.target ? `[data-tour="${s.target}"]` : null);
     if (!sel) {
       setRect(null);
-      reposition();
+      reposition(null);
       return;
     }
     const all = Array.from(document.querySelectorAll<HTMLElement>(sel));
     if (!all.length) {
       setRect(null);
-      reposition();
+      reposition(null);
       // Marks / notes load async — keep looking for a few seconds, then settle
       // into the centered fallback if the target genuinely never appears.
       if (!fromObserver && attempt < 30) retryTimer = setTimeout(() => measure(attempt + 1), 120);
@@ -234,8 +238,9 @@ export function TutorialCoach(): JSX.Element {
     const top = Math.min(...rs.map((r) => r.top));
     const right = Math.max(...rs.map((r) => r.right));
     const bottom = Math.max(...rs.map((r) => r.bottom));
-    setRect(new DOMRect(left, top, right - left, bottom - top));
-    reposition();
+    const r = new DOMRect(left, top, right - left, bottom - top);
+    setRect(r);
+    reposition(r);
   };
   onCleanup(() => {
     clearTimeout(retryTimer);
@@ -244,12 +249,13 @@ export function TutorialCoach(): JSX.Element {
     ro?.disconnect();
   });
 
-  const reposition = () => {
+  // Takes the rect just written by setRect: rect() would still return the
+  // previous value until the write is flushed.
+  const reposition = (r: DOMRect | null) => {
     if (isMobile()) {
       setPos(null);
       return;
     } // mobile uses fixed sheets, not side math
-    const r = rect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     if (!r || !cardEl) {
@@ -300,54 +306,56 @@ export function TutorialCoach(): JSX.Element {
   // panel and lose the expanded state we're about to spotlight.
   let prevNote: string | undefined;
   let prevTranslate: string | undefined;
-  createEffect(() => {
-    const s = step();
-    setTutorialHeader(!!s.header);
-    // Lift the note panel above the click-shield on note steps so the reader
-    // can scroll/explore it; non-note steps keep the shield fully blocking.
-    setTutorialNoteInteractive(!!s.note);
-    if (s.note !== prevNote) {
-      if (s.note) openTutorialNote(s.note);
-      else closeTutorialNote();
-      prevNote = s.note;
-    }
-    // Fire (or clear) a real translation on the daf for the translate steps.
-    if (s.translate !== prevTranslate) {
-      if (s.translate) triggerTutorialTranslate(s.translate);
-      else if (prevTranslate) triggerTutorialTranslate('clear');
-      prevTranslate = s.translate;
-    }
-    setPos(null);
-    setSettled(false);
-    clearTimeout(settleTimer);
-    requestAnimationFrame(() => requestAnimationFrame(() => measure()));
-    // Content (notes, the translation popup) and any autoscroll settle async —
-    // re-measure a few times so the ring lands on the populated, settled target
-    // instead of its empty pre-load size.
-    for (const ms of [250, 600, 1200, 2200]) setTimeout(() => measure(0, true), ms);
-    // Expand the in-note Q&A panel so its real suggested questions show. Runs
-    // once per step entry (after the note has had a beat to render); the
-    // collapsed-state guard keeps repeated measures from toggling it shut.
-    if (s.expandQa) {
-      const tryExpand = (n = 0) => {
-        const toggle = document.querySelector<HTMLButtonElement>(
-          '[data-tour="argument-qa"] button[aria-expanded]',
-        );
-        if (toggle) {
-          if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
-          requestAnimationFrame(() => measure());
-        } else if (n < 20) {
-          setTimeout(() => tryExpand(n + 1), 150);
-        }
-      };
-      setTimeout(() => tryExpand(), 400);
-    }
-  });
+  createEffect(
+    () => step(),
+    (s) => {
+      setTutorialHeader(!!s.header);
+      // Lift the note panel above the click-shield on note steps so the reader
+      // can scroll/explore it; non-note steps keep the shield fully blocking.
+      setTutorialNoteInteractive(!!s.note);
+      if (s.note !== prevNote) {
+        if (s.note) openTutorialNote(s.note);
+        else closeTutorialNote();
+        prevNote = s.note;
+      }
+      // Fire (or clear) a real translation on the daf for the translate steps.
+      if (s.translate !== prevTranslate) {
+        if (s.translate) triggerTutorialTranslate(s.translate);
+        else if (prevTranslate) triggerTutorialTranslate('clear');
+        prevTranslate = s.translate;
+      }
+      setPos(null);
+      setSettled(false);
+      clearTimeout(settleTimer);
+      requestAnimationFrame(() => requestAnimationFrame(() => measure()));
+      // Content (notes, the translation popup) and any autoscroll settle async —
+      // re-measure a few times so the ring lands on the populated, settled target
+      // instead of its empty pre-load size.
+      for (const ms of [250, 600, 1200, 2200]) setTimeout(() => measure(0, true), ms);
+      // Expand the in-note Q&A panel so its real suggested questions show. Runs
+      // once per step entry (after the note has had a beat to render); the
+      // collapsed-state guard keeps repeated measures from toggling it shut.
+      if (s.expandQa) {
+        const tryExpand = (n = 0) => {
+          const toggle = document.querySelector<HTMLButtonElement>(
+            '[data-tour="argument-qa"] button[aria-expanded]',
+          );
+          if (toggle) {
+            if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+            requestAnimationFrame(() => measure());
+          } else if (n < 20) {
+            setTimeout(() => tryExpand(n + 1), 150);
+          }
+        };
+        setTimeout(() => tryExpand(), 400);
+      }
+    },
+  );
 
   // Keep the cutout + sheet glued to the target through scroll / resize — and,
   // on mobile, through pinch-zoom and the URL-bar show/hide, which fire on the
   // visualViewport (not window) and move where "fixed" actually paints.
-  createEffect(() => {
+  onSettled(() => {
     // Re-measure only. Asking the page to scroll again from inside a scroll
     // event restarts the smooth scroll every frame, which made it crawl.
     const onMove = () => {
@@ -365,27 +373,31 @@ export function TutorialCoach(): JSX.Element {
     const v = typeof window !== 'undefined' ? window.visualViewport : null;
     v?.addEventListener('resize', onMove);
     v?.addEventListener('scroll', onMove);
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('resize', onMove);
       window.removeEventListener('scroll', onMove, true);
       v?.removeEventListener('resize', onMove);
       v?.removeEventListener('scroll', onMove);
-    });
+    };
   });
 
   // Leaving the tour: restore the reader's chrome.
   // While the tour is up, QAPanels pre-warm a few suggested answers so the Q&A
   // step's questions click through instantly.
-  setTutorialPrefetch(true);
-  onCleanup(() => {
-    closeTutorialNote();
-    setTutorialHeader(false);
-    triggerTutorialTranslate('clear');
-    setTutorialPrefetch(false);
-    setTutorialNoteInteractive(false);
+  // Set up and torn down in onSettled: a signal write in the component body or
+  // in an onCleanup callback throws in dev.
+  onSettled(() => {
+    setTutorialPrefetch(true);
+    return () => {
+      closeTutorialNote();
+      setTutorialHeader(false);
+      triggerTutorialTranslate('clear');
+      setTutorialPrefetch(false);
+      setTutorialNoteInteractive(false);
+    };
   });
 
-  onMount(() => {
+  onSettled(() => {
     const onKey = (e: KeyboardEvent) => {
       const rtl = lang() === 'he';
       if (e.key === 'ArrowRight') rtl ? back() : next();
@@ -393,7 +405,7 @@ export function TutorialCoach(): JSX.Element {
       else if (e.key === 'Escape') finish();
     };
     window.addEventListener('keydown', onKey);
-    onCleanup(() => window.removeEventListener('keydown', onKey));
+    return () => window.removeEventListener('keydown', onKey);
   });
 
   const hasRing = () => !!rect() && settled();

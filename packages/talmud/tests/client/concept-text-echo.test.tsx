@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { render } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import { TermedProse } from '../../../tanach/src/client/TermedProse';
 import {
@@ -139,11 +139,14 @@ describe('Tanach reading component', () => {
       />
     ));
     setTerms([{ he: 'ברכה', en: 'blessing' }]);
+    flush();
     expect(container.textContent).toBe('ברכה (blessing); ברכה');
     setLanguage('he');
+    flush();
     expect(container.textContent).toBe('וזאת הברכה');
     expect(container.querySelector('p')?.dir).toBe('rtl');
     setLanguage('en');
+    flush();
     expect(container.textContent).toBe('ברכה (blessing); ברכה');
   });
 });

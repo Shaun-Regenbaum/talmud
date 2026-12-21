@@ -9,7 +9,10 @@
  * name; everyone else gets an honest "still being worked out" note, never a
  * guessed list.
  */
-import { createResource, createSignal, For, Show } from 'solid-js';
+
+import { createResource } from '@corpus/ui/resource';
+import { createSignal, For, Show } from 'solid-js';
+import { dafHref, pageHref } from '../lib/routes';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 import { lang, t } from './i18n';
 import {
@@ -30,7 +33,7 @@ function refLink(ref: string): { href: string; label: string; external: boolean 
   const m = ref.match(/^(.*?)\s+(\d+[ab])(?::\d+)*$/);
   if (m && BAVLI.has(m[1])) {
     return {
-      href: `?tractate=${encodeURIComponent(m[1])}&page=${encodeURIComponent(m[2])}#daf`,
+      href: dafHref(m[1], m[2]),
       label: `${m[1]} ${m[2]}`,
       external: false,
     };
@@ -83,7 +86,7 @@ export function SagePartners(props: {
                       <span class="sage-partner-name">
                         <Show when={p.slug} fallback={display(p)}>
                           <a
-                            href={`#sages/${encodeURIComponent(p.slug!)}`}
+                            href={pageHref('sages', p.slug!)}
                             class="sages-person-link"
                             onClick={(event) => {
                               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
@@ -117,7 +120,7 @@ export function SagePartners(props: {
                     <div class="sage-partner-body">
                       <a
                         class="sages-person-link"
-                        href={`#sages/${encodeURIComponent(props.slug)}/with/${encodeURIComponent(p.slug ?? p.nameHe)}`}
+                        href={pageHref('sages', props.slug, 'with', p.slug ?? p.nameHe)}
                       >
                         {t('sages.pair.open')}
                       </a>

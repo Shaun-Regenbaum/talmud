@@ -20,17 +20,16 @@
  */
 
 import { BidiText } from '@corpus/ui/BidiText';
+import { type JSX, Portal } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
   createMemo,
   createSignal,
   For,
-  type JSX,
   Show,
   useContext,
 } from 'solid-js';
-import { Portal } from 'solid-js/web';
 import type { Term } from '../lib/terms/registry';
 import { lang } from './i18n';
 
@@ -82,9 +81,7 @@ export function ConceptLinkProvider(props: {
   value: ConceptLinkContextValue;
   children: JSX.Element;
 }): JSX.Element {
-  return (
-    <ConceptLinkContext.Provider value={props.value}>{props.children}</ConceptLinkContext.Provider>
-  );
+  return <ConceptLinkContext value={props.value}>{props.children}</ConceptLinkContext>;
 }
 
 export function useConceptLinks(): ConceptLinkContextValue | null {
@@ -343,7 +340,7 @@ function ConceptMention(props: { value: string; term: Term }): JSX.Element {
     <span
       ref={termRef}
       style={termStyle}
-      tabIndex={0}
+      tabindex={0}
       role="button"
       aria-label={`${heading()}: ${termGloss(props.term)}`}
       onMouseEnter={openTip}
