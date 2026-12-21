@@ -527,6 +527,7 @@ const CATALOG = {
     he: 'ההוצאה של 30 הימים האחרונים אינה זמינה כרגע.',
   },
   'usage.cost.spent': { en: 'Spent on AI · last 30 days', he: 'הוצאה על AI · 30 הימים האחרונים' },
+  'usage.cost.notRefreshed': { en: 'could not be refreshed', he: 'לא ניתן היה לרענן' },
   'usage.spend.calls': { en: '{count} calls to the AI model', he: '{count} קריאות למודל ה־AI' },
   'usage.spend.cached': {
     en: '{count} answered from a cache at no charge',

@@ -228,6 +228,23 @@ describe('the site switch on the analytics page', () => {
     expect(localStorage.getItem('usage.snap.spend.tanach')).toBeNull();
   });
 
+  it('says so when the spend on screen is an old copy that could not be refreshed', async () => {
+    // A copy saved on an earlier visit, and a read that fails today.
+    localStorage.setItem('usage.snap.spend.tanach', JSON.stringify(spend('tanach', 0.64, 4_744)));
+    const { fetch } = dashboard();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input) === '/api/billing?site=tanach'
+          ? new Response('{}', { status: 500 })
+          : fetch(input),
+      ),
+    );
+    const view = render(() => <UsagePage reader="tanach" params={{ rest: 'cost' }} />);
+    await view.findByText('$0.6400');
+    await view.findByText(/could not be refreshed/);
+  });
+
   it('still shows the 30-day spend when Tanach’s cost read fails', async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL) =>
       String(input) === '/api/billing?site=tanach'

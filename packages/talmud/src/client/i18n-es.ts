@@ -198,6 +198,7 @@ export const ES: Record<string, string> = {
   'usage.daily.api': 'API',
   'usage.ledger.unavailable': 'El gasto de los últimos 30 días no está disponible en este momento.',
   'usage.cost.spent': 'Gastado en IA · últimos 30 días',
+  'usage.cost.notRefreshed': 'no se pudo actualizar',
   'usage.spend.calls': '{count} llamadas al modelo de IA',
   'usage.spend.cached': '{count} respondidas desde una caché, sin coste',
   'usage.spend.unknown': '{count} sin coste registrado, fuera del total',

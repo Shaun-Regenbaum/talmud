@@ -434,8 +434,9 @@ app.get('/api/billing', async (c) => {
     return c.json({ error: 'Billing ledger unavailable' }, 503);
   const today = new Date().toISOString().slice(0, 10);
   const asked = c.req.query('from') !== undefined || c.req.query('through') !== undefined;
+  // Thirty days with today as the last: today and the 29 before it.
   const from =
-    c.req.query('from') ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    c.req.query('from') ?? new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
   const through = c.req.query('through') ?? today;
   if (
     ![from, through].every(
@@ -455,7 +456,10 @@ app.get('/api/billing', async (c) => {
   const app = c.req.query('site') === 'tanach' ? 'tanach' : c.env.BILLING_APP;
   // Counted one day at a time and kept: a whole month in one query stops
   // every other use of the billing database while it runs (billing-read.ts).
-  if (asked) return c.json(await spendSummary(c.env.BILLING_DB, c.env.CACHE, app, from, through));
+  // Staging's storage answers a key it lacks with the live site's value, so
+  // its own records are counted fresh, with nothing kept or read from KV.
+  const kv = c.env.APP_ENV === 'staging' ? undefined : c.env.CACHE;
+  if (asked || !kv) return c.json(await spendSummary(c.env.BILLING_DB, kv, app, from, through));
   // The MCP bridge calls this app with no execution context. Then the
   // refresh simply runs on while the bridge's own request is still open.
   const later = (work: Promise<unknown>) => {
@@ -465,7 +469,7 @@ app.get('/api/billing', async (c) => {
       void work;
     }
   };
-  return c.json(await keptSpendSummary(c.env.BILLING_DB, c.env.CACHE, app, from, through, later));
+  return c.json(await keptSpendSummary(c.env.BILLING_DB, kv, app, from, through, later));
 });
 
 /** The public name. Every other hostname on this worker is an alias for it. */

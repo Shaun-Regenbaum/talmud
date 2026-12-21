@@ -118,7 +118,7 @@ describe('counting the spend one day at a time', () => {
     expect(s.uncountedDays).toBeUndefined();
   });
 
-  it('never counts a finished day twice, and counts today again after five minutes', async () => {
+  it('counts today and the last two days again after five minutes, older days not', async () => {
     const { db, asked } = billingDb();
     const { cache } = kv();
     const now = noon('2026-03-04');
@@ -127,26 +127,47 @@ describe('counting the spend one day at a time', () => {
     // A minute later nothing is counted again.
     await spendSummary(db, cache, 'talmud', ...RANGE, now + 60_000);
     expect(asked).toEqual([]);
-    // Ten minutes later only the days that can still change are: today, and
-    // yesterday, which ended less than six hours before it was first counted.
+    // Ten minutes later the days a late charge is still likely for are: today
+    // and the two that ended under 48 hours ago. 03-01 ended 60 hours ago.
     await spendSummary(db, cache, 'talmud', ...RANGE, now + 10 * 60_000);
-    expect([...asked].sort()).toEqual(['2026-03-04']);
+    expect([...asked].sort()).toEqual(['2026-03-02', '2026-03-03', '2026-03-04']);
   });
 
-  it('counts yesterday once more after late charges have had time to land', async () => {
+  it('counts an old day once more each day, so a charge recovered late is not lost', async () => {
     const { db, asked } = billingDb();
     const { cache } = kv();
-    // Counted two hours after midnight: 03-03 ended two hours ago.
-    const early = Date.parse('2026-03-04T02:00:00.000Z');
-    await spendSummary(db, cache, 'talmud', ...RANGE, early);
+    const now = noon('2026-03-04');
+    await spendSummary(db, cache, 'talmud', '2026-03-01', '2026-03-01', now);
     asked.length = 0;
-    // Seven hours after midnight its count can be final. It is taken again.
-    await spendSummary(db, cache, 'talmud', ...RANGE, early + 5 * HOUR);
+    await spendSummary(db, cache, 'talmud', '2026-03-01', '2026-03-01', now + 23 * HOUR);
+    expect(asked).toEqual([]);
+    await spendSummary(db, cache, 'talmud', '2026-03-01', '2026-03-01', now + 25 * HOUR);
+    expect(asked).toEqual(['2026-03-01']);
+  });
+
+  it('recounts at most four old days per request, and shows the kept ones meanwhile', async () => {
+    const { db, asked } = billingDb();
+    const { cache } = kv();
+    const then = noon('2026-03-20');
+    const range = ['2026-03-01', '2026-03-10'] as const;
+    await spendSummary(db, cache, 'talmud', ...range, then);
+    asked.length = 0;
+    // A day later all ten are due. One request takes the four newest.
+    const next = await spendSummary(db, cache, 'talmud', ...range, then + 25 * HOUR);
+    expect([...asked].sort()).toEqual(['2026-03-07', '2026-03-08', '2026-03-09', '2026-03-10']);
+    // Nothing is missing from the answer while the rest wait their turn.
+    expect(next.byDay).toHaveLength(10);
+    expect(next.uncountedDays).toBeUndefined();
+  });
+
+  it('never counts a day that has not started', async () => {
+    const { db, asked } = billingDb();
+    const now = noon('2026-03-04');
+    const s = await spendSummary(db, kv().cache, 'talmud', '2026-03-03', '2026-05-30', now);
+    // A range reaching months ahead costs two queries, not its whole allowance.
     expect([...asked].sort()).toEqual(['2026-03-03', '2026-03-04']);
-    asked.length = 0;
-    // And from then on 03-03 is left alone.
-    await spendSummary(db, cache, 'talmud', ...RANGE, early + 9 * HOUR);
-    expect(asked).toEqual(['2026-03-04']);
+    expect(s.byDay.map((d) => d.day)).toEqual(['2026-03-03', '2026-03-04']);
+    expect(s.uncountedDays).toBeUndefined();
   });
 
   it('counts at most 45 days in one request and says how many are left', async () => {
@@ -217,6 +238,21 @@ describe('the kept 30-day summary', () => {
     expect(later).not.toHaveBeenCalled();
   });
 
+  it('still answers when KV refuses to keep the summary', async () => {
+    // Two requests that both found nothing kept both write the same key, and
+    // KV refuses the second write within a second.
+    const { cache } = kv();
+    const refusing = {
+      get: cache.get,
+      put: async (key: string, value: string) => {
+        if (key.startsWith('billing-summary:')) throw new Error('KV PUT failed: 429');
+        await cache.put(key, value);
+      },
+    } as unknown as KVNamespace;
+    const s = await keptSpendSummary(billingDb().db, refusing, 'talmud', ...DAYS, vi.fn());
+    expect(s.totals.attempts).toBe(40);
+  });
+
   it('answers an old copy at once and counts again behind the response', async () => {
     const { cache } = kv();
     const first = await keptSpendSummary(billingDb(10).db, cache, 'talmud', ...DAYS, vi.fn());
@@ -258,6 +294,18 @@ describe('GET /api/billing', () => {
     expect(kept.size).toBe(3);
   });
 
+  it('covers exactly thirty days when no dates are asked for', async () => {
+    const { db, asked } = billingDb();
+    const res = await call('https://talmud.dev/api/billing', {
+      BILLING_DB: db,
+      BILLING_APP: 'talmud',
+      CACHE: kv().cache,
+    });
+    const body = (await res.json()) as { from: string; through: string };
+    expect(asked).toHaveLength(30);
+    expect(body.through).toBe(new Date().toISOString().slice(0, 10));
+  });
+
   it('on staging, answers with the live site’s spend, for either site', async () => {
     const asked: string[] = [];
     vi.stubGlobal(
@@ -283,5 +331,38 @@ describe('GET /api/billing', () => {
       env,
     );
     expect(own.asked).toEqual(['2026-03-01']);
+  });
+
+  it('on staging, reads its own records fresh, never a kept day', async () => {
+    // Staging's storage answers a key it lacks with the live site's value. A
+    // kept day found there would be the live site's spend, not staging's.
+    const { cache, kept } = kv();
+    const liveDay = {
+      day: '2026-03-01',
+      firstAt: null,
+      producers: [
+        {
+          producer: 'live-site',
+          attempts: 99_999,
+          unresolved: 0,
+          gatewayHits: 0,
+          failed: 0,
+          billedNanos: 9e12,
+        },
+      ],
+    };
+    kept.set('billing-day:v1:talmud:2026-03-01', JSON.stringify({ at: Date.now(), day: liveDay }));
+    const own = billingDb(7);
+    const res = await call(
+      'https://staging.talmud.dev/api/billing?own=1&from=2026-03-01&through=2026-03-01',
+      {
+        APP_ENV: 'staging',
+        BILLING_DB: own.db,
+        BILLING_APP: 'talmud',
+        CACHE: cache,
+      } as Partial<Bindings>,
+    );
+    expect(((await res.json()) as { totals: { attempts: number } }).totals.attempts).toBe(7);
+    expect(kept.size).toBe(1);
   });
 });
