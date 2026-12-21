@@ -23,6 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-21',
     title: 'Say plainly why a site’s traffic cannot be shown',
     body: 'When Cloudflare refuses to hand over a site’s visit counts, the Traffic tab now says why in plain words. It used to print Cloudflare’s own message, which named internal ids.',
+    pr: 1019,
   },
   {
     date: '2026-12-21',
