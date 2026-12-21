@@ -920,6 +920,7 @@ describe('which requests count as starting paid AI work', () => {
     ['POST', '/api/daf-generate/Berakhot/2a'],
     ['POST', '/api/warm-daf'],
     ['POST', '/api/translate'],
+    ['POST', '/api/word-info'],
     ['POST', '/api/commentary-translate'],
     ['POST', '/api/hebraize'],
     ['POST', '/api/bilingual'],
