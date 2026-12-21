@@ -1162,7 +1162,10 @@ export const ES: Record<string, string> = {
   'settings.loadFailed': 'No se pudo cargar la configuración: {error}',
   'usage.title': 'Estadísticas',
   'usage.tanach.back': 'Volver al Tanaj',
-  'usage.cost.reader': 'Costes por lector',
+  'usage.site': 'Sitio',
+  'usage.otherSite': 'el servidor respondió por el otro sitio',
+  'usage.health.tanachNone':
+    'tanach.dev todavía no registra la velocidad, el uso de la caché ni los errores, así que no hay nada que mostrar aquí.',
   'usage.tanach.costPeriod':
     'Todas las llamadas registradas del Tanaj. Elige una categoría para ver en qué se gastó el dinero.',
   'usage.tanach.cost': 'Costes de generación del Tanaj',

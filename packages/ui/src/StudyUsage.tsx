@@ -17,10 +17,14 @@ export { orderedReaders } from './studyReport';
 export function StudyUsage(props: {
   rows: StudyCount[];
   reader?: StudyApp;
+  /** When the page already has a site switch, pass its value. The report then
+   *  shows that one site and its own site picker is hidden. */
+  site?: StudyApp;
   lang: ReportLanguage;
   openMcp: () => void;
 }) {
-  const [site, setSite] = createSignal<Site>('both');
+  const [picked, setSite] = createSignal<Site>('both');
+  const site = (): Site => props.site ?? picked();
   const [view, setView] = createSignal<View>('ui');
   const report = createMemo(() => studyReport(props.rows, site(), view(), props.reader));
   const t = (key: string, values?: Record<string, string | number>) =>
@@ -51,17 +55,19 @@ export function StudyUsage(props: {
         <p>{t('window')}</p>
       </header>
       <div class="study-filters">
-        <label for="study-app">{t('app')}</label>
-        <Select
-          id="study-app"
-          value={site()}
-          onChange={(e) => setSite(e.currentTarget.value as Site)}
-        >
-          <option value="both">{t('both')}</option>
-          <For each={orderedReaders(props.reader)}>
-            {(app) => <option value={app}>{app}.dev</option>}
-          </For>
-        </Select>
+        <Show when={!props.site}>
+          <label for="study-app">{t('app')}</label>
+          <Select
+            id="study-app"
+            value={site()}
+            onChange={(e) => setSite(e.currentTarget.value as Site)}
+          >
+            <option value="both">{t('both')}</option>
+            <For each={orderedReaders(props.reader)}>
+              {(app) => <option value={app}>{app}.dev</option>}
+            </For>
+          </Select>
+        </Show>
         <label for="study-layout">{t('layout')}</label>
         <Select
           id="study-layout"

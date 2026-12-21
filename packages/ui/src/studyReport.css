@@ -29,8 +29,7 @@
   font-size: 0.88rem;
 }
 .study-filters,
-.study-order,
-.usage-reader-picker {
+.study-order {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -224,10 +223,6 @@
   .study-unused {
     columns: 1;
   }
-}
-.usage-reader-picker {
-  border: 0;
-  padding: 0;
 }
 .study-early,
 .study-outcomes small {
