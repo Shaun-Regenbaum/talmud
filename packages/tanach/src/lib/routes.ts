@@ -3,7 +3,7 @@
  *
  * A chapter is /chapter/<Book>/<chapter>, with the spaces in a book name
  * written as underscores, the way Sefaria writes them: /chapter/I_Samuel/3.
- * The other pages are plain paths: /usage, /align, /connect, /changelog. Reader options
+ * The other pages are plain paths: /usage, /align, /connect, /changelog, /tutorial. Reader options
  * such as ?lang=he and ?nikud=0 stay in the query string.
  *
  * Build in-app links with these helpers, never by hand, so an address only
@@ -21,7 +21,7 @@ import { chapterHref } from '@corpus/core/links/tanach';
 export { bookFromSlug, bookToSlug, chapterHref } from '@corpus/core/links/tanach';
 
 /** Pages with their own address, besides the reader. */
-export const PAGES = ['usage', 'align', 'connect', 'changelog'] as const;
+export const PAGES = ['usage', 'align', 'connect', 'changelog', 'tutorial'] as const;
 export type PageName = (typeof PAGES)[number];
 
 /**

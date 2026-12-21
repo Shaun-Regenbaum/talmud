@@ -1,0 +1,42 @@
+/* The guided tour's first-visit bar (TourBanner). */
+.tour-banner {
+  display: flex;
+  position: relative;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  margin: 0 0 0.6rem;
+  /* Room for the × on its side only, so text and button share one row on a
+     phone. */
+  padding: 8px 12px;
+  padding-inline-end: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-sunk);
+  text-align: center;
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+.tour-banner-text {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--fg);
+}
+.tour-banner .ui-button {
+  height: auto;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.tour-banner-dismiss {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  padding: 2px 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}

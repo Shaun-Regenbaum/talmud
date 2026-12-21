@@ -22,6 +22,8 @@ import {
   watchStudy,
 } from '@corpus/ui/studyMetrics';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
+import { TourBanner } from '@corpus/ui/TourBanner';
+import type { TourSeen } from '@corpus/ui/TourCoach';
 import type { JSX } from '@solidjs/web';
 import {
   createEffect,
@@ -77,6 +79,7 @@ import { MikraotGedolot } from './MikraotGedolot.tsx';
 import { goTo } from './navigate.ts';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
 import { RelatedWord } from './RelatedWord.tsx';
+import { FEATURED_CHAPTER, setTourReader, setTourSeen } from './tutorial.ts';
 
 const SECTION_HE: Record<Section, string> = {
   Torah: 'תורה',
@@ -430,6 +433,9 @@ export interface AppProps {
   routeChapter?: string;
   /** The address's query string, which carries the reader's options (?lang=he). */
   routeSearch?: string;
+  /** The guided tour's reader: pinned to its chapter (the address is left
+   *  alone), reporting what is open to the coach laid over it. */
+  tour?: boolean;
 }
 
 export function App(props: AppProps = {}): JSX.Element {
@@ -477,6 +483,8 @@ export function App(props: AppProps = {}): JSX.Element {
   // signal read right after its write still returns the old value until Solid
   // flushes.
   const syncUrl = (l: Loc, options: { replace?: boolean } = {}) => {
+    // On the tour the address stays /tutorial whatever the reader shows.
+    if (props.tour) return;
     const to = readerHref(l);
     if (to === `${window.location.pathname}${window.location.search}`) return;
     goTo(to, { ...options, scroll: false });
@@ -1065,6 +1073,47 @@ export function App(props: AppProps = {}): JSX.Element {
   // the one fixed right panel, so it's mutually exclusive with the pills and
   // the verse-source drawer.
   const [inspectOpen, setInspectOpen] = createSignal(false);
+
+  // The guided tour only: tell the coach what the reader has open, so it can
+  // tell when they have done what a step asks, and let it clear the page
+  // between steps.
+  createEffect(
+    (): TourSeen | null => {
+      if (!props.tour) return null;
+      return {
+        popup: lens() ? 'word' : wordSel() ? 'translation' : null,
+        note: source()?.kind ?? (selected() ? 'section' : perekPill()),
+      };
+    },
+    (seen) => {
+      if (seen) setTourSeen(seen);
+    },
+  );
+  onSettled(() => {
+    if (!props.tour) return;
+    setTourReader({
+      clear: () => {
+        setLens(null);
+        setWordSel(null);
+        setSource(null);
+        setSelected(null);
+        setPerekPill(null);
+        setInspectOpen(false);
+        setParshaFocus(null);
+        window.getSelection()?.removeAllRanges();
+        // A tap in an open panel can turn to another chapter. Come back.
+        const here = loc();
+        if (here.book !== FEATURED_CHAPTER.book || here.chapter !== FEATURED_CHAPTER.chapter) {
+          setLoc({ ...here, ...FEATURED_CHAPTER });
+        }
+      },
+    });
+    return () => {
+      setTourReader(null);
+      setTourSeen({ popup: null, note: null });
+    };
+  });
+
   const openPill = (id: PerekPill) => {
     setSource(null);
     setSelected(null);
@@ -1363,6 +1412,13 @@ export function App(props: AppProps = {}): JSX.Element {
               >
                 נִקּוּד
               </Button>
+              <a
+                class="ui-button"
+                href={`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`}
+                title={t('tour.help.title', loc().lang)}
+              >
+                {t('tour.help', loc().lang)}
+              </a>
               <a class="ui-button" href={`${pageHref('usage')}?lang=${loc().lang}`}>
                 {t('usage', loc().lang)}
               </a>
@@ -1461,6 +1517,21 @@ export function App(props: AppProps = {}): JSX.Element {
         />
       </Show>
 
+      {/* First-visit nudge offering the guided tour (/tutorial). It sits above the
+          text's own container, not inside it: the margin titles and icons are
+          placed by measuring inside that container, and the bar going away must
+          not leave them a row out of line. */}
+      <Show when={!props.tour && loc().view === 'scroll' && data()}>
+        <div class="tour-banner-row">
+          <TourBanner
+            text={t('tour.banner.text', loc().lang)}
+            action={t('tour.banner.action', loc().lang)}
+            dismissLabel={t('tour.banner.dismiss', loc().lang)}
+            onStart={() => goTo(`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`)}
+          />
+        </div>
+      </Show>
+
       {/* Scroll — Sefer Torah columns with Masoretic parsha breaks */}
       <Show when={loc().view === 'scroll' && data()}>
         {(ch) => (
@@ -1468,7 +1539,11 @@ export function App(props: AppProps = {}): JSX.Element {
             <PillRow>
               <For each={PEREK_PILLS}>
                 {(p) => (
-                  <Pill active={perekPill() === p.id} onClick={() => openPill(p.id)}>
+                  <Pill
+                    active={perekPill() === p.id}
+                    onClick={() => openPill(p.id)}
+                    tour={`pill-${p.id}`}
+                  >
                     {t(p.id, loc().lang)}
                   </Pill>
                 )}

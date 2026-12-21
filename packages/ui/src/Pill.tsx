@@ -13,6 +13,8 @@ export interface PillProps {
   active?: boolean;
   onClick?: () => void;
   title?: string;
+  /** Optional data-tour marker for the guided tour. */
+  tour?: string;
   children: JSX.Element;
 }
 
@@ -23,6 +25,7 @@ export function Pill(props: PillProps): JSX.Element {
       class={['ui-pill', { active: props.active }]}
       aria-pressed={props.active ? 'true' : 'false'}
       title={props.title}
+      data-tour={props.tour}
       onClick={() => props.onClick?.()}
     >
       {props.children}
