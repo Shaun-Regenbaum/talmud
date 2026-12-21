@@ -15,7 +15,9 @@
  * the titles are nudged apart (`layoutParshaColumn`), because a short unit
  * cannot hold a line of text.
  */
-import { For, type JSX, onCleanup, Show } from 'solid-js';
+
+import type { JSX } from '@solidjs/web';
+import { For, onCleanup, Show } from 'solid-js';
 import { createHoverIntent, hoverHeld } from './hoverIntent';
 export type ReadingKind = 'narrative' | 'law' | 'discourse' | 'poetry' | 'records';
 export interface ReadingMapStudy {
@@ -128,8 +130,10 @@ export function ReadingMap(props: ReadingMapProps): JSX.Element {
                   return (
                     <button
                       type="button"
-                      class={`parsha-column-seg parsha-kind-${unit.kind}`}
-                      classList={{ active: props.selected === row.index }}
+                      class={[
+                        `parsha-column-seg parsha-kind-${unit.kind}`,
+                        { active: props.selected === row.index },
+                      ]}
                       style={{ top: `${row.segTop}px`, height: `${row.segHeight}px` }}
                       title={`${title()} · ${shortRef(unit.ref)}`}
                       aria-label={title()}
@@ -166,8 +170,7 @@ export function ReadingMap(props: ReadingMapProps): JSX.Element {
                   return (
                     <button
                       type="button"
-                      class="parsha-column-title"
-                      classList={{ active: props.selected === row.index }}
+                      class={['parsha-column-title', { active: props.selected === row.index }]}
                       style={{ top: `${row.labelTop}px` }}
                       onClick={() => props.onSelect(row.index)}
                       {...hoverHandlers(row.index)}

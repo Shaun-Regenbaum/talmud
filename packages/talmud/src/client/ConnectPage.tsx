@@ -1,15 +1,19 @@
 /**
- * #connect — how to get talmud.dev's data into something else. Two ways in:
+ * /connect — how to get talmud.dev's data into something else. Two ways in:
  * an AI assistant over MCP (the hosted "code mode" server at /mcp), or plain
  * HTTP from your own app or agent (/api/*). Reached from the daf footer and the
- * About page; #mcp redirects here. Same reading layout as #about: one column
+ * About page; old #mcp links land here. Same reading layout as /about: one column
  * with marginalia. Content is dev-facing (commands / JSON / code), so it stays
  * in English like the About page.
  *
  * Only say here what is true of the running server. When usage reporting or app
  * registration ships, add them to the "good neighbor" section.
  */
-import { createSignal, For, type JSX } from 'solid-js';
+
+import type { JSX } from '@solidjs/web';
+import { createSignal, For } from 'solid-js';
+import { pageHref } from '../lib/routes';
+import { readerHref } from './navigate';
 
 const REPO = 'https://github.com/Shaun-Regenbaum/talmud';
 const DOCS = `${REPO}/blob/master`;
@@ -166,7 +170,8 @@ function Margin(props: { id: SectionId }): JSX.Element {
   );
 }
 
-/** The site routes on the URL hash, so an in-page link must scroll, not navigate. */
+/** A link to a section of this page. It scrolls there smoothly and leaves the
+ *  address alone, so Back leaves the page rather than stepping through sections. */
 function ScrollLink(props: { to: SectionId; children: JSX.Element }): JSX.Element {
   return (
     <a
@@ -186,8 +191,7 @@ function CopyButton(props: { text: string }): JSX.Element {
   return (
     <button
       type="button"
-      class="read-copy"
-      classList={{ 'is-copied': copied() }}
+      class={['read-copy', { 'is-copied': copied() }]}
       onClick={() => {
         navigator.clipboard?.writeText(props.text).then(
           () => {
@@ -220,13 +224,13 @@ export function ConnectPage(): JSX.Element {
       <header class="read-head">
         <div class="read-margin read-margin-plain">Connect</div>
         <div class="read-head-row">
-          <a href="#daf" class="read-wordmark">
+          <a href={readerHref()} class="read-wordmark">
             Talmud.dev
           </a>
           <nav class="read-nav" aria-label="Site">
-            <a href="#daf">Reader</a>
-            <a href="#about">About</a>
-            <a href="#howitworks">How it works</a>
+            <a href={readerHref()}>Reader</a>
+            <a href={pageHref('about')}>About</a>
+            <a href={pageHref('howitworks')}>How it works</a>
             <a href={REPO} target="_blank" rel="noreferrer">
               GitHub
             </a>

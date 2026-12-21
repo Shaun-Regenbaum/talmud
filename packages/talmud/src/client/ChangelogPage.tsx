@@ -1,14 +1,16 @@
 import { ChangelogPage as SharedChangelogPage } from '@corpus/ui/ChangelogPage';
+import { pageHref } from '../lib/routes';
 import { lang, t } from './i18n';
+import { readerHref } from './navigate';
 
 export function ChangelogPage() {
   return (
     <SharedChangelogPage
       lang={lang()}
-      readerHref="#daf"
+      readerHref={readerHref()}
       links={[
-        { href: '#about', label: t('dev.about') },
-        { href: '#howitworks', label: t('dev.howItWorks') },
+        { href: pageHref('about'), label: t('dev.about') },
+        { href: pageHref('howitworks'), label: t('dev.howItWorks') },
       ]}
     />
   );

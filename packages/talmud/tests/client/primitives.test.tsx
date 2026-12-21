@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render } from '@solidjs/testing-library';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setLang, t } from '../../src/client/i18n';
 import {
@@ -133,6 +134,7 @@ describe('SectionCard collapse', () => {
     const toggle = container.querySelector('[role="button"]') as HTMLElement;
     expect(toggle).toBeTruthy();
     toggle.click();
+    flush();
     expect(container.textContent).toContain('hidden-body');
   });
 
@@ -143,6 +145,7 @@ describe('SectionCard collapse', () => {
     expect(container.textContent).toContain('shown-body');
     const toggle = container.querySelector('[role="button"]') as HTMLElement;
     toggle.click();
+    flush();
     expect(container.textContent).not.toContain('shown-body');
   });
 });

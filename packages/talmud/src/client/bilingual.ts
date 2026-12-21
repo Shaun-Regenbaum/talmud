@@ -6,7 +6,7 @@
  * POST, and each paragraph is asked for once per page load. English mode
  * only: Hebrew-mode prose has no English to gloss.
  */
-import { createEffect, createSignal, onCleanup } from 'solid-js';
+import { createEffect, createSignal } from 'solid-js';
 import type { BilingualItem, GlossaryEntry } from '../lib/bilingual';
 import { lang } from './i18n';
 
@@ -75,17 +75,19 @@ export function judgeBilingual(text: string): Promise<Judged> {
 /** Reactive wrapper: the source text (no pairs) until Jev's result arrives. */
 export function useBilingual(text: () => string): () => Judged {
   const [done, setDone] = createSignal<{ src: string; out: Judged } | null>(null);
-  createEffect(() => {
-    const t = text();
-    if (lang() !== 'en') return;
-    let live = true;
-    void judgeBilingual(t).then((out) => {
-      if (live) setDone({ src: t, out });
-    });
-    onCleanup(() => {
-      live = false;
-    });
-  });
+  createEffect(
+    () => [text(), lang()] as const,
+    ([t, l]) => {
+      if (l !== 'en') return;
+      let live = true;
+      void judgeBilingual(t).then((out) => {
+        if (live) setDone({ src: t, out });
+      });
+      return () => {
+        live = false;
+      };
+    },
+  );
   return () => {
     const t = text();
     const d = done();
@@ -124,18 +126,23 @@ export function usePageGlossary(
   page: () => { tractate: string; page: string } | null | undefined,
 ): () => GlossaryEntry[] {
   const [entries, setEntries] = createSignal<{ k: string; e: GlossaryEntry[] } | null>(null);
-  createEffect(() => {
-    const p = page();
-    if (!p || lang() !== 'en') return;
-    const k = `${p.tractate}:${p.page}`;
-    let live = true;
-    void fetchGlossary(p.tractate, p.page).then((e) => {
-      if (live) setEntries({ k, e });
-    });
-    onCleanup(() => {
-      live = false;
-    });
-  });
+  createEffect(
+    () => {
+      const p = page();
+      return p && lang() === 'en' ? p : null;
+    },
+    (p) => {
+      if (!p) return;
+      const k = `${p.tractate}:${p.page}`;
+      let live = true;
+      void fetchGlossary(p.tractate, p.page).then((e) => {
+        if (live) setEntries({ k, e });
+      });
+      return () => {
+        live = false;
+      };
+    },
+  );
   return () => {
     const p = page();
     const got = entries();

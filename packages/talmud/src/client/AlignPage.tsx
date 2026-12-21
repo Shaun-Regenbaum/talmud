@@ -19,16 +19,10 @@ import { FilterChip, Input, StatusMessage } from '@corpus/ui/Study';
 import './debug-controls.css';
 import { isReferenceSource } from '@corpus/core/context/placement';
 import type { ContextItem } from '@corpus/core/context/types';
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onMount,
-  Show,
-} from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { RouteSectionProps } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from 'solid-js';
 import { TRACTATE_OPTIONS } from '../lib/sefref';
 import { colorForKind } from './GutterIcons';
 import type { GenerationId } from './generations';
@@ -170,8 +164,13 @@ const kindColor = (k: string): string =>
 const markIconHtml = (kind: string, ring = false) =>
   `<span class="aw-ic" style="background:${kindColor(kind)}${ring ? `;box-shadow:0 0 0 2px color-mix(in srgb, ${kindColor(kind)} 38%, transparent)` : ''}" title="${kind}">${GLYPH[kind] ?? ''}</span>`;
 
-export function AlignPage(): JSX.Element {
-  const params = new URLSearchParams(window.location.search);
+/** /align?tractate=Berakhot&page=2a opens the workbench on that daf. */
+export function AlignPage(props: Partial<RouteSectionProps>): JSX.Element {
+  // The router's address, not window.location: after an in-app link the
+  // window still shows the previous page while this one is built.
+  const params = new URLSearchParams(
+    untrack(() => props.location?.search) ?? window.location.search,
+  );
   const [tractate, setTractate] = createSignal(params.get('tractate') ?? 'Berakhot');
   const [page, setPage] = createSignal(params.get('page') ?? '2a');
   const [cat, setCat] = createSignal('all');
@@ -583,14 +582,20 @@ export function AlignPage(): JSX.Element {
 
   let inspEl!: HTMLDivElement;
   let spineBox!: HTMLDivElement;
-  createEffect(() => {
-    detail();
-    ctx();
-    marksRes();
-    daf();
-    cat();
-    if (inspEl && detail()?.t !== 'gen') inspEl.innerHTML = detail() ? detailHtml() : listHtml();
-  });
+  createEffect(
+    () => {
+      detail();
+      ctx();
+      marksRes();
+      daf();
+      cat();
+      if (detail()?.t === 'gen') return null;
+      return detail() ? detailHtml() : listHtml();
+    },
+    (html) => {
+      if (inspEl && html != null) inspEl.innerHTML = html;
+    },
+  );
 
   function scrollIntoSpine(sel: string) {
     if (!spineBox) return;
@@ -678,7 +683,7 @@ export function AlignPage(): JSX.Element {
     setPinWords([]);
     setPinRabbi(null);
   }
-  onMount(() => {
+  onSettled(() => {
     inspEl.addEventListener('mouseover', (e) =>
       hoverFrom(
         (e.target as HTMLElement).closest(
@@ -821,7 +826,7 @@ export function AlignPage(): JSX.Element {
                 class={`aw-adj${hlAdj() === 'prev' ? ' hot' : ''}`}
                 data-adj="prev"
                 role="button"
-                tabIndex={0}
+                tabindex={0}
                 onClick={togglePrevOpen}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -861,7 +866,7 @@ export function AlignPage(): JSX.Element {
                 class={`aw-adj${hlAdj() === 'next' ? ' hot' : ''}`}
                 data-adj="next"
                 role="button"
-                tabIndex={0}
+                tabindex={0}
                 onClick={toggleNextOpen}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {

@@ -33,16 +33,17 @@ import {
   type GeoPoint,
   type GeoTrajectoryStop,
 } from '@corpus/ui/GeoMap';
+import { createResource } from '@corpus/ui/resource';
 import { revealInPanel, scrollParent } from '@corpus/ui/reveal';
+import type { JSX } from '@solidjs/web';
 import {
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   For,
-  type JSX,
   Match,
   onCleanup,
+  onSettled,
   Show,
   Switch,
 } from 'solid-js';
@@ -589,7 +590,7 @@ export function ArgumentMoveCard(props: {
           }
         }}
         role="button"
-        tabIndex={0}
+        tabindex={0}
         title={isActive() ? t('move.highlight.clear') : t('move.highlight.set')}
         style={{ cursor: 'pointer' }}
       >
@@ -692,11 +693,13 @@ function ArgumentDetail(props: SpecialBlockProps): JSX.Element {
   });
 
   // Clear the highlighted move + reader range when the section changes.
-  createEffect(() => {
-    void props.instanceKey;
-    setHighlightedMoveId(null);
-    props.onHighlightRange?.(null);
-  });
+  createEffect(
+    () => [props.instanceKey, props.onHighlightRange] as const,
+    ([, onHighlightRange]) => {
+      setHighlightedMoveId(null);
+      onHighlightRange?.(null);
+    },
+  );
 
   const handleHighlightMove = (move: ArgumentMoveInstance | null) => {
     if (!move) {
@@ -1034,11 +1037,12 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
   // click (which doesn't change `focus`/daf) is left alone.
   const incomingFocus = (): number | undefined => props.extras?.focus as number | undefined;
   const [focused, setFocused] = createSignal(incomingFocus() ?? 0);
-  createEffect(() => {
-    void props.tractate;
-    void props.page;
-    setFocused(incomingFocus() ?? 0);
-  });
+  createEffect(
+    () => [props.tractate, props.page, incomingFocus() ?? 0] as const,
+    ([, , f]) => {
+      setFocused(f);
+    },
+  );
   // Opened from a section's Argument icon: the map leads the panel. The reader
   // keeps the icon's active ring on whichever section the map is focused on,
   // so a map click reports its section back up.
@@ -1058,23 +1062,25 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
   // click) shows the panel from the top: the map, then the summary. The
   // summary pulses, and scrolls into view only if the map pushed it off.
   let echoedFocus: number | null = null;
-  createEffect(() => {
-    const f = incomingFocus();
-    if (!mapFirst() || f == null) return;
-    if (f === echoedFocus) {
-      echoedFocus = null;
-      return;
-    }
-    afterPaint(() => {
-      const el = summaryEl;
-      if (!el?.isConnected) return;
-      const panel = scrollParent(el);
-      panel?.scrollTo?.({ top: 0 });
-      const hidden =
-        !!panel && el.getBoundingClientRect().top > panel.getBoundingClientRect().bottom - 40;
-      revealInPanel(el, { scroll: hidden });
-    });
-  });
+  createEffect(
+    () => [incomingFocus(), mapFirst()] as const,
+    ([f, first]) => {
+      if (!first || f == null) return;
+      if (f === echoedFocus) {
+        echoedFocus = null;
+        return;
+      }
+      afterPaint(() => {
+        const el = summaryEl;
+        if (!el?.isConnected) return;
+        const panel = scrollParent(el);
+        panel?.scrollTo?.({ top: 0 });
+        const hidden =
+          !!panel && el.getBoundingClientRect().top > panel.getBoundingClientRect().bottom - 40;
+        revealInPanel(el, { scroll: hidden });
+      });
+    },
+  );
 
   // The flow, fetched directly so the map doesn't wait on the synthesis prose
   // (see fetchOverviewFlow). On warm dapim this is a cache hit; its result is a
@@ -1095,11 +1101,15 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
   // daf or language actually changes (where a fresh load IS wanted).
   const dafKey = (): string => `${props.tractate}|${props.page}|${lang()}`;
   const [readyKey, setReadyKey] = createSignal<string | null>(null);
-  createEffect(() => {
-    if (mapsState(sections().length, props.synthesisResolved || flowResolved()) === 'ready') {
-      setReadyKey(dafKey());
-    }
-  });
+  createEffect(
+    () =>
+      mapsState(sections().length, props.synthesisResolved || flowResolved()) === 'ready'
+        ? dafKey()
+        : null,
+    (key) => {
+      if (key) setReadyKey(key);
+    },
+  );
   const mapsReady = (): boolean =>
     readyKey() === dafKey() ||
     mapsState(sections().length, props.synthesisResolved || flowResolved()) === 'ready';
@@ -1193,29 +1203,37 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
   //     cleanup so a pending paint can't fire after the card closes or focus
   //     moves on. The section's seg range carries no token offsets, so the
   //     full span lights up.
-  createEffect(() => {
-    void focused();
-    setSelectedStmt(null);
-    setHighlightedMove(null);
-  });
-  createEffect(() => {
-    const fi = focused();
-    if (selectedStmt() != null) return; // a selected statement owns the highlight
-    const sec = sections()[fi];
-    const range =
-      sec && typeof sec.startSegIdx === 'number' && typeof sec.endSegIdx === 'number'
-        ? { start: sec.startSegIdx, end: sec.endSegIdx, key: `section-${fi}` }
-        : null;
-    const paint = () => {
-      if (focused() === fi && selectedStmt() == null) props.onHighlightRange?.(range);
-    };
-    if (typeof requestAnimationFrame !== 'function') {
-      paint();
-      return;
-    }
-    const id = requestAnimationFrame(paint);
-    onCleanup(() => cancelAnimationFrame(id));
-  });
+  createEffect(
+    () => focused(),
+    () => {
+      setSelectedStmt(null);
+      setHighlightedMove(null);
+    },
+  );
+  createEffect(
+    () => {
+      const fi = focused();
+      if (selectedStmt() != null) return null; // a selected statement owns the highlight
+      return { fi, sec: sections()[fi] };
+    },
+    (v) => {
+      if (!v) return;
+      const { fi, sec } = v;
+      const range =
+        sec && typeof sec.startSegIdx === 'number' && typeof sec.endSegIdx === 'number'
+          ? { start: sec.startSegIdx, end: sec.endSegIdx, key: `section-${fi}` }
+          : null;
+      const paint = () => {
+        if (focused() === fi && selectedStmt() == null) props.onHighlightRange?.(range);
+      };
+      if (typeof requestAnimationFrame !== 'function') {
+        paint();
+        return;
+      }
+      const id = requestAnimationFrame(paint);
+      return () => cancelAnimationFrame(id);
+    },
+  );
   const selectedMove = (): ArgumentMoveInstance | undefined =>
     focusedSpine()?.moves.find((m) => m.fields.id === selectedStmt());
   const onHighlightMove = (m: ArgumentMoveInstance | null): void => {
@@ -3080,7 +3098,7 @@ function GeographyMapBlock(props: SpecialBlockProps): JSX.Element {
                 // biome-ignore lint/a11y/useSemanticElements: a native <button> would inject UA layout into this tight inline-styled row; role+tabindex+keydown carry the same semantics
                 <div
                   role="button"
-                  tabIndex={0}
+                  tabindex={0}
                   title={`${fromB ? t('geography.bavel') : t('geography.eretzYisrael')} ${arrow} ${fromB ? t('geography.eretzYisrael') : t('geography.bavel')} — ${row.name}`}
                   onMouseEnter={enter}
                   onMouseLeave={leave}
@@ -4070,18 +4088,21 @@ export function ArgumentSidebar(props: ArgumentSidebarProps): JSX.Element {
   // panel — null when no card is open or it's still a bespoke *Body. Single
   // writer. The instanceKey matches what the dispatch mounts, so each panel
   // row's inspect 'i' targets the very drawer that card renders.
-  createEffect(() => {
-    const content = props.content;
-    if (!content) {
-      setActiveCard(null);
-      return;
-    }
-    const def = CARD_DEFS[content.kind];
-    const recipe = def?.recipeFor?.(content) ?? def?.recipe;
-    const instanceKey = instanceKeyForContent(content, props.tractate, props.page);
-    setActiveCard(recipe && instanceKey ? { recipe, instanceKey } : null);
-  });
-  onCleanup(() => setActiveCard(null));
+  createEffect(
+    () => {
+      const content = props.content;
+      if (!content) return null;
+      const def = CARD_DEFS[content.kind];
+      const recipe = def?.recipeFor?.(content) ?? def?.recipe;
+      const instanceKey = instanceKeyForContent(content, props.tractate, props.page);
+      return recipe && instanceKey ? { recipe, instanceKey } : null;
+    },
+    (card) => {
+      setActiveCard(card);
+    },
+  );
+  // Cleared from onSettled's cleanup: a signal write inside onCleanup throws in dev.
+  onSettled(() => () => setActiveCard(null));
 
   return (
     <Show when={props.content}>

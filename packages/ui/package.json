@@ -71,16 +71,19 @@
     "./hoverIntent": "./src/hoverIntent.ts",
     "./BidiText": "./src/BidiText.tsx",
     "./changelog": "./src/changelog.ts",
-    "./ChangelogPage": "./src/ChangelogPage.tsx"
+    "./ChangelogPage": "./src/ChangelogPage.tsx",
+    "./resource": "./src/resource.ts"
   },
   "dependencies": {
     "@corpus/core": "workspace:*"
   },
   "peerDependencies": {
-    "solid-js": "^1.9.15"
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5"
   },
   "devDependencies": {
-    "solid-js": "^1.9.15",
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5",
     "typescript": "^5.7.0"
   }
 }

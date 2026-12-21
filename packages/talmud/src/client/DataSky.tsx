@@ -1,5 +1,5 @@
 /**
- * The "The sages" tab of #data: one sage at a time, and everyone we found them
+ * The "The sages" tab of /data: one sage at a time, and everyone we found them
  * talking with, laid out by generation (top to bottom) and by where they lived
  * (Land of Israel, Babylonia). A search box finds any sage by English or Hebrew
  * name. Each linked sage is a chip coloured by how the two are linked most often;
@@ -7,16 +7,11 @@
  * Links come from /api/sage-graph/network. The hand-curated layer is left out, so
  * only links found in the text are shown.
  */
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  Show,
-} from 'solid-js';
+
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import { t } from './i18n';
 
 interface NetNode {
@@ -141,7 +136,7 @@ function rowYears(id: string): string {
 }
 
 let netLoad: Promise<Net | null> | null = null;
-/** One fetch of the sage network per page load. #data calls this when it opens so the
+/** One fetch of the sage network per page load. /data calls this when it opens so the
  *  chart is usually ready before the tab is clicked, and switching tabs never refetches. */
 export function loadSageNetwork(): Promise<Net | null> {
   netLoad ??= fetch('/api/sage-graph/network')
@@ -218,16 +213,20 @@ export function DataSky(): JSX.Element {
   };
 
   // Start on the first sage named on the daf the reader came from, else the most linked.
-  createEffect(() => {
-    const g = graph();
-    if (!g || sel() !== null || onDaf.loading) return;
-    const first = (onDaf() ?? [])
-      .map((id) => [...g.sages.values()].find((s) => s.id === id))
-      .find(Boolean);
-    const top = [...g.sages.values()].sort((a, b) => b.deg - a.deg)[0];
-    const start = first ?? top;
-    if (start) setSel(start.i);
-  });
+  createEffect(
+    () => {
+      const g = graph();
+      if (!g || sel() !== null || onDaf.loading) return undefined;
+      const first = (onDaf() ?? [])
+        .map((id) => [...g.sages.values()].find((s) => s.id === id))
+        .find(Boolean);
+      const top = [...g.sages.values()].sort((a, b) => b.deg - a.deg)[0];
+      return first ?? top;
+    },
+    (start) => {
+      if (start) setSel(start.i);
+    },
+  );
 
   /** Everyone linked to the chosen sage, with how often each kind of link was found. */
   const links = createMemo(() => {
@@ -316,11 +315,10 @@ export function DataSky(): JSX.Element {
   };
   const ro = new ResizeObserver(measure);
   onCleanup(() => ro.disconnect());
-  createEffect(() => {
-    sel();
-    visible();
-    measure();
-  });
+  createEffect(
+    () => [sel(), visible()],
+    () => measure(),
+  );
 
   const hits = createMemo(() => {
     const g = graph();
@@ -381,8 +379,10 @@ export function DataSky(): JSX.Element {
       <button
         type="button"
         data-i={p.s.i}
-        class="sky-chip"
-        classList={{ self: !!p.self, hot: hover()?.i === p.s.i, big: (l()?.w ?? 0) >= 20 }}
+        class={[
+          'sky-chip',
+          { self: !!p.self, hot: hover()?.i === p.s.i, big: (l()?.w ?? 0) >= 20 },
+        ]}
         style={{ '--c': p.self ? 'var(--fg)' : COLOR[l()?.main ?? 'other'] }}
         onClick={() => !p.self && go(p.s.i)}
         onMouseEnter={(e) => {
@@ -422,7 +422,7 @@ export function DataSky(): JSX.Element {
                   <li>
                     <button
                       type="button"
-                      classList={{ on: k() === pick() }}
+                      class={{ on: k() === pick() }}
                       onMouseEnter={() => setPick(k())}
                       onClick={() => go(d.i)}
                     >
@@ -450,7 +450,7 @@ export function DataSky(): JSX.Element {
             <span>{t('data.sky.onDaf')}</span>
             <For each={picks().daf}>
               {(s) => (
-                <button type="button" classList={{ on: sel() === s.i }} onClick={() => go(s.i)}>
+                <button type="button" class={{ on: sel() === s.i }} onClick={() => go(s.i)}>
                   {short(s.name)}
                 </button>
               )}
@@ -459,7 +459,7 @@ export function DataSky(): JSX.Element {
           <span>{t('data.sky.try')}</span>
           <For each={picks().top}>
             {(s) => (
-              <button type="button" classList={{ on: sel() === s.i }} onClick={() => go(s.i)}>
+              <button type="button" class={{ on: sel() === s.i }} onClick={() => go(s.i)}>
                 {short(s.name)}
               </button>
             )}
@@ -499,7 +499,7 @@ export function DataSky(): JSX.Element {
                         n: String(l().list.length),
                         m: String(l().sum),
                       })}
-                      <a href={`#sages/${s().id}`}>{t('data.sky.open')} →</a>
+                      <a href={pageHref('sages', s().id)}>{t('data.sky.open')} →</a>
                     </div>
                     <div class="sky-stack">
                       <For each={GROUPS.filter((g) => l().totals[g] > 0)}>
@@ -519,7 +519,7 @@ export function DataSky(): JSX.Element {
                         {(g) => (
                           <button
                             type="button"
-                            classList={{ off: off().has(g) }}
+                            class={{ off: off().has(g) }}
                             style={{ '--c': COLOR[g] }}
                             onClick={() => toggleGroup(g)}
                           >
@@ -545,7 +545,7 @@ export function DataSky(): JSX.Element {
                       <path
                         d={ln.d}
                         stroke={COLOR[ln.g]}
-                        classList={{
+                        class={{
                           on: hover()?.i === ln.i,
                           dim: !!hover() && hover()?.i !== ln.i,
                         }}
@@ -560,7 +560,7 @@ export function DataSky(): JSX.Element {
                 </div>
                 <For each={ROWS}>
                   {(r) => (
-                    <div class="sky-row" classList={{ mine: s().row === r.id }}>
+                    <div class={['sky-row', { mine: s().row === r.id }]}>
                       <div class="sky-when">
                         <b>{rowLabel(r.id)}</b>
                         <span>{rowYears(r.id)}</span>
@@ -570,7 +570,7 @@ export function DataSky(): JSX.Element {
                           const has = bavel ? r.bavel : r.israel;
                           const c = () => cell(r.id, bavel);
                           return (
-                            <div class="sky-cell" classList={{ none: !has }}>
+                            <div class={['sky-cell', { none: !has }]}>
                               <Show when={has}>
                                 <Show when={c().self}>{(me) => <Chip s={me()} self />}</Show>
                                 <For each={c().linked}>{(x) => <Chip s={x} />}</For>

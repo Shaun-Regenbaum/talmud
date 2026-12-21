@@ -30,7 +30,7 @@ describe('a person card in the phone shelf', () => {
     });
     const noop = () => undefined;
     render(() => (
-      <PagePins.Provider
+      <PagePins
         value={{
           required: true,
           pins: () => page().pins,
@@ -54,7 +54,7 @@ describe('a person card in the phone shelf', () => {
           onOpenRabbiSlug={noop}
           generationByName={new Map()}
         />
-      </PagePins.Provider>
+      </PagePins>
     ));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(fetch).not.toHaveBeenCalled();
@@ -66,7 +66,7 @@ describe('a person card in the phone shelf', () => {
 
   it('is given the page revisions by the daf viewer, on phones as on desktop', () => {
     const viewer = readFileSync(join(__dirname, '../../src/client/DafViewer.tsx'), 'utf8');
-    expect(viewer).toMatch(/<PagePins\.Provider value=\{pageRevisions\}>\s*<MobileShelf\b/);
-    expect(viewer).toMatch(/<PagePins\.Provider value=\{pageRevisions\}>\s*<ArgumentSidebar\b/);
+    expect(viewer).toMatch(/<PagePins value=\{pageRevisions\}>\s*<MobileShelf\b/);
+    expect(viewer).toMatch(/<PagePins value=\{pageRevisions\}>\s*<ArgumentSidebar\b/);
   });
 });

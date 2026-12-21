@@ -5,8 +5,12 @@
  * The two flags are distinct on purpose — dismissing must not mark the tour
  * done, so it stays reachable from the Help button.
  */
-import { createSignal, type JSX, Show } from 'solid-js';
+
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import { t } from './i18n';
+import { goTo } from './navigate';
 import { hasCompletedTutorial, hasDismissedBanner, markBannerDismissed } from './tutorial';
 
 export function TutorialBanner(): JSX.Element {
@@ -42,7 +46,7 @@ export function TutorialBanner(): JSX.Element {
           type="button"
           class="ui-button ui-button-primary"
           onClick={() => {
-            window.location.hash = 'tutorial';
+            goTo(pageHref('tutorial'));
           }}
           style={{
             height: 'auto',

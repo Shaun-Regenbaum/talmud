@@ -1,5 +1,6 @@
+import { createResource } from '@corpus/ui/resource';
 import { SourceCard } from '@corpus/ui/Study';
-import { createMemo, createResource, For, Show } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { canonicalSlug } from '../lib/rabbi/identity';
 import type { CheckedConnection, CheckedGraph } from '../lib/sage-graph/types';
 import { fetchCheckedGraph } from './checkedGraph';
@@ -13,7 +14,8 @@ import {
   sefariaUrl,
 } from './sageInteractions';
 import './personCard.css';
-import { graphPins, type ReadingPins, sourcePersonHash } from '../lib/sage-graph/reading-pins';
+import { pageHref } from '../lib/routes';
+import { graphPins, type ReadingPins, sourcePersonHref } from '../lib/sage-graph/reading-pins';
 
 export function mergePersonConnections(
   subject: string,
@@ -146,8 +148,8 @@ export function PersonConnections(props: {
     (data()?.graph?.connections ?? []).filter((c) => c.a === p.slug || c.b === p.slug);
   const personLink = (id: string) =>
     id.startsWith('local:')
-      ? sourcePersonHash(id, props.pins ?? graphPins(data()?.graph?.revision ?? props.revision))
-      : `#sages/${encodeURIComponent(id)}`;
+      ? sourcePersonHref(id, props.pins ?? graphPins(data()?.graph?.revision ?? props.revision))
+      : pageHref('sages', id);
   const label = (id: string) => {
     const n = data()?.graph?.nodes.find((n) => n.id === id);
     return n ? (lang() === 'he' ? n.nameHe : n.name) : id;

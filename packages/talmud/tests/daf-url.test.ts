@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { dafUrl, sefariaUrl } from '../src/client/sageInteractions';
+import { dafHref } from '../src/lib/routes';
 import { TRACTATE_END_AMUD } from '../src/lib/sefref/amudim';
 import { TRACTATE_OPTIONS } from '../src/lib/sefref/tractates';
 
 describe('dafUrl', () => {
   it.each(TRACTATE_OPTIONS)('links the first and last page of $value internally', ({ value }) => {
     for (const page of ['2a', TRACTATE_END_AMUD[value.toLowerCase()]]) {
-      expect(dafUrl(`${value} ${page}:1`)).toBe(
-        `?tractate=${encodeURIComponent(value)}&page=${page}#daf`,
-      );
+      expect(dafUrl(`${value} ${page}:1`)).toBe(dafHref(value, page));
     }
+  });
+
+  it('writes a tractate with a space the way the reader reads it', () => {
+    expect(dafUrl('Bava Kamma 2a:1')).toBe('/daf/Bava_Kamma/2a');
   });
 
   it.each([

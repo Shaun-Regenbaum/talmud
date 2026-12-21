@@ -11,7 +11,9 @@
  * as hover, with the detail also exposed via the native `title` as a
  * no-JS/screen-reader fallback.
  */
-import { createSignal, type JSX, Show } from 'solid-js';
+
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 
 export function ErrorBadge(props: {
   tone: 'error' | 'calm';

@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 /**
  * @corpus/ui — Pill.
  *
@@ -6,8 +7,6 @@
  * components.css (`.ui-pill`), driven by the shared tokens; the app imports
  * @corpus/ui/components.css once.
  */
-
-import type { JSX } from 'solid-js';
 
 export interface PillProps {
   /** Selected state (the open pill). */
@@ -21,9 +20,8 @@ export function Pill(props: PillProps): JSX.Element {
   return (
     <button
       type="button"
-      class="ui-pill"
-      classList={{ active: props.active }}
-      aria-pressed={props.active ?? false}
+      class={['ui-pill', { active: props.active }]}
+      aria-pressed={props.active ? 'true' : 'false'}
       title={props.title}
       onClick={() => props.onClick?.()}
     >

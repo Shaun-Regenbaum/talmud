@@ -8,6 +8,7 @@
  * the join; this module is the pure part (no KV), so it is testable.
  */
 
+import { chapterHref } from '@corpus/core/links/tanach';
 import type { PasukDetail } from './pasuk';
 
 /** The per-verse enrichments the study view shows, in card order, with the
@@ -64,8 +65,7 @@ export interface PesukimVerse {
 export function tanachChapterUrl(ref: string): string | null {
   const m = ref.trim().match(/^(.+?)\s+(\d+)(?::\d+(?:-\d+)?)?$/);
   if (!m) return null;
-  const q = new URLSearchParams({ book: m[1], chapter: m[2] });
-  return `https://tanach.dev/?${q.toString()}`;
+  return `https://tanach.dev${chapterHref(m[1], m[2])}`;
 }
 
 function str(v: unknown): string | null {

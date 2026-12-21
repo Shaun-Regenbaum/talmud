@@ -1,15 +1,14 @@
+import { type JSX, Portal } from '@solidjs/web';
 import {
   createEffect,
   createMemo,
   createSignal,
   createUniqueId,
   For,
-  type JSX,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
 } from 'solid-js';
-import { Portal } from 'solid-js/web';
 import { GraphConnectionDetails } from './GraphConnectionDetails';
 import { GraphEdge } from './GraphEdge';
 import { type GraphConnection, type GraphGroup, type GraphNode, layoutGraph } from './graph/model';
@@ -67,7 +66,7 @@ function Canvas(
   const [width, setWidth] = createSignal(360);
   let measure: ((text: string, bold: boolean) => number) | undefined;
   const [focus, setFocus] = createSignal<string | null>(null);
-  onMount(() => {
+  onSettled(() => {
     if (typeof CanvasRenderingContext2D !== 'undefined') {
       const context = document.createElement('canvas').getContext('2d');
       if (context)
@@ -80,26 +79,34 @@ function Canvas(
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => setWidth(host.clientWidth || 360));
     observer.observe(host);
-    onCleanup(() => observer.disconnect());
+    return () => observer.disconnect();
   });
   const layout = createMemo(() =>
     layoutGraph(props.groups, props.edges, width(), props.horizontal, measure),
   );
   const nodesById = createMemo(() => new Map(layout().nodes.map((node) => [node.node.id, node])));
   const edgesById = createMemo(() => new Map(layout().edges.map((edge) => [edge.edge.id, edge])));
-  createEffect(() => {
-    const id = focus();
-    if (id && !nodesById().has(id) && !edgesById().has(id)) setFocus(null);
-  });
+  createEffect(
+    () => {
+      const id = focus();
+      return !!id && !nodesById().has(id) && !edgesById().has(id);
+    },
+    (gone) => {
+      if (gone) setFocus(null);
+    },
+  );
   const selectedEdge = createMemo(() => {
     const item = props.inspected;
     if (!item || !('from' in item)) return undefined;
     const edge = edgesById().get(item.id)?.edge;
     return edge?.from === item.from && edge?.to === item.to ? edge : undefined;
   });
-  createEffect(() => {
-    if (props.inspected && 'from' in props.inspected && !selectedEdge()) props.onInspect(null);
-  });
+  createEffect(
+    () => !!props.inspected && 'from' in props.inspected && !selectedEdge(),
+    (gone) => {
+      if (gone) props.onInspect(null);
+    },
+  );
   const edgeLabel = (edge: GraphConnection) =>
     [
       nodesById().get(edge.from)?.node.label,
@@ -147,8 +154,7 @@ function Canvas(
         }}
       >
         <div
-          class="ui-graph-canvas"
-          classList={{ horizontal: props.horizontal }}
+          class={['ui-graph-canvas', { horizontal: props.horizontal }]}
           style={{
             width: `${layout().width}px`,
             height: `${layout().height}px`,
@@ -223,16 +229,18 @@ function Canvas(
                 >
                   <button
                     type="button"
-                    class="ui-graph-node"
+                    class={[
+                      'ui-graph-node',
+                      {
+                        header: p().header,
+                        selected: p().node.selected,
+                        action: p().action,
+                        'has-summary': !!p().node.summary,
+                        'connection-endpoint':
+                          selectedEdge()?.from === id || selectedEdge()?.to === id,
+                      },
+                    ]}
                     data-graph-node={p().node.id}
-                    classList={{
-                      header: p().header,
-                      selected: p().node.selected,
-                      action: p().action,
-                      'has-summary': !!p().node.summary,
-                      'connection-endpoint':
-                        selectedEdge()?.from === id || selectedEdge()?.to === id,
-                    }}
                     style={{
                       '--node-color': p().node.color ?? 'var(--graph-muted)',
                       '--badge-color': p().node.badgeColor ?? 'var(--graph-accent)',
@@ -244,7 +252,9 @@ function Canvas(
                       .join(' · ')}
                     aria-expanded={
                       p().header && group()?.children?.length && !props.horizontal
-                        ? !!group()?.expanded
+                        ? group()?.expanded
+                          ? 'true'
+                          : 'false'
                         : undefined
                     }
                     onClick={() => select(p().node)}
@@ -310,7 +320,13 @@ function Canvas(
                       class="ui-graph-exits"
                       title={group()?.actionsLabel}
                       aria-label={group()?.actionsLabel}
-                      aria-expanded={group()?.actionsExpanded}
+                      aria-expanded={
+                        group()?.actionsExpanded === undefined
+                          ? undefined
+                          : group()?.actionsExpanded
+                            ? 'true'
+                            : 'false'
+                      }
                       onClick={() => props.onToggleActions?.(group()!)}
                     >
                       ↗ {group()?.actions?.length}
@@ -345,11 +361,18 @@ function createInspection(props: GraphViewProps) {
     if (item && 'from' in item) props.onSelectConnection?.(item);
     else if (previous && 'from' in previous) props.onSelectConnection?.(null);
   };
-  createEffect(() => {
-    const item = selected();
-    if (item && 'from' in item && !connection()) inspect(null);
-  });
-  onCleanup(() => {
+  createEffect(
+    () => {
+      const item = selected();
+      return !!item && 'from' in item && !connection();
+    },
+    (gone) => {
+      if (gone) inspect(null);
+    },
+  );
+  // A returned cleanup, not onCleanup: the host's callback may write signals,
+  // and a write inside onCleanup throws in dev.
+  onSettled(() => () => {
     const item = selected();
     if (item && 'from' in item) props.onSelectConnection?.(null);
   });
@@ -429,13 +452,15 @@ export function GraphDialog(
     node?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
     node?.focus({ preventScroll: true });
   };
-  createEffect(() => {
-    const id = props.revealId;
-    if (id)
-      queueMicrotask(() => {
-        if (dialog?.open) jumpTo(id);
-      });
-  });
+  createEffect(
+    () => props.revealId,
+    (id) => {
+      if (id)
+        queueMicrotask(() => {
+          if (dialog?.open) jumpTo(id);
+        });
+    },
+  );
   const legend = () => [
     ...new Map(
       props.edges
@@ -444,17 +469,17 @@ export function GraphDialog(
     ).values(),
   ];
   const clamp = (n: number) => Math.max(0.25, Math.min(2, n));
-  onMount(() => {
+  onSettled(() => {
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     dialog.showModal();
     dialog.querySelector<HTMLButtonElement>('.ui-graph-close')?.focus();
-    onCleanup(() => {
+    return () => {
       dialog.close();
       document.body.style.overflow = overflow;
       previous?.focus();
-    });
+    };
   });
   const fit = () => {
     const viewport = dialog.querySelector('.ui-graph-viewport') as HTMLElement | null;
@@ -487,7 +512,7 @@ export function GraphDialog(
           <div class="ui-graph-toggle">
             <button
               type="button"
-              aria-pressed={!horizontal()}
+              aria-pressed={horizontal() ? 'false' : 'true'}
               onClick={() => {
                 setHorizontal(false);
                 setZoom(1);
@@ -497,7 +522,7 @@ export function GraphDialog(
             </button>
             <button
               type="button"
-              aria-pressed={horizontal()}
+              aria-pressed={horizontal() ? 'true' : 'false'}
               onClick={() => {
                 setHorizontal(true);
                 setZoom(1);
@@ -567,7 +592,7 @@ export function GraphDialog(
           <Show when={props.groups.some((g) => g.children?.length)}>
             <button
               type="button"
-              aria-pressed={sectionsOnly()}
+              aria-pressed={sectionsOnly() ? 'true' : 'false'}
               onClick={() => setSectionsOnly((s) => !s)}
             >
               {sectionsOnly() ? props.labels.statements : props.labels.sections}

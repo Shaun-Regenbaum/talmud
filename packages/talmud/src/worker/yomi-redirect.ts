@@ -7,6 +7,7 @@
  * Sefaria is asked about once per day per data centre.
  */
 
+import { dafHref } from '../lib/routes';
 import { fetchYomiFor } from '../lib/yomi';
 
 /** The visitor's calendar day, as year/month/day. Falls back to UTC. */
@@ -43,8 +44,7 @@ export async function yomiRedirectUrl(req: Request, now = new Date()): Promise<s
       await cache.put(cacheKey, res.clone());
     }
     const daf = (await res.json()) as { tractate: string; page: string };
-    url.searchParams.set('tractate', daf.tractate);
-    url.searchParams.set('page', daf.page);
+    url.pathname = dafHref(daf.tractate, daf.page);
     return url.toString();
   } catch {
     return null;

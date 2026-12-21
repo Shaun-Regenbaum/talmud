@@ -10,10 +10,10 @@ import {
   readingOccurrences,
 } from '../src/lib/sage-graph/initial-readings';
 import {
-  parseSourcePersonHash,
+  parseSourcePersonHref,
   pinQuery,
   readingPins,
-  sourcePersonHash,
+  sourcePersonHref,
 } from '../src/lib/sage-graph/reading-pins';
 import {
   applyReadingCoverage,
@@ -764,8 +764,9 @@ describe('real Hebrew names and duplicate readings', () => {
     // `none` means the page read no revision of that store, so neither does the card.
     const none = pinQuery({ ...pins, bavliRevision: 'none' });
     expect((await get(`/person?id=${encodeURIComponent(id)}&${none}`)).status).toBe(404);
-    const hash = sourcePersonHash(id, pins);
-    expect(parseSourcePersonHash(hash)).toEqual({ id, pins });
+    const href = sourcePersonHref(id, pins);
+    expect(href.startsWith(`/source-person/${encodeURIComponent(id)}?`)).toBe(true);
+    expect(parseSourcePersonHref(href)).toEqual({ id, pins });
     // A link with only some of the pins, or an empty one, is malformed, never read as unpinned.
     const partials = [
       `revision=${GRAPH}`,
@@ -774,11 +775,11 @@ describe('real Hebrew names and duplicate readings', () => {
       '',
     ];
     for (const partial of partials)
-      expect(parseSourcePersonHash(`#source-person/${encodeURIComponent(id)}?${partial}`)).toEqual({
+      expect(parseSourcePersonHref(`/source-person/${encodeURIComponent(id)}?${partial}`)).toEqual({
         id,
         malformed: true,
       });
-    expect(parseSourcePersonHash(`#source-person/${encodeURIComponent(id)}`)).toEqual({ id });
+    expect(parseSourcePersonHref(`/source-person/${encodeURIComponent(id)}`)).toEqual({ id });
     // An empty graph revision is not a request for the newest one.
     expect((await get(`/person?id=${encodeURIComponent(id)}&revision=`)).status).toBe(404);
     expect((await get('/initial?ref=Niddah%2041b&revision=')).status).toBe(404);

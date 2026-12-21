@@ -1,4 +1,5 @@
-import { type Accessor, createContext, type JSX, useContext } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createContext, useContext } from 'solid-js';
 import type { IdentifiedRabbi } from './dafContext';
 
 export interface RabbiLinkContextValue {
@@ -16,9 +17,7 @@ export function RabbiLinkProvider(props: {
   value: RabbiLinkContextValue;
   children: JSX.Element;
 }): JSX.Element {
-  return (
-    <RabbiLinkContext.Provider value={props.value}>{props.children}</RabbiLinkContext.Provider>
-  );
+  return <RabbiLinkContext value={props.value}>{props.children}</RabbiLinkContext>;
 }
 
 export function useRabbiLinks(): RabbiLinkContextValue | null {

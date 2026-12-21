@@ -7,7 +7,8 @@
  * each option's label, already translated.
  */
 
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 
 export interface SegmentedSwitchProps<T extends string> {
   /** Accessible name for the group, e.g. "Site". */
@@ -30,8 +31,8 @@ export function SegmentedSwitch<T extends string>(props: SegmentedSwitchProps<T>
         {(option) => (
           <button
             type="button"
-            classList={{ active: props.value === option.value }}
-            aria-pressed={props.value === option.value}
+            class={{ active: props.value === option.value }}
+            aria-pressed={props.value === option.value ? 'true' : 'false'}
             onClick={() => props.onChange(option.value)}
           >
             {option.label}

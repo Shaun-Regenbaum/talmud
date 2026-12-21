@@ -17,7 +17,8 @@ export { colorForKind, GutterGlyph, type GutterKind } from '@corpus/ui/ReaderIco
  * topmost would be clickable.
  */
 
-import { createEffect, type JSX, onCleanup, onMount } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, onSettled } from 'solid-js';
 import type { DafTexts } from '../lib/daf-render/core/types';
 import { clearGutterEntry, type GutterSide, publishGutterEntry } from './gutterStack';
 import { t } from './i18n';
@@ -164,13 +165,12 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
       measure();
     });
   };
-  createEffect(() => {
-    void props.texts;
-    void props.activeKey;
-    schedule();
-  });
+  createEffect(
+    () => [props.texts, props.activeKey],
+    () => schedule(),
+  );
 
-  onMount(() => {
+  onSettled(() => {
     window.addEventListener('resize', schedule);
     const root = props.containerRef();
     let ro: ResizeObserver | null = null;
@@ -181,13 +181,13 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
     if (typeof document !== 'undefined' && 'fonts' in document) {
       document.fonts.ready.then(schedule).catch(() => {});
     }
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('resize', schedule);
       ro?.disconnect();
       disposed = true;
       cancelAnimationFrame(frame);
       clearGutterEntry(props.kind);
-    });
+    };
   });
 
   // Measurement-only — rendering happens in GutterOverlay.

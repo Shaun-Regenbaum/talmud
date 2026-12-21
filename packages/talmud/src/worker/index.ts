@@ -86,6 +86,7 @@ import {
 import type { PoolEntry } from '../lib/questions/pool';
 import { filterRabbiBoundaries, nameCrossesBoundary } from '../lib/rabbi/nameBoundaries';
 import type { EntityPiece } from '../lib/registry/entity';
+import { legacyPath } from '../lib/routes';
 import type { ReviewedEra } from '../lib/sage-graph/types';
 import { adjacentAmud, sefariaAPI, TRACTATE_OPTIONS } from '../lib/sefref';
 import { isValidAmud, iterAmudim, TRACTATE_END_AMUD } from '../lib/sefref/amudim';
@@ -168,6 +169,7 @@ import { fetchCommentaryWorks, registerCommentaryRoutes } from './commentary';
 import { collectContext } from './context-providers';
 import { cronHeavyPhase } from './cron-schedule';
 import { recordEnrichmentDafIndex, recordMarkDafIndex } from './daf-index';
+import { withDafPreload } from './daf-shell';
 import {
   type DafViewPiece,
   dafViewCacheControl,
@@ -518,6 +520,11 @@ registerUsageReportRoutes(app);
 // other path keeps its existing behaviour (assets from the CDN, unknown paths
 // still 404 through the router, not an SPA catch-all).
 app.get('/', async (c) => {
+  // An old daf link (/?tractate=Berakhot&page=2a) moves for good to its
+  // current address (/daf/Berakhot/2a). Old # links never reach the server;
+  // the app moves those itself.
+  const moved = legacyPath(new URL(c.req.url));
+  if (moved) return c.redirect(moved, 301);
   // A bare visit opens today's Daf Yomi. The redirect is per visitor (their
   // timezone), so it must never be cached.
   const to = await yomiRedirectUrl(c.req.raw);
@@ -527,6 +534,22 @@ app.get('/', async (c) => {
       headers: { location: to, 'cache-control': 'private, no-store' },
     });
   return c.env.ASSETS.fetch(c.req.raw);
+});
+
+// A daf page is the same app shell, plus a hint to start fetching that daf's
+// text right away (daf-shell.ts). wrangler's run_worker_first lists /daf/* so
+// these requests reach the Worker; everything else about the shell is the
+// asset pipeline's.
+app.get('/daf/*', async (c) => {
+  const shell = await c.env.ASSETS.fetch(new Request(new URL('/', c.req.url)));
+  if (!shell.ok || !shell.headers.get('content-type')?.includes('text/html')) return shell;
+  const headers = new Headers(shell.headers);
+  headers.delete('content-length');
+  headers.delete('etag');
+  return new Response(withDafPreload(await shell.text(), new URL(c.req.url).pathname), {
+    status: 200,
+    headers,
+  });
 });
 
 /**

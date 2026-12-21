@@ -1,4 +1,5 @@
-import { createResource, createSignal, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show } from 'solid-js';
 import { GEO_CITIES } from '../../../talmud/src/client/geoShapes';
 import { ParshaMap } from '../../../tanach/src/client/ParshaMap';
 import type { ParshaStudy } from '../../../tanach/src/lib/parsha';
@@ -11,6 +12,7 @@ import { Prose } from '../Prose';
 import { colorForKind, ReaderIcon, type ReaderIconKind } from '../ReaderIcon';
 import type { RunTree } from '../RunTree';
 import { RunTreeDag } from '../RunTreeDag';
+import { createResource } from '../resource';
 import { StudyOverview } from '../StudyOverview';
 import { WorldBubbleMap } from '../WorldBubbleMap';
 import parshaExample from './content/parsha.json';

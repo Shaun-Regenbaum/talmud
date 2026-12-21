@@ -6,7 +6,8 @@
  * output: every count is a passage where the two names stand together.
  */
 
-import { createSignal, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show } from 'solid-js';
 import { lang, t } from './i18n';
 import { useRabbiLinks } from './rabbiLinks';
 import {
@@ -90,7 +91,7 @@ export default function RabbiInteractions(props: {
                 type="button"
                 dir="rtl"
                 lang="he"
-                aria-expanded={isOpen()}
+                aria-expanded={isOpen() ? 'true' : 'false'}
                 onClick={() => setOpen(isOpen() ? null : key)}
                 style={{
                   display: 'grid',
