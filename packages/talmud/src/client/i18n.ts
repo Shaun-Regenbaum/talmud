@@ -56,8 +56,11 @@ function initialLang(): UiLang {
 
 const [uiLang, setLangSignal] = createSignal<UiLang>(initialLang());
 
-/** The buttons the language switch shows. */
-export const UI_LANGS: readonly UiLang[] = CONTENT_LANGS;
+/**
+ * The buttons the language switch shows, in order: the left-to-right languages
+ * first (EN, FR, ES), then Hebrew, the only right-to-left one.
+ */
+export const UI_LANGS: readonly UiLang[] = [...CONTENT_LANGS.filter((l) => l !== 'he'), 'he'];
 
 /** The language the interface is shown in. */
 export { uiLang };
