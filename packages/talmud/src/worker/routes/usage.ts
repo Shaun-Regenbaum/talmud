@@ -13,10 +13,12 @@
  * tests/worker-route-table.test.ts pins it.
  */
 
+import { recentModelCalls } from '@corpus/core/telemetry/billing';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { estimateShasCost } from '../../lib/shasCost';
 import { fetchGatewayCost } from '../aigw-analytics';
+import { attemptsToTelemetry } from '../billing-telemetry';
 import { readCachedCacheStats } from '../cache-stats';
 import { fetchZoneActivity, type UsageSite, usageSite } from '../cf-zone-analytics';
 import { dafCostReport } from '../daf-cost';
@@ -171,8 +173,14 @@ function rollupTelemetry(rows: TelemetryRecord[]): TelemetryRollup {
 
 async function buildTelemetrySection(cache?: KVNamespace) {
   const telRaw = cache ? await cache.get('telemetry:v1:recent') : null;
-  const telemetry =
-    parseJSONAs<TelemetryRecord[]>(telRaw, recordListShape, 'telemetry:v1:recent') ?? [];
+  return telemetrySection(
+    parseJSONAs<TelemetryRecord[]>(telRaw, recordListShape, 'telemetry:v1:recent') ?? [],
+  );
+}
+
+/** The Health tab's numbers from a list of records, oldest first. Talmud's
+ *  come from its request log, Tanach's from its calls to the model. */
+export function telemetrySection(telemetry: TelemetryRecord[]) {
   // Group dynamically over whatever endpoint/mark/enrichment values appear, so
   // the dashboard stays correct without code changes as new producers record.
   const group = (
@@ -508,11 +516,30 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       };
     });
   });
-  app.get('/api/usage/telemetry', (c) =>
-    serveUsageSection(c, c.env.CACHE, 'usage-telemetry:v1', 30_000, () =>
-      buildTelemetrySection(c.env.CACHE),
-    ),
-  );
+  // `?site=tanach` answers from Tanach's newest calls to the model, in the
+  // billing database (see billing-telemetry.ts). Every answer names its site, so the
+  // page can refuse one from a server that does not know about sites.
+  app.get('/api/usage/telemetry', (c) => {
+    const site = usageSite(c.req.query('site'));
+    if (site === 'talmud') {
+      return serveUsageSection(c, c.env.CACHE, 'usage-telemetry:v1', 30_000, async () => ({
+        ...(await buildTelemetrySection(c.env.CACHE)),
+        site,
+      }));
+    }
+    const db = c.env.BILLING_DB;
+    if (!db) return c.json({ error: 'Billing ledger unavailable' }, 503);
+    return serveUsageSection(
+      c,
+      c.env.CACHE,
+      siteKey('usage-telemetry:v1', site),
+      30_000,
+      async () => ({
+        ...telemetrySection(attemptsToTelemetry(await recentModelCalls(db, site))),
+        site,
+      }),
+    );
+  });
   // `?site=tanach` answers for tanach.dev's zone. The analytics page's site
   // switch sends it; with no site this is Talmud's traffic, as before.
   app.get('/api/usage/activity', (c) => {

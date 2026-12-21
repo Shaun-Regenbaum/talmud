@@ -22,8 +22,7 @@
   margin: 0.85rem 0 0.5rem;
   font-size: 0.95rem;
 }
-.study-report p,
-.tanach-generation > p {
+.study-report p {
   margin: 0.25rem 0 0.75rem;
   color: var(--muted);
   font-size: 0.88rem;
