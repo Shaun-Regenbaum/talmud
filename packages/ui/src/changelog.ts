@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'One clear paragraph on each rare-word card',
+    body: 'On tanach.dev, 1,700 word cards had two paragraphs that said much the same thing. Each now has one paragraph that says it once. The short meaning at the top of 324 cards no longer carries a verse or a commentator’s name. The paragraph below says where and who.',
+  },
+  {
+    date: '2026-12-21',
     title: 'Compare a rare word with its shoresh at a glance',
     body: 'On tanach.dev the rare-word card now gives two counts in the same words, one under the other: how often this word appears in Tanach, and how often its whole shoresh does. A word that appears twice from a shoresh that appears 269 times now shows both numbers. The related word has a line of its own.',
   },
