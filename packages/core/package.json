@@ -25,17 +25,17 @@
     "./links/*": "./src/links/*.ts"
   },
   "dependencies": {
-    "@cfworker/json-schema": "^4.1.1",
-    "@cloudflare/codemode": "^0.5.2",
+    "@cfworker/json-schema": "^4.1.9",
+    "@cloudflare/codemode": "^0.5.10",
     "@hono/mcp": "^0.4.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "hono": "^5.0.3"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260914.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "22",
     "miniflare": "4.20260730.0",
     "typescript": "^5.7.0",
-    "vitest": "^5.0.0"
+    "vitest": "^5.1.2"
   }
 }
