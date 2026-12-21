@@ -41,6 +41,16 @@ describe('the /usage/data proxy to the Talmud Worker', () => {
     for (const s of seen) expect(s.headers.get('x-studio-secret')).toBeNull();
   });
 
+  it('passes on the site switch and nothing else from the query', async () => {
+    const { binding, seen } = talmudBinding();
+    await call('/usage/data/api/usage/activity?site=tanach&bypass_cache=1', { TALMUD: binding });
+    await call('/usage/data/api/billing?site=elsewhere&from=2020-01-01', { TALMUD: binding });
+    expect(seen.map((s) => new URL(s.url).pathname + new URL(s.url).search)).toEqual([
+      '/api/usage/activity?site=tanach',
+      '/api/billing',
+    ]);
+  });
+
   it('does not forward a report check-off', async () => {
     const { binding, seen } = talmudBinding();
     const res = await call(

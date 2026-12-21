@@ -2350,7 +2350,15 @@ const CATALOG = {
     he: 'אנליטיקה',
   },
   'usage.tanach.back': { en: 'Back to Tanach', he: 'חזרה לתנ״ך' },
-  'usage.cost.reader': { en: 'Costs by reader', he: 'עלויות לפי אתר' },
+  'usage.site': { en: 'Site', he: 'אתר' },
+  'usage.otherSite': {
+    en: 'the server answered for the other site',
+    he: 'השרת השיב עבור האתר השני',
+  },
+  'usage.health.tanachNone': {
+    en: 'tanach.dev does not record speed, cache use or errors yet, so there is nothing to show here.',
+    he: 'tanach.dev עדיין לא רושם מהירות, שימוש במטמון או שגיאות, ולכן אין כאן מה להציג.',
+  },
   'usage.tanach.costPeriod': {
     en: 'All recorded Tanach calls. Choose a breakdown to see where the money went.',
     he: 'כל הקריאות שנרשמו בתנ״ך. בחרו פירוט כדי לראות על מה הוצא הכסף.',

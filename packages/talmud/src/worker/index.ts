@@ -427,7 +427,11 @@ app.get('/api/billing', async (c) => {
   ) {
     return c.json({ error: 'Use valid dates spanning at most 366 days' }, 400);
   }
-  return c.json(await billingSummary(c.env.BILLING_DB, c.env.BILLING_APP, from, through));
+  // Both readers record into this one database. `?site=tanach` reads Tanach's
+  // rows for the analytics page's site switch, the same rows tanach.dev's own
+  // /api/billing returns.
+  const app = c.req.query('site') === 'tanach' ? 'tanach' : c.env.BILLING_APP;
+  return c.json(await billingSummary(c.env.BILLING_DB, app, from, through));
 });
 
 /** The public name. Every other hostname on this worker is an alias for it. */

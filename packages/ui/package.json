@@ -30,6 +30,7 @@
     "./Button": "./src/Button.tsx",
     "./Prose": "./src/Prose.tsx",
     "./LangToggle": "./src/LangToggle.tsx",
+    "./SegmentedSwitch": "./src/SegmentedSwitch.tsx",
     "./GeoMap": "./src/GeoMap.tsx",
     "./geo/labels": "./src/geo/labels.ts",
     "./WorldBubbleMap": "./src/WorldBubbleMap.tsx",

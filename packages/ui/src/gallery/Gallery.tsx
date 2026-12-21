@@ -7,6 +7,7 @@ import { PageNavigation } from '../PageNavigation';
 import { Pill, PillRow } from '../Pill';
 import { Prose } from '../Prose';
 import { ReaderHeader } from '../ReaderHeader';
+import { SegmentedSwitch } from '../SegmentedSwitch';
 import { Select } from '../Select';
 import { ToolbarMenu } from '../ToolbarMenu';
 import { ArgumentExample } from './ArgumentExample';
@@ -55,6 +56,7 @@ export function Gallery(): JSX.Element {
     window.history.replaceState(null, '', url);
   };
   const [reader, setReader] = createSignal<'talmud' | 'tanach'>('talmud');
+  const [site, setSite] = createSignal<'talmud' | 'tanach'>('talmud');
   const [section, setSection] = createSignal(0);
   const [pressed, setPressed] = createSignal(false);
   const [drawer, setDrawer] = createSignal(false);
@@ -265,6 +267,19 @@ export function Gallery(): JSX.Element {
                     <p class="gallery-caption">LangToggle</p>
                     <LangToggle lang={lang()} onChange={setLang} />
                     {source('LangToggle')}
+                  </div>
+                  <div>
+                    <p class="gallery-caption">SegmentedSwitch</p>
+                    <SegmentedSwitch
+                      label="Site"
+                      value={site()}
+                      options={[
+                        { value: 'talmud', label: 'talmud.dev' },
+                        { value: 'tanach', label: 'tanach.dev' },
+                      ]}
+                      onChange={setSite}
+                    />
+                    {source('SegmentedSwitch')}
                   </div>
                 </div>
               </section>

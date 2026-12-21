@@ -19,24 +19,37 @@ export interface LedgerSummary {
   byProducer: Array<{ producer: string; attempts: number; billedNanos: number }>;
 }
 
-export function BillingLedger() {
+/** Recorded charges for one site. Both sites record into the same database,
+ *  so Tanach's are read with `?site=tanach`. With no site, it is the site that
+ *  answers the request. A new `revision` reads them again. */
+export function BillingLedger(props: { site?: 'talmud' | 'tanach'; revision?: number }) {
   const request = useDashboardRequest();
-  const [ledger] = createResource(async () => {
-    const response = await request('/api/billing');
-    if (!response.ok) throw new Error('Billing ledger unavailable');
-    return (await response.json()) as LedgerSummary;
-  });
+  const address = () => (props.site === 'tanach' ? '/api/billing?site=tanach' : '/api/billing');
+  const [answer] = createResource(
+    () => [address(), props.revision ?? 0] as const,
+    async ([from]) => {
+      const response = await request(from);
+      if (!response.ok) throw new Error('Billing ledger unavailable');
+      return { from, data: (await response.json()) as LedgerSummary };
+    },
+  );
+  // The last answer stays up while a newer one loads, unless it is the other
+  // site's.
+  const ledger = (): LedgerSummary | undefined => {
+    if (answer.state !== 'ready' && answer.state !== 'refreshing') return undefined;
+    return answer.latest?.from === address() ? answer.latest.data : undefined;
+  };
   const dollars = (n: number) => `$${(n / 1e9).toFixed(4)}`;
   const count = (n: number) => new Intl.NumberFormat(lang()).format(n);
   return (
     <>
-      <Show when={ledger.state === 'errored'}>
+      <Show when={answer.state === 'errored'}>
         <StatusMessage tone="error">{t('usage.ledger.unavailable')}</StatusMessage>
       </Show>
-      <Show when={ledger.state === 'pending'}>
+      <Show when={answer.loading && !ledger()}>
         <StatusMessage tone="loading">{t('usage.ledger.loading')}</StatusMessage>
       </Show>
-      <Show when={ledger.state === 'ready' && ledger()}>
+      <Show when={ledger()}>
         {(data) => (
           <MetricSummary
             title={t('usage.ledger.title')}

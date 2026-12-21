@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchZoneActivity } from '../src/worker/cf-zone-analytics';
+import { fetchZoneActivity, usageSite } from '../src/worker/cf-zone-analytics';
 
 // Build a GraphQL httpRequests1dGroups response for one zone.
 function zoneResponse(
@@ -118,5 +118,33 @@ describe('fetchZoneActivity multi-zone', () => {
     expect(act.ok).toBe(false);
     expect(act.error).toContain('A');
     expect(act.error).toContain('B');
+  });
+});
+
+describe('fetchZoneActivity for tanach.dev', () => {
+  it('reads the Tanach zone list and leaves the Talmud zones out', async () => {
+    const fetch = mockFetchByZone({
+      A: zoneResponse([{ date: '2026-06-02', requests: 100, uniques: 10 }]),
+      T: zoneResponse([{ date: '2026-06-02', requests: 7, uniques: 3 }]),
+    });
+    vi.stubGlobal('fetch', fetch);
+    const env = { ...TOK, CF_ZONE_TAG: 'A', CF_ZONE_TAG_TANACH: 'T' };
+    const tanach = await fetchZoneActivity(env, 30, 'tanach');
+    expect(tanach.totals?.day).toMatchObject({ requests: 7, visits: 3 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // With no site, the answer is Talmud's, as it was before the switch.
+    expect((await fetchZoneActivity(env, 30)).totals?.day.requests).toBe(100);
+  });
+
+  it('names the missing var when the Tanach zone is not set', async () => {
+    const act = await fetchZoneActivity({ ...TOK, CF_ZONE_TAG: 'A' }, 30, 'tanach');
+    expect(act.configured).toBe(false);
+    expect(act.error).toContain('CF_ZONE_TAG_TANACH');
+  });
+
+  it('treats any site but tanach as talmud', () => {
+    expect(usageSite('tanach')).toBe('tanach');
+    expect(usageSite(undefined)).toBe('talmud');
+    expect(usageSite('constructor')).toBe('talmud');
   });
 });
