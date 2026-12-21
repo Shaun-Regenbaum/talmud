@@ -1,6 +1,7 @@
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { App } from '../src/client/App';
+import { Layout, Router } from '../src/client/router';
 import calendar from './fixtures/weekly-parsha.json';
 
 vi.hoisted(() => {
@@ -55,9 +56,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount(search = '') {
-  window.history.replaceState(null, '', `/${search}`);
-  dispose = render(() => <App />, document.body);
+function mount(address = '/') {
+  window.history.replaceState(null, '', address);
+  dispose = render(() => <Router>{(props) => <Layout {...props} />}</Router>, document.body);
 }
 
 async function finishCalendar() {
@@ -85,7 +86,7 @@ const choices = [
   {
     name: 'browser history',
     choose: () => {
-      window.history.replaceState(null, '', '?book=Exodus&chapter=3');
+      window.history.replaceState(null, '', '/chapter/Exodus/3');
       window.dispatchEvent(new PopStateEvent('popstate'));
     },
     book: 'Exodus',
@@ -97,10 +98,16 @@ describe('weekly reading default', () => {
   it('opens the weekly portion when the reader has not chosen a passage', async () => {
     mount();
     expect(requests.some((url) => url.startsWith('/api/chapter/'))).toBe(false);
+    const length = window.history.length;
     await finishCalendar();
     expect(requests).toContain(
       `/api/chapter/${calendar.response.book}/${calendar.response.chapter}`,
     );
+    // The address names the portion, in place of the bare visit.
+    expect(window.location.pathname).toBe(
+      `/chapter/${calendar.response.book}/${calendar.response.chapter}`,
+    );
+    expect(window.history.length).toBe(length);
   });
 
   it.each(choices)(
@@ -108,6 +115,8 @@ describe('weekly reading default', () => {
     ({ choose, book, chapter }) => {
       mount();
       choose();
+      // Solid 2 applies the choice when its batch flushes, not inside the click.
+      flush();
       expect(requests.filter((url) => url.startsWith('/api/chapter/'))).toEqual([
         `/api/chapter/${book}/${chapter}`,
       ]);
@@ -120,9 +129,7 @@ describe('weekly reading default', () => {
       mount();
       choose();
       await finishCalendar();
-      const params = new URLSearchParams(window.location.search);
-      expect(params.get('book')).toBe(book);
-      expect(params.get('chapter')).toBe(String(chapter));
+      expect(window.location.pathname).toBe(`/chapter/${book}/${chapter}`);
       expect(requests.filter((url) => url.startsWith('/api/chapter/'))).toEqual([
         `/api/chapter/${book}/${chapter}`,
       ]);
@@ -130,10 +137,40 @@ describe('weekly reading default', () => {
   );
 
   it('preserves an explicit book and chapter', async () => {
-    mount('?book=Exodus&chapter=3');
+    mount('/chapter/Exodus/3');
     expect(requests).toContain('/api/chapter/Exodus/3');
     await finishCalendar();
-    expect(window.location.search).toBe('?book=Exodus&chapter=3');
+    expect(window.location.pathname).toBe('/chapter/Exodus/3');
+  });
+
+  it('reads a book name with spaces from the address', () => {
+    mount('/chapter/I_Samuel/3?lang=he');
+    expect(requests).toContain('/api/chapter/I%20Samuel/3');
+  });
+
+  it('corrects an address that names no real chapter', async () => {
+    mount('/chapter/Exodus/zero');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(window.location.pathname).toBe('/chapter/Exodus/1');
+    expect(requests).toContain('/api/chapter/Exodus/1');
+  });
+
+  it('adds a history entry for each chapter, so Back returns to the last one', async () => {
+    mount('/chapter/Exodus/3');
+    await finishCalendar();
+    const length = window.history.length;
+    nextChapter();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(window.location.pathname).toBe('/chapter/Exodus/4');
+    expect(window.history.length).toBe(length + 1);
+    window.history.back();
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/chapter/Exodus/3'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requests.filter((url) => url.startsWith('/api/chapter/'))).toEqual([
+      '/api/chapter/Exodus/3',
+      '/api/chapter/Exodus/4',
+      '/api/chapter/Exodus/3',
+    ]);
   });
 
   it('falls back to Genesis 1 when the calendar fails', async () => {

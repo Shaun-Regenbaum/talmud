@@ -1,6 +1,9 @@
 /** Names in the text that might be this sage but were placed on someone else or left open. Machine reading, shown as such. */
+
+import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
-import { createResource, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import type { SageMaybe } from '../lib/sage-graph/sage-maybe';
 import { lang, t } from './i18n';
 import { sefariaUrl } from './sageInteractions';

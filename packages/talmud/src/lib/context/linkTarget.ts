@@ -9,13 +9,16 @@
  * this a Bavli daf / how do I navigate there". This pure resolver centralizes
  * that so they all agree; the chip/view layers build on it.
  *
- * Pure + DOM-free: returns either a RELATIVE in-app reader href (`?tractate=&
- * page=`) or an ABSOLUTE cross-app href (the Tanach reader), with `external`
+ * Pure + DOM-free: returns either a RELATIVE in-app reader href
+ * (`/daf/<tractate>/<page>`) or an ABSOLUTE cross-app href (the Tanach reader's
+ * `/chapter/<Book>/<chapter>`), with `external`
  * saying which — so it needs no `window` and is unit-testable.
  */
 
 import type { AnchorCoord } from '@corpus/core/context/coord';
 import { coordLabel } from '@corpus/core/context/types';
+import { chapterHref } from '@corpus/core/links/tanach';
+import { dafHref } from '../routes';
 import { codifierShort, corpusOfSpine } from './externalSpines.ts';
 
 /** Which text family a target belongs to. Context-free (a function of the coord
@@ -29,7 +32,7 @@ export interface LinkTarget {
   /** Whether we can open this target (the Bavli daf in our reader, a pasuk in
    *  the sister Tanach reader). */
   navigable: boolean;
-  /** The href when navigable: a RELATIVE in-app URL (`?tractate=&page=`) for a
+  /** The href when navigable: an in-app path (`/daf/<tractate>/<page>`) for a
    *  Bavli daf, or an ABSOLUTE cross-app URL for a pasuk; null otherwise. */
   href: string | null;
   /** True when `href` points to another app/site (open in a new tab); false for
@@ -43,8 +46,13 @@ const BAVLI_PAGE = /^\d+[ab]$/;
 
 /** The sister Tanach reader — a pasuk link opens the containing chapter there.
  *  Its canonical name: tanach.shaunregenbaum.com still resolves but redirects
- *  here, so linking straight to tanach.dev saves readers the extra hop. */
-const TANACH_APP = 'https://tanach.dev';
+ *  here, so linking straight to tanach.dev saves readers the extra hop. The
+ *  preview at v2.talmud.dev links to the Tanach preview beside it instead. */
+function tanachApp(): string {
+  return globalThis.location?.hostname === 'v2.talmud.dev'
+    ? 'https://v2.tanach.dev'
+    : 'https://tanach.dev';
+}
 
 export function linkCorpus(c: AnchorCoord): LinkCorpus {
   // An external corpus spine the daf links INTO: a pasuk ('tanach') or a
@@ -66,7 +74,7 @@ export function linkTarget(c: AnchorCoord): LinkTarget {
   if (corpus === 'tanach') {
     // A pasuk: "Genesis 19:5", opening the chapter in the Tanach reader.
     const label = `${c.tractate} ${c.page}${c.seg >= 0 ? `:${c.seg}` : ''}`;
-    const href = `${TANACH_APP}/?book=${encodeURIComponent(c.tractate)}&chapter=${encodeURIComponent(c.page)}`;
+    const href = `${tanachApp()}${chapterHref(c.tractate, c.page)}`;
     return { label, corpus, navigable: true, href, external: true };
   }
   if (corpus === 'halacha') {
@@ -84,9 +92,7 @@ export function linkTarget(c: AnchorCoord): LinkTarget {
     };
   }
   const navigable = corpus === 'bavli';
-  const href = navigable
-    ? `?tractate=${encodeURIComponent(c.tractate)}&page=${encodeURIComponent(c.page)}`
-    : null;
+  const href = navigable ? dafHref(c.tractate, c.page) : null;
   return { label: coordLabel(c), corpus, navigable, href, external: false };
 }
 

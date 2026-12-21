@@ -1,6 +1,6 @@
 /**
  * The tutorial coach — walks you around the REAL daf rendered behind it on the
- * #tutorial page. Most steps ask you to do something on the page and wait for
+ * /tutorial page. Most steps ask you to do something on the page and wait for
  * you to do it:
  *
  *   • Asking: the page is dimmed except for what to tap, which gets a ring.
@@ -22,21 +22,12 @@
  *     scrolled into the free area above it. A note opens from the bottom too;
  *     it is padded by the card's height so the two do not overlap.
  */
-import {
-  createEffect,
-  createSignal,
-  For,
-  type JSX,
-  on,
-  onCleanup,
-  onMount,
-  Show,
-  untrack,
-} from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { colorForKind, GutterGlyph, type GutterKind } from './GutterIcons';
 import { colorForGeneration, type GenerationId } from './generations';
 import { lang, t } from './i18n';
+import { goTo, readerHref } from './navigate';
 import './tutorial.css';
 import {
   closeTutorialNote,
@@ -104,12 +95,12 @@ export function TutorialCoach(): JSX.Element {
   const [isMobile, setIsMobile] = createSignal(
     typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 767px)').matches,
   );
-  createEffect(() => {
+  onSettled(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(max-width: 767px)');
     const update = () => setIsMobile(mq.matches);
     mq.addEventListener('change', update);
-    onCleanup(() => mq.removeEventListener('change', update));
+    return () => mq.removeEventListener('change', update);
   });
 
   // A finger, whatever the screen's width: a tablet shows the wide layout but
@@ -137,9 +128,12 @@ export function TutorialCoach(): JSX.Element {
   // away from it, so it covers neither the note nor the lines the note is
   // about. It stays there for the rest of the step.
   const [docked, setDocked] = createSignal(false);
-  createEffect(() => {
-    if (!isMobile() && done() && tutorialSeen().note !== null) setDocked(true);
-  });
+  createEffect(
+    () => !isMobile() && done() && tutorialSeen().note !== null,
+    (noteOpened) => {
+      if (noteOpened) setDocked(true);
+    },
+  );
 
   const [rect, setRectRaw] = createSignal<DOMRect | null>(null);
   const [openRect, setOpenRect] = createSignal<DOMRect | null>(null);
@@ -194,6 +188,12 @@ export function TutorialCoach(): JSX.Element {
     );
   };
   let cardEl: HTMLDivElement | undefined;
+  const [cardH, setCardH] = createSignal(0);
+  const cardRo =
+    typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => setCardH(cardEl?.offsetHeight ?? 0))
+      : null;
+  let cardWatched = false;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   // Set when the tour is taken down. A frame or timer queued before that must
   // not measure, retry or scroll the ordinary reader afterwards.
@@ -212,7 +212,7 @@ export function TutorialCoach(): JSX.Element {
     setTutorialHeader(false);
     triggerTutorialTap('clear');
     markCompleted();
-    window.location.hash = 'daf';
+    goTo(readerHref());
   };
   const next = () => (isLast() ? finish() : setI(i() + 1));
   const back = () => setI(Math.max(0, i() - 1));
@@ -267,6 +267,10 @@ export function TutorialCoach(): JSX.Element {
 
   const measure = (attempt = 0, passive = false) => {
     if (gone) return;
+    if (cardEl && !cardWatched) {
+      cardRo?.observe(cardEl);
+      cardWatched = true;
+    }
     if (!passive) clearTimeout(retryTimer);
     const s = step();
     const open = s.tryIt?.open ? document.querySelector<HTMLElement>(s.tryIt.open) : null;
@@ -277,7 +281,7 @@ export function TutorialCoach(): JSX.Element {
     } else setOpenRect(null);
     if (!s.ring) {
       setRect(null);
-      reposition();
+      reposition(null);
       return;
     }
     let targets = ringEls();
@@ -285,7 +289,7 @@ export function TutorialCoach(): JSX.Element {
     // opened may land under it (they can click any word, not only the ringed
     // one). Once the step is done the card is placed beside the popup instead.
     besidePopup = false;
-    if (untrack(done) && !isMobile()) {
+    if (done() && !isMobile()) {
       const popup = Array.from(
         document.querySelectorAll<HTMLElement>('.daf-word-active, .translation-popup'),
       );
@@ -296,7 +300,7 @@ export function TutorialCoach(): JSX.Element {
     }
     if (!targets.length) {
       setRect(null);
-      reposition();
+      reposition(null);
       // Marks / notes load async — keep looking for a few seconds, then settle
       // into the centered fallback if the target genuinely never appears.
       if (!passive && attempt < 40) retryTimer = setTimeout(() => measure(attempt + 1), 150);
@@ -312,7 +316,7 @@ export function TutorialCoach(): JSX.Element {
     // Scroll the target into the area the card won't cover. Not on a passive
     // re-measure (that would fight the reader's own scrolling), and not once
     // the step is done (the page should stay where the reader left it).
-    if (!passive && !untrack(done)) {
+    if (!passive && !done()) {
       if (isMobile()) {
         const lr = lead.getBoundingClientRect();
         const sheetTop = cardEl
@@ -341,24 +345,18 @@ export function TutorialCoach(): JSX.Element {
     const top = Math.min(...rs.map((r) => r.top));
     const right = Math.max(...rs.map((r) => r.right));
     const bottom = Math.max(...rs.map((r) => r.bottom));
-    setRect(new DOMRect(left, top, right - left, bottom - top));
-    reposition();
+    const measured = new DOMRect(left, top, right - left, bottom - top);
+    setRect(measured);
+    reposition(measured);
   };
-  onCleanup(() => {
-    gone = true;
-    clearTimeout(retryTimer);
-    clearTimeout(settleTimer);
-    clearTimeout(scrollTimer);
-    for (const id of stepTimers) clearTimeout(id);
-    ro?.disconnect();
-  });
 
-  const reposition = () => {
+  // Takes the rect just written by setRect: rect() would still return the
+  // previous value until the write is flushed.
+  const reposition = (r: DOMRect | null) => {
     if (isMobile()) {
       setPos(null);
       return;
     } // mobile uses a fixed sheet, not side math
-    const r = rect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const cw = cardEl?.offsetWidth || 380;
@@ -369,8 +367,8 @@ export function TutorialCoach(): JSX.Element {
     // Once the reader has done the step the card holds its place, so it never
     // jumps out from under the pointer. It is still kept on screen if the
     // window shrinks.
-    const held = untrack(pos);
-    if (untrack(done) && held && !besidePopup) {
+    const held = pos();
+    if (done() && held && !besidePopup) {
       if (held.mode === 'anchor') {
         const top = clampTop(held.top);
         const left = clampLeft(held.left);
@@ -422,7 +420,8 @@ export function TutorialCoach(): JSX.Element {
   // open the phone's header drawer if the step points into it, then measure
   // once layout settles.
   createEffect(
-    on(step, (s) => {
+    () => step(),
+    (s) => {
       for (const id of stepTimers) clearTimeout(id);
       stepTimers.clear();
       setDone(false);
@@ -441,33 +440,45 @@ export function TutorialCoach(): JSX.Element {
       // Content and the autoscroll settle async — re-measure a few times so
       // the ring lands on the settled target.
       for (const ms of [250, 600, 1200, 2200]) later(() => measure(0, true), ms);
-    }),
+    },
   );
 
   // The reader did what the step asked.
-  createEffect(() => {
-    const tryIt = step().tryIt;
-    if (!tryIt || !armed() || done()) return;
-    if (tryIt.done(tutorialSeen())) setDone(true);
-  });
+  createEffect(
+    () => {
+      const tryIt = step().tryIt;
+      return !!tryIt && armed() && !done() && tryIt.done(tutorialSeen());
+    },
+    (didIt) => {
+      if (didIt) setDone(true);
+    },
+  );
 
   // An open note is lifted above the shield so it can be scrolled and used,
   // and on a phone it is told how tall the card is so it can stay clear of it.
-  const [cardH, setCardH] = createSignal(0);
-  createEffect(() => {
-    const noteOpen = tutorialSeen().note !== null;
-    setTutorialNoteInteractive(noteOpen);
-    document.documentElement.classList.toggle('tour-note-open', noteOpen);
-    document.documentElement.style.setProperty(
-      '--tour-card-h',
-      noteOpen && isMobile() ? `${cardH() + MOBILE_BAR + 8}px` : '0px',
-    );
-  });
+  createEffect(
+    () => ({ noteOpen: tutorialSeen().note !== null, phone: isMobile(), height: cardH() }),
+    ({ noteOpen, phone, height }) => {
+      setTutorialNoteInteractive(noteOpen);
+      document.documentElement.classList.toggle('tour-note-open', noteOpen);
+      document.documentElement.style.setProperty(
+        '--tour-card-h',
+        noteOpen && phone ? `${height + MOBILE_BAR + 8}px` : '0px',
+      );
+    },
+  );
 
-  // Keep the cutout + sheet glued to the target through scroll / resize — and,
-  // on mobile, through pinch-zoom and the URL-bar show/hide, which fire on the
-  // visualViewport (not window) and move where "fixed" actually paints.
-  createEffect(() => {
+  // Set up and torn down in onSettled: a signal write in the component body or
+  // in an onCleanup callback throws in dev.
+  onSettled(() => {
+    // While the tour is up, QAPanels pre-warm a few suggested answers so a
+    // question in an open note clicks through instantly.
+    setTutorialPrefetch(true);
+    document.documentElement.classList.add('tour-on');
+
+    // Keep the cutout + sheet glued to the target through scroll / resize — and,
+    // on mobile, through pinch-zoom and the URL-bar show/hide, which fire on the
+    // visualViewport (not window) and move where "fixed" actually paints.
     // Re-measure only. Asking the page to scroll again from inside a scroll
     // event restarts the smooth scroll every frame, which made it crawl.
     const onMove = () => {
@@ -475,6 +486,7 @@ export function TutorialCoach(): JSX.Element {
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => setScrolling(false), 150);
       requestAnimationFrame(() => {
+        if (gone) return;
         readVp();
         measure(0, true);
       });
@@ -485,43 +497,11 @@ export function TutorialCoach(): JSX.Element {
     const v = typeof window !== 'undefined' ? window.visualViewport : null;
     v?.addEventListener('resize', onMove);
     v?.addEventListener('scroll', onMove);
-    onCleanup(() => {
-      window.removeEventListener('resize', onMove);
-      window.removeEventListener('scroll', onMove, true);
-      v?.removeEventListener('resize', onMove);
-      v?.removeEventListener('scroll', onMove);
-    });
-  });
-
-  // While the tour is up, QAPanels pre-warm a few suggested answers so a
-  // question in an open note clicks through instantly.
-  setTutorialPrefetch(true);
-  document.documentElement.classList.add('tour-on');
-  onCleanup(() => {
-    closeTutorialNote();
-    setTutorialHeader(false);
-    triggerTutorialTap('clear');
-    setTutorialPrefetch(false);
-    setTutorialNoteInteractive(false);
-    const root = document.documentElement;
-    root.classList.remove('tour-on', 'tour-note-open');
-    root.removeAttribute('data-tour-step');
-    root.style.removeProperty('--tour-card-h');
-  });
-
-  onMount(() => {
-    const cardRo =
-      typeof ResizeObserver !== 'undefined' && cardEl
-        ? new ResizeObserver(() => setCardH(cardEl?.offsetHeight ?? 0))
-        : null;
-    if (cardEl) cardRo?.observe(cardEl);
-    onCleanup(() => cardRo?.disconnect());
 
     // The page can shift under a ring with no scroll or resize to announce it
     // (a note panel opening beside the text moves every word). A slow passive
     // re-measure keeps the ring on its target through that.
     const follow = setInterval(() => measure(0, true), 500);
-    onCleanup(() => clearInterval(follow));
 
     // Capture phase, and stopped here: the reader behind the tour turns the
     // page on the same arrow keys.
@@ -536,7 +516,33 @@ export function TutorialCoach(): JSX.Element {
       e.stopPropagation();
     };
     window.addEventListener('keydown', onKey, true);
-    onCleanup(() => window.removeEventListener('keydown', onKey, true));
+
+    return () => {
+      // A frame or timer queued before this must do nothing afterwards.
+      gone = true;
+      clearTimeout(retryTimer);
+      clearTimeout(settleTimer);
+      clearTimeout(scrollTimer);
+      for (const id of stepTimers) clearTimeout(id);
+      clearInterval(follow);
+      ro?.disconnect();
+      cardRo?.disconnect();
+      window.removeEventListener('resize', onMove);
+      window.removeEventListener('scroll', onMove, true);
+      v?.removeEventListener('resize', onMove);
+      v?.removeEventListener('scroll', onMove);
+      window.removeEventListener('keydown', onKey, true);
+
+      closeTutorialNote();
+      setTutorialHeader(false);
+      triggerTutorialTap('clear');
+      setTutorialPrefetch(false);
+      setTutorialNoteInteractive(false);
+      const root = document.documentElement;
+      root.classList.remove('tour-on', 'tour-note-open');
+      root.removeAttribute('data-tour-step');
+      root.style.removeProperty('--tour-card-h');
+    };
   });
 
   // ── What is lit, what takes taps ──────────────────────────────────────────
@@ -745,8 +751,7 @@ export function TutorialCoach(): JSX.Element {
         <Show when={lit()} fallback={<div class="tour-dim" aria-hidden="true" />}>
           {(b) => (
             <div
-              class="tour-cutout"
-              classList={{ 'is-moving': !scrolling() }}
+              class={['tour-cutout', { 'is-moving': !scrolling() }]}
               aria-hidden="true"
               style={boxStyle(b())}
             />
@@ -756,8 +761,7 @@ export function TutorialCoach(): JSX.Element {
 
       <Show when={ringShown()}>
         <div
-          class="tour-ring"
-          classList={{ 'is-moving': !scrolling(), 'is-inviting': asking() }}
+          class={['tour-ring', { 'is-moving': !scrolling(), 'is-inviting': asking() }]}
           aria-hidden="true"
           style={boxStyle(ringBox())}
         />
@@ -775,8 +779,7 @@ export function TutorialCoach(): JSX.Element {
 
       <div
         ref={cardEl}
-        class="tour-card"
-        classList={{ 'is-sheet': isMobile() }}
+        class={['tour-card', { 'is-sheet': isMobile() }]}
         role="dialog"
         aria-label={t('tutorial.help.title')}
         style={cardStyle()}
@@ -787,9 +790,7 @@ export function TutorialCoach(): JSX.Element {
             role="img"
             aria-label={t('tutorial.progress', { n: i() + 1, total })}
           >
-            <For each={TOUR_STEPS}>
-              {(_, idx) => <span classList={{ 'is-past': idx() <= i() }} />}
-            </For>
+            <For each={TOUR_STEPS}>{(_, idx) => <span class={{ 'is-past': idx() <= i() }} />}</For>
           </div>
           {/* In words, not ×: an open note has two × buttons of its own. */}
           <button type="button" class="tour-exit" onClick={finish}>

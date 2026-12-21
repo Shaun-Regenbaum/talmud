@@ -41,6 +41,9 @@
       },
       "suspicious": {
         "noConsole": "off"
+      },
+      "a11y": {
+        "useFocusableInteractive": "off"
       }
     }
   }

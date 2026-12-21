@@ -1,5 +1,6 @@
 import { ReadingMap } from '@corpus/ui/ReadingMap';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+
 import { formatGeneratedText } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew';
 import { layoutParshaColumn, type ParshaStudy } from '../lib/parsha';

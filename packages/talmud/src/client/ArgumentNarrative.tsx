@@ -7,7 +7,9 @@
  * an LLM call only when a dev opens a narrative section.
  */
 
-import { createEffect, createResource, createSignal, For, type JSX, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, Show } from 'solid-js';
 import { finishDisplayText } from './displayText';
 import { lang, t } from './i18n';
 import { runProducer } from './runProducer';
@@ -80,12 +82,13 @@ export default function ArgumentNarrative(props: {
   // card kind, not the section), so reset the active beat + clear any daf
   // highlight when the section changes — otherwise the previous section's beat
   // selection bleeds into the next one.
-  createEffect(() => {
-    void props.section.startSegIdx;
-    void props.section.endSegIdx;
-    setActiveBeat(null);
-    props.onHighlight?.(null);
-  });
+  createEffect(
+    () => [props.section.startSegIdx, props.section.endSegIdx],
+    () => {
+      setActiveBeat(null);
+      props.onHighlight?.(null);
+    },
+  );
 
   return (
     <div style={{ 'margin-top': '0.6rem' }}>
@@ -212,7 +215,7 @@ export default function ArgumentNarrative(props: {
                         }}
                         // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the beat stays an li in the DOM so the ol keeps valid children; a nested button would change the reader layout
                         role="button"
-                        tabIndex={0}
+                        tabindex={0}
                         title={anchored() ? 'Highlight this beat on the daf' : undefined}
                         style={{
                           'font-size': '0.82rem',

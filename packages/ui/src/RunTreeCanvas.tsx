@@ -1,4 +1,5 @@
 import { graphCardStyle } from './Graph';
+
 /**
  * @corpus/ui — RunTreeCanvas.
  *
@@ -14,7 +15,8 @@ import { graphCardStyle } from './Graph';
  * Arrows point dependency → consumer.
  */
 
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import { GraphEdge } from './GraphEdge';
 import {
   AuthorityBadge,
@@ -141,7 +143,7 @@ export function RunTreeCanvas(props: RunTreeCanvasProps): JSX.Element {
                   // biome-ignore lint/a11y/useSemanticElements: node card contains a nested expand <button>; a native button cannot contain another button
                   <div
                     role="button"
-                    tabIndex={0}
+                    tabindex={0}
                     onClick={() => activate(id)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {

@@ -1,5 +1,6 @@
 import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
-import { createEffect, createSignal, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, Show } from 'solid-js';
 import { t } from './i18n';
 
 export interface CommentaryComment {
@@ -95,33 +96,42 @@ export function CommentaryPicker(props: CommentaryPickerProps): JSX.Element {
   const [translations, setTranslations] = createSignal<Record<string, TxState>>({});
 
   // Kick translation fetches for any visible comment without its own English.
-  createEffect(() => {
-    const comments = props.activeComments;
-    if (!comments || comments.length === 0) return;
-    for (const c of comments) {
-      if (c.textEn?.trim()) continue;
-      const state = translations()[c.sourceRef];
-      const cached = translationCache.get(c.sourceRef);
-      if (cached !== undefined) {
-        if (state?.state !== 'ready') {
-          setTranslations((prev) => ({ ...prev, [c.sourceRef]: { state: 'ready', text: cached } }));
+  createEffect(
+    () => {
+      const comments = props.activeComments;
+      if (!comments || comments.length === 0) return null;
+      return { comments, known: translations(), tractate: props.tractate, page: props.page };
+    },
+    (input) => {
+      if (!input) return;
+      for (const c of input.comments) {
+        if (c.textEn?.trim()) continue;
+        const state = input.known[c.sourceRef];
+        const cached = translationCache.get(c.sourceRef);
+        if (cached !== undefined) {
+          if (state?.state !== 'ready') {
+            setTranslations((prev) => ({
+              ...prev,
+              [c.sourceRef]: { state: 'ready', text: cached },
+            }));
+          }
+          continue;
         }
-        continue;
+        if (state) continue;
+        setTranslations((prev) => ({ ...prev, [c.sourceRef]: { state: 'loading' } }));
+        void fetchTranslation(c, input.tractate, input.page)
+          .then((text) => {
+            setTranslations((prev) => ({ ...prev, [c.sourceRef]: { state: 'ready', text } }));
+          })
+          .catch((err) => {
+            setTranslations((prev) => ({
+              ...prev,
+              [c.sourceRef]: { state: 'error', error: String(err).slice(0, 160) },
+            }));
+          });
       }
-      if (state) continue;
-      setTranslations((prev) => ({ ...prev, [c.sourceRef]: { state: 'loading' } }));
-      void fetchTranslation(c, props.tractate, props.page)
-        .then((text) => {
-          setTranslations((prev) => ({ ...prev, [c.sourceRef]: { state: 'ready', text } }));
-        })
-        .catch((err) => {
-          setTranslations((prev) => ({
-            ...prev,
-            [c.sourceRef]: { state: 'error', error: String(err).slice(0, 160) },
-          }));
-        });
-    }
-  });
+    },
+  );
 
   return (
     <section

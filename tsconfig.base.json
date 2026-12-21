@@ -8,7 +8,7 @@
     "types": ["@cloudflare/workers-types", "vite/client"],
 
     "jsx": "preserve",
-    "jsxImportSource": "solid-js",
+    "jsxImportSource": "@solidjs/web",
 
     "strict": true,
     "noImplicitOverride": true,

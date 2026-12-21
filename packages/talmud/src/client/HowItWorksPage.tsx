@@ -8,7 +8,9 @@
  * (GET /api/marks + /api/enrichments) and the worked example from a real daf
  * (GET /api/daf + /api/daf-view), so the page documents what is deployed.
  */
-import { createMemo, createSignal, For, type JSX, onCleanup, onMount, Show } from 'solid-js';
+
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { familyColor, GraphLegend, HowItWorksGraph } from './HowItWorksGraph';
 import { useWorkedExample } from './howItWorks/example';
 import { assignLayers, buildGraph, type Graph, type GraphNode } from './howItWorks/graphModel';
@@ -77,7 +79,7 @@ function Disclosure(props: { title: string; children: JSX.Element }): JSX.Elemen
           'text-transform': 'uppercase',
           'letter-spacing': '0.06em',
         }}
-        aria-expanded={open()}
+        aria-expanded={open() ? 'true' : 'false'}
       >
         <span
           style={{ transform: open() ? 'rotate(90deg)' : 'none', transition: 'transform .12s' }}
@@ -455,7 +457,7 @@ export function HowItWorksPage(): JSX.Element {
     scrollTo('graph');
   };
 
-  onMount(() => {
+  onSettled(() => {
     const obs = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -466,7 +468,7 @@ export function HowItWorksPage(): JSX.Element {
       { rootMargin: '-15% 0px -75% 0px', threshold: 0 },
     );
     for (const el of sectionEls.values()) obs.observe(el);
-    onCleanup(() => obs.disconnect());
+    return () => obs.disconnect();
   });
 
   const toggleEntry = (id: string): void => {
@@ -526,7 +528,7 @@ export function HowItWorksPage(): JSX.Element {
                 <li>
                   <button
                     type="button"
-                    classList={{ 'is-active': active() === ch.id }}
+                    class={{ 'is-active': active() === ch.id }}
                     onClick={() => scrollTo(ch.id)}
                   >
                     {ch.title}
@@ -850,7 +852,7 @@ function DirectoryRow(props: {
       <button
         type="button"
         onClick={() => props.onToggle()}
-        aria-expanded={props.open}
+        aria-expanded={props.open ? 'true' : 'false'}
         style={{
           display: 'flex',
           'align-items': 'center',

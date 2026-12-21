@@ -4,7 +4,8 @@
  * both. The migration list below the maps names the travellers.
  */
 
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import type { GeoSplit } from '../lib/geographyModel';
 import { t } from './i18n';
 

@@ -1,7 +1,10 @@
-import { createResource, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { RouteSectionProps } from '@solidjs/router';
+import { createMemo, For, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import {
   graphPins,
-  parseSourcePersonHash,
+  parseSourcePerson,
   pinQuery,
   type ReadingPins,
   readingPins,
@@ -53,8 +56,7 @@ export function SourcePerson(props: {
     });
   return (
     <section
-      class="source-person"
-      classList={{ 'source-person-initial': !!person()?.initialReading }}
+      class={['source-person', { 'source-person-initial': !!person()?.initialReading }]}
       dir={lang() === 'he' ? 'rtl' : 'ltr'}
     >
       <Show when={person.loading || (waiting() && props.pinsLoading)}>
@@ -92,7 +94,7 @@ export function SourcePerson(props: {
                 {(person) => (
                   <p>
                     {t('initial.reviewedIdentity')}{' '}
-                    <a href={`#sages/${encodeURIComponent(person.id)}`}>{person.name}</a>
+                    <a href={pageHref('sages', person.id)}>{person.name}</a>
                   </p>
                 )}
               </For>
@@ -319,11 +321,11 @@ export function SourcePerson(props: {
 const linkPins = (person: SourcePersonData, page: ReadingPins | undefined) =>
   readingPins(person.revision, person.sourceRevisions) ?? page;
 
-export function SourcePersonPage() {
-  const [target, setTarget] = createSignal(parseSourcePersonHash(location.hash));
-  const update = () => setTarget(parseSourcePersonHash(location.hash));
-  window.addEventListener('hashchange', update);
-  onCleanup(() => window.removeEventListener('hashchange', update));
+/** /source-person/<id>?revision=..: the id is the rest of the path, the pins are the query. */
+export function SourcePersonPage(props: Partial<RouteSectionProps>) {
+  const target = createMemo(() =>
+    parseSourcePerson(props.params?.rest ?? '', props.location?.search ?? location.search),
+  );
   return (
     <main class="source-person-page">
       <Show

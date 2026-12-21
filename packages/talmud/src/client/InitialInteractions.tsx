@@ -1,7 +1,7 @@
 import { SourceCard } from '@corpus/ui/Study';
 import { createMemo, For, Show } from 'solid-js';
 import type { InitialReading, InitialRelationship } from '../lib/sage-graph/initial-readings';
-import { type ReadingPins, sourcePersonHash } from '../lib/sage-graph/reading-pins';
+import { type ReadingPins, sourcePersonHref } from '../lib/sage-graph/reading-pins';
 import { lang, t } from './i18n';
 import { PersonStatus } from './PersonStatus';
 import RabbiInteractions from './RabbiInteractions';
@@ -188,7 +188,7 @@ export function InitialInteractions(props: {
                 )}
                 fallback={<bdi>{lang() === 'he' ? partner.nameHe : partner.name}</bdi>}
               >
-                <a href={sourcePersonHash(partner.slug!, props.pins)}>
+                <a href={sourcePersonHref(partner.slug!, props.pins)}>
                   {lang() === 'he' ? partner.nameHe : partner.name}
                 </a>
               </Show>

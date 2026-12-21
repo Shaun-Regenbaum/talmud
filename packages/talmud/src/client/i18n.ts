@@ -20,6 +20,7 @@ import { createSignal } from 'solid-js';
 import { detectBrowserLang } from '../lib/browserLang';
 import { ES } from './i18n-es';
 import { FR } from './i18n-fr';
+import { goTo } from './navigate';
 
 /** One language runs the whole page: the interface text, the cards the
  *  worker writes, and the cache they are stored under. */
@@ -84,7 +85,9 @@ function applyLangToUrl(l: UiLang): void {
     const url = new URL(window.location.href);
     if (url.searchParams.get('lang') === l) return;
     url.searchParams.set('lang', l);
-    window.history.replaceState(window.history.state, '', url.toString());
+    // Through the router once it runs, so pages that read the query from the
+    // router see the new language. Before that, goTo edits history directly.
+    goTo(`${url.pathname}${url.search}${url.hash}`, { replace: true, scroll: false });
   } catch {
     /* non-browser / malformed URL — localStorage still carries it */
   }

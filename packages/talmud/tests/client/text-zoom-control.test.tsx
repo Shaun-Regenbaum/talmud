@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setLang } from '../../src/client/i18n';
 import { TextZoomControl } from '../../src/client/TextZoomControl';
@@ -50,13 +51,17 @@ describe('TextZoomControl', () => {
 
   it('remembers a level and will not step past either end', () => {
     for (let i = 0; i < 30; i++) zoomIn();
+    flush();
     expect(textZoom()).toBe(2);
     expect(localStorage.getItem(TEXT_ZOOM_KEY)).toBe('2');
     zoomIn();
+    flush();
     expect(textZoom()).toBe(2);
     for (let i = 0; i < 30; i++) zoomOut();
+    flush();
     expect(textZoom()).toBe(0.8);
     zoomOut();
+    flush();
     expect(textZoom()).toBe(0.8);
     expect(localStorage.getItem(TEXT_ZOOM_KEY)).toBe('0.8');
   });

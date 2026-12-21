@@ -29,11 +29,13 @@ export function SageAutocomplete(props: {
     const direct = scored.filter((r) => r.score > 80);
     return (direct.length ? direct : scored).slice(0, 10).map((r) => r.row);
   });
-  createEffect(() => {
-    const index = active();
-    if (open() && index >= 0)
-      document.getElementById(`${id}-${index}`)?.scrollIntoView({ block: 'nearest' });
-  });
+  createEffect(
+    () => [active(), open()] as const,
+    ([index, isOpen]) => {
+      if (isOpen && index >= 0)
+        document.getElementById(`${id}-${index}`)?.scrollIntoView({ block: 'nearest' });
+    },
+  );
   const select = (row: IndexRow) => {
     setOpen(false);
     setQuery('');
@@ -54,7 +56,7 @@ export function SageAutocomplete(props: {
         id={`${id}-input`}
         role="combobox"
         aria-autocomplete="list"
-        aria-expanded={open()}
+        aria-expanded={open() ? 'true' : 'false'}
         aria-controls={open() ? `${id}-results` : undefined}
         aria-activedescendant={
           open() && active() >= 0 && matches()[active()] ? `${id}-${active()}` : undefined
@@ -118,8 +120,8 @@ export function SageAutocomplete(props: {
                   type="button"
                   role="option"
                   id={`${id}-${i()}`}
-                  aria-selected={active() === i()}
-                  tabIndex={-1}
+                  aria-selected={active() === i() ? 'true' : 'false'}
+                  tabindex={-1}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => select(row)}
                 >

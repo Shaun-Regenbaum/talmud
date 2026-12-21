@@ -1,9 +1,10 @@
-import { type JSX, Show, splitProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { omit, Show } from 'solid-js';
 import { Button } from './Button';
 
 export function Input(props: JSX.InputHTMLAttributes<HTMLInputElement>): JSX.Element {
-  const [local, rest] = splitProps(props, ['class']);
-  return <input {...rest} class={`ui-input ${local.class ?? ''}`} />;
+  const rest = omit(props, 'class');
+  return <input {...rest} class={['ui-input', props.class]} />;
 }
 
 export function SectionHeading(props: { title: JSX.Element; detail?: JSX.Element }): JSX.Element {
@@ -25,8 +26,7 @@ export function StatusMessage(props: {
 }): JSX.Element {
   return (
     <div
-      class="ui-status"
-      classList={{ 'is-error': props.tone === 'error' }}
+      class={['ui-status', { 'is-error': props.tone === 'error' }]}
       role={props.tone === 'error' ? 'alert' : 'status'}
       aria-live="polite"
     >
@@ -71,35 +71,26 @@ export interface ChoiceCardProps
   stripe?: string;
 }
 export function ChoiceCard(props: ChoiceCardProps): JSX.Element {
-  const [local, rest] = splitProps(props, [
-    'title',
-    'detail',
-    'meta',
-    'active',
-    'stripe',
-    'class',
-    'children',
-  ]);
+  const rest = omit(props, 'title', 'detail', 'meta', 'active', 'stripe', 'class', 'children');
   return (
     <button
       type="button"
       {...rest}
-      class={`ui-choice-card ${local.class ?? ''}`}
-      aria-pressed={local.active}
-      classList={{ active: local.active }}
+      class={['ui-choice-card', props.class, { active: props.active }]}
+      aria-pressed={props.active === undefined ? undefined : props.active ? 'true' : 'false'}
     >
-      <Show when={local.stripe}>
-        <span class="ui-choice-stripe" style={{ background: local.stripe }} />
+      <Show when={props.stripe}>
+        <span class="ui-choice-stripe" style={{ background: props.stripe }} />
       </Show>
       <span class="ui-choice-copy">
-        <strong>{local.title}</strong>
-        <Show when={local.detail}>
-          <span>{local.detail}</span>
+        <strong>{props.title}</strong>
+        <Show when={props.detail}>
+          <span>{props.detail}</span>
         </Show>
-        {local.children}
+        {props.children}
       </span>
-      <Show when={local.meta}>
-        <span class="ui-choice-meta">{local.meta}</span>
+      <Show when={props.meta}>
+        <span class="ui-choice-meta">{props.meta}</span>
       </Show>
     </button>
   );

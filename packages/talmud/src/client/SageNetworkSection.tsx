@@ -17,15 +17,11 @@
  * examinable. Direction (who acts on whom) is row-chip detail (→/←), not a
  * diagram dimension.
  */
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  Show,
-} from 'solid-js';
+
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { dafHref, pageHref } from '../lib/routes';
 import { KIND_COLOR, KIND_DASH, stmtRelKind } from './ArgumentFlowGraph';
 import { type EgoRow, type EgoWire, groupEgoEdges, splitDafLabel } from './egoNetwork';
 import {
@@ -77,10 +73,9 @@ function truncateName(name: string, max = 24): string {
   return `${name.slice(0, cut > 8 ? cut : max - 1)}…`;
 }
 
-function dafHref(label: string): string | null {
+function dafLink(label: string): string | null {
   const d = splitDafLabel(label);
-  if (!d) return null;
-  return `?tractate=${encodeURIComponent(d.tractate)}&page=${encodeURIComponent(d.page)}#daf`;
+  return d ? dafHref(d.tractate, d.page) : null;
 }
 
 const GENERATION_BAR_INSET = 8;
@@ -113,11 +108,13 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
   const [hover, setHover] = createSignal<string | null>(null); // partner slug OR gen key `gen:<id>`
   const [openRow, setOpenRow] = createSignal<string | null>(null);
   const [expandedGen, setExpandedGen] = createSignal<string | null>(null);
-  createEffect(() => {
-    props.slug; // re-centering resets the drill-down + any open receipts
-    setExpandedGen(null);
-    setOpenRow(null);
-  });
+  createEffect(
+    () => props.slug, // re-centering resets the drill-down + any open receipts
+    () => {
+      setExpandedGen(null);
+      setOpenRow(null);
+    },
+  );
   const genKey = (gen: string | null) => `gen:${gen ?? '?'}`;
   const expandKey = (gen: string | null) => gen ?? '?';
   const dimGen = (gen: string | null) => hover() !== null && hover() !== genKey(gen);
@@ -400,7 +397,7 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
                                 <For each={g.dots}>
                                   {(d) => (
                                     <a
-                                      href={`#sages/${d.row.other.slug}`}
+                                      href={pageHref('sages', d.row.other.slug)}
                                       aria-label={d.row.other.name}
                                       onMouseEnter={() => setHover(d.row.other.slug)}
                                       onMouseLeave={() => setHover(null)}
@@ -609,7 +606,7 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
                               }}
                             >
                               <a
-                                href={`#sages/${row.other.slug}`}
+                                href={pageHref('sages', row.other.slug)}
                                 style={{
                                   'font-weight': 600,
                                   color: '#222',
@@ -645,7 +642,7 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
                               </For>
                               <button
                                 type="button"
-                                aria-expanded={openRow() === row.other.slug}
+                                aria-expanded={openRow() === row.other.slug ? 'true' : 'false'}
                                 aria-controls={`sage-net-dafs-${row.other.slug}`}
                                 onClick={() =>
                                   setOpenRow((o) => (o === row.other.slug ? null : row.other.slug))
@@ -677,7 +674,7 @@ export function SageNetworkSection(props: { slug: string }): JSX.Element {
                                 <For each={row.dafs}>
                                   {(d) => (
                                     <a
-                                      href={dafHref(d) ?? '#'}
+                                      href={dafLink(d) ?? '#'}
                                       style={{
                                         border: '1px solid #d8d2c4',
                                         'border-radius': '6px',

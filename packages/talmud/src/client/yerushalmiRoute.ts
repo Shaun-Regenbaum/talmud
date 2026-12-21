@@ -1,22 +1,24 @@
+import { dafHref, YERUSHALMI_BERAKHOT } from '../lib/routes';
 import { pageForYerushalmiRef, type YerushalmiDafCatalog } from '../lib/yerushalmi-daf';
 
 /**
  * The Yerushalmi opens in the same reader as the Bavli, addressed like a Bavli
- * page: ?tractate=Jerusalem Talmud Berakhot&page=1a. Old #yerushalmi links land
- * on the page they name: #yerushalmi/Berakhot/2b directly, and the older
- * chapter links (#yerushalmi/Berakhot/1/1/8) through the Vilna page index.
+ * page: /daf/Jerusalem_Talmud_Berakhot/1a. Old #yerushalmi links land on the
+ * page they name: #yerushalmi/Berakhot/2b directly, and the older chapter
+ * links (#yerushalmi/Berakhot/1/1/8) through the Vilna page index.
  */
 const PAGE_LINK = /^yerushalmi\/Berakhot\/([1-9]\d{0,3}[ab])$/;
 const CHAPTER_LINK = /^yerushalmi\/Berakhot\/([1-9]\d{0,2})\/([1-9]\d{0,2})(?:\/([1-9]\d{0,3}))?$/;
 
 /** The reader address for a Yerushalmi page. */
 export function yerushalmiPageUrl(page: string, base: string = window.location.href): string {
-  const url = new URL(base);
-  url.hash = '';
-  url.search = '';
-  url.searchParams.set('tractate', 'Jerusalem Talmud Berakhot');
-  url.searchParams.set('page', page);
-  return url.toString();
+  return new URL(dafHref(YERUSHALMI_BERAKHOT, page), base).toString();
+}
+
+/** True for an old #yerushalmi link. */
+export function isYerushalmiLink(hash: string): boolean {
+  const raw = hash.replace(/^#/, '');
+  return raw === 'yerushalmi' || raw.startsWith('yerushalmi/');
 }
 
 /** The reader address for a #yerushalmi hash that names a page, or 1a. */

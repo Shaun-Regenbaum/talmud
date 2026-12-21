@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@solidjs/testing-library';
-import { createEffect, createRoot, createSignal } from 'solid-js';
+import { createEffect, createRoot, createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLang, t, UI_LANGS } from '../../src/client/i18n';
 import { FR } from '../../src/client/i18n-fr';
@@ -24,7 +24,12 @@ function fakeReader(): { stop: () => void; open: (seen: Partial<TourSeen>) => vo
   const [popup, setPopup] = createSignal<TourSeen['popup']>(null);
   const [note, setNote] = createSignal<string | null>(null);
   const dispose = createRoot((d) => {
-    createEffect(() => setTutorialSeen({ popup: popup(), note: note() }));
+    createEffect(
+      (): TourSeen => ({ popup: popup(), note: note() }),
+      (seen) => {
+        setTutorialSeen(seen);
+      },
+    );
     return d;
   });
   const onTap = (e: Event) => {
@@ -48,8 +53,15 @@ function fakeReader(): { stop: () => void; open: (seen: Partial<TourSeen>) => vo
     open: (seen) => {
       if ('popup' in seen) setPopup(seen.popup ?? null);
       if ('note' in seen) setNote(seen.note ?? null);
+      settle();
     },
   };
+}
+
+/** Let every queued change land: the reader's report reaches the coach one
+ *  flush after the reader's own state changes. */
+function settle(): void {
+  for (let n = 0; n < 4; n++) flush();
 }
 
 const card = () => document.querySelector('.tour-card') as HTMLElement;
@@ -60,8 +72,10 @@ const press = (label: string) => {
   const b = button(label);
   if (!b) throw new Error(`no "${label}" button; the card shows: ${card().textContent}`);
   b.click();
+  settle();
   // The coach starts watching one tick after a step begins.
   vi.advanceTimersByTime(1);
+  settle();
 };
 const stepId = () => document.documentElement.getAttribute('data-tour-step');
 
@@ -70,10 +84,12 @@ describe('the guided tour', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     window.localStorage.clear();
-    window.location.hash = 'tutorial';
+    window.history.replaceState(null, '', '/tutorial');
     reader = fakeReader();
     render(() => <TutorialCoach />);
+    settle();
     vi.advanceTimersByTime(1);
+    settle();
   });
   afterEach(() => {
     cleanup();
@@ -122,6 +138,7 @@ describe('the guided tour', () => {
     press(t('tutorial.showMe'));
     expect(button(t('tutorial.next'))).toBeUndefined();
     vi.advanceTimersByTime(3000);
+    settle();
     expect(title()).toBe(t('tutorial.word.title'));
     expect(button(t('tutorial.next'))).toBeTruthy();
     reader = fakeReader();
@@ -167,6 +184,7 @@ describe('the guided tour', () => {
     window.addEventListener('keydown', pageTurn);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     window.removeEventListener('keydown', pageTurn);
+    settle();
     expect(stepId()).toBe('word');
     expect(pageTurn).not.toHaveBeenCalled();
   });
@@ -175,6 +193,7 @@ describe('the guided tour', () => {
     const input = document.body.appendChild(document.createElement('input'));
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     input.remove();
+    settle();
     expect(stepId()).toBe('welcome');
   });
 
@@ -189,19 +208,22 @@ describe('the guided tour', () => {
     expect(hasCompletedTutorial()).toBe(false);
     press(t('tutorial.finish.action'));
     expect(hasCompletedTutorial()).toBe(true);
-    expect(window.location.hash).toBe('#daf');
+    expect(window.location.pathname).toBe('/');
   });
 
   it('ends early from any step', () => {
     press(t('tutorial.start'));
     press(t('tutorial.close'));
     expect(hasCompletedTutorial()).toBe(true);
-    expect(window.location.hash).toBe('#daf');
+    expect(window.location.pathname).toBe('/');
   });
 });
 
 describe('the tour copy', () => {
-  afterEach(() => setLang('en'));
+  afterEach(() => {
+    setLang('en');
+    flush();
+  });
 
   // The French file lists every catalog key (tests/i18n-french-parity.test.ts).
   const tourKeys = Object.keys(FR).filter(
@@ -231,6 +253,7 @@ describe('the tour copy', () => {
     // A misspelt {placeholder} would reach the reader as raw braces.
     const known = new Set([...Object.keys(TOUR_LABEL_KEYS), 'n', 'total']);
     setLang(language);
+    flush();
     const used = tourKeys.flatMap((k) => [...t(k).matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]));
     expect(tourKeys.length).toBeGreaterThan(30);
     expect(used.length).toBeGreaterThan(5);

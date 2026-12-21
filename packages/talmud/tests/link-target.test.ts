@@ -30,18 +30,18 @@ describe('linkCorpus', () => {
 });
 
 describe('linkTarget', () => {
-  it('makes a Bavli daf navigable with a relative reader href', () => {
+  it('makes a Bavli daf navigable with its reader path', () => {
     expect(linkTarget({ tractate: 'Berakhot', page: '13a', seg: -1 })).toEqual({
       label: 'Berakhot 13a',
       corpus: 'bavli',
       navigable: true,
-      href: '?tractate=Berakhot&page=13a',
+      href: '/daf/Berakhot/13a',
       external: false,
     });
   });
   it('url-encodes a multi-word tractate', () => {
     expect(linkTarget({ tractate: 'Bava Metzia', page: '59a', seg: -1 }).href).toBe(
-      '?tractate=Bava%20Metzia&page=59a',
+      '/daf/Bava_Metzia/59a',
     );
   });
   it('labels a segment coord', () => {
@@ -65,7 +65,7 @@ describe('linkTarget', () => {
       label: 'Genesis 19:5',
       corpus: 'tanach',
       navigable: true,
-      href: 'https://tanach.dev/?book=Genesis&chapter=19',
+      href: 'https://tanach.dev/chapter/Genesis/19',
       external: true,
     });
   });
@@ -94,7 +94,7 @@ describe('dafTarget', () => {
       label: 'Pesachim 50a',
       corpus: 'bavli',
       navigable: true,
-      href: '?tractate=Pesachim&page=50a',
+      href: '/daf/Pesachim/50a',
       external: false,
     });
   });

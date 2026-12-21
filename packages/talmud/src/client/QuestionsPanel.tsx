@@ -13,17 +13,10 @@
  * comes back as a short refusal, never an invented answer.
  */
 
+import { createResource } from '@corpus/ui/resource';
 import { startStudy, watchStudy } from '@corpus/ui/studyMetrics';
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  Match,
-  Show,
-  Switch,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { trackAI } from './aiActivity';
 import { finishDisplayText } from './displayText';
 import { isPausedError, isServiceUnavailableError } from './enrichmentQueue';
@@ -192,7 +185,7 @@ function Claim(props: {
   onShowOnDaf: (c: QuestionCite) => void;
 }): JSX.Element {
   return (
-    <li class="q-claim" classList={{ 'q-claim-inference': props.claim.inference }}>
+    <li class={['q-claim', { 'q-claim-inference': props.claim.inference }]}>
       <span dir="auto">{finishDisplayText(props.claim.text)}</span>
       <Show when={props.claim.inference}>
         <span class="q-inference-tag">{t('questions.inference')}</span>
@@ -234,8 +227,13 @@ function QuestionRow(props: {
   onShowOnDaf: (c: QuestionCite) => void;
 }): JSX.Element {
   return (
-    <li class="q-item" classList={{ 'q-item-open': props.open }}>
-      <button type="button" class="q-question" aria-expanded={props.open} onClick={props.onToggle}>
+    <li class={['q-item', { 'q-item-open': props.open }]}>
+      <button
+        type="button"
+        class="q-question"
+        aria-expanded={props.open ? 'true' : 'false'}
+        onClick={props.onToggle}
+      >
         <span dir="auto">{finishDisplayText(props.item.q)}</span>
       </button>
       <Show when={props.open}>
@@ -375,7 +373,7 @@ export function QuestionsPanel(props: SpecialBlockProps): JSX.Element {
           class="q-ask-input"
           dir="auto"
           rows="2"
-          maxLength={MAX_CHARS}
+          maxlength={MAX_CHARS}
           placeholder={t('questions.askPlaceholder')}
           value={draft()}
           disabled={noneLeft()}
@@ -409,11 +407,11 @@ export function QuestionsPanel(props: SpecialBlockProps): JSX.Element {
         <ol class="q-list">
           <For each={asked()}>
             {(a) => (
-              <li class="q-item" classList={{ 'q-item-open': openKey() === `a:${a.id}` }}>
+              <li class={['q-item', { 'q-item-open': openKey() === `a:${a.id}` }]}>
                 <button
                   type="button"
                   class="q-question"
-                  aria-expanded={openKey() === `a:${a.id}`}
+                  aria-expanded={openKey() === `a:${a.id}` ? 'true' : 'false'}
                   onClick={() => setOpenKey(openKey() === `a:${a.id}` ? null : `a:${a.id}`)}
                 >
                   <span dir="auto">{a.q}</span>

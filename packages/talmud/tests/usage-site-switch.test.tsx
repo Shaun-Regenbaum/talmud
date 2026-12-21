@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sectionResource, UsagePage } from '../src/client/UsagePage';
 
@@ -75,8 +75,10 @@ describe('the site switch on the analytics page', () => {
   it('reads Tanach charges on the Cost tab and says Health has no Tanach records', async () => {
     const { fetch, asked } = dashboard();
     vi.stubGlobal('fetch', fetch);
-    window.location.hash = '#usage/cost';
+    // Without the router's address the page keeps its own tab, so the clicks
+    // below move between tabs the way a reader would.
     const view = render(() => <UsagePage />);
+    fireEvent.click(view.getByRole('button', { name: 'Cost' }));
     fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));
     await vi.waitFor(() => {
       expect(asked).toContain('/api/usage/tanach-cost');
@@ -92,8 +94,7 @@ describe('the site switch on the analytics page', () => {
   it('reloads the recorded charges when Refresh is pressed', async () => {
     const { fetch, asked } = dashboard();
     vi.stubGlobal('fetch', fetch);
-    window.location.hash = '#usage/cost';
-    const view = render(() => <UsagePage reader="tanach" />);
+    const view = render(() => <UsagePage reader="tanach" params={{ rest: 'cost' }} />);
     const charges = () => asked.filter((url) => url === '/api/billing?site=tanach').length;
     await vi.waitFor(() => expect(charges()).toBe(1));
     const refresh = view.getByRole('button', { name: /Refresh/ }) as HTMLButtonElement;
@@ -133,6 +134,7 @@ describe('a section that follows the site switch', () => {
       await vi.waitFor(() => expect(section.value()?.totals.day.visits).toBe(1111));
 
       setSite('tanach');
+      flush();
       expect(section.value()).toBeUndefined();
       await vi.waitFor(() => expect(section.value()?.totals.day.visits).toBe(2222));
       expect(JSON.parse(localStorage.getItem('snap.talmud') ?? '{}').totals.day.visits).toBe(1111);
@@ -140,6 +142,7 @@ describe('a section that follows the site switch', () => {
 
       // Back on Talmud: its saved copy shows while the fresh answer loads.
       setSite('talmud');
+      flush();
       expect(section.value()?.totals.day.visits).toBe(1111);
       dispose();
     });

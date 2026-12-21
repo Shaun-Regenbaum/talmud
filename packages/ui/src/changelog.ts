@@ -27,6 +27,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-21',
+    title: 'Give every page a normal web address',
+    body: 'A daf now has its own address, like talmud.dev/daf/Berakhot/2a, and a Tanach chapter is tanach.dev/chapter/Genesis/1. The Back button now steps through the pages you read instead of leaving the site. Old links still open the same page.',
+    pr: 1008,
+  },
+  {
+    date: '2026-12-21',
     title: 'See what kind of rare a Tanach word is',
     body: 'On tanach.dev the card for a rare word now lines its facts up in one small table: how often the word appears, whether its shoresh is rare or common, and where. A word from a rare shoresh says so, with the count when the whole shoresh appears 20 times or fewer. The quotes from the commentators are folded into one line and open with a tap.',
   },

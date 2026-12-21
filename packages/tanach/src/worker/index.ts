@@ -43,6 +43,7 @@ import {
   sanitizeParshaTerms,
   type WeeklyParsha,
 } from '../lib/parsha.ts';
+import { legacyPath } from '../lib/routes.ts';
 import { lookupPlace } from './gazetteer.ts';
 import { chapterRuns, chapterRunTree } from './inspect.ts';
 import { TANACH_OPENAPI } from './mcp-openapi.ts';
@@ -1037,6 +1038,14 @@ app.all('/mcp', async (c) => {
       waitUntil: (p) => c.executionCtx.waitUntil(p),
     }),
   });
+});
+
+// An old chapter link (/?book=Genesis&chapter=1) moves for good to its current
+// address (/chapter/Genesis/1), so link previews and search engines learn it.
+app.get('/', (c) => {
+  const moved = legacyPath(new URL(c.req.url));
+  if (moved) return c.redirect(moved, 301);
+  return c.env.ASSETS.fetch(c.req.raw);
 });
 
 // Everything else: serve the built SPA (static assets + index.html fallback).

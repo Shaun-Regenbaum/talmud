@@ -1,11 +1,13 @@
 /**
- * #data: what we collect, what we make from it, and how it lines up with the
+ * /data: what we collect, what we make from it, and how it lines up with the
  * text. Tabs: the printed daf with our notes in its margins; how it's made (the
  * texts we read and the notes we write, as cards joined by lines); the sage
  * explorer; and the names we have not matched yet.
  */
 import { FilterChip } from '@corpus/ui/Study';
-import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import type { RouteSectionProps } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import './debug-controls.css';
 import { DataFlow } from './DataFlow';
 import { DataSky, loadSageNetwork } from './DataSky';
@@ -13,6 +15,7 @@ import { DataStart } from './DataStart';
 import './data-page.css';
 import { BACKLOG_SNAPSHOT_KEY, keepBacklogSnapshot } from './backlogSnapshot';
 import { t } from './i18n';
+import { readerHref } from './navigate';
 import {
   type BacklogSectionData,
   type CacheStats,
@@ -28,7 +31,7 @@ const TABS: Array<{ id: string; labelKey: string }> = [
   { id: 'gaps', labelKey: 'data.tab.gaps' },
 ];
 
-export function DataPage(): JSX.Element {
+export function DataPage(props: Partial<RouteSectionProps>): JSX.Element {
   const [tab, setTab] = createSignal('overview');
   const stats = sectionResource<CacheStats>('/api/admin/cache-stats', 'usage.snap.cacheStats');
   // keepBacklogSnapshot wipes reader reports an older build saved here.
@@ -36,7 +39,7 @@ export function DataPage(): JSX.Element {
     keep: keepBacklogSnapshot,
   });
   // Start the sage map's download now, so it is usually ready by the time its tab is opened.
-  onMount(() => {
+  onSettled(() => {
     void loadSageNetwork();
   });
   return (
@@ -51,7 +54,7 @@ export function DataPage(): JSX.Element {
       <header class="responsive-row" style={{ 'margin-bottom': '1rem' }}>
         <h1 style={{ margin: 0, 'font-size': '1.4rem' }}>{t('data.title')}</h1>
         <a
-          href="#daf"
+          href={readerHref()}
           style={{ color: 'var(--muted)', 'font-size': '0.85rem', 'text-decoration': 'none' }}
         >
           {t('data.back')}
@@ -72,7 +75,7 @@ export function DataPage(): JSX.Element {
       </div>
 
       <Show when={tab() === 'overview'}>
-        <DataStart />
+        <DataStart search={props.location?.search} />
       </Show>
 
       <Show when={tab() === 'flow'}>

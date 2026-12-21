@@ -1,4 +1,5 @@
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { CHANGELOG, type ChangelogEntry } from './changelog';
 import './changelog.css';
 
@@ -46,7 +47,7 @@ export function ChangelogPage(props: {
       <For each={changelogDays(CHANGELOG)}>
         {(day) => (
           <section class="reader-changelog-day" aria-label={day.date}>
-            <time dateTime={day.date}>
+            <time datetime={day.date}>
               {new Date(`${day.date}T12:00:00Z`).toLocaleDateString('en-US', {
                 year: 'numeric',
                 month: 'long',

@@ -11,8 +11,10 @@ export const TABS: Array<{ id: string; labelKey: string }> = [
  *  moved off the dashboard: the owner reads them through talmud.dev's MCP. */
 const RETIRED_TABS = new Map([['reports', 'traffic']]);
 
-export function tabFromHash(hash: string) {
-  const live = TABS.find((tab) => hash === `#usage/${tab.id}`)?.id;
-  if (live) return live;
-  return hash.startsWith('#usage/') ? RETIRED_TABS.get(hash.slice('#usage/'.length)) : undefined;
+/** The tab an address under /usage names: "cost" for /usage/cost. Undefined for
+ *  /usage itself or a tab that does not exist. A retired tab names its replacement. */
+export function tabFromRest(rest: string | undefined) {
+  const id = rest?.split('/')[0];
+  if (!id) return undefined;
+  return TABS.find((tab) => tab.id === id)?.id ?? RETIRED_TABS.get(id);
 }

@@ -13,7 +13,8 @@
  * unavailable". Styling: `.ui-banner` in components.css.
  */
 
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { type AiUnavailableReason, aiStatus, dismissAiStatus } from './aiStatus.ts';
 
 export interface SponsorInfo {

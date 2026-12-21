@@ -1,5 +1,5 @@
 import { fireEvent, render, waitFor } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SourcePerson, SourcePersonPage } from '../../src/client/SourcePerson';
 import {
@@ -7,7 +7,7 @@ import {
   type ReadingClaim,
   type ReadingPerson,
 } from '../../src/lib/sage-graph/initial-readings';
-import { parseSourcePersonHash } from '../../src/lib/sage-graph/reading-pins';
+import { parseSourcePersonHref, sourcePersonHref } from '../../src/lib/sage-graph/reading-pins';
 import {
   applyReadingCoverage,
   type ReadingCoverage,
@@ -70,11 +70,13 @@ describe('a person card opened from a page', () => {
     expect(fetch).not.toHaveBeenCalled();
     // The page's graph failed: an error with a retry that reloads the page, still no read.
     setPage({ loading: false });
+    flush();
     const button = await waitFor(() => container.querySelector<HTMLButtonElement>('button')!);
     fireEvent.click(button);
     expect(retry).toHaveBeenCalledTimes(1);
     expect(fetch).not.toHaveBeenCalled();
     setPage({ loading: false, pins });
+    flush();
     await waitFor(() => expect(container.querySelector('h2')?.textContent).toBe('רבה'));
     expect(fetch).toHaveBeenCalledTimes(1);
     const url = new URL(String(fetch.mock.calls[0][0]), 'https://talmud.dev');
@@ -85,12 +87,26 @@ describe('a person card opened from a page', () => {
     const card = await rabbahCard();
     const fetch = vi.fn(async (_url: string) => new Response(JSON.stringify(card)));
     vi.stubGlobal('fetch', fetch);
-    location.hash = `#source-person/${encodeURIComponent(card.id)}?revision=${pins.revision}`;
-    const { container } = render(() => <SourcePersonPage />);
+    history.replaceState(null, '', `${sourcePersonHref(card.id)}?revision=${pins.revision}`);
+    const { container } = render(() => <SourcePersonPage params={{ rest: card.id }} />);
     await waitFor(() => expect(container.textContent).toBeTruthy());
     expect(container.querySelector('h2')).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
-    location.hash = '';
+    history.replaceState(null, '', '/');
+  });
+
+  it('opens the card its address names, with the pins from the query', async () => {
+    const card = await rabbahCard();
+    // The id holds a slash (reading:<passage>/<person>): the whole rest of the path is the id.
+    expect(card.id).toContain('/');
+    const fetch = vi.fn(async (_url: string) => new Response(JSON.stringify(card)));
+    vi.stubGlobal('fetch', fetch);
+    history.replaceState(null, '', sourcePersonHref(card.id, pins));
+    const { container } = render(() => <SourcePersonPage params={{ rest: card.id }} />);
+    await waitFor(() => expect(container.querySelector('h2')?.textContent).toBe('רבה'));
+    const url = new URL(String(fetch.mock.calls[0][0]), 'https://talmud.dev');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ id: card.id, ...pins });
+    history.replaceState(null, '', '/');
   });
 
   it('asks for the page revisions and passes them to every person link', async () => {
@@ -107,10 +123,10 @@ describe('a person card opened from a page', () => {
     )!;
     expect(row.textContent).toContain('רב יוסף');
     fireEvent.click(row);
-    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="#source-person/"]')];
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="/source-person/"]')];
     expect(links.length).toBeGreaterThan(0);
     for (const link of links)
-      expect(parseSourcePersonHash(link.getAttribute('href')!).pins).toEqual(pins);
+      expect(parseSourcePersonHref(link.getAttribute('href')!).pins).toEqual(pins);
   });
 
   it('shows an error for a missing revision and never asks again without it', async () => {
