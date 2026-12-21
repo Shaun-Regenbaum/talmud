@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchZoneActivity, usageSite } from '../src/worker/cf-zone-analytics';
+import { fetchZoneActivity, publicZoneError, usageSite } from '../src/worker/cf-zone-analytics';
 
 // Build a GraphQL httpRequests1dGroups response for one zone.
 function zoneResponse(
@@ -146,5 +146,33 @@ describe('fetchZoneActivity for tanach.dev', () => {
     expect(usageSite('tanach')).toBe('tanach');
     expect(usageSite(undefined)).toBe('talmud');
     expect(usageSite('constructor')).toBe('talmud');
+  });
+});
+
+// The error text is shown on the public Analytics page. Cloudflare's own
+// message names the API token and the zone by id, so it must not be passed on.
+describe('what a refused zone read says in public', () => {
+  const refusal =
+    "Actor 'com.cloudflare.api.token.0123456789abcdef0123456789abcdef' does not have permission 'com.cloudflare.api.account.zone.analytics.read' for zone fedcba9876543210fedcba9876543210";
+
+  it('gives the reason in plain words and keeps Cloudflare’s message for the log', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('fetch', mockFetchByZone({ T: { gqlError: refusal } }));
+    const act = await fetchZoneActivity({ ...TOK, CF_ZONE_TAG_TANACH: 'T' }, 30, 'tanach');
+    expect(act.ok).toBe(false);
+    expect(act.error).toBe(
+      'T: the analytics token is not allowed to read this zone (it needs Zone Analytics: Read on it)',
+    );
+    expect(act.error).not.toMatch(/[0-9a-f]{32}/);
+    expect(act.error).not.toContain('com.cloudflare');
+    // The owner can still find out exactly what Cloudflare said.
+    expect(warn.mock.calls.flat().join(' ')).toContain('0123456789abcdef0123456789abcdef');
+    warn.mockRestore();
+  });
+
+  it('says only that the query was refused when the reason is something else', () => {
+    expect(
+      publicZoneError('unknown field "x" on type "Zone" 0123456789abcdef0123456789abcdef'),
+    ).toBe('Cloudflare refused the query (the Worker log has the details)');
   });
 });

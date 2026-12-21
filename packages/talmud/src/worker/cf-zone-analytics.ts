@@ -131,6 +131,16 @@ function ymd(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** What the Analytics page may say when Cloudflare refuses a zone read.
+ *  Cloudflare's own message names the API token and the zone by id, and the
+ *  page shows this text to anyone who opens it. So the page gets the reason
+ *  in plain words and the full message goes to the Worker's log. */
+export function publicZoneError(detail: string): string {
+  if (/does not have permission|not authori[sz]ed|unauthori[sz]ed|forbidden/i.test(detail))
+    return 'the analytics token is not allowed to read this zone (it needs Zone Analytics: Read on it)';
+  return 'Cloudflare refused the query (the Worker log has the details)';
+}
+
 // One zone's daily rows over [start, end]. Returns the raw groups so the caller
 // can merge across zones; an error string (instead of throwing) keeps one
 // zone's failure from sinking the others.
@@ -161,16 +171,12 @@ async function fetchOneZone(
       errors?: Array<{ message?: string }>;
     };
     if (json.errors && json.errors.length > 0) {
-      return {
-        zoneTag,
-        ok: false,
-        error: json.errors
-          .map((e) => e.message)
-          .filter(Boolean)
-          .join('; ')
-          .slice(0, 300),
-        groups: [],
-      };
+      const detail = json.errors
+        .map((e) => e.message)
+        .filter(Boolean)
+        .join('; ');
+      console.warn(`[zone-analytics] ${zoneTag}: ${detail.slice(0, 500)}`);
+      return { zoneTag, ok: false, error: publicZoneError(detail), groups: [] };
     }
     const zone = json.data?.viewer?.zones?.[0];
     if (!zone) {

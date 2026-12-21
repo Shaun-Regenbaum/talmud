@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'Say plainly why a site’s traffic cannot be shown',
+    body: 'When Cloudflare refuses to hand over a site’s visit counts, the Traffic tab now says why in plain words. It used to print Cloudflare’s own message, which named internal ids.',
+    pr: 1019,
+  },
+  {
+    date: '2026-12-21',
     title: 'Let you try each step of the guided tour',
     body: 'The tour now asks you to do four things on a real page: tap a word, open a note, open the Overview, and tap a rabbi’s name. It reacts when you do, and "Show me" does a step for you. It is seven cards instead of thirteen. On a phone the card stays at the bottom and takes about a quarter of the screen, where it used to take up to half. The "New here?" bar on a phone is also one line instead of two.',
     pr: 1012,
