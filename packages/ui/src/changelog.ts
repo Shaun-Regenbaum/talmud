@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'Compare a rare word with its shoresh at a glance',
+    body: 'On tanach.dev the rare-word card now gives two counts in the same words, one under the other: how often this word appears in Tanach, and how often its whole shoresh does. A word that appears twice from a shoresh that appears 269 times now shows both numbers. The related word has a line of its own.',
+  },
+  {
+    date: '2026-12-21',
     title: 'Keep working when a new version arrives while the site is open',
     body: 'Pages other than the reader now load when you first open them. If a new version of the site went out after you opened it, that load used to fail. Now the site loads the new version and takes you to the page you clicked. The project guides also link to the new addresses, like talmud.dev/about.',
     pr: 1018,

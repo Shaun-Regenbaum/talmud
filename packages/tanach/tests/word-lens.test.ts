@@ -1,21 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  consonants,
-  markVerseHtml,
-  pairForm,
-  rarityLabel,
-  type WordMark,
-} from '../src/lib/wordLens';
+import { consonants, markVerseHtml, pairForm, type WordMark } from '../src/lib/wordLens';
 
 describe('word lens', () => {
   it('reduces a pointed word to its letters', () => {
     expect(consonants('וַֽיַּעְקְבֵ֣נִי')).toBe('ויעקבני');
-  });
-
-  it('says how rare in plain words', () => {
-    expect(rarityLabel(1)).toBe('once');
-    expect(rarityLabel(2)).toBe('twice');
-    expect(rarityLabel(5)).toBe('5 times');
   });
 
   it('underlines only the marked word and leaves tags alone', () => {

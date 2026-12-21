@@ -101,37 +101,69 @@ export function consonants(s: string): string {
   return s.replace(/[֑-ׇ־]/g, '').replace(/[^א-ת]/g, '');
 }
 
-/** How rare a word is, in words a reader would use. */
-export function rarityLabel(count: number): string {
-  if (count <= 1) return 'once';
-  if (count === 2) return 'twice';
-  return `${count} times`;
+/**
+ * The readers judge whether a word's root is rare; the dictionary counts the
+ * uses of every word in its root family. The card gives the root's letters and
+ * that count only when the two agree: a rare root with a family this small, or
+ * a common root with a larger one, and in both cases a root whose letters can
+ * be seen in the word. Where they part (the dictionary files a word under
+ * another root, or keeps two roots with the same letters apart) the card says
+ * only "rare" or "common".
+ */
+export const RARE_ROOT_MAX_USES = 20;
+
+const FINAL_LETTERS: Record<string, string> = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' };
+
+function plainLetters(s: string): string {
+  return consonants(s).replace(/[ךםןףץ]/g, (c) => FINAL_LETTERS[c]);
+}
+
+/** Length of the longest run of letters, not necessarily adjacent, that both words share in order. */
+function sharedInOrder(a: string, b: string): number {
+  let prev = new Array<number>(b.length + 1).fill(0);
+  for (const x of a) {
+    const cur = [0];
+    for (let j = 1; j <= b.length; j++) {
+      cur.push(x === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
 }
 
 /**
- * The card names a rare root's letters and uses only when the whole root
- * family is this small. Above it the dictionary's family is often a
- * look-alike root, so the card just says the root is rare.
+ * Whether a root can be seen in a word: two of its letters, in order. The
+ * dictionary sometimes files a word under a root it does not come from
+ * (קַדְמָה under קבל), and then the card must not print that root beside it.
  */
-export const RARE_ROOT_MAX_USES = 20;
+export function rootShowsInWord(root: string, word: string): boolean {
+  const letters = plainLetters(root);
+  return sharedInOrder(letters, plainLetters(word)) >= Math.min(2, letters.length);
+}
 
 /** What the card says about a checked word's root. */
 export type RootFact =
   | { kind: 'rare'; root?: string; uses?: number }
-  | { kind: 'common'; related?: string }
+  | { kind: 'common'; root?: string; uses?: number; related?: string }
   | { kind: 'form'; related?: string }
   | { kind: 'unclear' }
   | { kind: 'name' };
 
 /** Null for a word with no checked entry: nothing was judged about its root. */
 export function rootFact(lemma: Lemma): RootFact | null {
+  const counted =
+    lemma.r && lemma.rc !== undefined && rootShowsInWord(lemma.r, lemma.h)
+      ? { root: lemma.r, uses: lemma.rc }
+      : null;
   switch (lemma.k) {
     case 'rare-root':
-      return lemma.r && lemma.rc !== undefined && lemma.rc <= RARE_ROOT_MAX_USES
-        ? { kind: 'rare', root: lemma.r, uses: lemma.rc }
+      return counted && counted.uses <= RARE_ROOT_MAX_USES
+        ? { kind: 'rare', ...counted }
         : { kind: 'rare' };
     case 'common-root':
-      return { kind: 'common', related: lemma.rel };
+      return counted && counted.uses > RARE_ROOT_MAX_USES
+        ? { kind: 'common', ...counted, related: lemma.rel }
+        : { kind: 'common', related: lemma.rel };
     case 'variant':
       return { kind: 'form', related: lemma.rel };
     case 'unclear':
