@@ -725,29 +725,79 @@ body {
   font-size: 20px;
   color: #e9d9b8;
 }
-.lens-count {
-  margin-top: 4px;
-}
 .lens-kind {
   margin-top: 4px;
   font-size: 12.5px;
   opacity: 0.8;
 }
-.lens-places {
+.lens-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-top: 6px;
-  font-size: 12.5px;
-  opacity: 0.8;
 }
-.lens-place {
+.lens-tag {
+  padding: 1px 8px;
+  border: 1px solid rgba(233, 217, 184, 0.45);
+  border-radius: 999px;
+  color: #e9d9b8;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* The facts under the meaning: one row each, labels in a column so the eye
+   finds the same fact in the same place on every card. */
+.lens-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin: 9px 0 0;
+  padding: 8px 0;
+  border-top: 1px solid rgba(253, 248, 238, 0.18);
+  border-bottom: 1px solid rgba(253, 248, 238, 0.18);
+}
+.lens-facts > div {
+  display: contents;
+}
+.lens-facts dt {
+  white-space: nowrap;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.lens-facts dd {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.92;
+}
+.lens-facts dd b {
+  font-weight: 600;
+}
+/* Places stay in English, so in the Hebrew layout they sit against their label. */
+.lens-facts[dir="rtl"] .lens-places {
+  text-align: right;
+}
+.lens-root {
+  font-family: var(--font-hebrew);
+  font-size: 15px;
+  color: #e9d9b8;
+}
+.lens-place,
+.lens-more {
   all: unset;
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: rgba(253, 248, 238, 0.4);
-  text-underline-offset: 2px;
+}
+.lens-more {
+  opacity: 0.75;
 }
 .lens-place:hover,
-.lens-place:focus-visible {
-  text-decoration-color: currentColor;
+.lens-place:focus-visible,
+.lens-more:hover,
+.lens-more:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .lens-muted {
   opacity: 0.6;
@@ -766,6 +816,42 @@ body {
 }
 .lens-body {
   margin: 4px 0 8px;
+}
+/* Sources stay folded behind their count until the reader opens them. */
+.lens-sources-toggle {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(253, 248, 238, 0.18);
+  cursor: pointer;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.lens-sources-toggle::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid rgba(253, 248, 238, 0.5);
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+}
+.lens-sources-toggle[aria-expanded="true"]::before {
+  content: "\2212";
+}
+.lens-sources-toggle:hover,
+.lens-sources-toggle:focus-visible {
+  opacity: 1;
 }
 .lens-src {
   margin-top: 8px;

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'See what kind of rare a Tanach word is',
+    body: 'On tanach.dev the card for a rare word now lines its facts up in one small table: how often the word appears, whether its shoresh is rare or common, and where. A word from a rare shoresh says so, with the count when the whole shoresh appears 20 times or fewer. The quotes from the commentators are folded into one line and open with a tap.',
+  },
+  {
+    date: '2026-12-21',
     title: 'Hebrew moves to the end of the language switch',
     body: 'On talmud.dev the language switch now reads EN, FR, ES, then Hebrew. The three languages written left to right sit together, and Hebrew, the one written right to left, comes last.',
     pr: 1007,

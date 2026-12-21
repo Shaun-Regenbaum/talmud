@@ -29,9 +29,11 @@ import {
   createSignal,
   For,
   type JSX,
+  Match,
   onCleanup,
   onMount,
   Show,
+  Switch,
   untrack,
 } from 'solid-js';
 import { BOOKS, SECTIONS, type Section } from '../lib/books.ts';
@@ -47,8 +49,12 @@ import {
   marksForVerse,
   markVerseHtml,
   noteFor,
+  PLACES_SHOWN,
   pairForm,
+  type RootFact,
   rarityLabel,
+  rootFact,
+  shortPlace,
   uniquePlaces,
   type WordEntryDetail,
   type WordSource,
@@ -58,7 +64,14 @@ import { ChapterLoadProgress } from './ChapterLoadProgress.tsx';
 import { reportLoad, resetChapterLoad } from './chapterLoad.ts';
 import { currentChapter, currentReference } from './currentContent';
 import { Inspector } from './Inspector.tsx';
-import { checkedWordCount, t, wordKindLabel } from './i18n';
+import {
+  checkedWordCount,
+  morePlacesLabel,
+  rareRootUses,
+  rootFactLabel,
+  sourceCountLabel,
+  t,
+} from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
 import { RelatedWord } from './RelatedWord.tsx';
@@ -69,23 +82,97 @@ const SECTION_HE: Record<Section, string> = {
   Ketuvim: 'כתובים',
 };
 
-function WordSources(props: { sources: WordSource[] }) {
+/** The card's line about a word's root, in the reader's language. */
+function RootFactText(props: { fact: RootFact; lang: 'en' | 'he' }) {
+  const rareUses = () => {
+    const f = props.fact;
+    return f.kind === 'rare' && f.root && f.uses !== undefined
+      ? { root: f.root, text: rareRootUses(f.uses, props.lang) }
+      : null;
+  };
+  const related = () => {
+    const f = props.fact;
+    return (f.kind === 'common' || f.kind === 'form') && f.related ? f.related : null;
+  };
   return (
-    <For each={props.sources}>
-      {(src) => (
-        <div class="lens-src">
-          <div class="lens-src-ref" dir="ltr">
-            {src.ref}
-          </div>
-          <div class="lens-src-says" dir="ltr" lang="en">
-            <BidiText text={src.says} />
-          </div>
-          <div class="lens-src-quote" dir="rtl">
-            {src.quote}
-          </div>
-        </div>
-      )}
-    </For>
+    <Switch>
+      <Match when={props.fact.kind === 'rare'}>
+        <b>{t('lensRootRare', props.lang)}</b>
+        <Show when={rareUses()}>
+          {(uses) => (
+            <>
+              {' · '}
+              {uses().text[0]}
+              <span class="lens-root" dir="rtl" lang="he">
+                {uses().root}
+              </span>
+              {uses().text[1]}
+            </>
+          )}
+        </Show>
+      </Match>
+      <Match when={props.fact.kind === 'common'}>
+        {t('lensRootCommon', props.lang)}
+        <Show when={related()}>
+          {(word) => (
+            <>
+              {' · '}
+              {t('lensRootRelated', props.lang)} <RelatedWord text={word()} />
+            </>
+          )}
+        </Show>
+      </Match>
+      <Match when={props.fact.kind === 'form'}>
+        <Show when={related()} fallback={t('lensFormOfCommon', props.lang)}>
+          {(word) => (
+            <>
+              {t('lensFormOf', props.lang)} <RelatedWord text={word()} />
+            </>
+          )}
+        </Show>
+      </Match>
+      <Match when={props.fact.kind === 'unclear'}>{t('lensRootUnclear', props.lang)}</Match>
+      <Match when={props.fact.kind === 'name'}>{t('lensKindName', props.lang)}</Match>
+    </Switch>
+  );
+}
+
+/** The quotes behind a card, folded into one line until the reader asks for them. */
+function WordSources(props: {
+  sources: WordSource[];
+  lang: 'en' | 'he';
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Show when={props.sources.length > 0}>
+      <button
+        type="button"
+        class="lens-sources-toggle"
+        dir={props.lang === 'he' ? 'rtl' : 'ltr'}
+        aria-expanded={props.open}
+        onClick={props.onToggle}
+      >
+        {sourceCountLabel(props.sources.length, props.lang)}
+      </button>
+      <Show when={props.open}>
+        <For each={props.sources}>
+          {(src) => (
+            <div class="lens-src">
+              <div class="lens-src-ref" dir="ltr">
+                {src.ref}
+              </div>
+              <div class="lens-src-says" dir="ltr" lang="en">
+                <BidiText text={src.says} />
+              </div>
+              <div class="lens-src-quote" dir="rtl">
+                {src.quote}
+              </div>
+            </div>
+          )}
+        </For>
+      </Show>
+    </Show>
   );
 }
 
@@ -1432,6 +1519,14 @@ export function App(): JSX.Element {
           const lemma = () => lemmaIndex()?.[l().lemma];
           const entry = () => (lemma()?.e ? entryDetails()?.[l().lemma] : undefined);
           const note = () => noteFor(bookNotes(), loc().chapter, l().verse, l().letters, l().k);
+          // What the reader unfolded stays open only on the word it was opened for.
+          const wordKey = () =>
+            `${loc().book} ${loc().chapter}:${l().verse} ${l().letters} ${l().k} ${l().lemma}`;
+          const [openSources, setOpenSources] = createSignal<string | null>(null);
+          const [allPlaces, setAllPlaces] = createSignal<string | null>(null);
+          const sourcesOpen = (part: 'note' | 'entry') => openSources() === `${part} ${wordKey()}`;
+          const toggleSources = (part: 'note' | 'entry') =>
+            setOpenSources(sourcesOpen(part) ? null : `${part} ${wordKey()}`);
           return (
             <div
               class="lens-card"
@@ -1445,69 +1540,97 @@ export function App(): JSX.Element {
                   <div class="lens-note">
                     <div class="lens-headline">{n().headline}</div>
                     <p class="lens-body">{n().body}</p>
-                    <WordSources sources={n().sources} />
+                    <WordSources
+                      sources={n().sources}
+                      lang={loc().lang}
+                      open={sourcesOpen('note')}
+                      onToggle={() => toggleSources('note')}
+                    />
                   </div>
                 )}
               </Show>
               <Show when={l().lemma}>
                 <Show when={lemma()} fallback={<span class="lens-muted">…</span>}>
-                  {(m) => (
-                    <div classList={{ 'lens-rare': !!note() }}>
-                      <div class="lens-head">
-                        <span class="lens-he" dir="rtl">
-                          {m().h}
-                        </span>
-                        <span class="lens-gloss" dir={m().e ? 'ltr' : undefined} lang="en">
-                          <BidiText text={wordMeaning(m())} />
-                        </span>
-                      </div>
-                      <div class="lens-count">
-                        {t('lensCount', loc().lang)}{' '}
-                        <b>{m().e ? checkedWordCount(m().c, loc().lang) : rarityLabel(m().c)}</b>
-                      </div>
-                      <Show when={m().u}>
-                        <div class="lens-kind">{t('lensUncertain', loc().lang)}</div>
-                      </Show>
-                      <Show when={wordKindLabel(m().k, loc().lang)}>
-                        {(label) => (
-                          <div class="lens-kind" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                            {label()}
-                            <Show
-                              when={(m().k === 'common-root' || m().k === 'variant') && m().rel}
-                            >
-                              {(related) => (
-                                <>
-                                  {' · '}
-                                  <RelatedWord text={related()} />
-                                </>
-                              )}
+                  {(m) => {
+                    const places = () => uniquePlaces(m().o);
+                    const shown = () =>
+                      allPlaces() === wordKey() ? places() : places().slice(0, PLACES_SHOWN);
+                    const hidden = () => places().length - shown().length;
+                    return (
+                      <div classList={{ 'lens-rare': !!note() }}>
+                        <div class="lens-head">
+                          <span class="lens-he" dir="rtl">
+                            {m().h}
+                          </span>
+                          <span class="lens-gloss" dir={m().e ? 'ltr' : undefined} lang="en">
+                            <BidiText text={wordMeaning(m())} />
+                          </span>
+                        </div>
+                        <Show when={m().u || m().a}>
+                          <div class="lens-tags" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                            <Show when={m().u}>
+                              <span class="lens-tag">{t('lensTagUncertain', loc().lang)}</span>
+                            </Show>
+                            <Show when={m().a}>
+                              <span class="lens-tag">{t('lensTagAramaic', loc().lang)}</span>
                             </Show>
                           </div>
-                        )}
-                      </Show>
-                      <Show when={m().a}>
-                        <div class="lens-kind">{t('lensAramaic', loc().lang)}</div>
-                      </Show>
-                      <Show when={uniquePlaces(m().o).length > 1}>
-                        <div class="lens-places">
-                          <For each={uniquePlaces(m().o)}>
-                            {(o, i) => (
-                              <>
-                                <Show when={i() > 0}> · </Show>
-                                <button
-                                  type="button"
-                                  class="lens-place"
-                                  onClick={() => openPlace(o)}
-                                >
-                                  {o.replace('Genesis', 'Gen.')}
-                                </button>
-                              </>
+                        </Show>
+                        <dl class="lens-facts" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                          <div>
+                            <dt>{t('lensFactCount', loc().lang)}</dt>
+                            <dd>
+                              <b>
+                                {m().e ? checkedWordCount(m().c, loc().lang) : rarityLabel(m().c)}
+                              </b>
+                            </dd>
+                          </div>
+                          <Show when={rootFact(m())}>
+                            {(fact) => (
+                              <div>
+                                <dt>{rootFactLabel(fact().kind, loc().lang)}</dt>
+                                <dd>
+                                  <RootFactText fact={fact()} lang={loc().lang} />
+                                </dd>
+                              </div>
                             )}
-                          </For>
-                        </div>
-                      </Show>
-                    </div>
-                  )}
+                          </Show>
+                          <Show when={places().length > 1}>
+                            <div>
+                              <dt>{t('lensFactWhere', loc().lang)}</dt>
+                              <dd class="lens-places" dir="ltr">
+                                <For each={shown()}>
+                                  {(o, i) => (
+                                    <>
+                                      <Show when={i() > 0}> · </Show>
+                                      <button
+                                        type="button"
+                                        class="lens-place"
+                                        title={o}
+                                        onClick={() => openPlace(o)}
+                                      >
+                                        {shortPlace(o)}
+                                      </button>
+                                    </>
+                                  )}
+                                </For>
+                                <Show when={hidden() > 0}>
+                                  {' · '}
+                                  <button
+                                    type="button"
+                                    class="lens-more"
+                                    onClick={() => setAllPlaces(wordKey())}
+                                  >
+                                    {morePlacesLabel(hidden(), loc().lang)}
+                                  </button>
+                                </Show>
+                              </dd>
+                            </div>
+                          </Show>
+                        </dl>
+                      </div>
+                    );
+                  }}
                 </Show>
               </Show>
               <Show when={l().form}>
@@ -1530,7 +1653,12 @@ export function App(): JSX.Element {
                         </p>
                       )}
                     </Show>
-                    <WordSources sources={detail().sources} />
+                    <WordSources
+                      sources={detail().sources}
+                      lang={loc().lang}
+                      open={sourcesOpen('entry')}
+                      onToggle={() => toggleSources('entry')}
+                    />
                   </div>
                 )}
               </Show>
