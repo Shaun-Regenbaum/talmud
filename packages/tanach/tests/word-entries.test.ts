@@ -10,10 +10,10 @@ import { hasQuotedPassage, measureEntries } from '../scripts/check-word-entries.
 import {
   checkedWordCount,
   morePlacesLabel,
-  rareRootUses,
   rootFactLabel,
   sourceCountLabel,
   sourcesButtonName,
+  usesInTanach,
 } from '../src/client/i18n';
 import {
   entryBucket,
@@ -149,10 +149,21 @@ it('says what kind of rare a checked word is, and nothing for an unchecked one',
   });
   expect(rootFact(word({ k: 'rare-root', r: 'נקף', rc: 21 }))).toEqual({ kind: 'rare' });
   expect(rootFact(word({ k: 'rare-root' }))).toEqual({ kind: 'rare' });
+  // A common root gets its letters and count when the dictionary's family is large too.
   expect(rootFact(word({ k: 'common-root', rel: 'קַל (light)', r: 'קלה', rc: 23 }))).toEqual({
     kind: 'common',
+    root: 'קלה',
+    uses: 23,
     related: 'קַל (light)',
   });
+  // Ezekiel 26:5: the dictionary keeps a second פרץ with one use, the readers tie it to the common one.
+  expect(rootFact(word({ k: 'common-root', rel: 'פָּרַץ (break through)', r: 'פרץ', rc: 1 }))).toEqual(
+    {
+      kind: 'common',
+      related: 'פָּרַץ (break through)',
+    },
+  );
+  expect(rootFact(word({ k: 'common-root' }))).toEqual({ kind: 'common', related: undefined });
   expect(rootFact(word({ k: 'variant', rel: 'בְּרוֹשׁ (cypress)' }))).toEqual({
     kind: 'form',
     related: 'בְּרוֹשׁ (cypress)',
@@ -162,14 +173,14 @@ it('says what kind of rare a checked word is, and nothing for an unchecked one',
 });
 
 it('labels the card facts in the selected language', () => {
-  expect(rootFactLabel('rare', 'en')).toBe('Shoresh');
-  expect(rootFactLabel('common', 'he')).toBe('שורש');
+  expect(rootFactLabel('rare', 'en')).toBe('Its shoresh');
+  expect(rootFactLabel('common', 'he')).toBe('השורש שלה');
   expect(rootFactLabel('form', 'en')).toBe('Form');
   expect(rootFactLabel('name', 'en')).toBe('Kind');
-  // The root letters go between the two halves. Two roots can share letters, so the sentence says "in this sense".
-  expect(rareRootUses(2, 'en')).toEqual(['', ' in this sense appears twice in all of Tanach']);
-  expect(rareRootUses(14, 'en')).toEqual(['', ' in this sense appears 14 times in all of Tanach']);
-  expect(rareRootUses(1, 'he')).toEqual(['', ' במשמעות זו מופיע פעם אחת בכל התנ״ך']);
+  // The word's count and its root's count use the same words, so they can be compared.
+  expect(usesInTanach(2, 'en')).toBe('twice in Tanach');
+  expect(usesInTanach(17, 'en')).toBe('17 times in Tanach');
+  expect(usesInTanach(1, 'he')).toBe('פעם אחת בתנ״ך');
   expect(morePlacesLabel(3, 'en')).toBe('and 3 more');
   expect(morePlacesLabel(3, 'he')).toBe('ועוד 3');
   expect(sourceCountLabel(1, 'en')).toBe('1 source');

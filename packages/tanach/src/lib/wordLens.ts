@@ -109,16 +109,19 @@ export function rarityLabel(count: number): string {
 }
 
 /**
- * The card names a rare root's letters and uses only when the whole root
- * family is this small. Above it the dictionary's family is often a
- * look-alike root, so the card just says the root is rare.
+ * The readers judge whether a word's root is rare; the dictionary counts the
+ * uses of every word in its root family. The card gives the root's letters and
+ * that count only when the two agree: a rare root with a family this small, or
+ * a common root with a larger one. Where they part (the dictionary files a
+ * word under a look-alike root, or keeps two roots with the same letters
+ * apart) the card says only "rare" or "common".
  */
 export const RARE_ROOT_MAX_USES = 20;
 
 /** What the card says about a checked word's root. */
 export type RootFact =
   | { kind: 'rare'; root?: string; uses?: number }
-  | { kind: 'common'; related?: string }
+  | { kind: 'common'; root?: string; uses?: number; related?: string }
   | { kind: 'form'; related?: string }
   | { kind: 'unclear' }
   | { kind: 'name' };
@@ -131,7 +134,9 @@ export function rootFact(lemma: Lemma): RootFact | null {
         ? { kind: 'rare', root: lemma.r, uses: lemma.rc }
         : { kind: 'rare' };
     case 'common-root':
-      return { kind: 'common', related: lemma.rel };
+      return lemma.r && lemma.rc !== undefined && lemma.rc > RARE_ROOT_MAX_USES
+        ? { kind: 'common', root: lemma.r, uses: lemma.rc, related: lemma.rel }
+        : { kind: 'common', related: lemma.rel };
     case 'variant':
       return { kind: 'form', related: lemma.rel };
     case 'unclear':
