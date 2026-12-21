@@ -1,8 +1,9 @@
 import type { BillingDay } from '@corpus/core/telemetry/billing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   daysBetween,
   keptSpendSummary,
+  pacing,
   spendSummary,
   summaryFromDays,
 } from '../src/worker/billing-read';
@@ -15,7 +16,19 @@ import type { Bindings } from '../src/worker/types';
 // counted one day at a time, a finished day is kept and never counted again,
 // and the page reads a kept summary.
 
-afterEach(() => vi.unstubAllGlobals());
+// The count rests between days. These tests record the rests and do not wait.
+const rests: number[] = [];
+const realRest = pacing.rest;
+beforeEach(() => {
+  rests.length = 0;
+  pacing.rest = async (ms: number) => {
+    rests.push(ms);
+  };
+});
+afterEach(() => {
+  pacing.rest = realRest;
+  vi.unstubAllGlobals();
+});
 
 /** A billing database that answers each one-day query and records the days asked. */
 function billingDb(perDay = 10) {
@@ -196,6 +209,26 @@ describe('counting the spend one day at a time', () => {
     );
     expect(second.uncountedDays).toBeUndefined();
     expect(second.byDay).toHaveLength(90);
+  });
+
+  it('rests between days when it has many to count, so other work gets a turn', async () => {
+    const { db, asked } = billingDb();
+    // The first fill of a month: thirty days with nothing kept.
+    await spendSummary(db, kv().cache, 'talmud', '2026-02-03', '2026-03-04', noon('2026-03-04'));
+    expect(asked).toHaveLength(30);
+    // No rest before the first three, then one before each of the other 27.
+    expect(rests).toHaveLength(27);
+    expect(new Set(rests)).toEqual(new Set([150]));
+  });
+
+  it('does not rest for the usual refresh of today and the last two days', async () => {
+    const { db } = billingDb();
+    const { cache } = kv();
+    const now = noon('2026-03-04');
+    await spendSummary(db, cache, 'talmud', '2026-02-03', '2026-03-04', now);
+    rests.length = 0;
+    await spendSummary(db, cache, 'talmud', '2026-02-03', '2026-03-04', now + 10 * 60_000);
+    expect(rests).toEqual([]);
   });
 
   it('keeps each site’s days apart', async () => {

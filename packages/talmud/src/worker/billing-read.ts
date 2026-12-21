@@ -64,6 +64,12 @@ const MAX_RECHECKS = 4;
 /** How many days with no kept copy one request may count. A month fits; a
  *  year does not, so a first request for a year is finished by later ones. */
 const MAX_DAYS_COUNTED = 45;
+/** A short rest after each day's count beyond the first few. Thirty days
+ *  counted back to back keep the database as busy as the one big query did:
+ *  on the live site the first fill after a release stalled other reads for
+ *  about eight seconds. The usual refresh counts three days and never rests. */
+const DAYS_BEFORE_RESTING = 3;
+const REST_MS = 150;
 /** Kept days are dropped after this long unread. */
 const KEEP_DAY_SECONDS = 40 * 86_400;
 
@@ -121,6 +127,10 @@ export function summaryFromDays(
   return { app, from, through, totals, byProducer: [...producers.values()], byDay };
 }
 
+/** Replaced in tests, so they need not wait. */
+export const pacing = { rest: (ms: number) => new Promise<void>((done) => setTimeout(done, ms)) };
+const rest = (ms: number) => pacing.rest(ms);
+
 /** Count the days of a range, using kept days where they are still good. */
 async function countDays(
   db: D1Database,
@@ -140,8 +150,11 @@ async function countDays(
       }
     }),
   );
+  let countedNow = 0;
   const count = async (day: string): Promise<BillingDay> => {
     // One day at a time, on purpose: see the note at the top of this file.
+    if (countedNow >= DAYS_BEFORE_RESTING) await rest(REST_MS);
+    countedNow += 1;
     const fresh = await billingDay(db, app, day);
     // A failed write only means the day is counted again next time.
     await cache
