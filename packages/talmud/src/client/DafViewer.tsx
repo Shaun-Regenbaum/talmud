@@ -126,10 +126,13 @@ import { tokenizeHebrewHtml } from './tokenize';
 import {
   hasCompletedTutorial,
   hasDismissedBanner,
+  setTutorialSeen,
   TUTORIAL_CLOSE_NOTE_EVENT,
   TUTORIAL_HEADER_EVENT,
   TUTORIAL_OPEN_NOTE_EVENT,
-  TUTORIAL_TRANSLATE_EVENT,
+  TUTORIAL_TAP_EVENT,
+  tutorialDemoName,
+  tutorialDemoWord,
   tutorialNoteInteractive,
 } from './tutorial';
 import { HighlightNotePopover, NotesPanel } from './UserHighlightUI';
@@ -2952,96 +2955,113 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     go(formatPage(pageNum(), pageAmud() === 'a' ? 'b' : 'a'));
   };
 
-  // The tutorial coach's note steps open a real note — an argument, a halacha,
-  // or the whole-daf Overview (a side panel on desktop, a drawer on mobile) —
-  // and close it again when a non-note step is shown or the tour ends.
+  // The tutorial coach's "Show me" opens a real note — a section's argument or
+  // the whole-daf Overview (a side panel on desktop, a drawer on mobile) — and
+  // the coach closes it again when the step changes or the tour ends.
   onMount(() => {
     const onOpen = (e: Event) => {
       const note = (e as CustomEvent<{ note?: string }>).detail?.note ?? 'overview';
       if (note === 'argument') openArgument(0);
-      else if (note === 'halacha') openHalacha(0);
       else openChip('argument-overview');
     };
-    const onClose = () => setSidebar(null);
+    const onClose = () => {
+      setSidebar(null);
+      setActiveRabbi(null);
+    };
     const onHeader = (e: Event) => {
       if (!isMobile()) return;
       setHeaderOpen(!!(e as CustomEvent<{ open: boolean }>).detail?.open);
     };
-    // The translate steps fire a real translation on the daf: pick a word (or a
-    // short run) about a third of the way down so it's clear of the chrome,
-    // scroll it into view, and activate it — the genuine popup then appears.
-    const onTranslate = (e: Event) => {
+    // Act as if the reader had tapped the tour's suggested word or name, so
+    // the genuine popup (or, for a name on a computer, the card) appears.
+    const onTap = (e: Event) => {
       const kind = (e as CustomEvent<{ kind?: string }>).detail?.kind ?? 'word';
       if (kind === 'clear') {
         clearActive();
+        // The popup's words stay selected after it closes; drop that too, so
+        // the next step starts from a clean page.
+        window.getSelection()?.removeAllRanges();
         return;
       }
-      // Only the main gemara text (.daf-main .daf-text) — never Rashi / Tosafot.
-      let words = Array.from(
-        document.querySelectorAll<HTMLElement>('.daf-main .daf-text .daf-word'),
-      );
-      if (words.length < 4) words = Array.from(document.querySelectorAll<HTMLElement>('.daf-word'));
-      if (words.length < 4) return;
-      // A bit past the opening so it's clear of the chrome, but solidly inside
-      // the main column.
-      const start = Math.floor(words.length * 0.4);
-      const picked = kind === 'phrase' ? words.slice(start, start + 3) : [words[start]];
-      picked[0].scrollIntoView({ block: 'center', inline: 'center' });
-      setActiveFromWordEls(picked);
+      if (kind === 'name') {
+        const nameEl = tutorialDemoName();
+        const name = nameEl?.getAttribute('data-rabbi');
+        if (!nameEl || !name) return;
+        const slug = nameEl.getAttribute('data-rabbi-slug');
+        if (isMobile()) {
+          const els = Array.from(nameEl.querySelectorAll<HTMLElement>('.daf-word'));
+          if (els.length)
+            setActiveFromWordEls(els, undefined, { kind: 'rabbi', name, slug: slug ?? undefined });
+        } else if (slug) void openRabbiSlug(slug);
+        else openRabbi(name);
+        return;
+      }
+      const word = tutorialDemoWord();
+      if (word) setActiveFromWordEls([word]);
     };
     window.addEventListener(TUTORIAL_OPEN_NOTE_EVENT, onOpen);
     window.addEventListener(TUTORIAL_CLOSE_NOTE_EVENT, onClose);
     window.addEventListener(TUTORIAL_HEADER_EVENT, onHeader);
-    window.addEventListener(TUTORIAL_TRANSLATE_EVENT, onTranslate);
+    window.addEventListener(TUTORIAL_TAP_EVENT, onTap);
     onCleanup(() => {
       window.removeEventListener(TUTORIAL_OPEN_NOTE_EVENT, onOpen);
       window.removeEventListener(TUTORIAL_CLOSE_NOTE_EVENT, onClose);
       window.removeEventListener(TUTORIAL_HEADER_EVENT, onHeader);
-      window.removeEventListener(TUTORIAL_TRANSLATE_EVENT, onTranslate);
+      window.removeEventListener(TUTORIAL_TAP_EVENT, onTap);
     });
   });
 
-  // Tutorial only: as soon as the daf renders, pre-warm the exact word + phrase
-  // the translate steps will translate (same pick + context), so /api/translate
-  // is server-cached by the time the user reaches those steps and the popup
-  // resolves fast instead of generating live.
+  // Tutorial only: tell the coach what the reader has open, so it can tell
+  // when they have done what a step asks.
+  createEffect(() => {
+    if (!props.embedded) return;
+    const a = active();
+    setTutorialSeen({
+      popup: a ? (a.entity?.kind ?? 'word') : null,
+      note: sidebar()?.kind ?? null,
+    });
+  });
+  onCleanup(() => {
+    if (props.embedded) setTutorialSeen({ popup: null, note: null });
+  });
+
+  // Tutorial only: as soon as the daf renders, pre-warm the word the tour
+  // suggests (same pick + context), so /api/translate is server-cached by the
+  // time the reader taps it and the popup resolves fast instead of generating
+  // live.
   onMount(() => {
     if (!props.embedded) return;
     let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Leaving the tour swaps this reader for the ordinary one; a late run would
+    // pick its word from that page instead.
+    onCleanup(() => clearTimeout(timer));
     const prewarm = () => {
-      const words = Array.from(
-        document.querySelectorAll<HTMLElement>('.daf-main .daf-text .daf-word'),
-      );
-      if (words.length < 4) {
-        if (tries++ < 40) setTimeout(prewarm, 300);
+      const demo = tutorialDemoWord();
+      if (!demo) {
+        if (tries++ < 40) timer = setTimeout(prewarm, 300);
         return;
       }
-      const start = Math.floor(words.length * 0.4);
-      const groups: HTMLElement[][] = [[words[start]], words.slice(start, start + 3)];
-      for (const els of groups) {
-        const word = els
-          .map((el) => (el.textContent ?? '').trim())
-          .filter(Boolean)
-          .join(' ');
-        const { before, after } = collectSurroundingHebrew(els);
-        const segAttr = els[0].getAttribute('data-seg');
-        const segIdx = segAttr !== null ? Number(segAttr) : undefined;
-        void fetch('/api/translate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            word,
-            tractate: tractate(),
-            page: page(),
-            hebrewBefore: before,
-            hebrewAfter: after,
-            segIdx,
-            lang: lang(),
-          }),
-        }).catch(() => {});
-      }
+      const els = [demo];
+      const word = (demo.textContent ?? '').trim();
+      const { before, after } = collectSurroundingHebrew(els);
+      const segAttr = demo.getAttribute('data-seg');
+      const segIdx = segAttr !== null ? Number(segAttr) : undefined;
+      void fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          word,
+          tractate: tractate(),
+          page: page(),
+          hebrewBefore: before,
+          hebrewAfter: after,
+          segIdx,
+          lang: lang(),
+        }),
+      }).catch(() => {});
     };
-    setTimeout(prewarm, 1500);
+    timer = setTimeout(prewarm, 1500);
   });
 
   const clearActive = () => {
@@ -4203,6 +4223,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                     return (
                       <button
                         type="button"
+                        data-tour={m.id === 'argument-overview' ? 'chip-overview' : undefined}
                         onClick={() => openChip(m.id)}
                         title={label()}
                         style={{
@@ -4433,7 +4454,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
             <BugReport tractate={tractate()} page={page()} />
 
             <footer
-              data-tour="explore"
               style={{
                 'margin-top': '0.5rem',
                 'text-align': 'center',

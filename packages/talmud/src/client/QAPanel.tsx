@@ -484,7 +484,6 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
   return (
     <div
       class="reader-qa"
-      data-tour="argument-qa"
       style={{
         'margin-top': '0.6rem',
         'border-top': '1px solid var(--line)',

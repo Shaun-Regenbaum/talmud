@@ -58,7 +58,6 @@ export function BugReport(props: BugReportProps): JSX.Element {
             fallback={
               <button
                 type="button"
-                data-tour="report"
                 onClick={() => setStatus('open')}
                 style={{
                   background: 'transparent',

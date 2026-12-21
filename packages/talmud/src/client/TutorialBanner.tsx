@@ -28,7 +28,10 @@ export function TutorialBanner(): JSX.Element {
           'flex-wrap': 'wrap',
           position: 'relative',
           margin: '0 0 0.6rem',
-          padding: '10px 36px',
+          // Room for the × on its side only, so text and button share one row
+          // on a phone.
+          padding: '8px 12px',
+          'padding-inline-end': '36px',
           border: '1px solid var(--line)',
           'border-radius': '8px',
           background: 'var(--surface-sunk)',

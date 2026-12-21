@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-21',
+    title: 'Let you try each step of the guided tour',
+    body: 'The tour now asks you to do four things on a real page: tap a word, open a note, open the Overview, and tap a rabbi’s name. It reacts when you do, and "Show me" does a step for you. It is seven cards instead of thirteen. On a phone the card stays at the bottom and takes about a quarter of the screen, where it used to take up to half. The "New here?" bar on a phone is also one line instead of two.',
+  },
+  {
     date: '2026-12-20',
     title: 'Name the right Rabbi Yose in the Yerushalmi',
     body: 'In the Yerushalmi’s own discussion, a plain "Rabbi Yose" now points to Rabbi Yose bar Zevida, the colleague of Rabbi Yonah, not the earlier Rabbi Yose ben Chalafta. Sefaria notes he is likely who the Yerushalmi means. Sages that only appear inside a longer name, like "Rabbi Yose" inside "Rabbi Yose bar Bun", are no longer listed on their own, on Yerushalmi or Bavli pages.',

@@ -1767,82 +1767,68 @@ export const ES: Record<string, string> = {
   'tutorial.help.title': 'Abrir el recorrido guiado',
   'tutorial.next': 'Siguiente',
   'tutorial.back': 'Volver',
-  'tutorial.skip': 'Omitir',
-  'tutorial.done': 'Listo',
-  'tutorial.progress': '{n} de {total}',
-  'tutorial.chapter.welcome': 'Bienvenida',
-  'tutorial.chapter.reading': 'Cómo leer la página',
-  'tutorial.chapter.marks': 'Notas de estudio',
-  'tutorial.chapter.done': 'Todo listo',
-  'tutorial.welcome.title': 'Te damos la bienvenida a talmud.dev',
-  'tutorial.welcome.body':
-    'Descubre cómo leer un daf y consultar las notas que lo acompañan. El recorrido dura unos dos minutos y puedes salir cuando quieras.',
-  'tutorial.lang.title': 'Elige tu idioma',
-  'tutorial.lang.body':
-    'Aquí puedes elegir el idioma de los menús y las explicaciones. El texto del daf se conserva en su hebreo y arameo originales.',
-  'tutorial.nav.title': 'Cambiar de página',
-  'tutorial.nav.body':
-    'Elige aquí el tratado y la página o usa las flechas para avanzar y retroceder. «Daf de hoy» abre la página del Daf Yomí.',
-  'tutorial.translateWord.title': 'Traduce cualquier palabra',
-  'tutorial.translateWord.body': 'Pulsa cualquier palabra del texto para ver su traducción.',
-  'tutorial.translateWord.example': 'hombre',
-  'tutorial.translatePhrase.title': '…o una expresión entera',
-  'tutorial.translatePhrase.body':
-    'Arrastra sobre varias palabras para traducirlas juntas. Esto ayuda cuando el sentido depende de la expresión completa. También puedes resaltar y guardar la selección.',
-  'tutorial.translatePhrase.bodyMobile':
-    'Pulsa una palabra y luego otra cercana. Se traducirá todo el fragmento entre ambas. Pulsa el nombre de un rabino o de un lugar para ver su ficha y un enlace con más información. Pulsa fuera para cerrar.',
-  'tutorial.translatePhrase.exampleHe': 'כָּל הָעוֹלָם כֻּלּוֹ',
-  'tutorial.translatePhrase.exampleEn': 'el mundo entero',
-  'tutorial.marks.title': 'Notas en los márgenes',
-  'tutorial.marks.body':
-    'Los iconos del margen indican dónde hay notas. Si una línea tiene varias, los iconos se agrupan. Pasa el cursor sobre ellos o tócalos en el móvil para desplegarlos y elegir uno. La nota se abre junto a la página en el ordenador y desde abajo en el móvil. Cada color indica un tipo de nota:',
+  'tutorial.start': 'Empezar',
+  'tutorial.showMe': 'Muéstramelo',
+  'tutorial.close': 'Salir del recorrido',
+  'tutorial.progress': 'Paso {n} de {total}',
+  'tutorial.welcome.title': 'Conoce esta página en un minuto',
+  'tutorial.welcome.body': 'Esta es una página real del Talmud. Vas a probar en ella cuatro cosas.',
+  'tutorial.word.title': 'Pulsa cualquier palabra',
+  'tutorial.word.titleMobile': 'Toca cualquier palabra',
+  'tutorial.word.body': 'Verás su traducción. Prueba con la palabra rodeada o con cualquier otra.',
+  'tutorial.word.doneTitle': 'Esa es la traducción',
+  'tutorial.word.doneBody': 'Arrastra sobre varias palabras para traducirlas juntas.',
+  'tutorial.word.doneBodyMobile':
+    'Toca una segunda palabra cercana. Todo lo que hay entre las dos se traduce junto.',
+  'tutorial.note.title': 'Abre una nota',
+  'tutorial.note.body':
+    'Los iconos pequeños junto al texto son notas. Pasa el cursor por los rodeados y pulsa uno.',
+  'tutorial.note.bodyMobile':
+    'Los iconos pequeños junto al texto son notas. Toca los rodeados y elige uno.',
+  'tutorial.note.doneTitle': 'Esto es una nota',
+  'tutorial.note.doneBody':
+    'Trata de las líneas resaltadas. Desplázate para leerla. Cada color es un tipo de nota distinto.',
   'tutorial.icon.argument.label': 'Razonamiento',
-  'tutorial.icon.argument.desc': 'cómo avanza el razonamiento de la suguiá, paso a paso',
   'tutorial.icon.halacha.label': 'Halajá',
-  'tutorial.icon.halacha.desc': 'la resolución práctica de la ley',
   'tutorial.icon.aggadata.label': 'Agadá',
-  'tutorial.icon.aggadata.desc': 'relatos, ética y tradición',
   'tutorial.icon.yerushalmi.label': 'Yerushalmi',
-  'tutorial.icon.yerushalmi.desc': 'el pasaje paralelo en el Talmud de Jerusalén',
   'tutorial.icon.pesuk.label': 'Versículos',
-  'tutorial.icon.pesuk.desc': 'citas o alusiones al Tanaj',
   'tutorial.icon.rishonim.label': 'Rishonim',
-  'tutorial.icon.rishonim.desc': 'comentarios medievales sobre este fragmento',
-  'tutorial.chips.title': 'Notas sobre el daf completo',
-  'tutorial.chips.body':
-    'Los botones de arriba abren notas sobre toda la página. «Vista general» muestra un resumen sobre el mapa. «Contexto» explica lo que conviene saber antes de empezar. «Detalle curioso» señala algo que merece atención. «Geografía» sitúa en el mapa los lugares mencionados.',
-  'tutorial.argument.title': 'Seguir el razonamiento',
-  'tutorial.argument.body':
-    'Esta nota muestra un razonamiento real. El mapa presenta las secciones del daf en orden. Las líneas laterales indican qué sección responde a otra, le plantea una objeción o se basa en ella. Abre una sección para ver sus intervenciones. Pasa el cursor sobre una intervención o tócala para resaltar sus palabras en la página.',
-  'tutorial.fullMap.title': 'Ver el mapa entero',
-  'tutorial.fullMap.body':
-    '«Mapa a pantalla completa» muestra una columna por sección, con sus intervenciones debajo. Sigue las flechas de una columna a otra para ver cómo avanza el razonamiento. Puedes ampliar el mapa, apilar las secciones o pasar a la siguiente página.',
-  'tutorial.halacha.title': 'La resolución práctica',
-  'tutorial.halacha.body':
-    'Las notas de halajá muestran cómo la discusión da lugar a una norma, desde la Guemará hasta el Shulján Aruj, pasando por los rishonim.',
-  'tutorial.underline.title': 'Los colores de los nombres',
-  'tutorial.underline.body':
-    'El subrayado de los nombres indica cuándo vivió cada rabino. Los tonos rojos corresponden a la época talmúdica (más oscuro, más antiguo) y los azules a los gueonim en adelante. Pulsa un nombre para conocer al rabino. Los términos clave llevan un subrayado de puntos. Tócalos o pasa el cursor para ver una explicación breve.',
-  'tutorial.underline.early': 'Época talmúdica (de más antigua a más reciente)',
-  'tutorial.underline.late': 'Desde los gueonim',
-  'tutorial.underline.dotted': 'subrayado de puntos: pulsa el término para ver su significado',
-  'tutorial.qa.title': 'Haz tu propia pregunta',
-  'tutorial.qa.body':
-    'La mayoría de las notas termina con un apartado de preguntas. Elige una de las sugeridas o escribe la tuya sobre el pasaje. La respuesta se prepara a partir del texto.',
-  'tutorial.qa.example1': '¿Por qué este orden?',
-  'tutorial.qa.example2': '¿Quién discrepa?',
-  'tutorial.qa.placeholder': 'Pregunta sobre este pasaje…',
-  'tutorial.report.title': '¿Has visto algún problema?',
-  'tutorial.report.body':
-    'Las notas se generan automáticamente y pueden contener errores. Si encuentras una traducción incorrecta, una nota mal ubicada o una interpretación dudosa, pulsa «Avisar de un problema» al pie del daf.',
+  'tutorial.overview.title': 'Mira la página entera',
+  'tutorial.overview.body':
+    'Los botones sobre el texto tratan de toda la página, no de un solo punto. Pulsa {overview}.',
+  'tutorial.overview.bodyMobile':
+    'Los botones sobre el texto tratan de toda la página, no de un solo punto. Toca {overview}.',
+  'tutorial.overview.doneTitle': 'La página de un vistazo',
+  'tutorial.overview.doneBody':
+    'Un resumen breve y, debajo, un mapa del razonamiento. Pulsa una sección numerada para abrirla.',
+  'tutorial.overview.doneBodyMobile':
+    'Un resumen breve y, debajo, un mapa del razonamiento. Toca una sección numerada para abrirla.',
+  'tutorial.names.title': 'Mira quién habla',
+  'tutorial.names.body':
+    'Los nombres subrayados son rabinos. El color indica cuándo vivieron. Pulsa el nombre rodeado.',
+  'tutorial.names.bodyMobile':
+    'Los nombres subrayados son rabinos. El color indica cuándo vivieron. Toca el nombre rodeado.',
+  'tutorial.underline.early': 'Talmud, primero los más antiguos',
+  'tutorial.underline.late': 'Autoridades posteriores',
+  'tutorial.names.doneTitle': 'Cada rabino tiene su ficha',
+  'tutorial.names.doneBody':
+    'Indica cuándo vivió, dónde y quién le enseñó. Un subrayado de puntos marca un término clave. Pasa el cursor por él para ver una explicación breve.',
+  'tutorial.names.doneBodyMobile':
+    '«{profile}» la abre: cuándo vivió, dónde y quién le enseñó. Un subrayado de puntos marca un término clave. Tócalo para ver una explicación breve.',
+  'tutorial.nav.title': 'Ve a cualquier página',
+  'tutorial.nav.body':
+    'Elige aquí un tratado y una página, o pulsa {today}. Los botones de idioma cambian los menús y las explicaciones.',
+  'tutorial.nav.bodyMobile':
+    '{menu}, arriba, abre esto. Elige un tratado y una página, o toca {today}. Los botones de idioma cambian los menús y las explicaciones.',
   'tutorial.finish.title': 'Ya puedes empezar',
   'tutorial.finish.body':
-    'Aquí termina el recorrido. Para repetirlo, abre «Más» en la parte superior y elige «Ayuda». En el móvil, abre primero «Menú». ¡Buen estudio!',
-  'tutorial.explore.title': 'Más por descubrir',
-  'tutorial.explore.body':
-    'Los enlaces del pie de página te llevan más lejos. «Personas» dedica una ficha a cada rabino: cuándo y dónde vivió, con quién estudió y con quién debatió. «Gráfico del razonamiento» reúne la discusión del daf en una sola página. «Tanaj» abre el sitio dedicado a la Biblia hebrea.',
+    'Las notas las escribe una IA y pueden tener errores. Si algo no cuadra, usa «{report}» debajo de la página. Para repetir este recorrido, abre {more} y elige {help}.',
+  'tutorial.finish.bodyMobile':
+    'Las notas las escribe una IA y pueden tener errores. Si algo no cuadra, usa «{report}» debajo de la página. Para repetir este recorrido, abre {menu}, luego {more} y luego {help}.',
   'tutorial.finish.contact': '¿Tienes preguntas, ideas o sugerencias? Puedes escribirme:',
-  'tutorial.banner.text': '¿Es tu primera visita? Haz un recorrido breve.',
-  'tutorial.banner.action': 'Iniciar el recorrido',
+  'tutorial.finish.action': 'Empezar a leer',
+  'tutorial.banner.text': '¿Primera visita?',
+  'tutorial.banner.action': 'Recorrido de un minuto',
   'tutorial.banner.dismiss': 'Cerrar',
 };
