@@ -171,9 +171,9 @@ import { collectContext } from './context-providers';
 import { cronHeavyPhase } from './cron-schedule';
 import { recordEnrichmentDafIndex, recordMarkDafIndex } from './daf-index';
 import {
-  allowServerDafScript,
+  allowServerDafScripts,
   savedShapeFor,
-  serverDafScriptHash,
+  serverDafScriptHashes,
   withDafPreload,
   withServerDaf,
 } from './daf-shell';
@@ -589,8 +589,8 @@ app.get('/daf/*', async (c) => {
   let html = withDafPreload(await shell.text(), pathname);
   if (saved) {
     // With SERVER_DAF on and a saved shape, the daf arrives already drawn.
-    html = withServerDaf(html, saved);
-    allowServerDafScript(headers, await serverDafScriptHash());
+    html = withServerDaf(html, saved, new URL(c.req.url).searchParams.get('lang') ?? 'en');
+    allowServerDafScripts(headers, await serverDafScriptHashes());
   }
   return new Response(html, { status: 200, headers });
 });

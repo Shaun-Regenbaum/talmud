@@ -780,8 +780,8 @@ body.dev-panel-open .daf-page {
 
 /* The daf the server draws before the app's code has loaded
    (src/worker/daf-shell.ts). It stands where the reader will be, in the same
-   page frame, with plain stand-ins for the header and page controls that
-   match them in height, so the daf does not move when the reader replaces it
+   page frame, with a plain stand-in for the header that matches it in
+   height, so the daf does not move when the reader replaces it
    (src/client/serverDaf.ts). Until then the reader is hidden and takes no
    space. */
 #root.ssr-hidden {
@@ -796,15 +796,6 @@ body.dev-panel-open .daf-page {
   margin-bottom: 16px;
   display: flex;
   align-items: center;
-  font-weight: 600;
-  color: var(--muted);
-}
-.ssr-daf-nav {
-  height: 54px;
-  margin: 0 0 0.6rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-weight: 600;
   color: var(--muted);
 }
@@ -827,8 +818,5 @@ body.dev-panel-open .daf-page {
     border: 1px solid var(--line);
     border-radius: var(--tb-radius);
     color: var(--fg);
-  }
-  .ssr-daf-nav {
-    height: 58px;
   }
 }

@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { DAF_SHAPE_VERSION, DAF_SHAPE_WIDTH, type SavedDafShape } from '../src/lib/daf-shape';
 import { dafTextApiPath } from '../src/lib/routes';
 import {
-  allowServerDafScript,
+  allowServerDafScripts,
   dafPreloadTag,
-  SERVER_DAF_SCRIPT,
+  SERVER_DAF_SCRIPTS,
   savedShapeFor,
-  serverDafScriptHash,
+  serverDafScriptHashes,
   usableShape,
   withDafPreload,
   withServerDaf,
@@ -84,7 +84,17 @@ describe('the server-drawn daf', () => {
     expect(out).toContain('class="daf-root"');
     expect(out).toContain('<span class="daf-word">אמר</span>');
     expect(out).toContain('--ssr-daf-h:900px');
-    expect(out).toContain(`<script>${SERVER_DAF_SCRIPT}</script>`);
+    expect(out).toContain(`<script>${SERVER_DAF_SCRIPTS.scale}</script>`);
+  });
+
+  it('draws the first-visit tour bar above the daf, with the script that hides it from returning readers', () => {
+    const out = withServerDaf(shell, saved());
+    const bar = out.indexOf('id="ssr-daf-banner"');
+    expect(bar).toBeGreaterThan(0);
+    expect(bar).toBeLessThan(out.indexOf('class="daf-surface"'));
+    expect(out).toContain('New here?');
+    expect(out.indexOf(`<script>${SERVER_DAF_SCRIPTS.banner}</script>`)).toBeGreaterThan(bar);
+    expect(withServerDaf(shell, saved(), 'he')).toContain('חדשים כאן?');
   });
 
   it('escapes the page name it shows', () => {
@@ -120,15 +130,18 @@ describe('the server-drawn daf', () => {
     expect(await savedShapeFor({ SERVER_DAF: '1', CACHE: broken }, '/daf/Shabbat/3a')).toBeNull();
   });
 
-  it('lets the page policy run its one inline script, by hash', async () => {
-    const hash = await serverDafScriptHash();
-    const digest = createHash('sha256').update(SERVER_DAF_SCRIPT).digest('base64');
-    expect(hash).toBe(`'sha256-${digest}'`);
+  it('lets the page policy run its two inline scripts, by hash', async () => {
+    const hashes = await serverDafScriptHashes();
+    const expected = Object.values(SERVER_DAF_SCRIPTS).map(
+      (script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`,
+    );
+    expect(hashes).toEqual(expected);
+    const hash = hashes.join(' ');
     const headers = new Headers({
       'Content-Security-Policy-Report-Only':
         "default-src 'self'; script-src 'self' https://x; style-src 'self'",
     });
-    allowServerDafScript(headers, hash);
+    allowServerDafScripts(headers, hashes);
     expect(headers.get('content-security-policy-report-only')).toBe(
       `default-src 'self'; script-src 'self' https://x ${hash}; style-src 'self'`,
     );
