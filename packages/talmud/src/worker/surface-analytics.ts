@@ -22,6 +22,7 @@ import {
   assistantHashMap,
   type CallerGroup,
   type CallerLabel,
+  distinctAddresses,
   groupCallers,
   KNOWN_CALLERS_KEY,
   parseKnownCallers,
@@ -98,6 +99,9 @@ export interface OverLimitRow {
  *  caller's own word. */
 export interface ApiCallersUsage {
   callers: CallerGroup[];
+  /** Different addresses across all callers. Absent on an answer kept from
+   *  before it was counted. */
+  addresses?: number;
   reported: ReportedAppRow[];
   overLimit: OverLimitRow[];
 }
@@ -177,10 +181,13 @@ export const SQL = {
     `SELECT blob3 AS route, blob5 AS status, SUM(_sample_interval) AS hits, quantileWeighted(0.95)(double1, _sample_interval) AS p95 ` +
     `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'mcp' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY route, status ORDER BY hits DESC LIMIT 200`,
   apiCallers: (ds: string, days: number) =>
-    `SELECT blob8 AS app, blob6 AS ua, blob7 AS client, SUM(_sample_interval) AS hits, ` +
-    `MIN(timestamp) AS first, MAX(timestamp) AS last ` +
+    `SELECT blob8 AS app, blob6 AS ua, blob7 AS client, blob9 AS site, blob10 AS network, ` +
+    `SUM(_sample_interval) AS hits, MIN(timestamp) AS first, MAX(timestamp) AS last ` +
     `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'api' AND timestamp > NOW() - INTERVAL '${days}' DAY ` +
-    `GROUP BY app, ua, client ORDER BY hits DESC LIMIT 3000`,
+    // A caller is now split by website and network too, so there are more
+    // rows than callers. The limit leaves room: past it, the smallest rows
+    // would drop out of the table while the headline still counted them.
+    `GROUP BY app, ua, client, site, network ORDER BY hits DESC LIMIT 8000`,
   reported: (ds: string, days: number) =>
     `SELECT blob2 AS app, blob3 AS route, SUM(double1 * _sample_interval) AS calls, MAX(timestamp) AS last ` +
     `FROM ${ds} WHERE index1 = 'reported' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY app, route LIMIT 2000`,
@@ -482,19 +489,19 @@ async function fetchApp(
       assistantHashMap(),
     ]);
     const usage = assembleApp({ hits, mcp, tools, clients, routes, errors });
+    const callers = callerRows.map((r) => ({
+      app: str(r.app),
+      ua: str(r.ua),
+      client: str(r.client),
+      site: str(r.site),
+      network: str(r.network),
+      hits: num(r.hits),
+      first: str(r.first),
+      last: str(r.last),
+    }));
     usage.api = {
-      callers: groupCallers(
-        callerRows.map((r) => ({
-          app: str(r.app),
-          ua: str(r.ua),
-          client: str(r.client),
-          hits: num(r.hits),
-          first: str(r.first),
-          last: str(r.last),
-        })),
-        assistants,
-        known,
-      ),
+      callers: groupCallers(callers, assistants, known),
+      addresses: distinctAddresses(callers),
       reported: aggregateReported(reportedRows),
       overLimit: aggregateOverLimit(limitRows),
     };
