@@ -1,3 +1,4 @@
+import { reloadOnStaleBuild } from '@corpus/ui/staleBuild';
 import { render } from '@solidjs/web';
 // Shared reader theme and corpus-specific Hebrew font.
 import '@corpus/ui/tokens.css';
@@ -20,6 +21,7 @@ import {
 } from './yerushalmiRoute';
 
 installGlobalErrorLogger();
+reloadOnStaleBuild();
 scrubBacklogSnapshot();
 
 const root = document.getElementById('root');

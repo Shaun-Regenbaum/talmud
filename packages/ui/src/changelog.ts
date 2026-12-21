@@ -21,8 +21,8 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
-    title: 'Point the project guides at the new addresses',
-    body: 'The README and the guides now link to pages like talmud.dev/about and talmud.dev/connect, the addresses the site uses since this week. The test copies of both sites at v2.talmud.dev and v2.tanach.dev are gone.',
+    title: 'Keep working when a new version arrives while the site is open',
+    body: 'Pages other than the reader now load when you first open them. If a new version of the site went out after you opened it, that load used to fail. Now the site loads the new version and takes you to the page you clicked. The project guides also link to the new addresses, like talmud.dev/about.',
   },
   {
     date: '2026-12-21',
