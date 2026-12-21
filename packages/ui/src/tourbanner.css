@@ -24,7 +24,6 @@
 }
 .tour-banner .ui-button {
   height: auto;
-  min-height: 0;
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 13px;
