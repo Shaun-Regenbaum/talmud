@@ -56,6 +56,9 @@ export interface ZoneWindow {
 export interface ZoneActivity {
   configured: boolean; // do we have a token + zone tag
   ok: boolean; // did the query succeed
+  /** Which site these numbers are for. The page checks it, so an answer from a
+   *  server that does not know about sites is never shown as Tanach's. */
+  site?: UsageSite;
   error?: string;
   windowStart?: string;
   windowEnd?: string;
@@ -68,7 +71,24 @@ interface ZoneEnv {
   CF_ANALYTICS_TOKEN?: string;
   CF_ZONE_ANALYTICS_TOKEN?: string;
   CF_ZONE_TAG?: string;
+  CF_ZONE_TAG_TANACH?: string;
 }
+
+/** The two readers the dashboard reports on. */
+export type UsageSite = 'talmud' | 'tanach';
+
+/** The site a dashboard request asks about. Anything but `tanach` is Talmud,
+ *  so every caller that sends no site keeps the numbers it always had. */
+export function usageSite(value: string | undefined): UsageSite {
+  return value === 'tanach' ? 'tanach' : 'talmud';
+}
+
+/** The var that lists each site's zones. tanach.dev is one zone. Its legacy
+ *  host, tanach.shaunregenbaum.com, sits in the shaunregenbaum.com zone, which
+ *  CF_ZONE_TAG counts whole for Talmud. Browsers are redirected off that host,
+ *  but /api and /mcp still answer on it, so those requests stay in Talmud's
+ *  total. The daily dataset has no hostname to split them by. */
+const ZONE_VAR = { talmud: 'CF_ZONE_TAG', tanach: 'CF_ZONE_TAG_TANACH' } as const;
 
 const GRAPHQL_URL = 'https://api.cloudflare.com/client/v4/graphql';
 
@@ -172,14 +192,19 @@ async function fetchOneZone(
   }
 }
 
-export async function fetchZoneActivity(env: ZoneEnv, days = 30): Promise<ZoneActivity> {
+export async function fetchZoneActivity(
+  env: ZoneEnv,
+  days = 30,
+  site: UsageSite = 'talmud',
+): Promise<ZoneActivity> {
   const token = env.CF_ZONE_ANALYTICS_TOKEN || env.CF_ANALYTICS_TOKEN;
-  const zoneTags = (env.CF_ZONE_TAG ?? '')
+  const zoneVar = ZONE_VAR[site];
+  const zoneTags = (env[zoneVar] ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
   if (!token || zoneTags.length === 0) {
-    const missing = [!token && 'CF_ZONE_ANALYTICS_TOKEN', zoneTags.length === 0 && 'CF_ZONE_TAG']
+    const missing = [!token && 'CF_ZONE_ANALYTICS_TOKEN', zoneTags.length === 0 && zoneVar]
       .filter(Boolean)
       .join(', ');
     return { configured: false, ok: false, error: `not configured (missing: ${missing})` };

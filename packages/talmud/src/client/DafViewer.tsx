@@ -3060,6 +3060,19 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
           lang: lang(),
         }),
       }).catch(() => {});
+      // The word also gets its language and shoresh line ready.
+      void fetch('/api/word-info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          word,
+          tractate: tractate(),
+          page: page(),
+          hebrewBefore: before,
+          hebrewAfter: after,
+          segIdx,
+        }),
+      }).catch(() => {});
     };
     timer = setTimeout(prewarm, 1500);
   });

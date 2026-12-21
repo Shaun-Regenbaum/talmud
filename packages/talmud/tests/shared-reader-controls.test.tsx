@@ -3,10 +3,12 @@ import { Drawer } from '@corpus/ui/Drawer';
 import { InlineHint } from '@corpus/ui/InlineHint';
 import { LangToggle } from '@corpus/ui/LangToggle';
 import { PageNavigation } from '@corpus/ui/PageNavigation';
+import { SegmentedSwitch } from '@corpus/ui/SegmentedSwitch';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { createSignal, Show } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
+import { UI_LANGS } from '../src/client/i18n';
 
 afterEach(cleanup);
 
@@ -31,6 +33,36 @@ describe('shared reader controls', () => {
     expect(lang()).toBe('he');
     expect(view.getByRole('button', { name: 'עב' }).getAttribute('aria-pressed')).toBe('true');
     expect(view.getByRole('button', { name: 'EN' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('switches between two sites and marks the one that is on', () => {
+    const [site, setSite] = createSignal<'talmud' | 'tanach'>('talmud');
+    const view = render(() => (
+      <SegmentedSwitch
+        label="Site"
+        value={site()}
+        options={[
+          { value: 'talmud', label: 'talmud.dev' },
+          { value: 'tanach', label: 'tanach.dev' },
+        ]}
+        onChange={setSite}
+      />
+    ));
+    expect(view.getByRole('group', { name: 'Site' })).toBeTruthy();
+    fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));
+    expect(site()).toBe('tanach');
+    expect(view.getByRole('button', { name: 'tanach.dev' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(view.getByRole('button', { name: 'talmud.dev' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+  });
+
+  it('shows the left-to-right languages first and Hebrew last', () => {
+    const view = render(() => <LangToggle lang="en" languages={UI_LANGS} onChange={() => {}} />);
+    const labels = view.getAllByRole('button').map((button) => button.textContent);
+    expect(labels).toEqual(['EN', 'FR', 'ES', 'עב']);
   });
 
   it('disables unavailable navigation without disabling the other direction', () => {

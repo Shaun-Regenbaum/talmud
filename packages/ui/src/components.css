@@ -292,8 +292,10 @@ html[dir="rtl"] .ui-page-arrow {
   font-size: 17px;
 }
 
-/* Language choice uses one component on every page. */
-.ui-lang-toggle {
+/* Language choice uses one component on every page. SegmentedSwitch is the
+ * same control for any other pick-one choice. */
+.ui-lang-toggle,
+.ui-segmented {
   display: inline-flex;
   align-items: stretch;
   flex: none;
@@ -303,7 +305,8 @@ html[dir="rtl"] .ui-page-arrow {
   border-radius: var(--radius-pill);
   background: var(--surface);
 }
-.ui-lang-toggle button {
+.ui-lang-toggle button,
+.ui-segmented button {
   padding: 4px 10px;
   border: 0;
   border-radius: var(--radius-pill);
@@ -312,12 +315,14 @@ html[dir="rtl"] .ui-page-arrow {
   font: 500 13px / 1.4 var(--font-ui);
   cursor: pointer;
 }
-.ui-lang-toggle button.active {
+.ui-lang-toggle button.active,
+.ui-segmented button.active {
   background: var(--accent);
   color: var(--surface);
 }
 @media (max-width: 767px) {
-  .ui-lang-toggle {
+  .ui-lang-toggle,
+  .ui-segmented {
     min-height: 40px;
   }
 }

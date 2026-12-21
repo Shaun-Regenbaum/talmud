@@ -298,6 +298,7 @@ import { registerRegionMesorahRoutes } from './routes/region-mesorah';
 import { registerTranslateRoutes } from './routes/translate';
 import { registerUsageRoutes } from './routes/usage';
 import { registerUsageReportRoutes } from './routes/usage-report';
+import { registerWordInfoRoutes } from './routes/word-info';
 import { enqueueTsFromRunId, makeRunId } from './run-id';
 import { buildSourceResolvers, type CommentariesSlice, type GemaraSlice } from './run-sources';
 import { sageGraph } from './sage-graph';
@@ -426,7 +427,11 @@ app.get('/api/billing', async (c) => {
   ) {
     return c.json({ error: 'Use valid dates spanning at most 366 days' }, 400);
   }
-  return c.json(await billingSummary(c.env.BILLING_DB, c.env.BILLING_APP, from, through));
+  // Both readers record into this one database. `?site=tanach` reads Tanach's
+  // rows for the analytics page's site switch, the same rows tanach.dev's own
+  // /api/billing returns.
+  const app = c.req.query('site') === 'tanach' ? 'tanach' : c.env.BILLING_APP;
+  return c.json(await billingSummary(c.env.BILLING_DB, app, from, through));
 });
 
 /** The public name. Every other hostname on this worker is an alias for it. */
@@ -6497,6 +6502,9 @@ registerDafSourcesRoutes(app);
 // POST /api/translate and its Sefaria context helpers now live in
 // ./routes/translate.
 registerTranslateRoutes(app);
+// POST /api/word-info: the language and shoresh line under a one-word
+// translation. See ./routes/word-info.
+registerWordInfoRoutes(app);
 
 interface GenerationsResult {
   rabbis: Array<{

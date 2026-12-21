@@ -25,6 +25,24 @@ export const CHANGELOG: ChangelogEntry[] = [
     body: 'The tour now asks you to do four things on a real page: tap a word, open a note, open the Overview, and tap a rabbi’s name. It reacts when you do, and "Show me" does a step for you. It is seven cards instead of thirteen. On a phone the card stays at the bottom and takes about a quarter of the screen, where it used to take up to half. The "New here?" bar on a phone is also one line instead of two.',
   },
   {
+    date: '2026-12-21',
+    title: 'See a word’s language and root when you tap it',
+    body: 'Tap one word on talmud.dev and its translation now has a line under it. The line says whether the word is Hebrew or Aramaic and gives its root. For a borrowed word it names the source instead: tap פרדס and you see it comes from Persian. When we are not sure, the line is left out.',
+    pr: 1010,
+  },
+  {
+    date: '2026-12-21',
+    title: 'One site switch for the whole Analytics page',
+    body: 'The Analytics page now has a talmud.dev / tanach.dev switch in its header, and every tab follows it. Traffic, MCP, API and Study journeys show the same screen for either site. Tanach’s Cost tab now also lists its recorded charges. Tanach has no Health numbers yet, and the tab says so.',
+    pr: 1009,
+  },
+  {
+    date: '2026-12-21',
+    title: 'Hebrew moves to the end of the language switch',
+    body: 'On talmud.dev the language switch now reads EN, FR, ES, then Hebrew. The three languages written left to right sit together, and Hebrew, the one written right to left, comes last.',
+    pr: 1007,
+  },
+  {
     date: '2026-12-20',
     title: 'Name the right Rabbi Yose in the Yerushalmi',
     body: 'In the Yerushalmi’s own discussion, a plain "Rabbi Yose" now points to Rabbi Yose bar Zevida, the colleague of Rabbi Yonah, not the earlier Rabbi Yose ben Chalafta. Sefaria notes he is likely who the Yerushalmi means. Sages that only appear inside a longer name, like "Rabbi Yose" inside "Rabbi Yose bar Bun", are no longer listed on their own, on Yerushalmi or Bavli pages.',
