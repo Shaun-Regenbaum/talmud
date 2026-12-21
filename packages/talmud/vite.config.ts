@@ -11,7 +11,7 @@ export default defineConfig({
     // core:user:talmud-gen, but no such service is defined"). Running the
     // generator as an auxiliary worker mirrors production: two scripts, one
     // KV namespace. `wrangler deploy` reads wrangler.toml directly and is
-    // unaffected by this dev-only wiring. Named environments (staging, v2)
+    // unaffected by this dev-only wiring. Named environments (staging)
     // build the reader alone; their generator is deployed separately.
     cloudflare({
       auxiliaryWorkers: process.env.CLOUDFLARE_ENV
