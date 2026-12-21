@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'See what kind of rare a Tanach word is',
+    body: 'On tanach.dev the card for a rare word now lines its facts up in one small table: how often the word appears, whether its shoresh is rare or common, and where. A word from a rare shoresh says so, with the count when the whole shoresh appears 20 times or fewer. The quotes from the commentators are folded into one line and open with a tap.',
+  },
+  {
+    date: '2026-12-21',
     title: 'See a word’s language and root when you tap it',
     body: 'Tap one word on talmud.dev and its translation now has a line under it. The line says whether the word is Hebrew or Aramaic and gives its root. For a borrowed word it names the source instead: tap פרדס and you see it comes from Persian. When we are not sure, the line is left out.',
     pr: 1010,

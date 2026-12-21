@@ -7,10 +7,20 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildWordEntries } from '../scripts/build-word-entries.mjs';
 // @ts-expect-error Offline check script has no type declarations.
 import { hasQuotedPassage, measureEntries } from '../scripts/check-word-entries.mjs';
-import { checkedWordCount, wordKindLabel } from '../src/client/i18n';
+import {
+  checkedWordCount,
+  morePlacesLabel,
+  rareRootUses,
+  rootFactLabel,
+  sourceCountLabel,
+  sourcesButtonName,
+} from '../src/client/i18n';
 import {
   entryBucket,
+  type Lemma,
   type LemmaIndex,
+  rootFact,
+  shortPlace,
   type WordEntryDetail,
   wordMeaning,
 } from '../src/lib/wordLens';
@@ -120,13 +130,66 @@ it('matches Hebrew letters only within the cited comment', () => {
   expect(hasQuotedPassage(text, [6, 13], 'זפת בלשון ארמי')).toBe(false);
 });
 
-it('names the relationship in the selected language and leaves a rare root unlabelled', () => {
-  expect(wordKindLabel(undefined, 'en')).toBeUndefined();
-  expect(wordKindLabel('rare-root', 'he')).toBeUndefined();
-  expect(wordKindLabel('common-root', 'en')).toBe('A rare word from a common root');
-  expect(wordKindLabel('variant', 'he')).toBe('צורה אחרת של מילה נפוצה');
+const word = (fields: Partial<Lemma>): Lemma => ({ h: 'x', g: 'x', c: 1, o: [], ...fields });
+
+it('says what kind of rare a checked word is, and nothing for an unchecked one', () => {
+  expect(rootFact(word({}))).toBeNull();
+  // Isaiah 24:1: the whole root family is used twice, so the card can say so.
+  expect(rootFact(word({ k: 'rare-root', r: 'בלק', rc: 2 }))).toEqual({
+    kind: 'rare',
+    root: 'בלק',
+    uses: 2,
+  });
+  // The dictionary files this branch under "say" (5,405 uses): rare, but no number.
+  expect(rootFact(word({ k: 'rare-root', r: 'אמר', rc: 5405 }))).toEqual({ kind: 'rare' });
+  expect(rootFact(word({ k: 'rare-root', r: 'זמר', rc: 20 }))).toEqual({
+    kind: 'rare',
+    root: 'זמר',
+    uses: 20,
+  });
+  expect(rootFact(word({ k: 'rare-root', r: 'נקף', rc: 21 }))).toEqual({ kind: 'rare' });
+  expect(rootFact(word({ k: 'rare-root' }))).toEqual({ kind: 'rare' });
+  expect(rootFact(word({ k: 'common-root', rel: 'קַל (light)', r: 'קלה', rc: 23 }))).toEqual({
+    kind: 'common',
+    related: 'קַל (light)',
+  });
+  expect(rootFact(word({ k: 'variant', rel: 'בְּרוֹשׁ (cypress)' }))).toEqual({
+    kind: 'form',
+    related: 'בְּרוֹשׁ (cypress)',
+  });
+  expect(rootFact(word({ k: 'unclear' }))).toEqual({ kind: 'unclear' });
+  expect(rootFact(word({ k: 'name' }))).toEqual({ kind: 'name' });
+});
+
+it('labels the card facts in the selected language', () => {
+  expect(rootFactLabel('rare', 'en')).toBe('Shoresh');
+  expect(rootFactLabel('common', 'he')).toBe('שורש');
+  expect(rootFactLabel('form', 'en')).toBe('Form');
+  expect(rootFactLabel('name', 'en')).toBe('Kind');
+  // The root letters go between the two halves. Two roots can share letters, so the sentence says "in this sense".
+  expect(rareRootUses(2, 'en')).toEqual(['', ' in this sense appears twice in all of Tanach']);
+  expect(rareRootUses(14, 'en')).toEqual(['', ' in this sense appears 14 times in all of Tanach']);
+  expect(rareRootUses(1, 'he')).toEqual(['', ' במשמעות זו מופיע פעם אחת בכל התנ״ך']);
+  expect(morePlacesLabel(3, 'en')).toBe('and 3 more');
+  expect(morePlacesLabel(3, 'he')).toBe('ועוד 3');
+  expect(sourceCountLabel(1, 'en')).toBe('1 source');
+  expect(sourceCountLabel(3, 'en')).toBe('3 sources');
+  expect(sourceCountLabel(1, 'he')).toBe('מקור אחד');
+  expect(sourceCountLabel(3, 'he')).toBe('3 מקורות');
+  expect(sourcesButtonName('note', 3, 'en')).toBe('3 sources for the note on this verse');
+  expect(sourcesButtonName('entry', 1, 'en')).toBe('1 source for the meaning of this word');
+  expect(sourcesButtonName('entry', 3, 'he')).toBe('3 מקורות למשמעות המילה');
   expect(checkedWordCount(1, 'he')).toBe('פעם אחת');
   expect(checkedWordCount(2, 'he')).toBe('פעמיים');
   expect(checkedWordCount(3, 'he')).toBe('3 פעמים');
   expect(checkedWordCount(2, 'en')).toBe('twice');
+});
+
+it('shortens the book of a place and keeps the verse', () => {
+  expect(shortPlace('Deuteronomy 25:3')).toBe('Deut. 25:3');
+  expect(shortPlace('I Samuel 18:23')).toBe('I Sam. 18:23');
+  expect(shortPlace('Song of Songs 2:9')).toBe('Song 2:9');
+  expect(shortPlace('II Chronicles 3:1')).toBe('II Chron. 3:1');
+  expect(shortPlace('Job 40:15')).toBe('Job 40:15');
+  expect(shortPlace('Ruth')).toBe('Ruth');
 });
