@@ -1,4 +1,7 @@
+import type { TourSeen, TourStep } from '@corpus/ui/TourCoach';
 import { createSignal } from 'solid-js';
+
+export type { TourSeen, TourStep } from '@corpus/ui/TourCoach';
 
 /**
  * Tutorial data + persistence. The walkthrough (#tutorial) renders the REAL
@@ -10,12 +13,8 @@ import { createSignal } from 'solid-js';
  * ordered step list, the events the coach drives the reader with, and two
  * localStorage flags. Step copy lives in the i18n catalogs (tutorial.*).
  *
- * Persistence:
- *  - 'tutorial:completed' is set when the tour ends (finished or left early).
- *    It suppresses the first-visit banner.
- *  - 'tutorial:banner-dismissed' is set when the banner's × is clicked. Distinct
- *    from completion — dismissing the banner must not mark the tour done, so it
- *    can still be (re)taken from the Help button.
+ * What the browser remembers about the tour (finished, bar dismissed) is in
+ * @corpus/ui/TourBanner.
  */
 
 /** The daf the tutorial features — pinned so the marks/notes are warm and the
@@ -33,50 +32,8 @@ export type TourNote = 'overview' | 'argument';
  *  the colours of the rabbis' names. */
 export type TourSupplement = 'icons' | 'spectrum';
 
-/** What the reader has open, as the embedded DafViewer reports it. */
-export interface TourSeen {
-  /** The popup over the text: a translation, or a rabbi's / place's name. */
-  popup: 'word' | 'rabbi' | 'place' | null;
-  /** The kind of the open note (a SidebarContent kind), or null. */
-  note: string | null;
-}
-
-/** What "Show me" does for a step, and what a tap on its ring does on a phone. */
+/** What "Show me" does for a step (a step's `tryIt.demo`). */
 export type TourDemo = 'word' | 'pod' | 'overview' | 'name';
-
-/** The part of a step the reader does themselves. */
-export interface TourTryIt {
-  /** CSS selector of the area that takes taps while the step is up. Without
-   *  it, only the ringed control takes taps, and nothing does once done. */
-  open?: string;
-  /** True once the reader has done it. */
-  done: (seen: TourSeen) => boolean;
-  /** Does it for the reader. */
-  demo: TourDemo;
-  doneTitleKey: string;
-  doneBodyKey: string;
-  /** Phone copy, when the gesture differs from a computer's. */
-  doneBodyKeyMobile?: string;
-  doneSupplement?: TourSupplement;
-}
-
-export interface TourStep {
-  id: string;
-  titleKey: string;
-  /** Phone copy, when the gesture differs from a computer's. */
-  titleKeyMobile?: string;
-  bodyKey: string;
-  bodyKeyMobile?: string;
-  /** What the ring goes around: a CSS selector, or a function for content
-   *  picked at run time (the suggested word, a rabbi's name). */
-  ring?: string | (() => HTMLElement | null);
-  /** Keep the mobile top header drawer (tractate / nav / language) open for
-   *  this step — its target lives inside it. No-op on desktop. */
-  header?: boolean;
-  /** Legend drawn under the body. */
-  supplement?: TourSupplement;
-  tryIt?: TourTryIt;
-}
 
 /** Button names the tour's copy mentions, as `{placeholder}` → the catalog key
  *  of the real button. The coach fills them in from the live interface, so the
@@ -151,6 +108,8 @@ export const TOUR_STEPS: TourStep[] = [
     titleKeyMobile: 'tutorial.word.titleMobile',
     bodyKey: 'tutorial.word.body',
     ring: tutorialDemoWord,
+    place: 'low',
+    cardBelow: true,
     tryIt: {
       open: '.daf-surface',
       done: (seen) => seen.popup === 'word',
@@ -166,6 +125,7 @@ export const TOUR_STEPS: TourStep[] = [
     bodyKey: 'tutorial.note.body',
     bodyKeyMobile: 'tutorial.note.bodyMobile',
     ring: tutorialDemoPod,
+    place: 'roomy',
     tryIt: {
       done: (seen) => seen.note !== null,
       demo: 'pod',
@@ -194,6 +154,7 @@ export const TOUR_STEPS: TourStep[] = [
     bodyKey: 'tutorial.names.body',
     bodyKeyMobile: 'tutorial.names.bodyMobile',
     ring: tutorialDemoName,
+    place: 'low',
     supplement: 'spectrum',
     tryIt: {
       // A phone shows a small popup with the name; a computer opens the card
@@ -274,45 +235,12 @@ export { setTutorialPrefetch, tutorialPrefetch };
  *  otherwise swallows all interaction). The coach toggles this. */
 const [tutorialNoteInteractive, setTutorialNoteInteractive] = createSignal(false);
 
+// What this browser remembers about the tour is shared with Tanach's reader
+// (each site keeps its own copy). The names below are Talmud's older ones.
+export {
+  markTourBannerDismissed as markBannerDismissed,
+  markTourCompleted as markCompleted,
+  tourBannerDismissed as hasDismissedBanner,
+  tourCompleted as hasCompletedTutorial,
+} from '@corpus/ui/TourBanner';
 export { setTutorialNoteInteractive, tutorialNoteInteractive };
-
-const COMPLETED_KEY = 'tutorial:completed';
-const BANNER_DISMISSED_KEY = 'tutorial:banner-dismissed';
-
-function readFlag(key: string): boolean {
-  if (typeof window === 'undefined') return true;
-  try {
-    return window.localStorage.getItem(key) !== null;
-  } catch {
-    return true;
-  }
-}
-
-function writeFlag(key: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(key, '1');
-  } catch {
-    /* private mode — the banner simply re-offers next session */
-  }
-}
-
-/** True once the tour has been finished or skipped. */
-export function hasCompletedTutorial(): boolean {
-  return readFlag(COMPLETED_KEY);
-}
-
-/** Record that the tour ended (Done or Skip). Also suppresses the banner. */
-export function markCompleted(): void {
-  writeFlag(COMPLETED_KEY);
-}
-
-/** True once the first-visit banner has been dismissed. */
-export function hasDismissedBanner(): boolean {
-  return readFlag(BANNER_DISMISSED_KEY);
-}
-
-/** Record that the user dismissed the banner (without taking the tour). */
-export function markBannerDismissed(): void {
-  writeFlag(BANNER_DISMISSED_KEY);
-}
