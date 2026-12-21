@@ -20,7 +20,7 @@ The private service is the only staging Worker bound to production storage. Once
 
 Staging generates like production, with lower limits. Word translation, questions, and pages production has not generated yet all work. Talmud staging has its own generator Worker (`talmud-gen-staging`, the `[env.staging]` section of `wrangler.generator.toml`) and its own queue (`enrichment-jobs-staging`). Both staging sites use their own OpenRouter key (vault `legacy/prod/talmud/openrouter-api-key-staging`), which is capped at 10 USD a week. Staging's daily limit is 20 USD and its hourly limit for typed questions is 5 USD. The talmud staging reader and generator hold three secrets: `OPENROUTER_API_KEY`, `TYPESAFE_API_KEY` and `CLOUDFLARE_ACCOUNT_ID`. Tanach staging holds `OPENROUTER_API_KEY` and sets the account ID as a plain setting, like tanach production. Staging has no scheduled warming and no email. What staging generates is saved in staging only, and expires within a day like any other staging write.
 
-Billing starts from a copy of production's billing database taken when staging was created. It does not follow later production charges.
+Billing starts from a copy of production's billing database taken when staging was created. It does not follow later production charges. The Analytics page on staging does not show that copy: like the rest of that page, its spend figures are read from production. `GET /api/billing?own=1` on staging reads staging's own records.
 
 Staging tells search engines not to index it (`robots.txt` and `X-Robots-Tag: noindex`).
 

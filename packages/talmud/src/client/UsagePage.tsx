@@ -17,7 +17,7 @@ import { pageHref } from '../lib/routes';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
 import type { CallerGroup } from '../worker/caller-labels';
 import type { AppSurfaceUsage, SurfaceUsage } from '../worker/surface-analytics';
-import { BillingLedger } from './BillingLedger';
+import { LedgerFacts, type LedgerSummary } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
 import { useDashboardRequest } from './dashboardRequest';
 import { lang, t } from './i18n';
@@ -1574,44 +1574,66 @@ const PRODUCER_PALETTE = [
   '#6b7280',
 ];
 
-// Combined mark + enrichment spend: a stacked share bar (top producers + an
-// "other" remainder) over the full attributed table.
+// Spend by producer over the same 30 days as the headline, so the rows add up
+// to it: a stacked share bar (top producers + an "other" remainder) over the
+// full table. Both sites use it.
 function ByProducerSection(props: {
-  byMark: Record<string, UsageBucket>;
-  byEnrichment: Record<string, UsageBucket>;
-  /** Overrides the line under the title, which names marks and enrichments. */
-  sub?: (count: string) => string;
+  rows: LedgerSummary['byProducer'];
   /** Keeps a second site's open/closed choice apart from the first's. */
   id?: string;
 }): JSX.Element {
-  const rows = createMemo(() =>
-    [...Object.entries(props.byMark), ...Object.entries(props.byEnrichment)]
-      .filter(([, b]) => b.costUsd > 0 || b.calls > 0)
-      .sort(([, a], [, b]) => b.costUsd - a.costUsd || b.calls - a.calls),
+  type Row = { name: string; calls: number; cost: number };
+  const rows = createMemo<Row[]>(() =>
+    props.rows
+      .map((r) => ({ name: r.producer, calls: r.attempts, cost: r.billedNanos / 1e9 }))
+      .filter((r) => r.cost > 0 || r.calls > 0)
+      .sort((x, y) => y.cost - x.cost || y.calls - x.calls),
   );
-  const total = () => rows().reduce((s, [, b]) => s + b.costUsd, 0);
+  const total = () => rows().reduce((sum, r) => sum + r.cost, 0);
+  const maxCost = () => Math.max(...rows().map((r) => r.cost), 1e-9);
   const TOP = 12;
   const segments = createMemo(() => {
     const rs = rows();
-    const top = rs.slice(0, TOP).map(([id, b], i) => ({
-      id,
-      cost: b.costUsd,
+    const top = rs.slice(0, TOP).map((r, i) => ({
+      id: r.name,
+      cost: r.cost,
       color: PRODUCER_PALETTE[i % PRODUCER_PALETTE.length],
     }));
-    const rest = rs.slice(TOP).reduce((s, [, b]) => s + b.costUsd, 0);
+    const rest = rs.slice(TOP).reduce((sum, r) => sum + r.cost, 0);
     if (rest > 0) top.push({ id: t('usage.byProducer.other'), cost: rest, color: '#cbd5e1' });
     return top;
   });
+  const cols: Column<Row>[] = [
+    {
+      key: 'id',
+      header: t('usage.shas.col.producer'),
+      mono: true,
+      sortValue: (r) => r.name,
+      cell: (r) => r.name,
+    },
+    {
+      key: 'calls',
+      header: t('usage.col.calls'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.calls,
+      cell: (r) => fmtInt(r.calls),
+    },
+    {
+      key: 'cost',
+      header: t('usage.col.cost'),
+      align: 'right',
+      width: '11rem',
+      sortValue: (r) => r.cost,
+      cell: (r) => <Meter value={r.cost} max={maxCost()} text={fmtUsd(r.cost)} />,
+    },
+  ];
 
   return (
     <Collapsible
       id={props.id ?? 'byProducer'}
       title={t('usage.byProducer.title')}
-      sub={
-        props.sub
-          ? props.sub(fmtInt(rows().length))
-          : t('usage.byProducer.sub', { count: fmtInt(rows().length) })
-      }
+      sub={t('usage.byProducer.sub30', { count: fmtInt(rows().length) })}
     >
       <Show
         when={total() > 0}
@@ -1631,13 +1653,13 @@ function ByProducerSection(props: {
           }}
         >
           <For each={segments()}>
-            {(s) => (
+            {(seg) => (
               <div
-                title={`${s.id} — ${fmtUsd(s.cost)} (${((s.cost / total()) * 100).toFixed(1)}%)`}
+                title={`${seg.id} — ${fmtUsd(seg.cost)} (${((seg.cost / total()) * 100).toFixed(1)}%)`}
                 style={{
-                  width: `${(s.cost / total()) * 100}%`,
-                  background: s.color,
-                  'min-width': s.cost > 0 ? '2px' : '0',
+                  width: `${(seg.cost / total()) * 100}%`,
+                  background: seg.color,
+                  'min-width': seg.cost > 0 ? '2px' : '0',
                 }}
               />
             )}
@@ -1655,28 +1677,27 @@ function ByProducerSection(props: {
           }}
         >
           <For each={segments()}>
-            {(s) => (
+            {(seg) => (
               <span style={{ display: 'inline-flex', 'align-items': 'center', gap: '0.3rem' }}>
                 <span
                   style={{
                     width: '9px',
                     height: '9px',
                     'border-radius': '2px',
-                    background: s.color,
+                    background: seg.color,
                     'flex-shrink': 0,
                   }}
                 />
-                <span style={{ 'font-family': 'monospace' }}>{s.id}</span>
+                <span style={{ 'font-family': 'monospace' }}>{seg.id}</span>
                 <span style={{ color: 'var(--muted)' }}>
-                  {((s.cost / total()) * 100).toFixed(0)}%
+                  {((seg.cost / total()) * 100).toFixed(0)}%
                 </span>
               </span>
             )}
           </For>
         </div>
-        {/* Full attributed table */}
         <DataTable
-          columns={producerCols(() => Math.max(...rows().map(([, b]) => b.costUsd), 1e-9))}
+          columns={cols}
           rows={rows()}
           initialSort={{ key: 'cost', dir: 'desc' }}
           maxRows={20}
@@ -1731,6 +1752,24 @@ function producerCols(
   ];
 }
 
+// The first Cost card on both sites: what the calls to the AI model cost over
+// the last 30 days, from the record both sites keep of each call's charge. The
+// same card, the same meaning and the same source on Talmud and on Tanach.
+function SpentCard(props: { ledger: Section<LedgerSummary> }): JSX.Element {
+  const data = () => props.ledger.value();
+  const value = () => {
+    const d = data();
+    if (d) return fmtUsd(d.totals.billedNanos / 1e9);
+    return props.ledger.error() ? '—' : '…';
+  };
+  const sub = () => {
+    const d = data();
+    if (d) return `${fmtDay(d.from)} – ${fmtDay(d.through)}`;
+    return props.ledger.error() ? t('usage.ledger.unavailable') : undefined;
+  };
+  return <StatCard label={t('usage.cost.spent')} value={value()} color="#2a8a42" sub={sub()} />;
+}
+
 // The redesigned Cost tab: one authoritative total + a remaining-to-finish
 // estimate, two time-series charts (spend, and cost-per-daf), then the
 // per-producer and (below, via ByDafCostTable) per-daf breakdowns, and the full
@@ -1738,19 +1777,11 @@ function producerCols(
 function CostSection(props: {
   cost: CostSectionData;
   stats: CacheStats | undefined;
-  ledgerRevision?: number;
+  ledger: Section<LedgerSummary>;
 }): JSX.Element {
   const self = () => props.cost.selfTracked;
-  const or = () => props.cost.openRouter;
   const aigw = () => props.cost.aiGateway;
   const series = () => self()?.series ?? [];
-
-  const scopedBilling = () => or()?.ok && or()?.scope === 'application-key';
-  const totalUsd = (): number | null => (scopedBilling() ? (or()?.costUsd ?? null) : null);
-  const billingPeriod = () =>
-    scopedBilling()
-      ? `${or()?.windowStart} – ${or()?.windowEnd}`
-      : t('usage.cost.billingUnavailable');
 
   // Rolling 30-day cost per daf (the recent unit rate).
   const perDaf30 = () => rollingCostPerDaf(series(), 30);
@@ -1815,12 +1846,7 @@ function CostSection(props: {
       <div
         style={{ display: 'flex', gap: '0.6rem', 'flex-wrap': 'wrap', 'margin-bottom': '0.8rem' }}
       >
-        <StatCard
-          label={t('usage.cost.applicationKey')}
-          value={fmtUsd(totalUsd())}
-          color="#2a8a42"
-          sub={billingPeriod()}
-        />
+        <SpentCard ledger={props.ledger} />
         <StatCard
           label={t('usage.cost.remaining')}
           value={remainingUsd() != null ? fmtUsd(remainingUsd()) : '—'}
@@ -1843,6 +1869,7 @@ function CostSection(props: {
           sub={ready() ? t('usage.cost.warmed.sub') : t('usage.cost.warmed.pending')}
         />
       </div>
+      <Show when={props.ledger.value()}>{(ledger) => <LedgerFacts ledger={ledger()} />}</Show>
 
       {/* Charts */}
       <Show when={rangeUseful()}>
@@ -1860,13 +1887,11 @@ function CostSection(props: {
       </div>
 
       {/* Per-producer breakdown (collapsed) */}
-      <Show when={self()}>
-        {(s) => <ByProducerSection byMark={s().byMark} byEnrichment={s().byEnrichment} />}
+      <Show when={props.ledger.value()}>
+        {(ledger) => <ByProducerSection rows={ledger().byProducer} />}
       </Show>
 
       {/* Per-daf table is rendered by ByDafCostTable (below CostSection). */}
-
-      <BillingLedger revision={props.ledgerRevision} />
 
       {/* Full billing + projection detail (collapsed) */}
       <Collapsible
@@ -3494,11 +3519,11 @@ function asUsageBuckets(rows: GenerationSummary['byProducer']): Record<string, U
 const CHAPTER_ROW = /^.+ \d+$/;
 
 // Tanach's Cost tab. It is built from the pieces Talmud's Cost tab uses, in
-// the same order: headline cards, spend charts, spend by producer, recorded
-// charges, then the breakdowns. Two of Talmud's cards have no Tanach twin
+// the same order: headline cards, the line of facts, spend charts, spend by
+// producer, then the breakdowns. Two of Talmud's cards have no Tanach twin
 // ("left to finish" and "done"): tanach.dev does not count which chapters
 // have which notes.
-function TanachCost(props: { revision: number; ledgerRevision: number }): JSX.Element {
+function TanachCost(props: { revision: number; ledger: Section<LedgerSummary> }): JSX.Element {
   const request = useDashboardRequest();
   const [ledger] = createResource(
     () => props.revision,
@@ -3512,25 +3537,29 @@ function TanachCost(props: { revision: number; ledgerRevision: number }): JSX.El
     <Show
       when={!ledger.error}
       fallback={
-        // The recorded charges come from another place, so they still show.
+        // The 30-day spend comes from another place, so it still shows.
         <>
+          <div style={{ display: 'flex', 'margin-bottom': '0.8rem' }}>
+            <SpentCard ledger={props.ledger} />
+          </div>
           <StatusMessage tone="error">
             {t('usage.loadFailed', { error: String(ledger.error) })}
           </StatusMessage>
-          <BillingLedger site="tanach" revision={props.ledgerRevision} />
         </>
       }
     >
       <Show when={ledger.latest} fallback={<SkeletonBlock rows={6} />}>
-        {(data) => <TanachCostSection data={data()} ledgerRevision={props.ledgerRevision} />}
+        {(data) => <TanachCostSection data={data()} ledger={props.ledger} />}
       </Show>
     </Show>
   );
 }
 
-function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number }): JSX.Element {
+function TanachCostSection(props: {
+  data: TanachCostData;
+  ledger: Section<LedgerSummary>;
+}): JSX.Element {
   const summary = () => props.data.summary;
-  const totals = () => summary().totals;
   const chapters = createMemo(() =>
     Object.entries(summary().byRef).filter(([ref]) => CHAPTER_ROW.test(ref)),
   );
@@ -3628,12 +3657,7 @@ function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number
       <div
         style={{ display: 'flex', gap: '0.6rem', 'flex-wrap': 'wrap', 'margin-bottom': '0.8rem' }}
       >
-        <StatCard
-          label={t('usage.tanach.recorded')}
-          value={fmtUsd(totals().costUsd)}
-          color="#2a8a42"
-          sub={t('usage.tanach.recorded.sub', { calls: fmtInt(totals().calls) })}
-        />
+        <SpentCard ledger={props.ledger} />
         <StatCard
           label={t('usage.tanach.perChapter')}
           value={fmtUsd(perChapter())}
@@ -3645,6 +3669,7 @@ function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number
           sub={t('usage.tanach.perCall.sub')}
         />
       </div>
+      <Show when={props.ledger.value()}>{(ledger) => <LedgerFacts ledger={ledger()} />}</Show>
 
       {/* Charts */}
       <Show when={rangeUseful()}>
@@ -3661,14 +3686,9 @@ function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number
         </ChartCard>
       </div>
 
-      <ByProducerSection
-        id="tanach.byProducer"
-        byMark={asUsageBuckets(summary().byProducer)}
-        byEnrichment={{}}
-        sub={(count) => t('usage.byProducer.count', { count })}
-      />
-
-      <BillingLedger site="tanach" revision={props.ledgerRevision} />
+      <Show when={props.ledger.value()}>
+        {(ledger) => <ByProducerSection id="tanach.byProducer" rows={ledger().byProducer} />}
+      </Show>
 
       <Collapsible
         id="tanach.byModel"
@@ -3721,12 +3741,16 @@ export function UsagePage(props: {
   // Which site every tab reports on. It starts on the site this page is on.
   const [site, setSite] = createSignal<StudyApp>(readers()[0]);
   const [costRevision, refreshTanach] = createSignal(0);
-  // Recorded charges are counted from the billing database on every read, so
-  // they reload when Refresh is pressed, not on the 30-second timer.
-  const [ledgerRevision, refreshLedger] = createSignal(0);
   // One resource per section, each loading from its own endpoint and snapshotted
   // to localStorage for an instant first paint on the next visit.
   const cost = sectionResource<CostSectionData>('/api/usage/cost', null);
+  // The 30-day spend behind the first Cost card, for the chosen site. Both
+  // sites record each call's charge in one database, so it is one read.
+  const ledger = sectionResource<LedgerSummary>(
+    () => (site() === 'tanach' ? '/api/billing?site=tanach' : '/api/billing'),
+    () => (site() === 'tanach' ? 'usage.snap.spend.tanach' : 'usage.snap.spend'),
+    { accept: (data, address) => !address.includes('site=tanach') || data.app === 'tanach' },
+  );
   const activity = sectionResource<ZoneActivity>(
     () => (site() === 'tanach' ? '/api/usage/activity?site=tanach' : '/api/usage/activity'),
     () => (site() === 'tanach' ? 'usage.snap.activity.tanach' : 'usage.snap.activity'),
@@ -3748,7 +3772,7 @@ export function UsagePage(props: {
 
   // Which resources back each tab — drives both the manual refresh button and
   // the auto-refresh timer (only the visible tab revalidates).
-  const tabRefetch: Record<string, (pressed?: boolean) => void> = {
+  const tabRefetch: Record<string, () => void> = {
     traffic: () => {
       activity.refetch();
     },
@@ -3757,8 +3781,8 @@ export function UsagePage(props: {
       surfaces.refetch();
     },
     api: surfaces.refetch,
-    cost: (pressed) => {
-      if (pressed) refreshLedger((revision) => revision + 1);
+    cost: () => {
+      ledger.refetch();
       if (site() === 'tanach') {
         refreshTanach((revision) => revision + 1);
         return;
@@ -3833,7 +3857,7 @@ export function UsagePage(props: {
           options={readers().map((reader) => ({ value: reader, label: `${reader}.dev` }))}
           onChange={setSite}
         />
-        <Button type="button" onClick={() => tabRefetch[tab()]?.(true)} disabled={busy()}>
+        <Button type="button" onClick={() => tabRefetch[tab()]?.()} disabled={busy()}>
           {busy() ? t('usage.refreshing') : t('usage.refresh')}
         </Button>
       </header>
@@ -3886,16 +3910,10 @@ export function UsagePage(props: {
       <Show when={tab() === 'cost'}>
         <Show
           when={site() === 'talmud'}
-          fallback={<TanachCost revision={costRevision()} ledgerRevision={ledgerRevision()} />}
+          fallback={<TanachCost revision={costRevision()} ledger={ledger} />}
         >
           <SectionShell section={cost} skeletonRows={6}>
-            {(c) => (
-              <CostSection
-                cost={c()}
-                stats={cacheStats.value()}
-                ledgerRevision={ledgerRevision()}
-              />
-            )}
+            {(c) => <CostSection cost={c()} stats={cacheStats.value()} ledger={ledger} />}
           </SectionShell>
           <ByDafCostTable llmCost={llmCost.value()} />
         </Show>
