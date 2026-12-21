@@ -109,6 +109,86 @@ export function rarityLabel(count: number): string {
 }
 
 /**
+ * The card names a rare root's letters and uses only when the whole root
+ * family is this small. Above it the dictionary's family is often a
+ * look-alike root, so the card just says the root is rare.
+ */
+export const RARE_ROOT_MAX_USES = 20;
+
+/** What the card says about a checked word's root. */
+export type RootFact =
+  | { kind: 'rare'; root?: string; uses?: number }
+  | { kind: 'common'; related?: string }
+  | { kind: 'form'; related?: string }
+  | { kind: 'unclear' }
+  | { kind: 'name' };
+
+/** Null for a word with no checked entry: nothing was judged about its root. */
+export function rootFact(lemma: Lemma): RootFact | null {
+  switch (lemma.k) {
+    case 'rare-root':
+      return lemma.r && lemma.rc !== undefined && lemma.rc <= RARE_ROOT_MAX_USES
+        ? { kind: 'rare', root: lemma.r, uses: lemma.rc }
+        : { kind: 'rare' };
+    case 'common-root':
+      return { kind: 'common', related: lemma.rel };
+    case 'variant':
+      return { kind: 'form', related: lemma.rel };
+    case 'unclear':
+      return { kind: 'unclear' };
+    case 'name':
+      return { kind: 'name' };
+    default:
+      return null;
+  }
+}
+
+/** Places the card lists before "and N more". */
+export const PLACES_SHOWN = 5;
+
+const BOOK_SHORT: Record<string, string> = {
+  Genesis: 'Gen.',
+  Exodus: 'Ex.',
+  Leviticus: 'Lev.',
+  Numbers: 'Num.',
+  Deuteronomy: 'Deut.',
+  Joshua: 'Josh.',
+  Judges: 'Judg.',
+  'I Samuel': 'I Sam.',
+  'II Samuel': 'II Sam.',
+  Isaiah: 'Isa.',
+  Jeremiah: 'Jer.',
+  Ezekiel: 'Ezek.',
+  Hosea: 'Hos.',
+  Obadiah: 'Obad.',
+  Micah: 'Mic.',
+  Nahum: 'Nah.',
+  Habakkuk: 'Hab.',
+  Zephaniah: 'Zeph.',
+  Haggai: 'Hag.',
+  Zechariah: 'Zech.',
+  Malachi: 'Mal.',
+  Psalms: 'Ps.',
+  Proverbs: 'Prov.',
+  'Song of Songs': 'Song',
+  Lamentations: 'Lam.',
+  Ecclesiastes: 'Eccl.',
+  Esther: 'Esth.',
+  Daniel: 'Dan.',
+  Nehemiah: 'Neh.',
+  'I Chronicles': 'I Chron.',
+  'II Chronicles': 'II Chron.',
+};
+
+/** "Deuteronomy 25:3" as "Deut. 25:3". A book with a short name keeps it. */
+export function shortPlace(place: string): string {
+  const cut = place.lastIndexOf(' ');
+  if (cut < 0) return place;
+  const book = place.slice(0, cut);
+  return `${BOOK_SHORT[book] ?? book}${place.slice(cut)}`;
+}
+
+/**
  * Splits verse text into words and the gaps between them: spaces, maqaf, and
  * HTML entities. Sefaria spaces the half-lines of the songs with runs of
  * &nbsp; and sets a paseq off with &thinsp;, with no plain space beside them.

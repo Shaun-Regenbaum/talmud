@@ -1,4 +1,4 @@
-import type { Lemma } from '../lib/wordLens';
+import type { RootFact } from '../lib/wordLens';
 
 const messages = {
   changelog: { en: 'Changelog', he: 'יומן שינויים' },
@@ -90,19 +90,35 @@ const messages = {
   align: { en: 'Alignment', he: 'התאמה' },
   inspect: { en: 'Inspect', he: 'בדיקה' },
   nikud: { en: 'Vowel marks', he: 'ניקוד' },
-  lensCount: { en: 'In the whole Tanach:', he: 'בכל התנ״ך:' },
-  lensAramaic: { en: 'An Aramaic word.', he: 'מילה ארמית.' },
+  lensFactCount: { en: 'In Tanach', he: 'בתנ״ך' },
+  lensFactRoot: { en: 'Shoresh', he: 'שורש' },
+  lensFactForm: { en: 'Form', he: 'צורה' },
+  lensFactKind: { en: 'Kind', he: 'סוג' },
+  lensFactWhere: { en: 'Where', he: 'היכן' },
   lensOnce: { en: 'once', he: 'פעם אחת' },
   lensTwice: { en: 'twice', he: 'פעמיים' },
   lensTimes: { en: '{n} times', he: '{n} פעמים' },
-  lensCommonRoot: { en: 'A rare word from a common root', he: 'מילה נדירה משורש נפוץ' },
-  lensVariant: { en: 'Another form of a common word', he: 'צורה אחרת של מילה נפוצה' },
-  lensName: { en: 'A name.', he: 'שם פרטי.' },
-  lensUnclearRarity: {
-    en: 'It is unclear how rare this word is.',
-    he: 'לא ברור עד כמה המילה נדירה.',
+  lensRootRare: { en: 'rare', he: 'נדיר' },
+  // The count is for one dictionary root. Two roots can share letters (כפר is
+  // pitch in Genesis 6:14 and frost in Exodus 16:14), so the sentence speaks of
+  // the root in this sense, not of the letters.
+  lensRootRareUses: {
+    en: '{r} in this sense appears {n} in all of Tanach',
+    he: '{r} במשמעות זו מופיע {n} בכל התנ״ך',
   },
-  lensUncertain: { en: 'The meaning is uncertain.', he: 'משמעות המילה אינה ודאית.' },
+  lensRootCommon: { en: 'common', he: 'נפוץ' },
+  lensRootRelated: { en: 'related to', he: 'קשור אל' },
+  lensFormOf: { en: 'another form of', he: 'צורה אחרת של' },
+  lensFormOfCommon: { en: 'another form of a common word', he: 'צורה אחרת של מילה נפוצה' },
+  lensRootUnclear: { en: 'unclear how rare', he: 'לא ברור עד כמה נדיר' },
+  lensKindName: { en: 'a name', he: 'שם פרטי' },
+  lensTagUncertain: { en: 'meaning uncertain', he: 'המשמעות אינה ודאית' },
+  lensTagAramaic: { en: 'Aramaic', he: 'ארמית' },
+  lensMorePlaces: { en: 'and {n} more', he: 'ועוד {n}' },
+  lensSourcesOne: { en: '1 source', he: 'מקור אחד' },
+  lensSources: { en: '{n} sources', he: '{n} מקורות' },
+  lensSourcesForNote: { en: '{n} for the note on this verse', he: '{n} להערה על הפסוק' },
+  lensSourcesForEntry: { en: '{n} for the meaning of this word', he: '{n} למשמעות המילה' },
   lensWritten: {
     en: 'Written this way, read differently (ketiv).',
     he: 'כך כתוב, ונקרא אחרת (כתיב).',
@@ -124,13 +140,42 @@ export function checkedWordCount(count: number, lang: 'en' | 'he'): string {
   return t('lensTimes', lang).replace('{n}', String(count));
 }
 
-const entryKindLabels = {
-  'common-root': 'lensCommonRoot',
-  variant: 'lensVariant',
-  name: 'lensName',
-  unclear: 'lensUnclearRarity',
-} as const;
+/** The label over the card's line about the root: a variant is a form, a name is a kind. */
+export function rootFactLabel(kind: RootFact['kind'], lang: 'en' | 'he'): string {
+  if (kind === 'form') return t('lensFactForm', lang);
+  if (kind === 'name') return t('lensFactKind', lang);
+  return t('lensFactRoot', lang);
+}
 
-export function wordKindLabel(kind: Lemma['k'], lang: 'en' | 'he'): string | undefined {
-  return kind && kind !== 'rare-root' ? t(entryKindLabels[kind], lang) : undefined;
+/**
+ * The sentence after "rare" for a small root family, cut at the root letters
+ * so the card can set them right to left: [before, after].
+ */
+export function rareRootUses(uses: number, lang: 'en' | 'he'): [string, string] {
+  const [before, after = ''] = t('lensRootRareUses', lang)
+    .replace('{n}', checkedWordCount(uses, lang))
+    .split('{r}');
+  return [before, after];
+}
+
+export function morePlacesLabel(count: number, lang: 'en' | 'he'): string {
+  return t('lensMorePlaces', lang).replace('{n}', String(count));
+}
+
+export function sourceCountLabel(count: number, lang: 'en' | 'he'): string {
+  return count === 1
+    ? t('lensSourcesOne', lang)
+    : t('lensSources', lang).replace('{n}', String(count));
+}
+
+/** What a screen reader calls a sources button: a card can have one for the note and one for the entry. */
+export function sourcesButtonName(
+  part: 'note' | 'entry',
+  count: number,
+  lang: 'en' | 'he',
+): string {
+  return t(part === 'note' ? 'lensSourcesForNote' : 'lensSourcesForEntry', lang).replace(
+    '{n}',
+    sourceCountLabel(count, lang),
+  );
 }
