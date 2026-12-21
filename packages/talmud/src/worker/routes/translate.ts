@@ -56,9 +56,12 @@ async function getSefariaEnglishContext(
   return text;
 }
 
-const MAX_TRANSLATE_REQUEST_BYTES = 32 * 1024;
+export const MAX_TRANSLATE_REQUEST_BYTES = 32 * 1024;
 
-async function readBoundedText(stream: ReadableStream<Uint8Array>, limit: number): Promise<string> {
+export async function readBoundedText(
+  stream: ReadableStream<Uint8Array>,
+  limit: number,
+): Promise<string> {
   const reader = stream.getReader();
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let bytes = 0;
@@ -114,7 +117,7 @@ function normalizeHeForMatch(s: string): string {
  * return the index of the Sefaria segment whose Hebrew contains it, or -1.
  * Matches progressively shorter prefixes of the snippet until something hits.
  */
-function findAlignedSegment(snippet: string, segments: SefariaSegments): number {
+export function findAlignedSegment(snippet: string, segments: SefariaSegments): number {
   const needle = normalizeHeForMatch(snippet);
   if (!needle || segments.he.length === 0) return -1;
   const normSegs = segments.he.map(normalizeHeForMatch);
@@ -133,10 +136,15 @@ function findAlignedSegment(snippet: string, segments: SefariaSegments): number 
 }
 
 // djb2 short hash for cache key suffix — stable, tiny, fine for context hashing.
-function shortHash(s: string): string {
+export function shortHash(s: string): string {
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
   return h.toString(36);
+}
+
+/** Sefaria's dictionary lookup for one word, taken as written (no splitting). */
+export function sefariaWordsUrl(word: string): string {
+  return `https://www.sefaria.org/api/words/${encodeURIComponent(word)}?lookup_ref=&never_split=1&always_split=0`;
 }
 
 /**
@@ -153,8 +161,7 @@ async function getSefariaLexicon(word: string, cache: KVNamespace | undefined): 
     if (hit !== null) return hit;
   }
   try {
-    const url = `https://www.sefaria.org/api/words/${encodeURIComponent(w)}?lookup_ref=&never_split=1&always_split=0`;
-    const res = await fetch(url, { headers: { accept: 'application/json' } });
+    const res = await fetch(sefariaWordsUrl(w), { headers: { accept: 'application/json' } });
     if (!res.ok) {
       if (cache) await cache.put(key, '', { expirationTtl: 60 * 60 * 24 * 7 });
       return '';

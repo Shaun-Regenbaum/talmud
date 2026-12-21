@@ -2567,6 +2567,7 @@ const CATALOG = {
   'usage.run.enrichment': { en: 'Enrichments', he: 'העשרות' },
   'usage.run.adhoc': { en: 'Ad-hoc', he: 'אד-הוק' },
   'usage.run.translate': { en: 'Translations', he: 'תרגומים' },
+  'usage.run.wordInfo': { en: 'Word language and root', he: 'שפה ושורש של מילה' },
   'usage.cacheStat.hitRate': { en: 'Cache hit rate', he: 'שיעור פגיעות מטמון' },
   'usage.cacheStat.hitRate.sub': {
     en: '{hits} of {calls} served from cache',
@@ -3224,6 +3225,18 @@ const CATALOG = {
 
   'translation.seeProfile': { en: 'See profile →', he: 'לדף החכם ←' },
   'translation.aboutPlace': { en: 'About this place →', he: 'על המקום ←' },
+  // The line under a one-word translation: its language and shoresh, or the
+  // language it was borrowed from. Lower case where it follows the language.
+  'translation.language.hebrew': { en: 'Hebrew', he: 'עברית' },
+  'translation.language.aramaic': { en: 'Aramaic', he: 'ארמית' },
+  'translation.root': { en: 'root', he: 'שורש' },
+  'translation.from.greek': { en: 'From Greek', he: 'מיוונית' },
+  'translation.from.latin': { en: 'From Latin', he: 'מלטינית' },
+  'translation.from.persian': { en: 'From Persian', he: 'מפרסית' },
+  'translation.from.akkadian': { en: 'From Akkadian', he: 'מאכדית' },
+  'translation.from.sumerian': { en: 'From Sumerian', he: 'משומרית' },
+  'translation.from.arabic': { en: 'From Arabic', he: 'מערבית' },
+  'translation.from.egyptian': { en: 'From Egyptian', he: 'ממצרית' },
 
   // — Mobile top drawer (daf picker / nav) —
   'header.drawer.expand': { en: 'Menu ▾', he: 'תפריט ▾' },
