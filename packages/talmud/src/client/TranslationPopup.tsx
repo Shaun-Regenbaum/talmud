@@ -272,7 +272,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       top: `${top}px`,
       left: `${clampCenterX(centerX)}px`,
       transform: 'translateX(-50%)',
-      'z-index': '1000',
+      'z-index': 'var(--translation-popup-z, 1000)',
     };
   };
 
@@ -325,7 +325,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       top: `${top}px`,
       left: `${left}px`,
       transform: 'translateX(-50%)',
-      'z-index': '1000',
+      'z-index': 'var(--translation-popup-z, 1000)',
     };
   };
 
