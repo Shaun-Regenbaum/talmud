@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'A light card for rare words on tanach.dev',
+    body: 'The card that opens when you tap a rare word used to be dark brown on a light page. It is now a white card with the same border and shadow as the passage notes, and the Hebrew word is in the site’s maroon. The small translation that appears when you double-click a word changed the same way.',
+  },
+  {
+    date: '2026-12-21',
     title: 'Compare a rare word with its shoresh at a glance',
     body: 'On tanach.dev the rare-word card now gives two counts in the same words, one under the other: how often this word appears in Tanach, and how often its whole shoresh does. A word that appears twice from a shoresh that appears 269 times now shows both numbers. The related word has a line of its own.',
   },
