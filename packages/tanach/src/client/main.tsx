@@ -1,3 +1,4 @@
+import { reloadOnStaleBuild } from '@corpus/ui/staleBuild';
 import { setStudyApp } from '@corpus/ui/studyMetrics';
 import { render } from '@solidjs/web';
 // Shared reader theme and corpus-specific Hebrew font.
@@ -13,6 +14,7 @@ import { Layout, Router } from './router.tsx';
 import './styles.css';
 
 setStudyApp('tanach');
+reloadOnStaleBuild();
 // tanach.dev/usage once had a Reports tab that saved reader bug reports here.
 scrubBacklogSnapshot();
 const root = document.getElementById('root');

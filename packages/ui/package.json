@@ -72,7 +72,8 @@
     "./BidiText": "./src/BidiText.tsx",
     "./changelog": "./src/changelog.ts",
     "./ChangelogPage": "./src/ChangelogPage.tsx",
-    "./resource": "./src/resource.ts"
+    "./resource": "./src/resource.ts",
+    "./staleBuild": "./src/staleBuild.ts"
   },
   "dependencies": {
     "@corpus/core": "workspace:*"

@@ -46,13 +46,8 @@ const BAVLI_PAGE = /^\d+[ab]$/;
 
 /** The sister Tanach reader — a pasuk link opens the containing chapter there.
  *  Its canonical name: tanach.shaunregenbaum.com still resolves but redirects
- *  here, so linking straight to tanach.dev saves readers the extra hop. The
- *  preview at v2.talmud.dev links to the Tanach preview beside it instead. */
-function tanachApp(): string {
-  return globalThis.location?.hostname === 'v2.talmud.dev'
-    ? 'https://v2.tanach.dev'
-    : 'https://tanach.dev';
-}
+ *  here, so linking straight to tanach.dev saves readers the extra hop. */
+const TANACH_APP = 'https://tanach.dev';
 
 export function linkCorpus(c: AnchorCoord): LinkCorpus {
   // An external corpus spine the daf links INTO: a pasuk ('tanach') or a
@@ -74,7 +69,7 @@ export function linkTarget(c: AnchorCoord): LinkTarget {
   if (corpus === 'tanach') {
     // A pasuk: "Genesis 19:5", opening the chapter in the Tanach reader.
     const label = `${c.tractate} ${c.page}${c.seg >= 0 ? `:${c.seg}` : ''}`;
-    const href = `${tanachApp()}${chapterHref(c.tractate, c.page)}`;
+    const href = `${TANACH_APP}${chapterHref(c.tractate, c.page)}`;
     return { label, corpus, navigable: true, href, external: true };
   }
   if (corpus === 'halacha') {

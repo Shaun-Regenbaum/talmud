@@ -4,7 +4,7 @@ Start with the question you have. Each row points at the one document that answe
 
 | You want to | Read |
 | --- | --- |
-| Understand what the app is and where it came from | [talmud.dev/#about](https://talmud.dev/#about) |
+| Understand what the app is and where it came from | [talmud.dev/about](https://talmud.dev/about) |
 | Get the code running and the checks passing | [local-dev.md](local-dev.md) |
 | See how the pieces fit: workers, cache, generation, MCP | [architecture.md](architecture.md) |
 | Learn the data model in the vocabulary of the code | [framework.md](framework.md) |
@@ -32,7 +32,7 @@ The contributor workflow itself (worktree, checks, pull request) is in [../CONTR
 
 ## Live pages that double as documentation
 
-- [talmud.dev/#howitworks](https://talmud.dev/#howitworks) walks the four primitives on a real daf and draws the live build graph from the running registry.
-- [talmud.dev/#tutorial](https://talmud.dev/#tutorial) is the reader's guided tour, on Berakhot 8a.
-- [talmud.dev/#connect](https://talmud.dev/#connect) is the connect guide for MCP clients.
-- [talmud.dev/#usage](https://talmud.dev/#usage) shows generation cost, cache health, and traffic.
+- [talmud.dev/howitworks](https://talmud.dev/howitworks) walks the four primitives on a real daf and draws the live build graph from the running registry.
+- [talmud.dev/tutorial](https://talmud.dev/tutorial) is the reader's guided tour, on Berakhot 8a.
+- [talmud.dev/connect](https://talmud.dev/connect) is the connect guide for MCP clients.
+- [talmud.dev/usage](https://talmud.dev/usage) shows generation cost, cache health, and traffic.
