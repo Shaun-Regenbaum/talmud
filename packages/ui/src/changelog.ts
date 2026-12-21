@@ -23,6 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-21',
     title: 'Open the daf sooner on phones',
     body: 'The reader now downloads only its own code. Other pages, and the French and Spanish menus, load when someone opens them. A daf page also starts fetching its text and fonts right away, and browsers keep the app’s files between visits instead of checking them each time.',
+    pr: 1013,
   },
   {
     date: '2026-12-21',
