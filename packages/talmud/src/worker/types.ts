@@ -121,6 +121,9 @@ export interface Bindings {
   /** '1' feeds the learned voice-graph adjacency into the rabbi resolver's
    *  relational homonym scoring (benchmark-gated; see rabbi-resolve-bench). */
   LEARNED_ADJACENCY?: string;
+  /** '1' sends a daf page with the daf already drawn, from its saved shape
+   *  (src/worker/daf-shell.ts, scripts/daf-shape). Off otherwise. */
+  SERVER_DAF?: string;
   // When '1', the warm-cron incrementally builds the per-tractate spine-view
   // snapshot shelf (a window of warmed dapim per tick). OFF by default.
   SPINE_VIEW_WARM_SHAS?: string;

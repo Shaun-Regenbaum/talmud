@@ -1,8 +1,8 @@
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
-import { mergedClasses } from '../core/columns';
 import type { LayoutResult } from '../core/layout';
 import { layoutWithImages } from '../core/layout-images';
+import { type DafShape, dafRootVars, endSpacerClass, sideColumnClass } from '../core/markup';
 import { type PartialDafOptions, resolveOptions } from '../core/options';
 import type { Amud } from '../core/types';
 
@@ -15,6 +15,12 @@ export interface DafRendererProps {
   amud?: Amud;
   options?: PartialDafOptions;
   onLayout?: (result: LayoutResult) => void;
+  /**
+   * The page's saved shape, measured earlier for this same text and width.
+   * Drawn until this browser's own measurement is ready, so the daf appears
+   * already in shape while the fonts load.
+   */
+  savedShape?: DafShape;
 }
 
 const [fontsReady, setFontsReady] = createSignal(false);
@@ -38,11 +44,6 @@ if (typeof document !== 'undefined') {
     .then(() => setFontsReady(true));
 }
 
-// A zero-height end spacer still counts as a float, and CSS never places a
-// later float (a wrapped diagram) above an earlier one. Drop it when empty.
-const endClass = (height: number | undefined) =>
-  height ? 'daf-spacer daf-end' : 'daf-spacer daf-end daf-empty';
-
 export function DafRenderer(props: DafRendererProps): JSX.Element {
   const options = createMemo(() => resolveOptions(props.options));
 
@@ -57,10 +58,23 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
     );
   });
   const layout = createMemo(() => prepared()?.layout ?? null);
-  // Before fonts load there is no layout yet; show the text as it came.
-  const main = createMemo(() => prepared()?.texts.main ?? props.main);
-  const inner = createMemo(() => prepared()?.texts.inner ?? props.inner);
-  const outer = createMemo(() => prepared()?.texts.outer ?? props.outer);
+  // Before fonts load there is no layout yet: draw the saved shape when there
+  // is one, otherwise the text as it came.
+  const main = createMemo(
+    () => prepared()?.texts.main ?? props.savedShape?.texts.main ?? props.main,
+  );
+  const inner = createMemo(
+    () => prepared()?.texts.inner ?? props.savedShape?.texts.inner ?? props.inner,
+  );
+  const outer = createMemo(
+    () => prepared()?.texts.outer ?? props.savedShape?.texts.outer ?? props.outer,
+  );
+  // The spacer heights in use: this browser's measurement, else the saved shape.
+  const shape = createMemo(() => {
+    const result = layout();
+    if (result) return { spacers: result.spacers, totalHeight: result.totalHeight };
+    return props.savedShape ?? null;
+  });
 
   createEffect(
     () => {
@@ -72,75 +86,9 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
     },
   );
 
-  const rootStyle = createMemo<JSX.CSSProperties>(() => {
-    const opts = options();
-    const result = layout();
-    const amudB = props.amud === 'b';
-
-    const sidePercent = ((1 - opts.mainWidth) / 2) * 100;
-    const halfwayPercent = opts.halfway * 100;
-    const remainderPercent = 100 - sidePercent;
-
-    const vars: Record<string, string> = {
-      '--daf-content-width': `${opts.contentWidth}px`,
-      '--daf-side-percent': `${sidePercent}%`,
-      '--daf-halfway-percent': `${halfwayPercent}%`,
-      '--daf-halfway-frac': `${opts.halfway}`,
-      '--daf-remainder-percent': `${remainderPercent}%`,
-      '--daf-padding-vertical': `${opts.padding.vertical}px`,
-      '--daf-padding-horizontal': `${opts.padding.horizontal}px`,
-      '--daf-font-main': `"${opts.fontFamily.main}"`,
-      '--daf-font-inner': `"${opts.fontFamily.inner}"`,
-      '--daf-font-outer': `"${opts.fontFamily.outer}"`,
-      '--daf-direction': opts.direction,
-      '--daf-font-size-main': `${opts.fontSize.main}px`,
-      '--daf-font-size-side': `${opts.fontSize.side}px`,
-      '--daf-line-height-main': `${opts.lineHeight.main}px`,
-      '--daf-line-height-side': `${opts.lineHeight.side}px`,
-      '--daf-inner-float': amudB ? 'right' : 'left',
-      '--daf-outer-float': amudB ? 'left' : 'right',
-      '--daf-start': `${result?.spacers.start ?? 0}px`,
-      '--daf-inner': `${result?.spacers.inner ?? 0}px`,
-      '--daf-outer': `${result?.spacers.outer ?? 0}px`,
-      '--daf-inner-end': `${result?.spacers.innerEnd ?? 0}px`,
-      '--daf-outer-end': `${result?.spacers.outerEnd ?? 0}px`,
-    };
-
-    // Exception-case start spacer overrides
-    const exc = result?.spacers.exception ?? 0;
-    const halfwayStr = `${halfwayPercent}%`;
-    const halfPad = `${opts.padding.horizontal / 2}px`;
-    const vertGap = `${opts.padding.vertical}px`;
-    if (exc === 1) {
-      // Inner too short → inner gets full-width start (text pushed below),
-      // outer gets zero-width start (text flows at fullwidth in top region).
-      vars['--daf-inner-start-width'] = '100%';
-      vars['--daf-inner-start-pad'] = '0px';
-      vars['--daf-inner-start-gap'] = vertGap;
-      vars['--daf-outer-start-width'] = '0%';
-      vars['--daf-outer-start-pad'] = '0px';
-      vars['--daf-outer-start-gap'] = '0px';
-    } else if (exc === 2) {
-      vars['--daf-outer-start-width'] = '100%';
-      vars['--daf-outer-start-pad'] = '0px';
-      vars['--daf-outer-start-gap'] = vertGap;
-      vars['--daf-inner-start-width'] = '0%';
-      vars['--daf-inner-start-pad'] = '0px';
-      vars['--daf-inner-start-gap'] = '0px';
-    } else {
-      vars['--daf-inner-start-width'] = halfwayStr;
-      vars['--daf-inner-start-pad'] = halfPad;
-      vars['--daf-inner-start-gap'] = '0px';
-      vars['--daf-outer-start-width'] = halfwayStr;
-      vars['--daf-outer-start-pad'] = halfPad;
-      vars['--daf-outer-start-gap'] = '0px';
-    }
-
-    return {
-      ...(vars as JSX.CSSProperties),
-      height: result ? `${result.totalHeight}px` : 'auto',
-    };
-  });
+  const rootStyle = createMemo<JSX.CSSProperties>(
+    () => dafRootVars(options(), props.amud ?? 'a', shape()) as JSX.CSSProperties,
+  );
 
   let rootRef: HTMLDivElement | undefined;
 
@@ -174,27 +122,23 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
 
   return (
     <div class="daf-root" style={rootStyle()} ref={rootRef}>
-      <Show when={!fontsReady()}>
+      <Show when={!fontsReady() && !props.savedShape}>
         <div style={{ padding: '1rem', color: '#888', 'font-style': 'italic' }}>Loading fonts…</div>
       </Show>
 
-      <div
-        class={`daf-outer${mergedClasses('outer', props.amud ?? 'a', !!layout()?.spacers.outerEnd && outer().includes('daf-img'))}`}
-      >
+      <div class={sideColumnClass('outer', props.amud ?? 'a', shape()?.spacers.outerEnd, outer())}>
         <div class="daf-spacer daf-start" />
         <div class="daf-spacer daf-mid" />
-        <div class={endClass(layout()?.spacers.outerEnd)} />
+        <div class={endSpacerClass(shape()?.spacers.outerEnd)} />
         <div class="daf-text">
           <span innerHTML={outer()} />
         </div>
       </div>
 
-      <div
-        class={`daf-inner${mergedClasses('inner', props.amud ?? 'a', !!layout()?.spacers.innerEnd && inner().includes('daf-img'))}`}
-      >
+      <div class={sideColumnClass('inner', props.amud ?? 'a', shape()?.spacers.innerEnd, inner())}>
         <div class="daf-spacer daf-start" />
         <div class="daf-spacer daf-mid" />
-        <div class={endClass(layout()?.spacers.innerEnd)} />
+        <div class={endSpacerClass(shape()?.spacers.innerEnd)} />
         <div class="daf-text">
           <span innerHTML={inner()} />
         </div>

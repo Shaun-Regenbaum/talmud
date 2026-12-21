@@ -13,6 +13,7 @@ import { scrubBacklogSnapshot } from './backlogSnapshot';
 import { lang, loadLangPack } from './i18n';
 import { installGlobalErrorLogger } from './missLog';
 import { Router } from './router';
+import { revealReaderLater } from './serverDaf';
 import {
   chapterLinkAddress,
   chapterLinkUrl,
@@ -38,7 +39,9 @@ if (isYerushalmiLink(here.hash) && chapterLinkAddress(here.hash)) {
   if (moved) window.history.replaceState(null, '', moved);
   // A reader who chose French or Spanish waits for that language's text, one
   // small file, instead of seeing English first. Other readers start at once.
-  void loadLangPack(lang()).then(() =>
-    render(() => <Router>{(props) => <App {...props} />}</Router>, root),
-  );
+  void loadLangPack(lang()).then(() => {
+    render(() => <Router>{(props) => <App {...props} />}</Router>, root);
+    // A daf the server drew stays until the reader has drawn its own.
+    revealReaderLater();
+  });
 }
