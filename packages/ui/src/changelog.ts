@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'A light card for rare words on tanach.dev',
+    body: 'The card that opens when you tap a rare word used to be dark brown on a light page. It is now a white card with the same border and shadow as the passage notes, and the Hebrew word is in the site’s maroon. The small translation that appears when you double-click a word changed the same way.',
+    pr: 1022,
+  },
+  {
+    date: '2026-12-21',
     title: 'A guided tour for tanach.dev',
     body: 'tanach.dev now has a one-minute tour, on Genesis 12. You tap a rare word, tap a verse number to read its commentators, and open the map of the chapter’s places, and the card reacts each time. On a computer it also shows the short notes on each passage. Find it in the "New here?" bar, or under More, then Help. It runs on the same code as Talmud’s tour.',
     pr: 1020,
