@@ -16,7 +16,8 @@
 .alignment-page .aw-work > div {
   min-width: 0;
 }
-.usage-refresh {
+/* The site switch and Refresh sit together at the end of the header. */
+.usage-site {
   margin-inline-start: auto;
 }
 .usage-page .ui-button,
