@@ -65,7 +65,7 @@ const MOBILE_BAR = 12; // gap left below the mobile sheet
 const MOBILE_POD_ROOM = 64; // headroom a stack of margin icons needs to spread open
 const SETTLE_MS = 300; // how long a target must hold still before the ring shows
 const SHOW_ME_WAIT_MS = 3000; // how long "Show me" may take before the card offers Next
-const FINGER = 48; // a ringed control smaller than this gets a stand-in on a phone
+const FINGER = 48; // a ringed control smaller than this gets a stand-in under a finger
 
 type Pos =
   | { mode: 'center' }
@@ -320,13 +320,13 @@ export function TutorialCoach(): JSX.Element {
           : Math.round(window.innerHeight * 0.7);
         // A translation or name popup opens ABOVE its word, so those targets
         // go low in the free strip, just above the card, with room over them.
-        // Everything else goes to the top of the strip, clear of the sticky
-        // header handle (a plain scrollIntoView would tuck it underneath).
-        const popupAbove = s.tryIt?.demo === 'word' || s.tryIt?.demo === 'name';
-        // A stack of margin icons spreads upward as well as down when tapped,
-        // so it needs some air above it too.
         // On a short screen there is no room for both: staying above the card
         // wins, and the popup makes its own room.
+        // Everything else goes to the top of the strip, clear of the sticky
+        // header handle (a plain scrollIntoView would tuck it underneath). A
+        // stack of margin icons spreads upward as well as down when tapped, so
+        // it gets some air above it too.
+        const popupAbove = s.tryIt?.demo === 'word' || s.tryIt?.demo === 'name';
         const desired = popupAbove
           ? Math.max(mobileTopInset() + GAP, sheetTop - lr.height - GAP - 24)
           : mobileTopInset() + (s.tryIt?.demo === 'pod' ? MOBILE_POD_ROOM : GAP);
