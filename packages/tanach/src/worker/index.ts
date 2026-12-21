@@ -1,7 +1,7 @@
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
 import { securityHeaders } from '@corpus/core/http/security-headers';
 import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
-import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
+import { billingByDay, billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
 import {
   recordStudyRequest,
   recordStudyTool,
@@ -948,9 +948,27 @@ app.get('/api/source-question/:kind/:book/:chapter/:verse', async (c) => {
 // Self-tracked LLM usage (totals + per-producer + recent calls). `byRef` is
 // folded to one row per perek, so the Usage page's page tab reads as cost per
 // chapter instead of one row per verse or note.
+// `byDay` is the known charges for each day of the last year, from the billing
+// database, for the page's spend chart. It is left out when the database is
+// not bound or the read fails; the ledger does not depend on it.
 app.get('/api/usage', async (c) => {
   const ledger = await readUsage(c.env.CACHE);
-  return c.json({ ...ledger, summary: foldByChapter(ledger.summary) });
+  const body = { ...ledger, summary: foldByChapter(ledger.summary) };
+  const db = c.env.BILLING_DB;
+  if (!db || !c.env.BILLING_APP) return c.json(body);
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  try {
+    const byDay = await billingByDay(
+      db,
+      c.env.BILLING_APP,
+      day(Date.now() - 364 * 86_400_000),
+      day(Date.now()),
+    );
+    return c.json({ ...body, byDay });
+  } catch (err) {
+    console.warn('[usage] daily charges unavailable:', err);
+    return c.json(body);
+  }
 });
 
 // This week's parsha: how much of it is pre-warmed, and what each perek cost.

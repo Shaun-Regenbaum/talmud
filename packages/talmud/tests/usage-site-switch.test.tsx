@@ -17,6 +17,61 @@ const traffic = (visits: number, site?: 'talmud' | 'tanach') => ({
   totals: { day: { requests: visits * 2, visits }, week: day, month: day },
 });
 
+const bucket = (calls: number, costUsd: number) => ({
+  calls,
+  tokensIn: calls * 100,
+  tokensOut: calls * 10,
+  costUsd,
+  costInUsd: costUsd / 2,
+  costOutUsd: costUsd / 2,
+});
+/** tanach.dev's cost read: two chapters, a weekly portion and word lookups. */
+const tanachCost = {
+  summary: {
+    totals: bucket(40, 0.4),
+    byProducer: { synthesis: bucket(30, 0.3), events: bucket(10, 0.1) },
+    byModel: { 'openrouter/deepseek/flash': bucket(40, 0.4) },
+    byRef: {
+      'Genesis 1': bucket(20, 0.3),
+      'Genesis 2': bucket(10, 0.05),
+      'Genesis 1:1-6:8': bucket(8, 0.04),
+      'Word lookups': bucket(2, 0.01),
+    },
+  },
+  recent: [],
+  byDay: [
+    { day: '2026-12-19', charges: 10, billedNanos: 100_000_000 },
+    { day: '2026-12-20', charges: 30, billedNanos: 300_000_000 },
+  ],
+};
+const rollup = (count: number) => ({
+  count,
+  cacheHits: 0,
+  cacheHitRate: 0,
+  p50Ms: 900,
+  p95Ms: 4200,
+  errorCount: 1,
+  errorsByKind: {},
+});
+/** Health numbers for one site. Tanach's are its paid calls. */
+const healthFor = (site: 'talmud' | 'tanach') => ({
+  site,
+  perEndpoint: { 'studio-enrichment': rollup(7) },
+  perMark: {},
+  perEnrichment: { synthesis: rollup(7) },
+  recentErrors: [
+    {
+      ts: 1,
+      endpoint: 'studio-enrichment',
+      tractate: site === 'tanach' ? 'Genesis 1:1' : 'Berakhot',
+      page: site === 'tanach' ? undefined : '2a',
+      error_kind: `${site}-failure`,
+      enrichment_id: 'synthesis',
+    },
+  ],
+  totalCount: 7,
+});
+
 /** Answers every dashboard read. Traffic differs by site so a test can tell
  *  whose numbers are showing. */
 function dashboard() {
@@ -27,15 +82,28 @@ function dashboard() {
     if (url === '/api/usage/activity') return Response.json(traffic(1111, 'talmud'));
     if (url === '/api/usage/activity?site=tanach') return Response.json(traffic(2222, 'tanach'));
     if (url === '/api/usage/study') return Response.json([]);
+    if (url === '/api/usage/tanach-cost') return Response.json(tanachCost);
+    if (url === '/api/usage/telemetry') return Response.json(healthFor('talmud'));
+    if (url === '/api/usage/telemetry?site=tanach') return Response.json(healthFor('tanach'));
+    if (url === '/api/usage/health')
+      return Response.json({ jobErrors: [], lintFailures: { counts: {}, recent: [] } });
     if (url === '/api/usage/surfaces') return Response.json({ configured: false, apps: {} });
     return new Response('{}', { status: 503 });
   });
   return { fetch, asked };
 }
 
+/** The charts watch their own width, which jsdom cannot do. */
+class NoopObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 beforeEach(() => {
   localStorage.clear();
   window.location.hash = '';
+  vi.stubGlobal('ResizeObserver', NoopObserver);
 });
 afterEach(() => {
   cleanup();
@@ -72,7 +140,7 @@ describe('the site switch on the analytics page', () => {
     expect(asked).not.toContain('/api/usage/activity');
   });
 
-  it('reads Tanach charges on the Cost tab and says Health has no Tanach records', async () => {
+  it('builds Tanach’s Cost tab from the cards and tables Talmud’s uses', async () => {
     const { fetch, asked } = dashboard();
     vi.stubGlobal('fetch', fetch);
     window.location.hash = '#usage/cost';
@@ -85,8 +153,56 @@ describe('the site switch on the analytics page', () => {
     // The picker that used to sit inside the Cost tab is gone: one switch only.
     expect(view.getAllByRole('button', { name: 'tanach.dev' })).toHaveLength(1);
 
-    fireEvent.click(view.getByRole('button', { name: 'Health' }));
-    expect(view.getByText(/tanach\.dev does not record speed/)).toBeTruthy();
+    // Headline cards. Per chapter counts the two chapters, not the weekly
+    // portion or the word lookups: (0.30 + 0.05) / 2.
+    expect(await view.findByText('Tanach · recorded cost')).toBeTruthy();
+    expect(view.getByText('$0.4000')).toBeTruthy();
+    expect(view.getByText('$0.1750')).toBeTruthy();
+    expect(view.getByText('average over 2 chapters')).toBeTruthy();
+    // Cost per call: $0.40 over 40 calls. The chart's axis shows it too.
+    expect(view.getAllByText('$0.0100').length).toBeGreaterThan(0);
+    // The same charts and sections as Talmud's tab.
+    expect(view.getByText('Spend over time')).toBeTruthy();
+    expect(view.getByText('Cost per call over time')).toBeTruthy();
+    expect(view.getByText('Spend by producer')).toBeTruthy();
+    expect(view.getByText('2 producers')).toBeTruthy();
+    expect(view.getByText('Cost by chapter')).toBeTruthy();
+  });
+
+  it('still shows the recorded charges when Tanach’s cost read fails', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        asked.push(String(input));
+        return new Response('{}', { status: 503 });
+      }),
+    );
+    window.location.hash = '#usage/cost';
+    const view = render(() => <UsagePage reader="tanach" />);
+    await view.findByText(/Failed to load/);
+    await vi.waitFor(() => expect(asked).toContain('/api/billing?site=tanach'));
+  });
+
+  it('shows Tanach’s Health with Talmud’s Speed and Errors sections', async () => {
+    const { fetch, asked } = dashboard();
+    vi.stubGlobal('fetch', fetch);
+    window.location.hash = '#usage/health';
+    const view = render(() => <UsagePage />);
+    // Talmud: every request is logged, so the cache-hit column is there.
+    await view.findByText('talmud-failure');
+    expect(view.getAllByText('Cache hit%').length).toBeGreaterThan(0);
+
+    fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));
+    await view.findByText('tanach-failure');
+    expect(asked).toContain('/api/usage/telemetry?site=tanach');
+    expect(view.queryByText('talmud-failure')).toBeNull();
+    // It says what is being counted, and drops what paid calls cannot show.
+    expect(view.getByText(/500 most recent paid AI calls/)).toBeTruthy();
+    expect(view.queryByText('Cache hit%')).toBeNull();
+    expect(view.queryByText('Cache efficiency')).toBeNull();
+    expect(view.getByText('Passage')).toBeTruthy();
+    expect(view.getByText('Genesis 1:1')).toBeTruthy();
   });
 
   it('reloads the recorded charges when Refresh is pressed', async () => {
@@ -111,7 +227,9 @@ describe('the site switch on the analytics page', () => {
     );
     vi.stubGlobal('fetch', fetch);
     const view = render(() => <UsagePage reader="tanach" />);
-    await view.findByText(/the server answered for the other site/);
+    // A plain note, not a "failed to load" error.
+    await view.findByText(/Not available for tanach\.dev yet/);
+    expect(view.queryByText(/Failed to load/)).toBeNull();
     expect(view.queryByText('1,111')).toBeNull();
     expect(localStorage.getItem('usage.snap.activity.tanach')).toBeNull();
     // The same answer is still good for Talmud, whose servers never named a site.

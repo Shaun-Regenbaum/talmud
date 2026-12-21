@@ -238,6 +238,49 @@ export async function billingSummary(db: D1Database, app: string, from: string, 
   return { app, from, through, totals: totals.results[0], byProducer: groups.results };
 }
 
+/** Known charges for each UTC day in the range, oldest first. Kept out of
+ * billingSummary on purpose: it reads every charge in the range, which is
+ * about a million rows for a month of Talmud. Ask for it only where a chart
+ * needs it. */
+export async function billingByDay(db: D1Database, app: string, from: string, through: string) {
+  const until = new Date(new Date(`${through}T00:00:00Z`).getTime() + 86_400_000).toISOString();
+  const { results } = await db
+    .prepare(`SELECT substr(charged_at, 1, 10) AS day, COUNT(*) AS charges,
+      SUM(billed_nanos) AS billedNanos FROM billing_charges
+      WHERE app = ? AND charged_at >= ? AND charged_at < ? GROUP BY 1 ORDER BY 1`)
+    .bind(app, `${from}T00:00:00.000Z`, until)
+    .all<{ day: string; charges: number; billedNanos: number }>();
+  return results;
+}
+
+/** One finished paid call, as the ledger recorded it. */
+export interface FinishedAttempt {
+  startedAt: string;
+  finishedAt: string;
+  model: string;
+  producer: string | null;
+  kind: string | null;
+  work: string | null;
+  unit: string | null;
+  status: string;
+  errorCode: string | null;
+  gatewayHit: number;
+}
+
+/** The newest finished paid calls for an app, newest first. The (app,
+ * started_at) index answers it, so it reads about `limit` rows whatever the
+ * size of the table. */
+export async function recentFinishedAttempts(db: D1Database, app: string, limit = 500) {
+  const { results } = await db
+    .prepare(`SELECT started_at AS startedAt, finished_at AS finishedAt, model, producer, kind,
+      work, unit, status, error_code AS errorCode, gateway_hit AS gatewayHit
+      FROM billing_attempts WHERE app = ? AND finished_at IS NOT NULL
+      ORDER BY started_at DESC LIMIT ?`)
+    .bind(app, limit)
+    .all<FinishedAttempt>();
+  return results;
+}
+
 /** Recover usage for interrupted responses whose provider ID was received.
  * Requests without an ID stay explicitly unresolved, including when a later
  * cached response may belong to them: that response can also predate recording
