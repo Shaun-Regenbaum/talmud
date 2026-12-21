@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assistantHashMap,
   classifyCaller,
+  distinctAddresses,
   GENERIC_UA,
   groupCallers,
   parseKnownCallers,
@@ -64,12 +65,23 @@ describe('where a caller came from', () => {
     expect(
       classifyCaller({ app: '', ua: 'browser', client: 'q', site: 'study.example.org' }, none),
     ).toEqual({ label: 'study.example.org', kind: 'site' });
-    // Calls from before sites were kept, or from a bare address, stay together.
-    for (const site of ['', undefined, 'ip-address'])
+    // Calls from before sites were kept stay together.
+    for (const site of ['', undefined])
       expect(classifyCaller({ app: '', ua: 'browser', client: 'q', site }, none)).toEqual({
         label: 'Browser on another site',
         kind: 'browser',
       });
+    // Pages on private networks share one row: only 'private' was kept.
+    expect(classifyCaller({ app: '', ua: 'browser', client: 'q', site: 'private' }, none)).toEqual({
+      label: 'private',
+      kind: 'site',
+    });
+  });
+
+  it('counts an address once though it appears under two callers', () => {
+    expect(
+      distinctAddresses([{ client: 'a' }, { client: 'a' }, { client: 'b' }, { client: 'c' }]),
+    ).toBe(3);
   });
 
   it('knows an AI company’s machine by its network, whatever tool it names', () => {

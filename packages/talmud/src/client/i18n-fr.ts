@@ -1266,6 +1266,9 @@ export const FR: Record<string, string> = {
   'usage.api.what.silent': 'N’a envoyé aucun nom : rien ne permet de l’identifier.',
   'usage.api.from': 'depuis {networks}',
   'usage.api.rows': '{count} lignes',
+  'usage.api.title.privateSite': 'Pages privées',
+  'usage.api.what.privateSite':
+    'Des pages ouvertes sur un réseau privé ou sur l’ordinateur de quelqu’un, par exemple un site en construction.',
   'usage.api.callers': "Qui appelle l'API",
   'usage.api.col.caller': 'Appelant',
   'usage.api.col.calls': 'Appels',

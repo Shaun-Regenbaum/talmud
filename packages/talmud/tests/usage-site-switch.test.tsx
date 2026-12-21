@@ -118,7 +118,7 @@ const surfaceFor = (site: 'talmud' | 'tanach') => ({
   api: {
     callers: [
       {
-        label: 'study.example.org',
+        label: 'example.org',
         kind: 'site',
         calls: 900,
         clients: 40,
@@ -150,6 +150,9 @@ const surfaceFor = (site: 'talmud' | 'tanach') => ({
     ],
     reported: [],
     overLimit: [],
+    // Tanach's answer counts addresses once across callers; Talmud's is an
+    // older kept answer without that count.
+    ...(site === 'tanach' ? { addresses: 55 } : {}),
   },
 });
 
@@ -341,10 +344,10 @@ describe('the site switch on the analytics page', () => {
     expect(within(card('MCP calls that failed')).getByText('10 of 200 calls')).toBeTruthy();
 
     // A website by its own name and logo.
-    expect(view.getByText('study.example.org')).toBeTruthy();
+    expect(view.getByText('example.org')).toBeTruthy();
     expect(view.getByText('A website whose pages load data from here.')).toBeTruthy();
     const logos = [...view.container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
-    expect(logos).toContain('https://icons.duckduckgo.com/ip3/study.example.org.ico');
+    expect(logos).toContain('https://icons.duckduckgo.com/ip3/example.org.ico');
     expect(logos).toContain('https://icons.duckduckgo.com/ip3/curl.se.ico');
     // A generic tool: what it is, and whose networks it called from.
     expect(view.getByText('curl')).toBeTruthy();
@@ -363,6 +366,8 @@ describe('the site switch on the analytics page', () => {
     await vi.waitFor(() =>
       expect(within(card('API calls · last 30 days')).getByText('4,321')).toBeTruthy(),
     );
+    // An address under two callers is counted once: the server's own count.
+    expect(within(card('Addresses calling')).getByText('55')).toBeTruthy();
   });
 
   it('shows Tanach’s Health with Talmud’s Speed and Errors sections', async () => {

@@ -36,32 +36,30 @@ describe('callerProfile', () => {
     expect(callerProfile({ label: 'slackbot', kind: 'named' }).what).toBe('linkPreview');
   });
 
-  it('leaves an unknown name as it is, with a logo only when the name is a web address', () => {
+  it('leaves an unknown name as it is, and never lets a claimed name choose a logo', () => {
     expect(callerProfile({ label: 'kiddushin-daf-build', kind: 'named' })).toEqual({
       title: 'kiddushin-daf-build',
       what: 'named',
-      domain: undefined,
     });
+    // A name is whatever the caller typed into a header. Even when it looks
+    // like a web address, the page fetches no image for it.
     expect(callerProfile({ label: 'cors.tools', kind: 'named' })).toEqual({
       title: 'cors.tools',
       what: 'named',
-      domain: 'cors.tools',
     });
-    expect(callerProfile({ label: 'gemara-app', kind: 'declared' })).toEqual({
-      title: 'gemara-app',
+    expect(callerProfile({ label: 'evil.example', kind: 'declared' })).toEqual({
+      title: 'evil.example',
       what: 'app',
-      domain: undefined,
     });
   });
 
-  it('shows a website by its own name and logo', () => {
-    expect(callerProfile({ label: 'study.example.org', kind: 'site' })).toEqual({
-      title: 'study.example.org',
+  it('shows a website by its public name and logo, and a private page by neither', () => {
+    expect(callerProfile({ label: 'example.org', kind: 'site' })).toEqual({
+      title: 'example.org',
       what: 'site',
-      domain: 'study.example.org',
+      domain: 'example.org',
     });
-    // 'localhost' is a site with no home page to take a logo from.
-    expect(callerProfile({ label: 'localhost', kind: 'site' }).domain).toBeUndefined();
+    expect(callerProfile({ label: 'private', kind: 'site' })).toEqual({ what: 'privateSite' });
   });
 
   it('gives an AI assistant its company’s logo, and the owner’s jobs none', () => {

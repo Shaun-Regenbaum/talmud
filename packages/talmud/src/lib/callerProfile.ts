@@ -12,6 +12,7 @@
 /** The kinds of description. Each has one sentence on the page. */
 export type CallerWhat =
   | 'site'
+  | 'privateSite'
   | 'browser'
   | 'ownJob'
   | 'app'
@@ -25,10 +26,12 @@ export type CallerWhat =
 
 export interface CallerProfile {
   /** The name to show. Absent when the page should use its own words for the
-   *  kind (a browser with no site on record, a caller with no name). */
+   *  kind (a browser with no site on record, a private page, no name). */
   title?: string;
   what: CallerWhat;
-  /** Home domain, for a logo. Absent when there is none worth showing. */
+  /** Home domain, for a logo. Set only from the lists in this file, and for
+   *  a website on record. A name a caller merely claims (in X-App or its
+   *  User-Agent) never chooses an image for the page. */
   domain?: string;
 }
 
@@ -115,15 +118,19 @@ const ASSISTANT_DOMAINS: Array<[RegExp, string]> = [
   [/perplexity/i, 'perplexity.ai'],
 ];
 
-/** A name that is itself a web address ("cors.tools"). */
-const DOMAIN_LIKE = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+/** What the worker records for a page on a private network or someone's own
+ *  machine (PRIVATE_SITE in @corpus/core/telemetry/surface). */
+const PRIVATE_SITE = 'private';
 
 export function callerProfile(caller: { label: string; kind: string }): CallerProfile {
   const key = caller.label.toLowerCase();
-  const asDomain = DOMAIN_LIKE.test(key) ? key : undefined;
   switch (caller.kind) {
     case 'site':
-      return { title: caller.label, what: 'site', domain: asDomain };
+      // The worker keeps only a public website's name, so it is safe to show
+      // and to fetch an icon for.
+      return key === PRIVATE_SITE
+        ? { what: 'privateSite' }
+        : { title: caller.label, what: 'site', domain: key };
     case 'browser':
       return { what: 'browser' };
     case 'silent':
@@ -142,11 +149,11 @@ export function callerProfile(caller: { label: string; kind: string }): CallerPr
       return tool ? { ...tool, what: 'tool' } : { title: caller.label, what: 'tool' };
     }
     case 'declared':
-      return { title: caller.label, what: 'app', domain: asDomain };
+      return { title: caller.label, what: 'app' };
     default: {
       const known =
         NAMED[key] ?? (TOOLS[key] ? { ...TOOLS[key], what: 'tool' as const } : undefined);
-      return known ?? { title: caller.label, what: 'named', domain: asDomain };
+      return known ?? { title: caller.label, what: 'named' };
     }
   }
 }

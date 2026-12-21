@@ -2513,6 +2513,11 @@ const CATALOG = {
   },
   'usage.api.from': { en: 'from {networks}', he: 'מתוך {networks}' },
   'usage.api.rows': { en: '{count} rows', he: '{count} שורות' },
+  'usage.api.title.privateSite': { en: 'Private pages', he: 'דפים פרטיים' },
+  'usage.api.what.privateSite': {
+    en: 'Pages opened on a private network or on someone’s own computer, such as a site being built.',
+    he: 'דפים שנפתחו ברשת פרטית או במחשב של מישהו, למשל אתר בבנייה.',
+  },
   'usage.api.callers': { en: 'Who calls the API', he: 'מי קורא ל-API' },
   'usage.api.col.caller': { en: 'Caller', he: 'קורא' },
   'usage.api.col.calls': { en: 'Calls', he: 'קריאות' },

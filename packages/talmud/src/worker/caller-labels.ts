@@ -163,9 +163,9 @@ export function classifyCaller(
   if (assistant) return { label: assistant, kind: 'assistant' };
   if (row.ua === 'none' || row.ua === '') return { label: 'No User-Agent', kind: 'silent' };
   if (row.ua === 'browser') {
-    // One row per website once the site is on record. 'ip-address' is a page
-    // opened from a bare address: there is no site to name.
-    if (row.site && row.site !== 'ip-address') return { label: row.site, kind: 'site' };
+    // One row per website once the site is on record. Pages on private
+    // networks share one row: 'private' is all that was kept of them.
+    if (row.site) return { label: row.site, kind: 'site' };
     return { label: 'Browser on another site', kind: 'browser' };
   }
   if (GENERIC_UA.has(row.ua)) return { label: `${row.ua} (unnamed)`, kind: 'unlabeled' };
@@ -189,6 +189,12 @@ export interface CallerGroup {
   /** The networks most of its calls came from, busiest first, at most three.
    *  Empty for calls made before networks were kept. */
   networks: Array<{ name: string; calls: number }>;
+}
+
+/** How many different addresses called, counting one that appears under two
+ *  labels (a browser on two websites, say) once. */
+export function distinctAddresses(rows: Array<{ client: string }>): number {
+  return new Set(rows.map((r) => r.client)).size;
 }
 
 /** Group per-client rows into one line per label. Pure. */

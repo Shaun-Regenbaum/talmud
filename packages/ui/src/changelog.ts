@@ -22,7 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
     title: 'MCP moves into the API tab, and callers get plain names',
-    body: 'On the Analytics page the MCP tab is now part of the API tab. Each caller has a plain name, one line saying what kind of caller it is, and a logo when it has one. The long day-by-day list of requests is now three small charts. From today a direct API call also records which website made it and whose network it came from, so the table can say where calls come from. Readers on the site are not affected.',
+    body: 'On the Analytics page the MCP tab is now part of the API tab. Each caller has a plain name, one line saying what kind of caller it is, and a logo when it has one. The long day-by-day list of requests is now three small charts. The table can also start saying where calls come from: from today a call made by another website’s page records that site’s public name, and a call made by a script or server records who owns its network. Nothing new is recorded about readers.',
     pr: 1024,
   },
   {

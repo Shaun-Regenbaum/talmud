@@ -1241,6 +1241,9 @@ export const ES: Record<string, string> = {
   'usage.api.what.silent': 'No envió ningún nombre, así que no hay de dónde partir.',
   'usage.api.from': 'desde {networks}',
   'usage.api.rows': '{count} filas',
+  'usage.api.title.privateSite': 'Páginas privadas',
+  'usage.api.what.privateSite':
+    'Páginas abiertas en una red privada o en el ordenador de alguien, por ejemplo un sitio en construcción.',
   'usage.api.callers': 'Quién llama a la API',
   'usage.api.col.caller': 'Origen de la llamada',
   'usage.api.col.calls': 'Llamadas',

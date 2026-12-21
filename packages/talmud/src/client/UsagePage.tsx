@@ -3172,7 +3172,9 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
   const m = () => a().mcp;
   const api = () => a().api;
   const callers = () => api()?.callers ?? [];
-  const addresses = () => callers().reduce((sum, c) => sum + c.clients, 0);
+  // The server counts an address once however many rows it appears under. An
+  // answer kept from before it did falls back to the rows' own counts.
+  const addresses = () => api()?.addresses ?? callers().reduce((sum, c) => sum + c.clients, 0);
   const mcpFailed = () => m().errors.month + m().timeouts.month;
   const mcpFailedPct = () => (m().calls.month > 0 ? (mcpFailed() / m().calls.month) * 100 : 0);
   const perDay = (pick: (d: AppSurfaceUsage['byDay'][number]) => number): LinePoint[] =>
@@ -3412,7 +3414,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
 
         <div style={{ 'margin-top': '1rem' }}>
           <Collapsible
-            id={`api.mcpTools.${props.site}`}
+            id="api.mcpTools"
             title={t('usage.surfaces.tools')}
             sub={t('usage.api.rows', { count: fmtInt(m().byTool.length) })}
           >
@@ -3424,7 +3426,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
             />
           </Collapsible>
           <Collapsible
-            id={`api.mcpRoutes.${props.site}`}
+            id="api.mcpRoutes"
             title={t('usage.surfaces.routes')}
             sub={t('usage.api.rows', { count: fmtInt(m().topRoutes.length) })}
           >
@@ -3437,7 +3439,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
             />
           </Collapsible>
           <Collapsible
-            id={`api.mcpErrors.${props.site}`}
+            id="api.mcpErrors"
             title={t('usage.surfaces.errors')}
             sub={t('usage.api.rows', { count: fmtInt(m().recentErrors.length) })}
           >
@@ -3465,7 +3467,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
             </Show>
           </Collapsible>
           <Collapsible
-            id={`api.reported.${props.site}`}
+            id="api.reported"
             title={t('usage.api.reported')}
             sub={t('usage.api.reportedHint')}
           >
@@ -3478,7 +3480,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
             />
           </Collapsible>
           <Collapsible
-            id={`api.overLimit.${props.site}`}
+            id="api.overLimit"
             title={t('usage.api.overLimit')}
             sub={t('usage.api.overLimitHint')}
           >
