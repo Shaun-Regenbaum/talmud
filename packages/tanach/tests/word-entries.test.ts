@@ -13,6 +13,7 @@ import {
   rareRootUses,
   rootFactLabel,
   sourceCountLabel,
+  sourcesButtonName,
 } from '../src/client/i18n';
 import {
   entryBucket,
@@ -165,15 +166,19 @@ it('labels the card facts in the selected language', () => {
   expect(rootFactLabel('common', 'he')).toBe('שורש');
   expect(rootFactLabel('form', 'en')).toBe('Form');
   expect(rootFactLabel('name', 'en')).toBe('Kind');
-  expect(rareRootUses(2, 'en')).toEqual(['words from ', ' appear twice in all of Tanach']);
-  expect(rareRootUses(14, 'en')).toEqual(['words from ', ' appear 14 times in all of Tanach']);
-  expect(rareRootUses(1, 'he')).toEqual(['מילים מן השורש ', ' מופיעות פעם אחת בכל התנ״ך']);
+  // The root letters go between the two halves. Two roots can share letters, so the sentence says "in this sense".
+  expect(rareRootUses(2, 'en')).toEqual(['', ' in this sense appears twice in all of Tanach']);
+  expect(rareRootUses(14, 'en')).toEqual(['', ' in this sense appears 14 times in all of Tanach']);
+  expect(rareRootUses(1, 'he')).toEqual(['', ' במשמעות זו מופיע פעם אחת בכל התנ״ך']);
   expect(morePlacesLabel(3, 'en')).toBe('and 3 more');
   expect(morePlacesLabel(3, 'he')).toBe('ועוד 3');
   expect(sourceCountLabel(1, 'en')).toBe('1 source');
   expect(sourceCountLabel(3, 'en')).toBe('3 sources');
   expect(sourceCountLabel(1, 'he')).toBe('מקור אחד');
   expect(sourceCountLabel(3, 'he')).toBe('3 מקורות');
+  expect(sourcesButtonName('note', 3, 'en')).toBe('3 sources for the note on this verse');
+  expect(sourcesButtonName('entry', 1, 'en')).toBe('1 source for the meaning of this word');
+  expect(sourcesButtonName('entry', 3, 'he')).toBe('3 מקורות למשמעות המילה');
   expect(checkedWordCount(1, 'he')).toBe('פעם אחת');
   expect(checkedWordCount(2, 'he')).toBe('פעמיים');
   expect(checkedWordCount(3, 'he')).toBe('3 פעמים');

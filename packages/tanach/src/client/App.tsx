@@ -30,6 +30,7 @@ import {
   For,
   type JSX,
   Match,
+  on,
   onCleanup,
   onMount,
   Show,
@@ -70,6 +71,7 @@ import {
   rareRootUses,
   rootFactLabel,
   sourceCountLabel,
+  sourcesButtonName,
   t,
 } from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
@@ -140,6 +142,8 @@ function RootFactText(props: { fact: RootFact; lang: 'en' | 'he' }) {
 /** The quotes behind a card, folded into one line until the reader asks for them. */
 function WordSources(props: {
   sources: WordSource[];
+  /** The verse note and the word entry each have their own sources. */
+  part: 'note' | 'entry';
   lang: 'en' | 'he';
   open: boolean;
   onToggle: () => void;
@@ -150,7 +154,9 @@ function WordSources(props: {
         type="button"
         class="lens-sources-toggle"
         dir={props.lang === 'he' ? 'rtl' : 'ltr'}
+        lang={props.lang}
         aria-expanded={props.open}
+        aria-label={sourcesButtonName(props.part, props.sources.length, props.lang)}
         onClick={props.onToggle}
       >
         {sourceCountLabel(props.sources.length, props.lang)}
@@ -1519,14 +1525,32 @@ export function App(): JSX.Element {
           const lemma = () => lemmaIndex()?.[l().lemma];
           const entry = () => (lemma()?.e ? entryDetails()?.[l().lemma] : undefined);
           const note = () => noteFor(bookNotes(), loc().chapter, l().verse, l().letters, l().k);
-          // What the reader unfolded stays open only on the word it was opened for.
+          // The card element is reused from word to word, so what the reader
+          // unfolded on one word is folded again on the next.
           const wordKey = () =>
             `${loc().book} ${loc().chapter}:${l().verse} ${l().letters} ${l().k} ${l().lemma}`;
-          const [openSources, setOpenSources] = createSignal<string | null>(null);
-          const [allPlaces, setAllPlaces] = createSignal<string | null>(null);
-          const sourcesOpen = (part: 'note' | 'entry') => openSources() === `${part} ${wordKey()}`;
-          const toggleSources = (part: 'note' | 'entry') =>
-            setOpenSources(sourcesOpen(part) ? null : `${part} ${wordKey()}`);
+          const [noteSourcesOpen, setNoteSourcesOpen] = createSignal(false);
+          const [entrySourcesOpen, setEntrySourcesOpen] = createSignal(false);
+          const [allPlaces, setAllPlaces] = createSignal(false);
+          let placesEl: HTMLElement | undefined;
+          createEffect(
+            on(
+              wordKey,
+              () => {
+                setNoteSourcesOpen(false);
+                setEntrySourcesOpen(false);
+                setAllPlaces(false);
+              },
+              { defer: true },
+            ),
+          );
+          // "and N more" disappears when pressed: hand the focus to the first place it revealed.
+          const showAllPlaces = () => {
+            setAllPlaces(true);
+            queueMicrotask(() =>
+              placesEl?.querySelectorAll<HTMLElement>('.lens-place')[PLACES_SHOWN]?.focus(),
+            );
+          };
           return (
             <div
               class="lens-card"
@@ -1542,9 +1566,10 @@ export function App(): JSX.Element {
                     <p class="lens-body">{n().body}</p>
                     <WordSources
                       sources={n().sources}
+                      part="note"
                       lang={loc().lang}
-                      open={sourcesOpen('note')}
-                      onToggle={() => toggleSources('note')}
+                      open={noteSourcesOpen()}
+                      onToggle={() => setNoteSourcesOpen((open) => !open)}
                     />
                   </div>
                 )}
@@ -1553,8 +1578,7 @@ export function App(): JSX.Element {
                 <Show when={lemma()} fallback={<span class="lens-muted">…</span>}>
                   {(m) => {
                     const places = () => uniquePlaces(m().o);
-                    const shown = () =>
-                      allPlaces() === wordKey() ? places() : places().slice(0, PLACES_SHOWN);
+                    const shown = () => (allPlaces() ? places() : places().slice(0, PLACES_SHOWN));
                     const hidden = () => places().length - shown().length;
                     return (
                       <div classList={{ 'lens-rare': !!note() }}>
@@ -1598,7 +1622,7 @@ export function App(): JSX.Element {
                           <Show when={places().length > 1}>
                             <div>
                               <dt>{t('lensFactWhere', loc().lang)}</dt>
-                              <dd class="lens-places" dir="ltr">
+                              <dd class="lens-places" dir="ltr" ref={placesEl}>
                                 <For each={shown()}>
                                   {(o, i) => (
                                     <>
@@ -1616,11 +1640,7 @@ export function App(): JSX.Element {
                                 </For>
                                 <Show when={hidden() > 0}>
                                   {' · '}
-                                  <button
-                                    type="button"
-                                    class="lens-more"
-                                    onClick={() => setAllPlaces(wordKey())}
-                                  >
+                                  <button type="button" class="lens-more" onClick={showAllPlaces}>
                                     {morePlacesLabel(hidden(), loc().lang)}
                                   </button>
                                 </Show>
@@ -1655,9 +1675,10 @@ export function App(): JSX.Element {
                     </Show>
                     <WordSources
                       sources={detail().sources}
+                      part="entry"
                       lang={loc().lang}
-                      open={sourcesOpen('entry')}
-                      onToggle={() => toggleSources('entry')}
+                      open={entrySourcesOpen()}
+                      onToggle={() => setEntrySourcesOpen((open) => !open)}
                     />
                   </div>
                 )}

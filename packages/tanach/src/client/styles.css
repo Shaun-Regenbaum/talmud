@@ -799,6 +799,13 @@ body {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.lens-place:focus-visible,
+.lens-more:focus-visible,
+.lens-sources-toggle:focus-visible {
+  outline: 2px solid #e9d9b8;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
 .lens-muted {
   opacity: 0.6;
 }

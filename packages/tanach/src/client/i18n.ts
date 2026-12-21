@@ -99,9 +99,12 @@ const messages = {
   lensTwice: { en: 'twice', he: 'פעמיים' },
   lensTimes: { en: '{n} times', he: '{n} פעמים' },
   lensRootRare: { en: 'rare', he: 'נדיר' },
+  // The count is for one dictionary root. Two roots can share letters (כפר is
+  // pitch in Genesis 6:14 and frost in Exodus 16:14), so the sentence speaks of
+  // the root in this sense, not of the letters.
   lensRootRareUses: {
-    en: 'words from {r} appear {n} in all of Tanach',
-    he: 'מילים מן השורש {r} מופיעות {n} בכל התנ״ך',
+    en: '{r} in this sense appears {n} in all of Tanach',
+    he: '{r} במשמעות זו מופיע {n} בכל התנ״ך',
   },
   lensRootCommon: { en: 'common', he: 'נפוץ' },
   lensRootRelated: { en: 'related to', he: 'קשור אל' },
@@ -114,6 +117,8 @@ const messages = {
   lensMorePlaces: { en: 'and {n} more', he: 'ועוד {n}' },
   lensSourcesOne: { en: '1 source', he: 'מקור אחד' },
   lensSources: { en: '{n} sources', he: '{n} מקורות' },
+  lensSourcesForNote: { en: '{n} for the note on this verse', he: '{n} להערה על הפסוק' },
+  lensSourcesForEntry: { en: '{n} for the meaning of this word', he: '{n} למשמעות המילה' },
   lensWritten: {
     en: 'Written this way, read differently (ketiv).',
     he: 'כך כתוב, ונקרא אחרת (כתיב).',
@@ -161,4 +166,16 @@ export function sourceCountLabel(count: number, lang: 'en' | 'he'): string {
   return count === 1
     ? t('lensSourcesOne', lang)
     : t('lensSources', lang).replace('{n}', String(count));
+}
+
+/** What a screen reader calls a sources button: a card can have one for the note and one for the entry. */
+export function sourcesButtonName(
+  part: 'note' | 'entry',
+  count: number,
+  lang: 'en' | 'he',
+): string {
+  return t(part === 'note' ? 'lensSourcesForNote' : 'lensSourcesForEntry', lang).replace(
+    '{n}',
+    sourceCountLabel(count, lang),
+  );
 }
