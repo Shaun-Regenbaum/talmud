@@ -7,10 +7,17 @@
  * keeping counters in KV. Read back through the account-level SQL API.
  *
  * Row layout (one dataset, `index1` = record kind):
- *   hit: blobs [kind='hit', surface, route, method, statusClass, uaFamily, client, app]
+ *   hit: blobs [kind='hit', surface, route, method, statusClass, uaFamily, client, app,
+ *               site, network]
  *        doubles [ms, 1]
  *        `app` is the name the caller declared in the X-App header ('' if none;
  *        rows written before it existed have no blob8 at all).
+ *        `site` and `network` say where a direct API call came from, and
+ *        never where a reader is. `site` is the public name of another
+ *        website whose page made the call (browsers only). `network` is the
+ *        owner of the network a script or server called from (never kept for
+ *        a browser, which is a person). Both are '' for a reader on our own
+ *        site and for the MCP bridge, and absent on older rows.
  *   reported: blobs [kind='reported', app, route, period, client]  doubles [count]
  *        usage an app counted itself (it keeps its own copy and tells us), kept
  *        apart from `hit` rows so reported and measured are never mixed up.
@@ -80,6 +87,114 @@ export function declaredApp(h: HeaderReader): string {
   return /^[A-Za-z0-9._ -]{1,40}$/.test(v) ? v : '';
 }
 
+/** Endings that are never a public website: private networks, test names. */
+const PRIVATE_ENDINGS = new Set([
+  'internal',
+  'local',
+  'localhost',
+  'localdomain',
+  'lan',
+  'corp',
+  'home',
+  'intranet',
+  'private',
+  'test',
+  'invalid',
+  'example',
+]);
+/** Two-letter country domains sell names one level down: bbc.co.uk, x.org.il. */
+const COUNTRY_SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu', 'muni']);
+/** Hosts where each customer's site is one level down: someone.github.io. */
+const SHARED_HOSTS = new Set([
+  'github.io',
+  'gitlab.io',
+  'vercel.app',
+  'netlify.app',
+  'pages.dev',
+  'workers.dev',
+  'web.app',
+  'firebaseapp.com',
+  'herokuapp.com',
+  'fly.dev',
+  'onrender.com',
+  'replit.app',
+  'glitch.me',
+  'surge.sh',
+]);
+
+/** What callingSite returns for a page on a private network, on someone's own
+ *  machine, or opened from a bare address: that there was one, never its name. */
+export const PRIVATE_SITE = 'private';
+
+/** The public name of a website from one of its hostnames: example.org for
+ *  study.example.org, someone.github.io for someone.github.io. PRIVATE_SITE
+ *  for a host that is not a public website. This is a short stand-in for the
+ *  public suffix list: it only has to keep a private subdomain off a public
+ *  page, and an unusual suffix just shows one label more or less. */
+export function publicSiteName(hostname: string): string {
+  const host = hostname.toLowerCase().replace(/\.$/, '');
+  if (!/^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/.test(host)) return PRIVATE_SITE;
+  const labels = host.split('.');
+  const ending = labels[labels.length - 1];
+  // No dot (localhost, intranet), a bare address, or a private ending.
+  if (labels.length < 2 || /^\d+$/.test(ending) || PRIVATE_ENDINGS.has(ending)) return PRIVATE_SITE;
+  const two = labels.slice(-2).join('.');
+  const oneMore =
+    labels.length > 2 &&
+    (SHARED_HOSTS.has(two) ||
+      (ending.length === 2 && COUNTRY_SECOND_LEVEL.has(labels[labels.length - 2])));
+  return oneMore ? labels.slice(-3).join('.') : two;
+}
+
+/**
+ * The other website a browser call came from: the public name of the host in
+ * its Origin header, or in its Referer when there is no Origin. Never a path,
+ * never an address, never a private hostname (see publicSiteName). '' when
+ * the request names no site, or names ours: some phone in-app browsers do not
+ * send the header that marks our own site, and they are readers.
+ */
+export function callingSite(h: HeaderReader, ownHost = ''): string {
+  const from = h.get('origin') || h.get('referer') || '';
+  if (!from || from === 'null') return '';
+  let host: string;
+  try {
+    host = new URL(from).hostname;
+  } catch {
+    return '';
+  }
+  if (!host) return '';
+  const site = publicSiteName(host.replace(/^\[|\]$/g, ''));
+  if (site !== PRIVATE_SITE && ownHost && site === publicSiteName(ownHost)) return '';
+  return site;
+}
+
+/** Crawlers and fetchers that name themselves inside a browser-style
+ *  User-Agent ("Mozilla/5.0 (compatible; Googlebot/2.1; ...)"). */
+const KNOWN_BOTS =
+  /\b(googlebot|bingbot|duckduckbot|applebot|baiduspider|yandexbot|yisouspider|petalbot|ahrefsbot|semrushbot|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-user|anthropic-ai|perplexitybot|perplexity-user|bytespider|ccbot|amazonbot|meta-externalagent|facebookexternalhit|twitterbot|slackbot|discordbot|telegrambot|whatsapp|linkedinbot)\b/i;
+
+/** The client family to record: a well-known crawler by its own name even
+ *  when its User-Agent starts like a browser's, otherwise uaFamily. Only the
+ *  record uses this. The speed limit keeps using uaFamily, so nothing about
+ *  who is limited changes. */
+export function recordedFamily(ua: string | null | undefined): string {
+  const bot = ua ? KNOWN_BOTS.exec(ua)?.[1] : undefined;
+  return bot ? bot.toLowerCase() : uaFamily(ua);
+}
+
+/** The owner of the caller's network as Cloudflare names it ("Hetzner Online
+ *  GmbH", "Amazon.com"). It is a company, not an address. Kept for scripts
+ *  and servers only: for a person's browser it would be their internet
+ *  provider. Printable ASCII only, at most 60 characters; '' when unknown. */
+export function networkOwner(cf: unknown): string {
+  const org = (cf as { asOrganization?: unknown } | undefined)?.asOrganization;
+  if (typeof org !== 'string') return '';
+  return org
+    .replace(/[^\x20-\x7e]/g, '')
+    .trim()
+    .slice(0, 60);
+}
+
 export function statusClass(status: number): string {
   return `${Math.floor(status / 100)}xx`;
 }
@@ -109,6 +224,10 @@ export interface HitRecord {
   client: string;
   /** Declared in the X-App header; '' when the caller did not say. */
   app?: string;
+  /** The other website a browser call came from; '' when none or not kept. */
+  site?: string;
+  /** The owner of the caller's network; '' when unknown or not kept. */
+  network?: string;
 }
 
 export function hitDataPoint(r: HitRecord): AnalyticsEngineDataPoint {
@@ -123,6 +242,8 @@ export function hitDataPoint(r: HitRecord): AnalyticsEngineDataPoint {
       r.ua,
       r.client,
       r.app ?? '',
+      r.site ?? '',
+      r.network ?? '',
     ],
     doubles: [r.ms, 1],
   };
@@ -175,16 +296,26 @@ export function surfaceMiddleware<B extends object>(
     try {
       const h = c.req.raw.headers;
       const ua = h.get('user-agent');
+      const surface = classifySurface(h);
+      // Where a call came from is kept for direct API calls only, and never
+      // for a reader. A browser is a person: it records the other website it
+      // was on and nothing about its network. A script or server records the
+      // owner of its network. Our own site and the MCP bridge record neither.
+      const outside = surface === 'api';
+      const browser = uaFamily(ua) === 'browser';
+      const ownHost = new URL(c.req.url).hostname;
       sink.writeDataPoint(
         hitDataPoint({
-          surface: classifySurface(h),
+          surface,
           route: routeLabel(c),
           method: c.req.method,
           status: c.res.status,
           ms: Date.now() - t0,
-          ua: uaFamily(ua),
+          ua: recordedFamily(ua),
           client: await clientHash(h.get('cf-connecting-ip'), ua),
           app: declaredApp(h),
+          site: outside && browser ? callingSite(h, ownHost) : '',
+          network: outside && !browser ? networkOwner((c.req.raw as { cf?: unknown }).cf) : '',
         }),
       );
     } catch {
@@ -204,7 +335,11 @@ export async function recordMcpEvent(
   try {
     const ua = req.headers.get('user-agent');
     sink.writeDataPoint(
-      mcpDataPoint(ev, uaFamily(ua), await clientHash(req.headers.get('cf-connecting-ip'), ua)),
+      mcpDataPoint(
+        ev,
+        recordedFamily(ua),
+        await clientHash(req.headers.get('cf-connecting-ip'), ua),
+      ),
     );
   } catch {
     /* swallow */

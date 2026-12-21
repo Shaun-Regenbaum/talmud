@@ -23,6 +23,13 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-21',
     title: 'A quieter offer of the guided tour',
     body: 'New visitors to talmud.dev and tanach.dev used to see a tinted bar with a filled red button offering the tour. It is now one small line of grey text with a plain link, "New here? Take the one-minute tour", and an × that hides it for good. Nothing pops up and nothing covers the text.',
+    pr: 1027,
+  },
+  {
+    date: '2026-12-21',
+    title: 'MCP moves into the API tab, and callers get plain names',
+    body: 'On the Analytics page the MCP tab is now part of the API tab. Each caller has a plain name, one line saying what kind of caller it is, and a logo when it has one. The long day-by-day list of requests is now three small charts. The table can also start saying where calls come from: from today a call made by another website’s page records that site’s public name, and a call made by a script or server records who owns its network. Nothing new is recorded about readers.',
+    pr: 1024,
   },
   {
     date: '2026-12-21',

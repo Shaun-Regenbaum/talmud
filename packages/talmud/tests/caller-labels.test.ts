@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assistantHashMap,
   classifyCaller,
+  distinctAddresses,
   GENERIC_UA,
   groupCallers,
   parseKnownCallers,
@@ -54,6 +55,81 @@ describe('classifyCaller', () => {
     for (const ua of GENERIC_UA) {
       expect(classifyCaller({ app: '', ua, client: 'q' }, none).kind).toBe('unlabeled');
     }
+  });
+});
+
+describe('where a caller came from', () => {
+  const none = new Map<string, string>();
+
+  it('gives each website its own line once the site is on record', () => {
+    expect(
+      classifyCaller({ app: '', ua: 'browser', client: 'q', site: 'study.example.org' }, none),
+    ).toEqual({ label: 'study.example.org', kind: 'site' });
+    // Calls from before sites were kept stay together.
+    for (const site of ['', undefined])
+      expect(classifyCaller({ app: '', ua: 'browser', client: 'q', site }, none)).toEqual({
+        label: 'Browser on another site',
+        kind: 'browser',
+      });
+    // Pages on private networks share one row: only 'private' was kept.
+    expect(classifyCaller({ app: '', ua: 'browser', client: 'q', site: 'private' }, none)).toEqual({
+      label: 'private',
+      kind: 'site',
+    });
+  });
+
+  it('counts an address once though it appears under two callers', () => {
+    expect(
+      distinctAddresses([{ client: 'a' }, { client: 'a' }, { client: 'b' }, { client: 'c' }]),
+    ).toBe(3);
+  });
+
+  it('knows an AI company’s machine by its network, whatever tool it names', () => {
+    expect(
+      classifyCaller({ app: '', ua: 'node', client: 'q', network: 'Anthropic, PBC' }, none),
+    ).toEqual({ label: 'AI assistant (Anthropic network)', kind: 'assistant' });
+    expect(
+      classifyCaller({ app: '', ua: 'curl', client: 'q', network: 'OpenAI, LLC' }, none).label,
+    ).toBe('AI assistant (OpenAI network)');
+    // A name that only contains the letters is not a match.
+    expect(
+      classifyCaller({ app: '', ua: 'curl', client: 'q', network: 'Misanthropical Hosting' }, none)
+        .kind,
+    ).toBe('unlabeled');
+    // A caller that says who it is keeps its own name.
+    expect(
+      classifyCaller({ app: 'Safran', ua: 'curl', client: 'q', network: 'Anthropic, PBC' }, none)
+        .kind,
+    ).toBe('declared');
+  });
+
+  it('lists the three networks most of a caller’s calls came from', () => {
+    const row = (client: string, network: string, hits: number) => ({
+      app: '',
+      ua: 'curl',
+      client,
+      network,
+      hits,
+      first: '2026-12-01 00:00:00',
+      last: '2026-12-02 00:00:00',
+    });
+    const [curl] = groupCallers(
+      [
+        row('a', 'Hetzner Online GmbH', 50),
+        row('b', 'Hetzner Online GmbH', 25),
+        row('c', 'DigitalOcean, LLC', 40),
+        row('d', 'Comcast Cable', 5),
+        row('e', 'OVH SAS', 1),
+        row('f', '', 900),
+      ],
+      none,
+    );
+    expect(curl.calls).toBe(1021);
+    expect(curl.networks).toEqual([
+      { name: 'Hetzner Online GmbH', calls: 75 },
+      { name: 'DigitalOcean, LLC', calls: 40 },
+      { name: 'Comcast Cable', calls: 5 },
+    ]);
   });
 });
 
