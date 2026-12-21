@@ -5,6 +5,7 @@ import { reservationNanos, reservationStatus } from '../src/llm/spend-reservatio
 import {
   beginBillingAttempt,
   billingByDay,
+  billingDay,
   billingSummary,
   dollarsToNanos,
   recentModelCalls,
@@ -226,6 +227,8 @@ describe('reads for the Analytics page', () => {
     },
   ) {
     const id = crypto.randomUUID();
+    // A charged call carries its charge's id, as the real recorder leaves it.
+    const chargeId = call.billedNanos != null ? crypto.randomUUID() : null;
     await db
       .prepare(`INSERT INTO spend_reservations (attempt_id, app, started_at, custom, held_nanos)
       VALUES (?, ?, ?, 0, 1)`)
@@ -234,8 +237,8 @@ describe('reads for the Analytics page', () => {
     await db
       .prepare(`INSERT INTO billing_attempts
       (id, app, key_hash, started_at, finished_at, model, producer, work, kind, status, error_code,
-       gateway_hit, reconcile_after)
-      VALUES (?, ?, 'k', ?, ?, 'm', ?, 'Genesis 12:1', ?, ?, ?, ?, ?)`)
+       gateway_hit, reconcile_after, charge_id)
+      VALUES (?, ?, 'k', ?, ?, 'm', ?, 'Genesis 12:1', ?, ?, ?, ?, ?, ?)`)
       .bind(
         id,
         app,
@@ -247,13 +250,14 @@ describe('reads for the Analytics page', () => {
         call.failed ? 'response-error' : null,
         call.gatewayHit ? 1 : 0,
         call.recovered ? '2026-03-01T12:00:00.000Z' : null,
+        chargeId,
       )
       .run();
-    if (call.billedNanos != null)
+    if (chargeId)
       await db
         .prepare(`INSERT INTO billing_charges (id, attempt_id, app, key_hash, charged_at, billed_nanos)
         VALUES (?, ?, ?, 'k', ?, ?)`)
-        .bind(crypto.randomUUID(), id, app, call.finished ?? call.started, call.billedNanos)
+        .bind(chargeId, id, app, call.finished ?? call.started, call.billedNanos)
         .run();
   }
 
@@ -295,6 +299,49 @@ describe('reads for the Analytics page', () => {
       { day: '2026-03-01', charges: 2, billedNanos: 150 },
       { day: '2026-03-03', charges: 1, billedNanos: 7 },
     ]);
+  });
+
+  it('counts one day by producer, with each charge on the day its call started', async () => {
+    const app = 'one-day';
+    const at = (day: string, hour: string) => ({
+      started: `${day}T${hour}:00:00.000Z`,
+      finished: `${day}T${hour}:00:02.000Z`,
+    });
+    await record(app, { ...at('2026-04-02', '00'), producer: 'synthesis', billedNanos: 100 });
+    await record(app, { ...at('2026-04-02', '23'), producer: 'synthesis', billedNanos: 40 });
+    await record(app, {
+      ...at('2026-04-02', '09'),
+      producer: 'events',
+      kind: 'mark',
+      failed: true,
+    });
+    await record(app, { ...at('2026-04-02', '10'), kind: 'translate', gatewayHit: true });
+    // Still running: no producer, no kind, no charge.
+    await record(app, { started: '2026-04-02T11:00:00.000Z' });
+    // The days either side, and another app, stay out.
+    await record(app, { ...at('2026-04-01', '23'), producer: 'synthesis', billedNanos: 999 });
+    await record(app, { ...at('2026-04-03', '00'), producer: 'synthesis', billedNanos: 999 });
+    await record('one-day-other', {
+      ...at('2026-04-02', '12'),
+      producer: 'synthesis',
+      billedNanos: 999,
+    });
+
+    const day = await billingDay(db, app, '2026-04-02');
+    expect(day.day).toBe('2026-04-02');
+    expect(day.firstAt).toBe('2026-04-02T00:00:00.000Z');
+    const by = Object.fromEntries(day.producers.map((p) => [p.producer, p]));
+    expect(by.synthesis).toMatchObject({ attempts: 2, billedNanos: 140, unresolved: 0, failed: 0 });
+    // A failed call was never charged: it is counted, and its cost is unknown.
+    expect(by.events).toMatchObject({ attempts: 1, billedNanos: 0, unresolved: 1, failed: 1 });
+    // The cache answered this one, so there is no cost to be unknown.
+    expect(by.translate).toMatchObject({ attempts: 1, gatewayHits: 1, unresolved: 0 });
+    expect(by.unattributed).toMatchObject({ attempts: 1, unresolved: 1 });
+    expect(await billingDay(db, app, '2026-05-01')).toEqual({
+      day: '2026-05-01',
+      firstAt: null,
+      producers: [],
+    });
   });
 
   it('returns the newest finished calls first and leaves out ones still running', async () => {

@@ -27,6 +27,23 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-21',
+    title: 'MCP moves into the API tab, and callers get plain names',
+    body: 'On the Analytics page the MCP tab is now part of the API tab. Each caller has a plain name, one line saying what kind of caller it is, and a logo when it has one. The long day-by-day list of requests is now three small charts. The table can also start saying where calls come from: from today a call made by another website’s page records that site’s public name, and a call made by a script or server records who owns its network. Nothing new is recorded about readers.',
+    pr: 1024,
+  },
+  {
+    date: '2026-12-21',
+    title: 'One clear paragraph on each rare-word card',
+    body: 'On tanach.dev, 1,700 word cards had two paragraphs that said much the same thing. Each now has one paragraph that says it once. The short meaning at the top of 324 cards no longer carries a verse or a commentator’s name. The paragraph below says where and who.',
+  },
+  {
+    date: '2026-12-21',
+    title: 'One plain spend number on the Cost tab',
+    body: 'The Cost tab on both sites now opens with one card: what the AI calls cost over the last 30 days. One line under it says how many calls that covers and which are left out. It replaces the "current key" card and the large "Recorded charges" box. Opening the tab no longer slows the sites down either: the old count of charges blocked other work for about seven seconds each time. The Traffic tab can now show tanach.dev’s visits.',
+    pr: 1021,
+  },
+  {
+    date: '2026-12-21',
     title: 'A light card for rare words on tanach.dev',
     body: 'The card that opens when you tap a rare word used to be dark brown on a light page. It is now a white card with the same border and shadow as the passage notes, and the Hebrew word is in the site’s maroon. The small translation that appears when you double-click a word changed the same way.',
     pr: 1022,

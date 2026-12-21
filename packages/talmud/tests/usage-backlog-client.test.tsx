@@ -42,6 +42,11 @@ describe('the dashboard', () => {
     expect(tabFromRest('constructor')).toBeUndefined();
     expect(tabFromRest(undefined)).toBeUndefined();
   });
+
+  it('has no MCP tab, and sends an old MCP link to the API tab', () => {
+    expect(TABS.map((tab) => tab.id)).not.toContain('mcp');
+    expect(tabFromRest('mcp')).toBe('api');
+  });
 });
 
 describe('the backlog snapshot', () => {

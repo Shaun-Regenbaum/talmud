@@ -238,6 +238,55 @@ export async function billingSummary(db: D1Database, app: string, from: string, 
   return { app, from, through, totals: totals.results[0], byProducer: groups.results };
 }
 
+/** One UTC day of an app's calls to the model, by producer. */
+export interface BillingDay {
+  day: string;
+  /** When the day's first call started, or null for a day with none. */
+  firstAt: string | null;
+  producers: Array<{
+    producer: string;
+    attempts: number;
+    /** Calls whose charge is not known. They add nothing to billedNanos. */
+    unresolved: number;
+    gatewayHits: number;
+    failed: number;
+    billedNanos: number;
+  }>;
+}
+
+/** Count one UTC day. A charge is counted on the day its call started, so a
+ * day's producers add up to that day's total.
+ *
+ * This exists because counting a whole month in one query (billingSummary)
+ * reads about three million rows for Talmud and runs for seven seconds, and
+ * while it runs every other read and write on this database fails. One day is
+ * about a hundred thousand rows and a fraction of a second, so a month can be
+ * counted as thirty short queries with other work running in between, and a
+ * finished day never has to be counted again. */
+export async function billingDay(db: D1Database, app: string, day: string): Promise<BillingDay> {
+  const start = `${day}T00:00:00.000Z`;
+  const until = new Date(Date.parse(start) + 86_400_000).toISOString();
+  const { results } = await db
+    .prepare(`SELECT COALESCE(a.producer, a.kind, 'unattributed') AS producer,
+      COUNT(DISTINCT a.id) AS attempts,
+      SUM(CASE WHEN a.gateway_hit = 0 AND a.charge_id IS NULL THEN 1 ELSE 0 END) AS unresolved,
+      SUM(a.gateway_hit) AS gatewayHits,
+      SUM(CASE WHEN a.status = 'failed' THEN 1 ELSE 0 END) AS failed,
+      COALESCE(SUM(c.billed_nanos), 0) AS billedNanos,
+      MIN(a.started_at) AS firstAt
+      FROM billing_attempts a LEFT JOIN billing_charges c ON c.attempt_id = a.id
+      WHERE a.app = ? AND a.started_at >= ? AND a.started_at < ?
+      GROUP BY COALESCE(a.producer, a.kind, 'unattributed')`)
+    .bind(app, start, until)
+    .all<BillingDay['producers'][number] & { firstAt: string | null }>();
+  let firstAt: string | null = null;
+  const producers = results.map(({ firstAt: at, ...row }) => {
+    if (at && (!firstAt || at < firstAt)) firstAt = at;
+    return row;
+  });
+  return { day, firstAt, producers };
+}
+
 /** Known charges for each UTC day in the range, oldest first. Kept out of
  * billingSummary on purpose: it reads every charge in the range, which is
  * about a million rows for a month of Talmud. Ask for it only where a chart

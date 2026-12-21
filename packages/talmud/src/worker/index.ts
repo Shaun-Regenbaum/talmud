@@ -53,7 +53,7 @@ import {
 import { ArtifactStore, type KVStore, type Staleness } from '@corpus/core/store/artifact-store';
 import { authorityOf, type StoredArtifact } from '@corpus/core/store/envelope';
 import { producerKeyInfo, talmudLegacyKeyScheme } from '@corpus/core/store/key-schemes';
-import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
+import { reconcileBilling } from '@corpus/core/telemetry/billing';
 import { rateLimitMiddleware } from '@corpus/core/telemetry/rate-limit';
 import {
   recordStudyRequest,
@@ -135,6 +135,7 @@ import { resolveAiDown } from './ai-credits';
 import { clearAiDown, isHardAiPause, noteAiDown, readAiDown, transportProvesAiUp } from './ai-down';
 import { runBacklogBackfill } from './backfill-backlog';
 import { registerBilingualRoutes } from './bilingual-route';
+import { keptSpendSummary, spendSummary } from './billing-read';
 import {
   instanceIdOf,
   keyForBridge,
@@ -416,12 +417,32 @@ export const app = new Hono<{ Bindings: Bindings }>();
 // Files the asset pipeline serves on its own get theirs from static/_headers.
 app.use('*', securityHeaders());
 
+/** Send an Analytics read on staging to the live site. Staging's own numbers
+ *  are thin and would make the page look empty or wrong. */
+async function readFromProduction(url: string): Promise<Response> {
+  const { pathname, search } = new URL(url);
+  const prod = await fetch(`https://talmud.dev${pathname}${search}`, {
+    headers: { accept: 'application/json' },
+  });
+  return new Response(prod.body, {
+    status: prod.status,
+    headers: { 'content-type': prod.headers.get('content-type') ?? 'application/json' },
+  });
+}
+
 app.get('/api/billing', async (c) => {
+  // The Analytics page's spend comes from here. On staging it shows the live
+  // site's, like every other number on that page. Staging still keeps its own
+  // billing database; `?own=1` reads it.
+  if (c.env.APP_ENV === 'staging' && c.req.query('own') !== '1')
+    return readFromProduction(c.req.url);
   if (!c.env.BILLING_DB || !c.env.BILLING_APP)
     return c.json({ error: 'Billing ledger unavailable' }, 503);
   const today = new Date().toISOString().slice(0, 10);
+  const asked = c.req.query('from') !== undefined || c.req.query('through') !== undefined;
+  // Thirty days with today as the last: today and the 29 before it.
   const from =
-    c.req.query('from') ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    c.req.query('from') ?? new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
   const through = c.req.query('through') ?? today;
   if (
     ![from, through].every(
@@ -439,7 +460,22 @@ app.get('/api/billing', async (c) => {
   // rows for the analytics page's site switch, the same rows tanach.dev's own
   // /api/billing returns.
   const app = c.req.query('site') === 'tanach' ? 'tanach' : c.env.BILLING_APP;
-  return c.json(await billingSummary(c.env.BILLING_DB, app, from, through));
+  // Counted one day at a time and kept: a whole month in one query stops
+  // every other use of the billing database while it runs (billing-read.ts).
+  // Staging's storage answers a key it lacks with the live site's value, so
+  // its own records are counted fresh, with nothing kept or read from KV.
+  const kv = c.env.APP_ENV === 'staging' ? undefined : c.env.CACHE;
+  if (asked || !kv) return c.json(await spendSummary(c.env.BILLING_DB, kv, app, from, through));
+  // The MCP bridge calls this app with no execution context. Then the
+  // refresh simply runs on while the bridge's own request is still open.
+  const later = (work: Promise<unknown>) => {
+    try {
+      c.executionCtx.waitUntil(work);
+    } catch {
+      void work;
+    }
+  };
+  return c.json(await keptSpendSummary(c.env.BILLING_DB, kv, app, from, through, later));
 });
 
 /** The public name. Every other hostname on this worker is an alias for it. */
@@ -505,15 +541,9 @@ app.get('/api/usage/tanach-cost', (c) => {
 const PROD_USAGE_READS = /^\/api\/(usage(\/|$)|admin\/(cache-stats|llm-cost)$)/;
 app.use('/api/*', async (c, next) => {
   if (c.env.APP_ENV !== 'staging' || c.req.method !== 'GET') return next();
-  const { pathname, search } = new URL(c.req.url);
+  const { pathname } = new URL(c.req.url);
   if (!PROD_USAGE_READS.test(pathname)) return next();
-  const prod = await fetch(`https://talmud.dev${pathname}${search}`, {
-    headers: { accept: 'application/json' },
-  });
-  return new Response(prod.body, {
-    status: prod.status,
-    headers: { 'content-type': prod.headers.get('content-type') ?? 'application/json' },
-  });
+  return readFromProduction(c.req.url);
 });
 
 app.get('/api/health', (c) => c.json({ ok: true }));

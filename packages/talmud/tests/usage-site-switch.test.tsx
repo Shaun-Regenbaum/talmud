@@ -48,6 +48,23 @@ const tanachCost = {
     { day: daysAgo(1), charges: 30, billedNanos: 300_000_000 },
   ],
 };
+/** The 30-day spend for one site, as GET /api/billing answers. */
+const spend = (app: 'talmud' | 'tanach', usd: number, attempts: number) => ({
+  app,
+  from: '2026-11-21',
+  through: '2026-12-21',
+  totals: {
+    attempts,
+    unresolved: 12,
+    gatewayHits: 150,
+    billedNanos: Math.round(usd * 1e9),
+    firstRecordedAt: '2026-11-21T03:00:00.000Z',
+  },
+  byProducer: [
+    { producer: 'synthesis', attempts: attempts - 10, billedNanos: Math.round(usd * 0.75e9) },
+    { producer: 'events', attempts: 10, billedNanos: Math.round(usd * 0.25e9) },
+  ],
+});
 const rollup = (count: number) => ({
   count,
   cacheHits: 0,
@@ -76,6 +93,69 @@ const healthFor = (site: 'talmud' | 'tanach') => ({
   totalCount: 7,
 });
 
+const w3 = (month: number) => ({ day: 1, week: Math.round(month / 4), month });
+/** What reached one site other than readers: API callers and MCP use. */
+const surfaceFor = (site: 'talmud' | 'tanach') => ({
+  ok: true,
+  byDay: [
+    { date: '2026-12-19', app: 5000, mcp: 3, api: 40 },
+    { date: '2026-12-20', app: 7000, mcp: 9, api: 60 },
+  ],
+  hits: { app: w3(12000), mcp: w3(12), api: w3(site === 'tanach' ? 4321 : 8765) },
+  mcp: {
+    calls: w3(200),
+    errors: w3(8),
+    timeouts: w3(2),
+    connects: w3(50),
+    clients: w3(30),
+    byDay: [],
+    byTool: [
+      { tool: 'execute', calls: 200, ok: 190, errors: 8, timeouts: 2, p50Ms: 200, p95Ms: 900 },
+    ],
+    topRoutes: [{ route: '/api/daf/:tractate/:page', hits: 77, errors: 0, p95Ms: 400 }],
+    recentErrors: [],
+  },
+  api: {
+    callers: [
+      {
+        label: 'example.org',
+        kind: 'site',
+        calls: 900,
+        clients: 40,
+        first: '2026-12-01 00:00:00',
+        last: '2026-12-20 10:00:00',
+        networks: [],
+      },
+      {
+        label: 'curl (unnamed)',
+        kind: 'unlabeled',
+        calls: 300,
+        clients: 12,
+        first: '2026-12-01 00:00:00',
+        last: '2026-12-20 10:00:00',
+        networks: [
+          { name: 'Hetzner Online GmbH', calls: 250 },
+          { name: 'Comcast Cable', calls: 50 },
+        ],
+      },
+      {
+        label: 'yisouspider',
+        kind: 'named',
+        calls: 20,
+        clients: 9,
+        first: '2026-12-01 00:00:00',
+        last: '2026-12-11 10:00:00',
+        // An answer kept from before networks were recorded has no list.
+      },
+    ],
+    reported: [],
+    overLimit: [],
+    // Tanach's answer counts addresses once across callers; Talmud's is an
+    // older kept answer without that count.
+    ...(site === 'tanach' ? { addresses: 55 } : {}),
+  },
+});
+
 /** Answers every dashboard read. Traffic differs by site so a test can tell
  *  whose numbers are showing. */
 function dashboard() {
@@ -87,11 +167,19 @@ function dashboard() {
     if (url === '/api/usage/activity?site=tanach') return Response.json(traffic(2222, 'tanach'));
     if (url === '/api/usage/study') return Response.json([]);
     if (url === '/api/usage/tanach-cost') return Response.json(tanachCost);
+    if (url === '/api/billing') return Response.json(spend('talmud', 771.93, 577_341));
+    if (url === '/api/billing?site=tanach') return Response.json(spend('tanach', 0.64, 4_744));
     if (url === '/api/usage/telemetry') return Response.json(healthFor('talmud'));
     if (url === '/api/usage/telemetry?site=tanach') return Response.json(healthFor('tanach'));
     if (url === '/api/usage/health')
       return Response.json({ jobErrors: [], lintFailures: { counts: {}, recent: [] } });
-    if (url === '/api/usage/surfaces') return Response.json({ configured: false, apps: {} });
+    if (url === '/api/usage/surfaces')
+      return Response.json({
+        configured: true,
+        ok: true,
+        windowDays: 30,
+        apps: { talmud: surfaceFor('talmud'), tanach: surfaceFor('tanach') },
+      });
     return new Response('{}', { status: 503 });
   });
   return { fetch, asked };
@@ -144,13 +232,15 @@ describe('the site switch on the analytics page', () => {
     expect(asked).not.toContain('/api/usage/activity');
   });
 
-  it('builds Tanach’s Cost tab from the cards and tables Talmud’s uses', async () => {
+  it('opens the Cost tab on both sites with the same plain spend card', async () => {
     const { fetch, asked } = dashboard();
     vi.stubGlobal('fetch', fetch);
     // Without the router's address the page keeps its own tab, so the clicks
     // below move between tabs the way a reader would.
     const view = render(() => <UsagePage />);
     fireEvent.click(view.getByRole('button', { name: 'Cost' }));
+
+    // Tanach: the same first card as Talmud, with Tanach's own number.
     fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));
     await vi.waitFor(() => {
       expect(asked).toContain('/api/usage/tanach-cost');
@@ -158,38 +248,126 @@ describe('the site switch on the analytics page', () => {
     });
     // The picker that used to sit inside the Cost tab is gone: one switch only.
     expect(view.getAllByRole('button', { name: 'tanach.dev' })).toHaveLength(1);
+    const spent = () =>
+      view.getByText('Spent on AI · last 30 days').closest('.usage-stat') as HTMLElement;
+    await vi.waitFor(() => expect(within(spent()).getByText('$0.6400')).toBeTruthy());
+    // One line says what the number covers and what it leaves out.
+    expect(
+      view.getByText(
+        '4,744 calls to the AI model · 150 answered from a cache at no charge · 12 with no cost on record, so not in the total',
+      ),
+    ).toBeTruthy();
+    // Nothing on the tab uses the words that confused people.
+    expect(view.queryByText(/known charges|current key|Recorded charges|Attempts/)).toBeNull();
 
-    // Headline cards. Per chapter counts the two chapters, not the weekly
-    // portion or the word lookups: (0.30 + 0.05) / 2.
-    expect(await view.findByText('Tanach · recorded cost')).toBeTruthy();
-    expect(view.getByText('$0.4000')).toBeTruthy();
+    // Per chapter counts the two chapters, not the weekly portion or the word
+    // lookups: (0.30 + 0.05) / 2.
     expect(view.getByText('$0.1750')).toBeTruthy();
-    expect(view.getByText('average over 2 chapters')).toBeTruthy();
-    // Cost per call covers the last 30 days of known charges, the same days
-    // the chart beside it draws: $0.40 over 40 charged calls.
+    expect(view.getByText('average over 2 chapters, all time')).toBeTruthy();
+    // Cost per call covers the last 30 days, the same days the chart beside
+    // it draws: $0.40 over 40 charged calls.
     const perCall = view.getByText('Cost per call').closest('.usage-stat') as HTMLElement;
     expect(within(perCall).getByText('$0.0100')).toBeTruthy();
-    expect(within(perCall).getByText('known charges, last 30 days')).toBeTruthy();
-    // The same charts and sections as Talmud's tab.
+    expect(within(perCall).getByText('average, last 30 days')).toBeTruthy();
+    // The same charts and sections as Talmud's tab. The producer rows are the
+    // 30-day spend, so they add up to the card.
     expect(view.getByText('Spend over time')).toBeTruthy();
     expect(view.getByText('Cost per call over time')).toBeTruthy();
     expect(view.getByText('Spend by producer')).toBeTruthy();
-    expect(view.getByText('2 producers')).toBeTruthy();
+    expect(view.getByText('2 producers · last 30 days')).toBeTruthy();
     expect(view.getByText('Cost by chapter')).toBeTruthy();
   });
 
-  it('still shows the recorded charges when Tanach’s cost read fails', async () => {
-    const asked: string[] = [];
+  it('never shows Talmud’s spend under Tanach’s name', async () => {
+    // A server that ignores `site` answers with Talmud's spend.
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/billing')) return Response.json(spend('talmud', 771.93, 577_341));
+      if (url === '/api/usage/tanach-cost') return Response.json(tanachCost);
+      return new Response('{}', { status: 503 });
+    });
+    vi.stubGlobal('fetch', fetch);
+    const view = render(() => <UsagePage reader="tanach" params={{ rest: 'cost' }} />);
+    await view.findByText('Cost per chapter');
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/billing?site=tanach', undefined),
+    );
+    await new Promise((done) => setTimeout(done, 20));
+    expect(view.queryByText('$771.93')).toBeNull();
+    expect(localStorage.getItem('usage.snap.spend.tanach')).toBeNull();
+  });
+
+  it('says so when the spend on screen is an old copy that could not be refreshed', async () => {
+    // A copy saved on an earlier visit, and a read that fails today.
+    localStorage.setItem('usage.snap.spend.tanach', JSON.stringify(spend('tanach', 0.64, 4_744)));
+    const { fetch } = dashboard();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (input: RequestInfo | URL) => {
-        asked.push(String(input));
-        return new Response('{}', { status: 503 });
-      }),
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input) === '/api/billing?site=tanach'
+          ? new Response('{}', { status: 500 })
+          : fetch(input),
+      ),
     );
     const view = render(() => <UsagePage reader="tanach" params={{ rest: 'cost' }} />);
+    await view.findByText('$0.6400');
+    await view.findByText(/could not be refreshed/);
+  });
+
+  it('still shows the 30-day spend when Tanach’s cost read fails', async () => {
+    const fetch = vi.fn(async (input: RequestInfo | URL) =>
+      String(input) === '/api/billing?site=tanach'
+        ? Response.json(spend('tanach', 0.64, 4_744))
+        : new Response('{}', { status: 503 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const view = render(() => <UsagePage reader="tanach" params={{ rest: 'cost' }} />);
     await view.findByText(/Failed to load/);
-    await vi.waitFor(() => expect(asked).toContain('/api/billing?site=tanach'));
+    await view.findByText('$0.6400');
+  });
+
+  it('puts the API and the MCP on one tab, with callers in plain words', async () => {
+    const { fetch } = dashboard();
+    vi.stubGlobal('fetch', fetch);
+    const view = render(() => <UsagePage params={{ rest: 'api' }} />);
+    // There is no separate MCP tab any more.
+    expect(view.queryByRole('button', { name: 'MCP' })).toBeNull();
+
+    // Headline cards: API calls, addresses, MCP calls, MCP failures.
+    const card = (label: string) => view.getByText(label).closest('.usage-stat') as HTMLElement;
+    await view.findByText('API calls · last 30 days');
+    expect(within(card('API calls · last 30 days')).getByText('8,765')).toBeTruthy();
+    expect(within(card('Addresses calling')).getByText('61')).toBeTruthy();
+    expect(within(card('MCP tool calls · last 30 days')).getByText('200')).toBeTruthy();
+    // 8 errors and 2 timeouts out of 200 calls.
+    expect(within(card('MCP calls that failed')).getByText('5.0%')).toBeTruthy();
+    expect(within(card('MCP calls that failed')).getByText('10 of 200 calls')).toBeTruthy();
+
+    // A website by its own name and logo.
+    expect(view.getByText('example.org')).toBeTruthy();
+    expect(view.getByText('A website whose pages load data from here.')).toBeTruthy();
+    const logos = [...view.container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    expect(logos).toContain('https://icons.duckduckgo.com/ip3/example.org.ico');
+    expect(logos).toContain('https://icons.duckduckgo.com/ip3/curl.se.ico');
+    // A generic tool: what it is, and whose networks it called from.
+    expect(view.getByText('curl')).toBeTruthy();
+    expect(
+      view.getByText(/It did not say whose\. · from Hetzner Online GmbH, Comcast Cable/),
+    ).toBeTruthy();
+    // A crawler that names itself, in words a visitor knows.
+    expect(view.getByText('Yisou spider (Shenma search)')).toBeTruthy();
+    expect(view.getByText('A search engine reading the site for its index.')).toBeTruthy();
+    // The MCP's own tables are on the same tab, folded away.
+    expect(view.getByText('MCP tools (30 days)')).toBeTruthy();
+    expect(view.getByText('Routes called from MCP code (30 days)')).toBeTruthy();
+
+    // The switch shows the other site's numbers on the same screen.
+    fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));
+    await vi.waitFor(() =>
+      expect(within(card('API calls · last 30 days')).getByText('4,321')).toBeTruthy(),
+    );
+    // An address under two callers is counted once: the server's own count.
+    expect(within(card('Addresses calling')).getByText('55')).toBeTruthy();
   });
 
   it('shows Tanach’s Health with Talmud’s Speed and Errors sections', async () => {
@@ -212,7 +390,7 @@ describe('the site switch on the analytics page', () => {
     expect(view.getByText('Genesis 1:1')).toBeTruthy();
   });
 
-  it('reloads the recorded charges when Refresh is pressed', async () => {
+  it('reloads the 30-day spend when Refresh is pressed', async () => {
     const { fetch, asked } = dashboard();
     vi.stubGlobal('fetch', fetch);
     const view = render(() => <UsagePage reader="tanach" params={{ rest: 'cost' }} />);

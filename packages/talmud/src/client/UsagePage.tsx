@@ -1,6 +1,5 @@
 import type { ContentLang } from '@corpus/core/cache/lang';
 import { Button } from '@corpus/ui/Button';
-import { DailyComparison } from '@corpus/ui/DailyComparison';
 import { DetailSection } from '@corpus/ui/MetricSummary';
 import { FilterChip, StatCard as SharedStatCard, StatusMessage } from '@corpus/ui/Study';
 import './debug-controls.css';
@@ -13,11 +12,12 @@ import { orderedReaders, StudyUsage } from '@corpus/ui/StudyUsage';
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { callerProfile, logoUrl } from '../lib/callerProfile';
 import { pageHref } from '../lib/routes';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
 import type { CallerGroup } from '../worker/caller-labels';
 import type { AppSurfaceUsage, SurfaceUsage } from '../worker/surface-analytics';
-import { BillingLedger } from './BillingLedger';
+import { LedgerFacts, type LedgerSummary } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
 import { useDashboardRequest } from './dashboardRequest';
 import { lang, t } from './i18n';
@@ -1574,44 +1574,66 @@ const PRODUCER_PALETTE = [
   '#6b7280',
 ];
 
-// Combined mark + enrichment spend: a stacked share bar (top producers + an
-// "other" remainder) over the full attributed table.
+// Spend by producer over the same 30 days as the headline, so the rows add up
+// to it: a stacked share bar (top producers + an "other" remainder) over the
+// full table. Both sites use it.
 function ByProducerSection(props: {
-  byMark: Record<string, UsageBucket>;
-  byEnrichment: Record<string, UsageBucket>;
-  /** Overrides the line under the title, which names marks and enrichments. */
-  sub?: (count: string) => string;
+  rows: LedgerSummary['byProducer'];
   /** Keeps a second site's open/closed choice apart from the first's. */
   id?: string;
 }): JSX.Element {
-  const rows = createMemo(() =>
-    [...Object.entries(props.byMark), ...Object.entries(props.byEnrichment)]
-      .filter(([, b]) => b.costUsd > 0 || b.calls > 0)
-      .sort(([, a], [, b]) => b.costUsd - a.costUsd || b.calls - a.calls),
+  type Row = { name: string; calls: number; cost: number };
+  const rows = createMemo<Row[]>(() =>
+    props.rows
+      .map((r) => ({ name: r.producer, calls: r.attempts, cost: r.billedNanos / 1e9 }))
+      .filter((r) => r.cost > 0 || r.calls > 0)
+      .sort((x, y) => y.cost - x.cost || y.calls - x.calls),
   );
-  const total = () => rows().reduce((s, [, b]) => s + b.costUsd, 0);
+  const total = () => rows().reduce((sum, r) => sum + r.cost, 0);
+  const maxCost = () => Math.max(...rows().map((r) => r.cost), 1e-9);
   const TOP = 12;
   const segments = createMemo(() => {
     const rs = rows();
-    const top = rs.slice(0, TOP).map(([id, b], i) => ({
-      id,
-      cost: b.costUsd,
+    const top = rs.slice(0, TOP).map((r, i) => ({
+      id: r.name,
+      cost: r.cost,
       color: PRODUCER_PALETTE[i % PRODUCER_PALETTE.length],
     }));
-    const rest = rs.slice(TOP).reduce((s, [, b]) => s + b.costUsd, 0);
+    const rest = rs.slice(TOP).reduce((sum, r) => sum + r.cost, 0);
     if (rest > 0) top.push({ id: t('usage.byProducer.other'), cost: rest, color: '#cbd5e1' });
     return top;
   });
+  const cols: Column<Row>[] = [
+    {
+      key: 'id',
+      header: t('usage.shas.col.producer'),
+      mono: true,
+      sortValue: (r) => r.name,
+      cell: (r) => r.name,
+    },
+    {
+      key: 'calls',
+      header: t('usage.col.calls'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.calls,
+      cell: (r) => fmtInt(r.calls),
+    },
+    {
+      key: 'cost',
+      header: t('usage.col.cost'),
+      align: 'right',
+      width: '11rem',
+      sortValue: (r) => r.cost,
+      cell: (r) => <Meter value={r.cost} max={maxCost()} text={fmtUsd(r.cost)} />,
+    },
+  ];
 
   return (
     <Collapsible
       id={props.id ?? 'byProducer'}
       title={t('usage.byProducer.title')}
-      sub={
-        props.sub
-          ? props.sub(fmtInt(rows().length))
-          : t('usage.byProducer.sub', { count: fmtInt(rows().length) })
-      }
+      sub={t('usage.byProducer.sub30', { count: fmtInt(rows().length) })}
     >
       <Show
         when={total() > 0}
@@ -1631,13 +1653,13 @@ function ByProducerSection(props: {
           }}
         >
           <For each={segments()}>
-            {(s) => (
+            {(seg) => (
               <div
-                title={`${s.id} — ${fmtUsd(s.cost)} (${((s.cost / total()) * 100).toFixed(1)}%)`}
+                title={`${seg.id} — ${fmtUsd(seg.cost)} (${((seg.cost / total()) * 100).toFixed(1)}%)`}
                 style={{
-                  width: `${(s.cost / total()) * 100}%`,
-                  background: s.color,
-                  'min-width': s.cost > 0 ? '2px' : '0',
+                  width: `${(seg.cost / total()) * 100}%`,
+                  background: seg.color,
+                  'min-width': seg.cost > 0 ? '2px' : '0',
                 }}
               />
             )}
@@ -1655,28 +1677,27 @@ function ByProducerSection(props: {
           }}
         >
           <For each={segments()}>
-            {(s) => (
+            {(seg) => (
               <span style={{ display: 'inline-flex', 'align-items': 'center', gap: '0.3rem' }}>
                 <span
                   style={{
                     width: '9px',
                     height: '9px',
                     'border-radius': '2px',
-                    background: s.color,
+                    background: seg.color,
                     'flex-shrink': 0,
                   }}
                 />
-                <span style={{ 'font-family': 'monospace' }}>{s.id}</span>
+                <span style={{ 'font-family': 'monospace' }}>{seg.id}</span>
                 <span style={{ color: 'var(--muted)' }}>
-                  {((s.cost / total()) * 100).toFixed(0)}%
+                  {((seg.cost / total()) * 100).toFixed(0)}%
                 </span>
               </span>
             )}
           </For>
         </div>
-        {/* Full attributed table */}
         <DataTable
-          columns={producerCols(() => Math.max(...rows().map(([, b]) => b.costUsd), 1e-9))}
+          columns={cols}
           rows={rows()}
           initialSort={{ key: 'cost', dir: 'desc' }}
           maxRows={20}
@@ -1731,6 +1752,27 @@ function producerCols(
   ];
 }
 
+// The first Cost card on both sites: what the calls to the AI model cost over
+// the last 30 days, from the record both sites keep of each call's charge. The
+// same card, the same meaning and the same source on Talmud and on Tanach.
+function SpentCard(props: { ledger: Section<LedgerSummary> }): JSX.Element {
+  const data = () => props.ledger.value();
+  const value = () => {
+    const d = data();
+    if (d) return fmtUsd(d.totals.billedNanos / 1e9);
+    return props.ledger.error() ? '—' : '…';
+  };
+  const sub = () => {
+    const d = data();
+    if (!d) return props.ledger.error() ? t('usage.ledger.unavailable') : undefined;
+    const range = `${fmtDay(d.from)} – ${fmtDay(d.through)}`;
+    // A saved copy from an earlier visit shows when the read fails. Say so,
+    // or an old figure would pass for today's.
+    return props.ledger.error() ? `${range} · ${t('usage.cost.notRefreshed')}` : range;
+  };
+  return <StatCard label={t('usage.cost.spent')} value={value()} color="#2a8a42" sub={sub()} />;
+}
+
 // The redesigned Cost tab: one authoritative total + a remaining-to-finish
 // estimate, two time-series charts (spend, and cost-per-daf), then the
 // per-producer and (below, via ByDafCostTable) per-daf breakdowns, and the full
@@ -1738,19 +1780,11 @@ function producerCols(
 function CostSection(props: {
   cost: CostSectionData;
   stats: CacheStats | undefined;
-  ledgerRevision?: number;
+  ledger: Section<LedgerSummary>;
 }): JSX.Element {
   const self = () => props.cost.selfTracked;
-  const or = () => props.cost.openRouter;
   const aigw = () => props.cost.aiGateway;
   const series = () => self()?.series ?? [];
-
-  const scopedBilling = () => or()?.ok && or()?.scope === 'application-key';
-  const totalUsd = (): number | null => (scopedBilling() ? (or()?.costUsd ?? null) : null);
-  const billingPeriod = () =>
-    scopedBilling()
-      ? `${or()?.windowStart} – ${or()?.windowEnd}`
-      : t('usage.cost.billingUnavailable');
 
   // Rolling 30-day cost per daf (the recent unit rate).
   const perDaf30 = () => rollingCostPerDaf(series(), 30);
@@ -1815,12 +1849,7 @@ function CostSection(props: {
       <div
         style={{ display: 'flex', gap: '0.6rem', 'flex-wrap': 'wrap', 'margin-bottom': '0.8rem' }}
       >
-        <StatCard
-          label={t('usage.cost.applicationKey')}
-          value={fmtUsd(totalUsd())}
-          color="#2a8a42"
-          sub={billingPeriod()}
-        />
+        <SpentCard ledger={props.ledger} />
         <StatCard
           label={t('usage.cost.remaining')}
           value={remainingUsd() != null ? fmtUsd(remainingUsd()) : '—'}
@@ -1843,6 +1872,7 @@ function CostSection(props: {
           sub={ready() ? t('usage.cost.warmed.sub') : t('usage.cost.warmed.pending')}
         />
       </div>
+      <Show when={props.ledger.value()}>{(ledger) => <LedgerFacts ledger={ledger()} />}</Show>
 
       {/* Charts */}
       <Show when={rangeUseful()}>
@@ -1860,13 +1890,11 @@ function CostSection(props: {
       </div>
 
       {/* Per-producer breakdown (collapsed) */}
-      <Show when={self()}>
-        {(s) => <ByProducerSection byMark={s().byMark} byEnrichment={s().byEnrichment} />}
+      <Show when={props.ledger.value()}>
+        {(ledger) => <ByProducerSection rows={ledger().byProducer} />}
       </Show>
 
       {/* Per-daf table is rendered by ByDafCostTable (below CostSection). */}
-
-      <BillingLedger revision={props.ledgerRevision} />
 
       {/* Full billing + projection detail (collapsed) */}
       <Collapsible
@@ -3083,21 +3111,110 @@ function ErrorsSection(props: {
 // ---- Tabbed dashboard ----------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// MCP tab: requests by surface (app / mcp / api) and the MCP's own health, for
-// both workers. Data: /api/usage/surfaces (Analytics Engine via the SQL API).
+// API tab: everything that reaches the site other than a reader in a browser.
+// That is scripts and other websites calling the API, and AI assistants using
+// the MCP, which is the same API reached another way. One site at a time, the
+// one the header switch is on. Data: /api/usage/surfaces (Analytics Engine).
 // ---------------------------------------------------------------------------
 
-const SURFACE_KEYS = ['app', 'mcp', 'api'] as const;
-const SURFACE_COLORS: Record<(typeof SURFACE_KEYS)[number], string> = {
-  app: '#6c8d64',
-  mcp: 'var(--accent)',
-  api: '#7a9cc0',
-};
+const dayOnly = (ts: string): string => ts.slice(0, 10);
 
-function AppSurfaceBlock(props: { name: string; a: AppSurfaceUsage }): JSX.Element {
-  const a = () => props.a;
+/** A caller's logo, or an empty slot of the same size so the names line up.
+ *  The image is its home site's own icon; a missing one just leaves the slot. */
+function CallerLogo(props: { domain?: string }): JSX.Element {
+  const [failed, setFailed] = createSignal(false);
+  return (
+    <span
+      aria-hidden="true"
+      style={{ display: 'inline-block', width: '16px', height: '16px', 'flex-shrink': 0 }}
+    >
+      <Show when={props.domain && !failed() ? props.domain : undefined}>
+        {(domain) => (
+          <img
+            src={logoUrl(domain())}
+            width="16"
+            height="16"
+            alt=""
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            style={{ display: 'block', 'border-radius': '3px' }}
+            onError={() => setFailed(true)}
+          />
+        )}
+      </Show>
+    </span>
+  );
+}
+
+/** One caller: its logo, its name in plain words, and under that a line saying
+ *  what kind of caller it is and, when known, whose network it called from. */
+function CallerCell(props: { caller: CallerGroup }): JSX.Element {
+  const profile = createMemo(() => callerProfile(props.caller));
+  const networks = () => (props.caller.networks ?? []).map((n) => n.name).join(', ');
+  return (
+    <div style={{ display: 'flex', gap: '0.55rem', 'align-items': 'flex-start' }}>
+      <span style={{ 'margin-top': '0.15rem' }}>
+        <CallerLogo domain={profile().domain} />
+      </span>
+      <div style={{ 'min-width': 0 }}>
+        <div>{profile().title ?? t(`usage.api.title.${profile().what}`)}</div>
+        <div style={{ color: 'var(--muted)', 'font-size': '0.76rem', 'line-height': 1.35 }}>
+          {t(`usage.api.what.${profile().what}`)}
+          <Show when={networks()}> · {t('usage.api.from', { networks: networks() })}</Show>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
+  const a = () => props.usage.apps[props.site];
   const m = () => a().mcp;
-  const timeoutPct = () => (m().calls.month > 0 ? (m().timeouts.month / m().calls.month) * 100 : 0);
+  const api = () => a().api;
+  const callers = () => api()?.callers ?? [];
+  // The server counts an address once however many rows it appears under. An
+  // answer kept from before it did falls back to the rows' own counts.
+  const addresses = () => api()?.addresses ?? callers().reduce((sum, c) => sum + c.clients, 0);
+  const mcpFailed = () => m().errors.month + m().timeouts.month;
+  const mcpFailedPct = () => (m().calls.month > 0 ? (mcpFailed() / m().calls.month) * 100 : 0);
+  const perDay = (pick: (d: AppSurfaceUsage['byDay'][number]) => number): LinePoint[] =>
+    a().byDay.map((d) => ({ label: d.date, value: pick(d) }));
+  const recent = (w: { day: number; week: number }) =>
+    `${t('usage.activity.today')} ${fmtInt(w.day)} · ${t('usage.activity.week')} ${fmtInt(w.week)}`;
+
+  const maxCalls = () => Math.max(...callers().map((c) => c.calls), 1);
+  const callerCols: Column<CallerGroup>[] = [
+    {
+      key: 'label',
+      header: t('usage.api.col.caller'),
+      sortValue: (r) => r.label,
+      cell: (r) => <CallerCell caller={r} />,
+    },
+    {
+      key: 'calls',
+      header: t('usage.api.col.calls'),
+      align: 'right',
+      width: '11rem',
+      sortValue: (r) => r.calls,
+      cell: (r) => <Meter value={r.calls} max={maxCalls()} text={fmtInt(r.calls)} />,
+    },
+    {
+      key: 'clients',
+      header: t('usage.api.col.addresses'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.clients,
+      cell: (r) => fmtInt(r.clients),
+    },
+    {
+      key: 'last',
+      header: t('usage.api.col.last'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.last,
+      cell: (r) => dayOnly(r.last),
+    },
+  ];
   const toolCols: Column<AppSurfaceUsage['mcp']['byTool'][number]>[] = [
     { key: 'tool', header: t('usage.surfaces.col.tool'), mono: true, cell: (r) => r.tool },
     {
@@ -3175,165 +3292,6 @@ function AppSurfaceBlock(props: { name: string; a: AppSurfaceUsage }): JSX.Eleme
       cell: (r) => <span style={{ color: latColor(r.p95Ms) }}>{fmtMs(r.p95Ms)}</span>,
     },
   ];
-  return (
-    <div style={{ 'margin-bottom': '1.6rem' }}>
-      <SectionHeading title={props.name} />
-      <Show
-        when={a().ok}
-        fallback={
-          <p style={{ color: 'var(--muted)', 'font-size': '0.82rem' }}>
-            {t('usage.surfaces.noData', { error: a().error ?? '' })}
-          </p>
-        }
-      >
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.6rem',
-            'flex-wrap': 'wrap',
-            'margin-bottom': '0.8rem',
-          }}
-        >
-          <StatCard
-            label={t('usage.surfaces.mcpCalls')}
-            value={fmtInt(m().calls.month)}
-            color="var(--accent)"
-            sub={`${t('usage.activity.today')} ${fmtInt(m().calls.day)} · ${t('usage.activity.week')} ${fmtInt(m().calls.week)}`}
-          />
-          <StatCard
-            label={t('usage.surfaces.clients')}
-            value={fmtInt(m().clients.month)}
-            sub={`${t('usage.activity.today')} ${fmtInt(m().clients.day)} · ${t('usage.activity.week')} ${fmtInt(m().clients.week)}`}
-          />
-          <StatCard
-            label={t('usage.surfaces.connects')}
-            value={fmtInt(m().connects.month)}
-            sub={`${t('usage.activity.week')} ${fmtInt(m().connects.week)}`}
-          />
-          <StatCard
-            label={t('usage.surfaces.timeoutRate')}
-            value={`${timeoutPct().toFixed(1)}%`}
-            color={timeoutPct() > 5 ? '#c33' : undefined}
-            sub={t('usage.surfaces.ofCalls', {
-              n: fmtInt(m().timeouts.month),
-              calls: fmtInt(m().calls.month),
-            })}
-          />
-        </div>
-
-        <Show when={a().byDay.length > 0}>
-          <DailyComparison
-            title={t('usage.surfaces.trend')}
-            description={t('usage.daily.scale')}
-            series={SURFACE_KEYS.map((id) => ({
-              id,
-              label: t(`usage.daily.${id}`),
-              color: SURFACE_COLORS[id],
-            }))}
-            rows={a().byDay.map((row) => ({
-              date: row.date,
-              values: { app: row.app, mcp: row.mcp, api: row.api },
-            }))}
-            formatValue={fmtInt}
-            formatDate={(date) =>
-              new Date(`${date}T00:00:00Z`).toLocaleDateString(lang(), {
-                day: '2-digit',
-                month: '2-digit',
-                timeZone: 'UTC',
-              })
-            }
-            emptyLabel={t('usage.surfaces.none')}
-          />
-        </Show>
-
-        <SectionHeading title={t('usage.surfaces.tools')} />
-        <DataTable
-          columns={toolCols}
-          rows={m().byTool}
-          initialSort={{ key: 'calls', dir: 'desc' }}
-          emptyText={t('usage.surfaces.none')}
-        />
-
-        <SectionHeading title={t('usage.surfaces.routes')} />
-        <DataTable
-          columns={routeCols}
-          rows={m().topRoutes}
-          initialSort={{ key: 'hits', dir: 'desc' }}
-          maxRows={10}
-          emptyText={t('usage.surfaces.none')}
-        />
-
-        <SectionHeading title={t('usage.surfaces.errors')} />
-        <Show
-          when={m().recentErrors.length > 0}
-          fallback={
-            <p style={{ color: 'var(--muted)', 'font-size': '0.8rem' }}>
-              {t('usage.surfaces.none')}
-            </p>
-          }
-        >
-          <ul style={{ margin: 0, 'padding-left': '1rem', 'font-size': '0.8rem' }}>
-            <For each={m().recentErrors}>
-              {(e) => (
-                <li style={{ 'margin-bottom': '0.2rem' }}>
-                  <span style={{ color: 'var(--muted)', 'font-family': 'monospace' }}>
-                    {e.ts.slice(0, 16)}
-                  </span>{' '}
-                  <code>{e.tool || e.method || '—'}</code>{' '}
-                  <Show when={e.status > 0}>
-                    <code>HTTP {e.status}</code>{' '}
-                  </Show>
-                  <span style={{ color: '#c33' }}>{e.outcome}</span>{' '}
-                  <span style={{ color: 'var(--muted)' }}>{e.error}</span>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </Show>
-    </div>
-  );
-}
-
-const dayOnly = (ts: string): string => ts.slice(0, 10);
-
-/** The "API" tab: who calls the API directly, what apps report about their own
- *  use, and who went over the speed limit. Measured and reported use are kept
- *  in separate tables so they are never added together by accident. */
-function ApiBlock(props: { name: string; a: AppSurfaceUsage }): JSX.Element {
-  const api = () => props.a.api;
-  const callerCols: Column<CallerGroup>[] = [
-    { key: 'label', header: t('usage.api.col.caller'), cell: (r) => r.label },
-    {
-      key: 'kind',
-      header: t('usage.api.col.how'),
-      muted: true,
-      cell: (r) => t(`usage.api.kind.${r.kind}`),
-    },
-    {
-      key: 'calls',
-      header: t('usage.api.col.calls'),
-      align: 'right',
-      sortValue: (r) => r.calls,
-      cell: (r) => fmtInt(r.calls),
-    },
-    {
-      key: 'clients',
-      header: t('usage.api.col.addresses'),
-      align: 'right',
-      muted: true,
-      sortValue: (r) => r.clients,
-      cell: (r) => fmtInt(r.clients),
-    },
-    {
-      key: 'last',
-      header: t('usage.api.col.last'),
-      align: 'right',
-      muted: true,
-      sortValue: (r) => r.last,
-      cell: (r) => dayOnly(r.last),
-    },
-  ];
   type Reported = NonNullable<AppSurfaceUsage['api']>['reported'][number];
   const reportedCols: Column<Reported>[] = [
     { key: 'app', header: t('usage.api.col.app'), cell: (r) => r.app },
@@ -3361,46 +3319,177 @@ function ApiBlock(props: { name: string; a: AppSurfaceUsage }): JSX.Element {
       cell: (r) => dayOnly(r.last),
     },
   ];
+  const muted = { color: 'var(--muted)', 'font-size': '0.82rem' } as const;
+
   return (
-    <div style={{ 'margin-bottom': '2rem' }}>
-      <h3 style={{ margin: '0 0 0.5rem', 'font-size': '1.05rem' }}>{props.name}</h3>
+    <Show
+      when={props.usage.configured}
+      fallback={<p style={muted}>{t('usage.surfaces.notConfigured')}</p>}
+    >
       <Show
-        when={props.a.ok && api()}
-        fallback={
-          <p style={{ color: 'var(--muted)', 'font-size': '0.82rem' }}>
-            {t('usage.surfaces.noData', { error: props.a.error ?? '' })}
-          </p>
-        }
+        when={a().ok}
+        fallback={<p style={muted}>{t('usage.surfaces.noData', { error: a().error ?? '' })}</p>}
       >
-        {(x) => (
-          <>
-            <SectionHeading title={t('usage.api.callers')} />
-            <DataTable
-              columns={callerCols}
-              rows={x().callers}
-              initialSort={{ key: 'calls', dir: 'desc' }}
-              maxRows={15}
-              emptyText={t('usage.api.none')}
+        <p style={{ ...muted, 'margin-bottom': '0.8rem' }}>{t('usage.api.intro')}</p>
+
+        {/* Headline */}
+        <div
+          style={{ display: 'flex', gap: '0.6rem', 'flex-wrap': 'wrap', 'margin-bottom': '0.8rem' }}
+        >
+          <StatCard
+            label={t('usage.api.card.calls')}
+            value={fmtInt(a().hits.api.month)}
+            color="var(--accent)"
+            sub={recent(a().hits.api)}
+          />
+          <StatCard
+            label={t('usage.api.card.callers')}
+            value={fmtInt(addresses())}
+            sub={t('usage.api.card.callers.sub', { count: fmtInt(callers().length) })}
+          />
+          <StatCard
+            label={t('usage.api.card.mcp')}
+            value={fmtInt(m().calls.month)}
+            sub={t('usage.api.card.mcp.sub', {
+              connects: fmtInt(m().connects.month),
+              callers: fmtInt(m().clients.month),
+            })}
+          />
+          <StatCard
+            label={t('usage.api.card.mcpFailed')}
+            value={`${mcpFailedPct().toFixed(1)}%`}
+            color={mcpFailedPct() > 5 ? '#c33' : undefined}
+            sub={t('usage.surfaces.ofCalls', {
+              n: fmtInt(mcpFailed()),
+              calls: fmtInt(m().calls.month),
+            })}
+          />
+        </div>
+
+        {/* Requests per day: one small chart each, on its own scale. Readers
+            on the site outnumber the other two a thousand to one, so a shared
+            scale would flatten both to nothing. */}
+        <div
+          style={{
+            display: 'grid',
+            'grid-template-columns': 'repeat(auto-fit, minmax(230px, 1fr))',
+            gap: '0.6rem',
+            'margin-bottom': '1rem',
+          }}
+        >
+          <ChartCard title={t('usage.api.chart.api')} sub={t('usage.api.chart.perDay')}>
+            <LineChart
+              points={perDay((d) => d.api)}
+              height={120}
+              color="#7a9cc0"
+              fmtValue={fmtInt}
             />
-            <SectionHeading title={t('usage.api.reported')} hint={t('usage.api.reportedHint')} />
+          </ChartCard>
+          <ChartCard title={t('usage.api.chart.mcp')} sub={t('usage.api.chart.perDay')}>
+            <LineChart
+              points={perDay((d) => d.mcp)}
+              height={120}
+              color="var(--accent)"
+              fmtValue={fmtInt}
+            />
+          </ChartCard>
+          <ChartCard title={t('usage.api.chart.app')} sub={t('usage.api.chart.app.sub')}>
+            <LineChart
+              points={perDay((d) => d.app)}
+              height={120}
+              color="#6c8d64"
+              fmtValue={fmtInt}
+            />
+          </ChartCard>
+        </div>
+
+        <SectionHeading title={t('usage.api.callers')} hint={t('usage.api.callersHint')} />
+        <DataTable
+          columns={callerCols}
+          rows={callers()}
+          initialSort={{ key: 'calls', dir: 'desc' }}
+          maxRows={15}
+          emptyText={t('usage.api.none')}
+        />
+
+        <div style={{ 'margin-top': '1rem' }}>
+          <Collapsible
+            id="api.mcpTools"
+            title={t('usage.surfaces.tools')}
+            sub={t('usage.api.rows', { count: fmtInt(m().byTool.length) })}
+          >
+            <DataTable
+              columns={toolCols}
+              rows={m().byTool}
+              initialSort={{ key: 'calls', dir: 'desc' }}
+              emptyText={t('usage.surfaces.none')}
+            />
+          </Collapsible>
+          <Collapsible
+            id="api.mcpRoutes"
+            title={t('usage.surfaces.routes')}
+            sub={t('usage.api.rows', { count: fmtInt(m().topRoutes.length) })}
+          >
+            <DataTable
+              columns={routeCols}
+              rows={m().topRoutes}
+              initialSort={{ key: 'hits', dir: 'desc' }}
+              maxRows={10}
+              emptyText={t('usage.surfaces.none')}
+            />
+          </Collapsible>
+          <Collapsible
+            id="api.mcpErrors"
+            title={t('usage.surfaces.errors')}
+            sub={t('usage.api.rows', { count: fmtInt(m().recentErrors.length) })}
+          >
+            <Show
+              when={m().recentErrors.length > 0}
+              fallback={<p style={muted}>{t('usage.surfaces.none')}</p>}
+            >
+              <ul style={{ margin: 0, 'padding-left': '1rem', 'font-size': '0.8rem' }}>
+                <For each={m().recentErrors}>
+                  {(e) => (
+                    <li style={{ 'margin-bottom': '0.2rem' }}>
+                      <span style={{ color: 'var(--muted)', 'font-family': 'monospace' }}>
+                        {e.ts.slice(0, 16)}
+                      </span>{' '}
+                      <code>{e.tool || e.method || '—'}</code>{' '}
+                      <Show when={e.status > 0}>
+                        <code>HTTP {e.status}</code>{' '}
+                      </Show>
+                      <span style={{ color: '#c33' }}>{e.outcome}</span>{' '}
+                      <span style={{ color: 'var(--muted)' }}>{e.error}</span>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Show>
+          </Collapsible>
+          <Collapsible
+            id="api.reported"
+            title={t('usage.api.reported')}
+            sub={t('usage.api.reportedHint')}
+          >
             <DataTable
               columns={reportedCols}
-              rows={x().reported}
+              rows={api()?.reported ?? []}
               initialSort={{ key: 'calls', dir: 'desc' }}
               maxRows={15}
               emptyText={t('usage.api.none')}
             />
-            <SectionHeading title={t('usage.api.overLimit')} hint={t('usage.api.overLimitHint')} />
+          </Collapsible>
+          <Collapsible
+            id="api.overLimit"
+            title={t('usage.api.overLimit')}
+            sub={t('usage.api.overLimitHint')}
+          >
             <Show
-              when={x().overLimit.length > 0}
-              fallback={
-                <p style={{ color: 'var(--muted)', 'font-size': '0.8rem' }}>
-                  {t('usage.api.none')}
-                </p>
-              }
+              when={(api()?.overLimit.length ?? 0) > 0}
+              fallback={<p style={muted}>{t('usage.api.none')}</p>}
             >
               <ul style={{ margin: 0, 'padding-left': '1rem', 'font-size': '0.82rem' }}>
-                <For each={x().overLimit}>
+                <For each={api()?.overLimit ?? []}>
                   {(o) => (
                     <li>
                       <strong>{o.app}</strong> · {o.bucket} · {fmtInt(o.count)}
@@ -3409,62 +3498,9 @@ function ApiBlock(props: { name: string; a: AppSurfaceUsage }): JSX.Element {
                 </For>
               </ul>
             </Show>
-          </>
-        )}
+          </Collapsible>
+        </div>
       </Show>
-    </div>
-  );
-}
-
-function ApiSection(props: { usage: SurfaceUsage; readers: readonly StudyApp[] }): JSX.Element {
-  return (
-    <Show
-      when={props.usage.configured}
-      fallback={
-        <p style={{ color: 'var(--muted)', 'font-size': '0.82rem' }}>
-          {t('usage.surfaces.notConfigured')}
-        </p>
-      }
-    >
-      <p style={{ color: 'var(--muted)', 'font-size': '0.82rem', 'margin-bottom': '1rem' }}>
-        {t('usage.api.intro')}
-      </p>
-      <For each={props.readers}>
-        {(reader) => <ApiBlock name={`${reader}.dev`} a={props.usage.apps[reader]} />}
-      </For>
-    </Show>
-  );
-}
-
-function SurfacesSection(props: {
-  usage: SurfaceUsage;
-  readers: readonly StudyApp[];
-}): JSX.Element {
-  const u = () => props.usage;
-  return (
-    <Show
-      when={u().configured}
-      fallback={
-        <p
-          style={{
-            color: 'var(--muted)',
-            'font-size': '0.82rem',
-            background: 'var(--bg)',
-            padding: '0.5rem 0.7rem',
-            'border-radius': '4px',
-            border: '1px solid var(--line)',
-          }}
-        >
-          {t('usage.surfaces.notConfigured')}
-        </p>
-      }
-    >
-      <p style={{ color: 'var(--muted)', 'font-size': '0.82rem', 'margin-bottom': '1rem' }}>
-        {t('usage.surfaces.intro')}
-      </p>
-      <For each={props.readers}>
-        {(reader) => <AppSurfaceBlock name={`${reader}.dev`} a={props.usage.apps[reader]} />}
-      </For>
     </Show>
   );
 }
@@ -3494,11 +3530,11 @@ function asUsageBuckets(rows: GenerationSummary['byProducer']): Record<string, U
 const CHAPTER_ROW = /^.+ \d+$/;
 
 // Tanach's Cost tab. It is built from the pieces Talmud's Cost tab uses, in
-// the same order: headline cards, spend charts, spend by producer, recorded
-// charges, then the breakdowns. Two of Talmud's cards have no Tanach twin
+// the same order: headline cards, the line of facts, spend charts, spend by
+// producer, then the breakdowns. Two of Talmud's cards have no Tanach twin
 // ("left to finish" and "done"): tanach.dev does not count which chapters
 // have which notes.
-function TanachCost(props: { revision: number; ledgerRevision: number }): JSX.Element {
+function TanachCost(props: { revision: number; ledger: Section<LedgerSummary> }): JSX.Element {
   const request = useDashboardRequest();
   const [ledger] = createResource(
     () => props.revision,
@@ -3512,25 +3548,29 @@ function TanachCost(props: { revision: number; ledgerRevision: number }): JSX.El
     <Show
       when={!ledger.error}
       fallback={
-        // The recorded charges come from another place, so they still show.
+        // The 30-day spend comes from another place, so it still shows.
         <>
+          <div style={{ display: 'flex', 'margin-bottom': '0.8rem' }}>
+            <SpentCard ledger={props.ledger} />
+          </div>
           <StatusMessage tone="error">
             {t('usage.loadFailed', { error: String(ledger.error) })}
           </StatusMessage>
-          <BillingLedger site="tanach" revision={props.ledgerRevision} />
         </>
       }
     >
       <Show when={ledger.latest} fallback={<SkeletonBlock rows={6} />}>
-        {(data) => <TanachCostSection data={data()} ledgerRevision={props.ledgerRevision} />}
+        {(data) => <TanachCostSection data={data()} ledger={props.ledger} />}
       </Show>
     </Show>
   );
 }
 
-function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number }): JSX.Element {
+function TanachCostSection(props: {
+  data: TanachCostData;
+  ledger: Section<LedgerSummary>;
+}): JSX.Element {
   const summary = () => props.data.summary;
-  const totals = () => summary().totals;
   const chapters = createMemo(() =>
     Object.entries(summary().byRef).filter(([ref]) => CHAPTER_ROW.test(ref)),
   );
@@ -3628,12 +3668,7 @@ function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number
       <div
         style={{ display: 'flex', gap: '0.6rem', 'flex-wrap': 'wrap', 'margin-bottom': '0.8rem' }}
       >
-        <StatCard
-          label={t('usage.tanach.recorded')}
-          value={fmtUsd(totals().costUsd)}
-          color="#2a8a42"
-          sub={t('usage.tanach.recorded.sub', { calls: fmtInt(totals().calls) })}
-        />
+        <SpentCard ledger={props.ledger} />
         <StatCard
           label={t('usage.tanach.perChapter')}
           value={fmtUsd(perChapter())}
@@ -3645,6 +3680,7 @@ function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number
           sub={t('usage.tanach.perCall.sub')}
         />
       </div>
+      <Show when={props.ledger.value()}>{(ledger) => <LedgerFacts ledger={ledger()} />}</Show>
 
       {/* Charts */}
       <Show when={rangeUseful()}>
@@ -3661,14 +3697,9 @@ function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number
         </ChartCard>
       </div>
 
-      <ByProducerSection
-        id="tanach.byProducer"
-        byMark={asUsageBuckets(summary().byProducer)}
-        byEnrichment={{}}
-        sub={(count) => t('usage.byProducer.count', { count })}
-      />
-
-      <BillingLedger site="tanach" revision={props.ledgerRevision} />
+      <Show when={props.ledger.value()}>
+        {(ledger) => <ByProducerSection id="tanach.byProducer" rows={ledger().byProducer} />}
+      </Show>
 
       <Collapsible
         id="tanach.byModel"
@@ -3721,12 +3752,16 @@ export function UsagePage(props: {
   // Which site every tab reports on. It starts on the site this page is on.
   const [site, setSite] = createSignal<StudyApp>(readers()[0]);
   const [costRevision, refreshTanach] = createSignal(0);
-  // Recorded charges are counted from the billing database on every read, so
-  // they reload when Refresh is pressed, not on the 30-second timer.
-  const [ledgerRevision, refreshLedger] = createSignal(0);
   // One resource per section, each loading from its own endpoint and snapshotted
   // to localStorage for an instant first paint on the next visit.
   const cost = sectionResource<CostSectionData>('/api/usage/cost', null);
+  // The 30-day spend behind the first Cost card, for the chosen site. Both
+  // sites record each call's charge in one database, so it is one read.
+  const ledger = sectionResource<LedgerSummary>(
+    () => (site() === 'tanach' ? '/api/billing?site=tanach' : '/api/billing'),
+    () => (site() === 'tanach' ? 'usage.snap.spend.tanach' : 'usage.snap.spend'),
+    { accept: (data, address) => !address.includes('site=tanach') || data.app === 'tanach' },
+  );
   const activity = sectionResource<ZoneActivity>(
     () => (site() === 'tanach' ? '/api/usage/activity?site=tanach' : '/api/usage/activity'),
     () => (site() === 'tanach' ? 'usage.snap.activity.tanach' : 'usage.snap.activity'),
@@ -3748,17 +3783,14 @@ export function UsagePage(props: {
 
   // Which resources back each tab — drives both the manual refresh button and
   // the auto-refresh timer (only the visible tab revalidates).
-  const tabRefetch: Record<string, (pressed?: boolean) => void> = {
+  const tabRefetch: Record<string, () => void> = {
     traffic: () => {
       activity.refetch();
     },
     study: study.refetch,
-    mcp: () => {
-      surfaces.refetch();
-    },
     api: surfaces.refetch,
-    cost: (pressed) => {
-      if (pressed) refreshLedger((revision) => revision + 1);
+    cost: () => {
+      ledger.refetch();
       if (site() === 'tanach') {
         refreshTanach((revision) => revision + 1);
         return;
@@ -3833,7 +3865,7 @@ export function UsagePage(props: {
           options={readers().map((reader) => ({ value: reader, label: `${reader}.dev` }))}
           onChange={setSite}
         />
-        <Button type="button" onClick={() => tabRefetch[tab()]?.(true)} disabled={busy()}>
+        <Button type="button" onClick={() => tabRefetch[tab()]?.()} disabled={busy()}>
           {busy() ? t('usage.refreshing') : t('usage.refresh')}
         </Button>
       </header>
@@ -3866,36 +3898,24 @@ export function UsagePage(props: {
               rows={rows()}
               reader={props.reader}
               site={site()}
-              openMcp={() => selectTab('mcp')}
+              openMcp={() => selectTab('api')}
             />
           )}
         </SectionShell>
       </Show>
-      <Show when={tab() === 'mcp'}>
-        <SectionShell section={surfaces} skeletonRows={5}>
-          {(u) => <SurfacesSection readers={[site()]} usage={u()} />}
-        </SectionShell>
-      </Show>
-
       <Show when={tab() === 'api'}>
         <SectionShell section={surfaces} skeletonRows={5}>
-          {(u) => <ApiSection readers={[site()]} usage={u()} />}
+          {(u) => <ApiTab usage={u()} site={site()} />}
         </SectionShell>
       </Show>
 
       <Show when={tab() === 'cost'}>
         <Show
           when={site() === 'talmud'}
-          fallback={<TanachCost revision={costRevision()} ledgerRevision={ledgerRevision()} />}
+          fallback={<TanachCost revision={costRevision()} ledger={ledger} />}
         >
           <SectionShell section={cost} skeletonRows={6}>
-            {(c) => (
-              <CostSection
-                cost={c()}
-                stats={cacheStats.value()}
-                ledgerRevision={ledgerRevision()}
-              />
-            )}
+            {(c) => <CostSection cost={c()} stats={cacheStats.value()} ledger={ledger} />}
           </SectionShell>
           <ByDafCostTable llmCost={llmCost.value()} />
         </Show>

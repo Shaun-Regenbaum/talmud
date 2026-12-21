@@ -146,7 +146,10 @@ SPINE_VIEW_WARM_SHAS = "1"
 # still report); it does not break the page.
 CF_ZONE_TAG = "4808b439c50e3a42494ae7e0b2fa1bec,af7b181368ea154cd40b55404b47d818"
 # tanach.dev's zone, for the analytics page when its site switch is on Tanach.
-# Same rules as CF_ZONE_TAG: the token needs "Zone Analytics: Read" on it.
+# It is read with its own token, the CF_ZONE_ANALYTICS_TOKEN_TANACH secret
+# (vault: legacy/prod/talmud/cf-zone-analytics-token-tanach), because the main
+# token covers only the two zones above. Without that secret the main token is
+# tried, and Cloudflare refuses it.
 CF_ZONE_TAG_TANACH = "eb5f9fd9dbb4e86f8ad17576acc85ef9"
 # LLM spend budget (USD), enforced by src/worker/budget.ts at the runLLM
 # chokepoint. DAILY_BUDGET_USD is a hard ceiling on ALL spend per UTC day (the

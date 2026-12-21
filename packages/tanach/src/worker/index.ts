@@ -87,7 +87,8 @@ app.get('/api/billing', async (c) => {
     return c.json({ error: 'Billing ledger unavailable' }, 503);
   const today = new Date().toISOString().slice(0, 10);
   const from =
-    c.req.query('from') ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    // Thirty days with today as the last, the same span talmud.dev answers with.
+    c.req.query('from') ?? new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
   const through = c.req.query('through') ?? today;
   if (
     ![from, through].every(
