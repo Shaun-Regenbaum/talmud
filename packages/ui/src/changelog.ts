@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'Tanach’s Cost and Health tabs use the same screens as Talmud’s',
+    body: 'On the Analytics page, tanach.dev’s Cost tab now has the same cards, spend charts and tables as talmud.dev’s. Its Health tab now shows speed and errors for its 500 most recent paid AI calls. When a tab cannot show Tanach’s numbers yet, it says so in plain words in place of an error.',
+    pr: 1014,
+  },
+  {
+    date: '2026-12-21',
     title: 'Open the daf sooner on phones',
     body: 'The reader now downloads only its own code. Other pages, and the French and Spanish menus, load when someone opens them. A daf page also starts fetching its text and fonts right away, and browsers keep the app’s files between visits instead of checking them each time.',
     pr: 1013,

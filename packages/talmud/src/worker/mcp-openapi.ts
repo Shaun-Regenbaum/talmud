@@ -863,8 +863,10 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     '/api/usage/tanach-cost': {
       get: {
         summary:
-          'Recorded Tanach generation costs by chapter, producer and model, including recent calls.',
-        responses: { '200': { description: 'Tanach usage ledger with summary and recent calls.' } },
+          'Recorded Tanach generation costs by chapter, producer and model, including recent calls, and the known charges for each day of the last year.',
+        responses: {
+          '200': { description: 'Tanach usage ledger: { summary, recent, byDay? }.' },
+        },
       },
     },
     '/api/usage/study': {
@@ -901,7 +903,17 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     },
     '/api/usage/telemetry': {
       get: {
-        summary: 'Latency + cache-hit + error rollups per endpoint / mark / enrichment.',
+        summary:
+          'Latency + cache-hit + error rollups per endpoint / mark / enrichment. For talmud.dev these come from its request log. With site=tanach they come from tanach.dev’s 500 newest calls to the model in the billing database, so there is no cache rate.',
+        parameters: [
+          {
+            name: 'site',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['talmud', 'tanach'] },
+            description: 'Which site to report on. Defaults to talmud.',
+          },
+        ],
         responses: {
           '200': { description: '{ perEndpoint, perMark, perEnrichment, recentErrors }' },
         },

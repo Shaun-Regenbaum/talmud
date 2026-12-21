@@ -1,7 +1,7 @@
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
 import { securityHeaders } from '@corpus/core/http/security-headers';
 import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
-import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
+import { billingByDay, billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
 import {
   recordStudyRequest,
   recordStudyTool,
@@ -949,9 +949,37 @@ app.get('/api/source-question/:kind/:book/:chapter/:verse', async (c) => {
 // Self-tracked LLM usage (totals + per-producer + recent calls). `byRef` is
 // folded to one row per perek, so the Usage page's page tab reads as cost per
 // chapter instead of one row per verse or note.
+// `byDay` is the known charges for each day of the last year, from the billing
+// database, for the page's spend chart. The read goes through every charge of
+// the year, and the page asks again every 30 seconds, so the answer is kept
+// for 10 minutes. It is left out when the database is not bound or the read
+// fails; the ledger does not depend on it.
+const DAILY_CHARGES_KEY = 'usage-daily-charges:v1';
+async function dailyCharges(env: Env): Promise<unknown[] | undefined> {
+  const db = env.BILLING_DB;
+  if (!db || !env.BILLING_APP) return undefined;
+  try {
+    const saved = await env.CACHE.get(DAILY_CHARGES_KEY);
+    if (saved) return JSON.parse(saved) as unknown[];
+    const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+    const rows = await billingByDay(
+      db,
+      env.BILLING_APP,
+      day(Date.now() - 364 * 86_400_000),
+      day(Date.now()),
+    );
+    // Not waitUntil: the MCP bridge calls this route with no execution context.
+    await env.CACHE.put(DAILY_CHARGES_KEY, JSON.stringify(rows), { expirationTtl: 600 });
+    return rows;
+  } catch (err) {
+    console.warn('[usage] daily charges unavailable:', err);
+    return undefined;
+  }
+}
 app.get('/api/usage', async (c) => {
-  const ledger = await readUsage(c.env.CACHE);
-  return c.json({ ...ledger, summary: foldByChapter(ledger.summary) });
+  const [ledger, byDay] = await Promise.all([readUsage(c.env.CACHE), dailyCharges(c.env)]);
+  const body = { ...ledger, summary: foldByChapter(ledger.summary) };
+  return c.json(byDay ? { ...body, byDay } : body);
 });
 
 // This week's parsha: how much of it is pre-warmed, and what each perek cost.

@@ -10,7 +10,6 @@ import { ChartCard, type LinePoint, LineChart as SharedLineChart } from '@corpus
 import { createResource } from '@corpus/ui/resource';
 import { SegmentedSwitch } from '@corpus/ui/SegmentedSwitch';
 import { orderedReaders, StudyUsage } from '@corpus/ui/StudyUsage';
-import { UsageBreakdown } from '@corpus/ui/UsagePage';
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
@@ -284,6 +283,8 @@ export interface CacheStats {
 // revalidate in the background — the page is useful on the first frame.
 
 interface TelemetrySection {
+  /** Which site the numbers are for. Older servers leave it out. */
+  site?: StudyApp;
   perEndpoint: Record<string, PerEndpoint>;
   perMark: Record<string, PerEndpoint>;
   perEnrichment: Record<string, PerEndpoint>;
@@ -398,6 +399,22 @@ interface SectionOptions<T> {
    *  that fails is an error: it is not shown and not saved. */
   accept?: (data: T, address: string) => boolean;
 }
+/** The server answered, but for the other site. It happens when the server is
+ *  a release behind this page, which on staging means production is. It is not
+ *  a failure, so the page says what is going on in place of an error. */
+class OtherSiteAnswer extends Error {
+  constructor() {
+    super('answer for the other site');
+    this.name = 'OtherSiteAnswer';
+  }
+}
+
+/** An answer to a `site=tanach` request must say it is Tanach's. Talmud's may
+ *  leave the site out: every server before the site switch did. */
+function answeredFor(data: { site?: StudyApp }, address: string): boolean {
+  return !address.includes('site=tanach') || data.site === 'tanach';
+}
+
 // A section's data: fetched from `url`, snapshotted to localStorage under
 // `storeKey` for instant first paint on the next visit. Pass functions for a
 // section that follows the site switch: it reloads when its address changes.
@@ -434,7 +451,7 @@ export function sectionResource<T>(
     const r = await request(from);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = (await r.json()) as T;
-    if (opts.accept && !opts.accept(data, from)) throw new Error(t('usage.otherSite'));
+    if (opts.accept && !opts.accept(data, from)) throw new OtherSiteAnswer();
     if (key && newest.get(key) === turn) writeStored(key, keep(data));
     return { from, data };
   });
@@ -492,9 +509,14 @@ export function SectionShell<T>(props: {
       when={props.section.value()}
       fallback={
         <Show when={props.section.error()} fallback={<SkeletonBlock rows={props.skeletonRows} />}>
-          <StatusMessage tone="error">
-            {t('usage.loadFailed', { error: String(props.section.error()) })}
-          </StatusMessage>
+          <Show
+            when={!(props.section.error() instanceof OtherSiteAnswer)}
+            fallback={<StatusMessage>{t('usage.notLiveYet')}</StatusMessage>}
+          >
+            <StatusMessage tone="error">
+              {t('usage.loadFailed', { error: String(props.section.error()) })}
+            </StatusMessage>
+          </Show>
         </Show>
       }
     >
@@ -1557,6 +1579,10 @@ const PRODUCER_PALETTE = [
 function ByProducerSection(props: {
   byMark: Record<string, UsageBucket>;
   byEnrichment: Record<string, UsageBucket>;
+  /** Overrides the line under the title, which names marks and enrichments. */
+  sub?: (count: string) => string;
+  /** Keeps a second site's open/closed choice apart from the first's. */
+  id?: string;
 }): JSX.Element {
   const rows = createMemo(() =>
     [...Object.entries(props.byMark), ...Object.entries(props.byEnrichment)]
@@ -1579,9 +1605,13 @@ function ByProducerSection(props: {
 
   return (
     <Collapsible
-      id="byProducer"
+      id={props.id ?? 'byProducer'}
       title={t('usage.byProducer.title')}
-      sub={t('usage.byProducer.sub', { count: fmtInt(rows().length) })}
+      sub={
+        props.sub
+          ? props.sub(fmtInt(rows().length))
+          : t('usage.byProducer.sub', { count: fmtInt(rows().length) })
+      }
     >
       <Show
         when={total() > 0}
@@ -1657,11 +1687,14 @@ function ByProducerSection(props: {
 }
 
 // Columns for the per-producer cost table (shared shape: [id, UsageBucket]).
-function producerCols(maxCost: () => number): Column<[string, UsageBucket]>[] {
+function producerCols(
+  maxCost: () => number,
+  nameHeader = t('usage.shas.col.producer'),
+): Column<[string, UsageBucket]>[] {
   return [
     {
       key: 'id',
-      header: t('usage.shas.col.producer'),
+      header: nameHeader,
       mono: true,
       sortValue: ([id]) => id,
       cell: ([id]) => id,
@@ -2303,6 +2336,8 @@ function LatencyTable(props: {
   title: string;
   hint?: string;
   rows: Array<[string, PerEndpoint]>;
+  /** Leave out the cache-hit column, for rows that are calls to the model. */
+  noCacheHit?: boolean;
 }): JSX.Element {
   const rows = () => props.rows.filter(([, r]) => r.count > 0).map(([name, r]) => ({ name, r }));
   const maxP95 = () => Math.max(1, ...rows().map((x) => x.r.p95Ms));
@@ -2365,10 +2400,11 @@ function LatencyTable(props: {
         ),
     },
   ];
+  const shown = () => (props.noCacheHit ? cols.filter((col) => col.key !== 'hit') : cols);
   return (
     <section style={{ 'margin-bottom': '1.4rem' }}>
       <SectionHeading title={props.title} hint={props.hint} />
-      <DataTable columns={cols} rows={rows()} initialSort={{ key: 'p95', dir: 'desc' }} />
+      <DataTable columns={shown()} rows={rows()} initialSort={{ key: 'p95', dir: 'desc' }} />
     </section>
   );
 }
@@ -2673,7 +2709,11 @@ function latColor(p95Ms: number): string {
   return '#a04030';
 }
 
-function SpeedSection(props: { telemetry: TelemetrySection }): JSX.Element {
+function SpeedSection(props: {
+  telemetry: TelemetrySection;
+  /** The rows are calls to the model, not requests, so they carry no cache rate. */
+  modelCalls?: boolean;
+}): JSX.Element {
   const d = () => props.telemetry;
   const endpointRows = () =>
     Object.entries(d().perEndpoint)
@@ -2689,27 +2729,35 @@ function SpeedSection(props: { telemetry: TelemetrySection }): JSX.Element {
         value: r.p95Ms,
         tick: r.p50Ms,
         color: latColor(r.p95Ms),
-        sub: `${Math.round(r.cacheHitRate * 100)}% · ${fmtInt(r.count)}`,
+        sub: props.modelCalls
+          ? fmtInt(r.count)
+          : `${Math.round(r.cacheHitRate * 100)}% · ${fmtInt(r.count)}`,
       }));
   return (
     <Collapsible id="health.speed" title={t('usage.health.speed')} defaultOpen>
       <section style={{ 'margin-bottom': '1.1rem' }}>
-        <SectionHeading title={t('usage.latency.slowest')} hint={t('usage.latency.barsHint')} />
+        <SectionHeading
+          title={t('usage.latency.slowest')}
+          hint={t(props.modelCalls ? 'usage.latency.barsHint.calls' : 'usage.latency.barsHint')}
+        />
         <RankedBars items={latencyItems()} fmt={fmtMs} top={15} />
       </section>
       <LatencyTable
         title={t('usage.latency.byEndpoint', { count: d().totalCount })}
         rows={endpointRows()}
+        noCacheHit={props.modelCalls}
       />
       <LatencyTable
         title={t('usage.latency.byMark')}
         hint={t('usage.latency.byMark.hint')}
         rows={Object.entries(d().perMark).sort(([a], [b]) => a.localeCompare(b))}
+        noCacheHit={props.modelCalls}
       />
       <LatencyTable
         title={t('usage.latency.byEnrichment')}
         hint={t('usage.latency.byEnrichment.hint')}
         rows={Object.entries(d().perEnrichment).sort(([a], [b]) => a.localeCompare(b))}
+        noCacheHit={props.modelCalls}
       />
     </Collapsible>
   );
@@ -2817,11 +2865,20 @@ function normalizeErrorReason(msg: string): string {
   return first.length > 48 ? `${first.slice(0, 48)}…` : first;
 }
 
+const NO_HEALTH: HealthSectionData = {
+  jobErrors: [],
+  lintFailures: { counts: {}, recent: [] },
+};
+
 function ErrorsSection(props: {
   recentErrors: RecentError[];
-  health: HealthSectionData;
+  /** Queue errors and lint failures. Left out for a site that has neither,
+   *  and then only the recent errors are shown. */
+  health?: HealthSectionData;
+  /** The errors are failed calls to the model, and the place is a passage, not a daf. */
+  modelCalls?: boolean;
 }): JSX.Element {
-  const d = () => props.health;
+  const d = () => props.health ?? NO_HEALTH;
   const recentErrors = () => props.recentErrors;
 
   const recentCols: Column<RecentError>[] = [
@@ -2848,7 +2905,7 @@ function ErrorsSection(props: {
     },
     {
       key: 'daf',
-      header: t('usage.col.daf'),
+      header: t(props.modelCalls ? 'usage.col.passage' : 'usage.col.daf'),
       muted: true,
       cell: (e) => `${e.tractate ?? ''} ${e.page ?? ''}`.trim() || '—',
     },
@@ -2955,7 +3012,10 @@ function ErrorsSection(props: {
   return (
     <Collapsible id="health.errors" title={t('usage.health.errors')} defaultOpen>
       <section style={{ 'margin-bottom': '1.4rem' }}>
-        <SectionHeading title={t('usage.recentErrors.title')} hint={t('usage.recentErrors.hint')} />
+        <SectionHeading
+          title={t('usage.recentErrors.title')}
+          hint={t(props.modelCalls ? 'usage.recentErrors.hint.calls' : 'usage.recentErrors.hint')}
+        />
         <Show
           when={recentErrors().length > 0}
           fallback={<p style={{ color: 'var(--muted)' }}>{t('usage.none')}</p>}
@@ -2969,51 +3029,53 @@ function ErrorsSection(props: {
         </Show>
       </section>
 
-      <section style={{ 'margin-bottom': '1.6rem' }}>
-        <SectionHeading
-          title={t('usage.jobErrors.title', { count: d().jobErrors.length })}
-          hint={t('usage.jobErrors.hint')}
-        />
-        <Show
-          when={d().jobErrors.length > 0}
-          fallback={<p style={{ color: 'var(--muted)' }}>{t('usage.none')}</p>}
-        >
-          <div style={{ 'margin-bottom': '0.8rem' }}>
-            <SectionHeading title={t('usage.errors.byReason')} />
-            <RankedBars items={jobReasons()} fmt={(n) => String(n)} labelWidth="16rem" />
-          </div>
-          <DataTable
-            columns={jobCols}
-            rows={d().jobErrors}
-            initialSort={{ key: 'when', dir: 'desc' }}
-            maxRows={10}
+      <Show when={props.health}>
+        <section style={{ 'margin-bottom': '1.6rem' }}>
+          <SectionHeading
+            title={t('usage.jobErrors.title', { count: d().jobErrors.length })}
+            hint={t('usage.jobErrors.hint')}
           />
-        </Show>
-      </section>
+          <Show
+            when={d().jobErrors.length > 0}
+            fallback={<p style={{ color: 'var(--muted)' }}>{t('usage.none')}</p>}
+          >
+            <div style={{ 'margin-bottom': '0.8rem' }}>
+              <SectionHeading title={t('usage.errors.byReason')} />
+              <RankedBars items={jobReasons()} fmt={(n) => String(n)} labelWidth="16rem" />
+            </div>
+            <DataTable
+              columns={jobCols}
+              rows={d().jobErrors}
+              initialSort={{ key: 'when', dir: 'desc' }}
+              maxRows={10}
+            />
+          </Show>
+        </section>
 
-      <section style={{ 'margin-bottom': '1.6rem' }}>
-        <SectionHeading
-          title={t('usage.lintFailures.title', { count: d().lintFailures.recent.length })}
-          hint={t('usage.lintFailures.hint')}
-        />
-        <Show when={Object.keys(d().lintFailures.counts).length > 0}>
-          <div style={{ 'margin-bottom': '0.8rem' }}>
-            <SectionHeading title={t('usage.lint.byProducer')} />
-            <RankedBars items={lintCountItems()} fmt={(n) => String(n)} labelWidth="14rem" />
-          </div>
-        </Show>
-        <Show
-          when={d().lintFailures.recent.length > 0}
-          fallback={<p style={{ color: 'var(--muted)' }}>{t('usage.none')}</p>}
-        >
-          <DataTable
-            columns={lintCols}
-            rows={d().lintFailures.recent}
-            initialSort={{ key: 'when', dir: 'desc' }}
-            maxRows={12}
+        <section style={{ 'margin-bottom': '1.6rem' }}>
+          <SectionHeading
+            title={t('usage.lintFailures.title', { count: d().lintFailures.recent.length })}
+            hint={t('usage.lintFailures.hint')}
           />
-        </Show>
-      </section>
+          <Show when={Object.keys(d().lintFailures.counts).length > 0}>
+            <div style={{ 'margin-bottom': '0.8rem' }}>
+              <SectionHeading title={t('usage.lint.byProducer')} />
+              <RankedBars items={lintCountItems()} fmt={(n) => String(n)} labelWidth="14rem" />
+            </div>
+          </Show>
+          <Show
+            when={d().lintFailures.recent.length > 0}
+            fallback={<p style={{ color: 'var(--muted)' }}>{t('usage.none')}</p>}
+          >
+            <DataTable
+              columns={lintCols}
+              rows={d().lintFailures.recent}
+              initialSort={{ key: 'when', dir: 'desc' }}
+              maxRows={12}
+            />
+          </Show>
+        </section>
+      </Show>
     </Collapsible>
   );
 }
@@ -3407,36 +3469,244 @@ function SurfacesSection(props: {
   );
 }
 
-function TanachGenerationCosts(props: { revision: number; ledgerRevision: number }) {
+/** What tanach.dev's cost read returns: its running ledger, and the known
+ *  charges for each recent day from the billing record. */
+interface TanachCostData {
+  summary: GenerationSummary;
+  recent: UsageEntry[];
+  /** Left out by a server from before the spend chart. */
+  byDay?: Array<{ day: string; charges: number; billedNanos: number }>;
+}
+
+/** Tanach's ledger rows carry no priced and unpriced counts. A row with any
+ *  recorded cost counts as priced, so the shared tables show its cost. */
+function asUsageBuckets(rows: GenerationSummary['byProducer']): Record<string, UsageBucket> {
+  const out: Record<string, UsageBucket> = {};
+  for (const [name, b] of Object.entries(rows)) {
+    const priced = b.costUsd > 0 ? b.calls : 0;
+    out[name] = { ...b, pricedCalls: priced, unpricedCalls: b.calls - priced };
+  }
+  return out;
+}
+
+/** A ledger row for one chapter ("Genesis 12"), as opposed to a weekly
+ *  portion's verse range or the word-lookups row. */
+const CHAPTER_ROW = /^.+ \d+$/;
+
+// Tanach's Cost tab. It is built from the pieces Talmud's Cost tab uses, in
+// the same order: headline cards, spend charts, spend by producer, recorded
+// charges, then the breakdowns. Two of Talmud's cards have no Tanach twin
+// ("left to finish" and "done"): tanach.dev does not count which chapters
+// have which notes.
+function TanachCost(props: { revision: number; ledgerRevision: number }): JSX.Element {
   const request = useDashboardRequest();
   const [ledger] = createResource(
     () => props.revision,
     async () => {
       const response = await request('/api/usage/tanach-cost');
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return (await response.json()) as { summary: GenerationSummary; recent: UsageEntry[] };
+      return (await response.json()) as TanachCostData;
     },
   );
   return (
-    <section class="tanach-generation">
-      <h3>{t('usage.tanach.cost')}</h3>
-      <p>{t('usage.tanach.costPeriod')}</p>
-      <Show
-        when={!ledger.error}
-        fallback={
+    <Show
+      when={!ledger.error}
+      fallback={
+        // The recorded charges come from another place, so they still show.
+        <>
           <StatusMessage tone="error">
             {t('usage.loadFailed', { error: String(ledger.error) })}
           </StatusMessage>
-        }
-      >
-        <Show when={ledger.latest} fallback={<Spinner />}>
-          {(data) => (
-            <UsageBreakdown summary={data().summary} recent={data().recent} lang={lang()} />
-          )}
-        </Show>
+          <BillingLedger site="tanach" revision={props.ledgerRevision} />
+        </>
+      }
+    >
+      <Show when={ledger.latest} fallback={<SkeletonBlock rows={6} />}>
+        {(data) => <TanachCostSection data={data()} ledgerRevision={props.ledgerRevision} />}
       </Show>
+    </Show>
+  );
+}
+
+function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number }): JSX.Element {
+  const summary = () => props.data.summary;
+  const totals = () => summary().totals;
+  const chapters = createMemo(() =>
+    Object.entries(summary().byRef).filter(([ref]) => CHAPTER_ROW.test(ref)),
+  );
+  const perChapter = (): number | null => {
+    const rows = chapters();
+    if (rows.length === 0) return null;
+    return rows.reduce((sum, [, b]) => sum + b.costUsd, 0) / rows.length;
+  };
+  // The two charts, from the known charges of each day.
+  const days = () => props.data.byDay ?? [];
+  // Cost per call over the last 30 days, from the same days the chart beside
+  // it draws, so the card and the chart count the same calls.
+  const perCall = (): number | null => {
+    const cutoff = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
+    let nanos = 0;
+    let charges = 0;
+    for (const d of days()) {
+      if (d.day < cutoff) continue;
+      nanos += d.billedNanos;
+      charges += d.charges;
+    }
+    return charges > 0 ? nanos / 1e9 / charges : null;
+  };
+  const [chartRange, setChartRange] = createSignal<ChartRange>('30');
+  const clip = (pts: LinePoint[]): LinePoint[] =>
+    chartRange() === 'all' ? pts : clipRecent(pts, Number(chartRange()));
+  const spendPoints = (): LinePoint[] =>
+    days()
+      .filter((d) => d.billedNanos > 0)
+      .map((d) => ({ label: d.day, value: d.billedNanos / 1e9 }));
+  const perCallPoints = (): LinePoint[] =>
+    days()
+      .filter((d) => d.billedNanos > 0 && d.charges > 0)
+      .map((d) => ({ label: d.day, value: d.billedNanos / 1e9 / d.charges }));
+  const rangeUseful = (): boolean => clipRecent(spendPoints(), 30).length < spendPoints().length;
+
+  const modelRows = (): ModelRow[] =>
+    Object.entries(summary().byModel).map(([model, b]) => ({
+      model: model.replace(/^openrouter\//, ''),
+      requests: b.calls,
+      tokensIn: b.tokensIn,
+      tokensOut: b.tokensOut,
+      costUsd: b.costUsd,
+    }));
+  const refRows = createMemo(() => Object.entries(asUsageBuckets(summary().byRef)));
+  const recentCols: Column<UsageEntry>[] = [
+    {
+      key: 'when',
+      header: t('usage.errors.col.when'),
+      muted: true,
+      sortValue: (e) => e.ts,
+      cell: (e) => fmtTime(e.ts),
+    },
+    { key: 'ref', header: t('usage.col.passage'), cell: (e) => e.ref },
+    {
+      key: 'producer',
+      header: t('usage.shas.col.producer'),
+      mono: true,
+      sortValue: (e) => e.producer,
+      cell: (e) => e.producer,
+    },
+    {
+      key: 'model',
+      header: t('usage.col.model'),
+      mono: true,
+      muted: true,
+      sortValue: (e) => e.model,
+      cell: (e) => e.model.replace(/^openrouter\//, ''),
+    },
+    {
+      key: 'tokens',
+      header: t('usage.col.tokens'),
+      align: 'right',
+      muted: true,
+      sortValue: (e) => e.tokensIn + e.tokensOut,
+      cell: (e) => fmtTokens(e.tokensIn + e.tokensOut),
+    },
+    {
+      key: 'cost',
+      header: t('usage.col.cost'),
+      align: 'right',
+      sortValue: (e) => e.costUsd ?? -1,
+      cell: (e) =>
+        e.costUsd == null ? (
+          <span style={{ color: 'var(--muted)' }}>{t('usage.unpriced')}</span>
+        ) : (
+          fmtUsd(e.costUsd)
+        ),
+    },
+  ];
+
+  return (
+    <>
+      {/* Headline */}
+      <div
+        style={{ display: 'flex', gap: '0.6rem', 'flex-wrap': 'wrap', 'margin-bottom': '0.8rem' }}
+      >
+        <StatCard
+          label={t('usage.tanach.recorded')}
+          value={fmtUsd(totals().costUsd)}
+          color="#2a8a42"
+          sub={t('usage.tanach.recorded.sub', { calls: fmtInt(totals().calls) })}
+        />
+        <StatCard
+          label={t('usage.tanach.perChapter')}
+          value={fmtUsd(perChapter())}
+          sub={t('usage.tanach.perChapter.sub', { count: fmtInt(chapters().length) })}
+        />
+        <StatCard
+          label={t('usage.tanach.perCall')}
+          value={fmtUsd(perCall())}
+          sub={t('usage.tanach.perCall.sub')}
+        />
+      </div>
+
+      {/* Charts */}
+      <Show when={rangeUseful()}>
+        <div style={{ display: 'flex', 'justify-content': 'flex-end', 'margin-bottom': '0.3rem' }}>
+          <RangeToggle value={chartRange()} onChange={setChartRange} />
+        </div>
+      </Show>
+      <div style={{ display: 'flex', gap: '0.6rem', 'flex-wrap': 'wrap', 'margin-bottom': '1rem' }}>
+        <ChartCard title={t('usage.chart.spend.title')} sub={t('usage.chart.spend.sub')}>
+          <LineChart points={clip(spendPoints())} color="#2a8a42" fmtValue={fmtUsd} />
+        </ChartCard>
+        <ChartCard title={t('usage.chart.perCall.title')} sub={t('usage.chart.perDaf.sub')}>
+          <LineChart points={clip(perCallPoints())} color="#b3541e" fmtValue={fmtUsd} />
+        </ChartCard>
+      </div>
+
+      <ByProducerSection
+        id="tanach.byProducer"
+        byMark={asUsageBuckets(summary().byProducer)}
+        byEnrichment={{}}
+        sub={(count) => t('usage.byProducer.count', { count })}
+      />
+
       <BillingLedger site="tanach" revision={props.ledgerRevision} />
-    </section>
+
+      <Collapsible
+        id="tanach.byModel"
+        title={t('usage.byModel')}
+        sub={t('usage.byModel.sub', { count: fmtInt(modelRows().length) })}
+      >
+        <ModelCostTable rows={modelRows()} />
+      </Collapsible>
+
+      <Collapsible
+        id="tanach.byChapter"
+        title={t('usage.byChapter.title')}
+        sub={t('usage.byChapter.sub', { count: fmtInt(chapters().length) })}
+      >
+        <DataTable
+          columns={producerCols(
+            () => Math.max(...refRows().map(([, b]) => b.costUsd), 1e-9),
+            t('usage.col.chapter'),
+          )}
+          rows={refRows()}
+          initialSort={{ key: 'cost', dir: 'desc' }}
+          maxRows={20}
+        />
+      </Collapsible>
+
+      <Collapsible
+        id="tanach.recent"
+        title={t('usage.recentCalls.title')}
+        sub={t('usage.recentCalls.sub', { count: fmtInt(props.data.recent.length) })}
+      >
+        <DataTable
+          columns={recentCols}
+          rows={props.data.recent}
+          initialSort={{ key: 'when', dir: 'desc' }}
+          maxRows={20}
+        />
+      </Collapsible>
+    </>
   );
 }
 
@@ -3460,18 +3730,17 @@ export function UsagePage(props: {
   const activity = sectionResource<ZoneActivity>(
     () => (site() === 'tanach' ? '/api/usage/activity?site=tanach' : '/api/usage/activity'),
     () => (site() === 'tanach' ? 'usage.snap.activity.tanach' : 'usage.snap.activity'),
-    {
-      // A server from before the site switch ignores `site` and answers with
-      // Talmud's traffic. Staging reads production, so it meets one whenever
-      // production is a release behind. Never show that as Tanach's.
-      accept: (data, address) => !address.includes('site=tanach') || data.site === 'tanach',
-    },
+    // A server from before the site switch ignores `site` and answers with
+    // Talmud's numbers. Staging reads production, so it meets one whenever
+    // production is a release behind. Never show that as Tanach's.
+    { accept: answeredFor },
   );
   const study = sectionResource<StudyCount[]>('/api/usage/study', null);
   const surfaces = sectionResource<SurfaceUsage>('/api/usage/surfaces', 'usage.snap.surfaces');
   const telemetry = sectionResource<TelemetrySection>(
-    '/api/usage/telemetry',
-    'usage.snap.telemetry',
+    () => (site() === 'tanach' ? '/api/usage/telemetry?site=tanach' : '/api/usage/telemetry'),
+    () => (site() === 'tanach' ? 'usage.snap.telemetry.tanach' : 'usage.snap.telemetry'),
+    { accept: answeredFor },
   );
   const health = sectionResource<HealthSectionData>('/api/usage/health', 'usage.snap.health');
   const cacheStats = sectionResource<CacheStats>('/api/admin/cache-stats', 'usage.snap.cacheStats');
@@ -3499,9 +3768,9 @@ export function UsagePage(props: {
       llmCost.refetch();
     },
     health: () => {
-      // Only talmud.dev keeps these records.
-      if (site() === 'tanach') return;
       telemetry.refetch();
+      // Queue errors, lint failures and cache coverage are Talmud's alone.
+      if (site() === 'tanach') return;
       health.refetch();
       cacheStats.refetch();
     },
@@ -3617,9 +3886,7 @@ export function UsagePage(props: {
       <Show when={tab() === 'cost'}>
         <Show
           when={site() === 'talmud'}
-          fallback={
-            <TanachGenerationCosts revision={costRevision()} ledgerRevision={ledgerRevision()} />
-          }
+          fallback={<TanachCost revision={costRevision()} ledgerRevision={ledgerRevision()} />}
         >
           <SectionShell section={cost} skeletonRows={6}>
             {(c) => (
@@ -3635,18 +3902,29 @@ export function UsagePage(props: {
       </Show>
 
       <Show when={tab() === 'health'}>
-        <Show
-          when={site() === 'talmud'}
-          fallback={<StatusMessage>{t('usage.health.tanachNone')}</StatusMessage>}
-        >
-          <SectionShell section={telemetry} skeletonRows={5}>
-            {(tel) => (
-              <>
-                <SpeedSection telemetry={tel()} />
+        {/* Both sites use the same Speed and Errors sections. Tanach's numbers
+            are its calls to the model from the billing record, so the page says that,
+            and leaves out what only Talmud records: cache use, queue errors
+            and lint failures. */}
+        <Show when={site() === 'tanach' && telemetry.value()}>
+          <p style={{ color: 'var(--muted)', 'font-size': '0.82rem', 'margin-bottom': '1rem' }}>
+            {t('usage.health.tanachSource')}
+          </p>
+        </Show>
+        <SectionShell section={telemetry} skeletonRows={5}>
+          {(tel) => (
+            <>
+              <SpeedSection telemetry={tel()} modelCalls={site() === 'tanach'} />
+              <Show
+                when={site() === 'talmud'}
+                fallback={<ErrorsSection recentErrors={tel().recentErrors} modelCalls />}
+              >
                 <CacheSection telemetry={tel()} stats={cacheStats.value()} />
-              </>
-            )}
-          </SectionShell>
+              </Show>
+            </>
+          )}
+        </SectionShell>
+        <Show when={site() === 'talmud'}>
           <SectionShell section={health} skeletonRows={4}>
             {(h) => (
               <ErrorsSection recentErrors={telemetry.value()?.recentErrors ?? []} health={h()} />
