@@ -1,10 +1,13 @@
+import { startStudy } from '@corpus/ui/studyMetrics';
 import { createRouter, type RouteSectionProps, useNavigate } from '@solidjs/router';
-import { createEffect, lazy, Show, untrack } from 'solid-js';
+import { createEffect, lazy, onSettled, Show, untrack } from 'solid-js';
 import { bookFromSlug, chapterHref } from '../lib/routes';
 import { AlignPage } from './AlignPage.tsx';
 import { App } from './App.tsx';
 import { ConnectPage } from './ConnectPage.tsx';
 import { setNavigator } from './navigate';
+import { TutorialCoach } from './TutorialCoach.tsx';
+import { FEATURED_CHAPTER } from './tutorial.ts';
 
 const TanachCosts = lazy(() => import('./TanachCosts'));
 const UsagePage = lazy(() => import('./UsagePage'));
@@ -20,6 +23,31 @@ function ChapterRoute(props: RouteSectionProps) {
       routeChapter={props.params.chapter}
       routeSearch={props.location.search}
     />
+  );
+}
+
+/**
+ * The guided tour: the real reader pinned to one chapter, with the coach laid
+ * over it. The reader leaves the address alone here, so the tour stays at
+ * /tutorial while the coach walks around the chapter.
+ */
+function TutorialRoute(props: RouteSectionProps) {
+  const lang = () =>
+    new URLSearchParams(props.location.search).get('lang') === 'he' ? 'he' : 'en';
+  // One visit to the tour is counted. The taps made on it are not.
+  onSettled(() => {
+    startStudy('tutorial')('opened');
+  });
+  return (
+    <>
+      <App
+        routeBook={FEATURED_CHAPTER.book}
+        routeChapter={String(FEATURED_CHAPTER.chapter)}
+        routeSearch={props.location.search}
+        tour
+      />
+      <TutorialCoach lang={lang()} />
+    </>
   );
 }
 
@@ -84,5 +112,6 @@ export const Router = createRouter({
     { path: '/align', component: AlignPage },
     { path: '/connect', component: ConnectPage },
     { path: '/changelog', component: ChangelogRoute },
+    { path: '/tutorial', component: TutorialRoute },
   ],
 });

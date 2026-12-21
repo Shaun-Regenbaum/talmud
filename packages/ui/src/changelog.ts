@@ -26,6 +26,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-21',
+    title: 'A guided tour for tanach.dev',
+    body: 'tanach.dev now has a one-minute tour, on Genesis 12. You tap a rare word, tap a verse number to read its commentators, and open the map of the chapter’s places, and the card reacts each time. On a computer it also shows the short notes on each passage. Find it in the "New here?" bar, or under More, then Help. It runs on the same code as Talmud’s tour.',
+    pr: 1020,
+  },
+  {
+    date: '2026-12-21',
     title: 'Compare a rare word with its shoresh at a glance',
     body: 'On tanach.dev the rare-word card now gives two counts in the same words, one under the other: how often this word appears in Tanach, and how often its whole shoresh does. A word that appears twice from a shoresh that appears 269 times now shows both numbers. The related word has a line of its own.',
   },
