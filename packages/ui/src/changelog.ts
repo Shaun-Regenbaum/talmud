@@ -23,6 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-21',
     title: 'Tanach’s Cost and Health tabs use the same screens as Talmud’s',
     body: 'On the Analytics page, tanach.dev’s Cost tab now has the same cards, spend charts and tables as talmud.dev’s. Its Health tab now shows speed and errors for its 500 most recent paid AI calls. When a tab cannot show Tanach’s numbers yet, it says so in plain words in place of an error.',
+    pr: 1014,
   },
   {
     date: '2026-12-21',

@@ -2353,14 +2353,14 @@ const CATALOG = {
     he: 'עדיין לא זמין עבור tanach.dev. הדף הזה קורא את הנתונים של האתר החי, והעדכון הזה עוד לא הגיע אליו. הנתונים יופיעו אחרי הגרסה הבאה.',
   },
   'usage.health.tanachSource': {
-    en: 'For tanach.dev these are its 500 most recent paid AI calls, read from the billing record. A page served from cache makes no call, so it is not counted here.',
-    he: 'עבור tanach.dev אלה 500 הקריאות האחרונות בתשלום למודל, מתוך רישום החיובים. דף שמוגש מהמטמון אינו מבצע קריאה, ולכן אינו נספר כאן.',
+    en: 'For tanach.dev these are its 500 most recent calls to the AI model, read from the billing record. A page served from cache makes no call, so it is not counted here.',
+    he: 'עבור tanach.dev אלה 500 הקריאות האחרונות למודל, מתוך רישום החיובים. דף שמוגש מהמטמון אינו מבצע קריאה, ולכן אינו נספר כאן.',
   },
-  'usage.latency.barsHint.paid': {
+  'usage.latency.barsHint.calls': {
     en: 'p95 latency · tick = p50 · calls',
     he: 'זמן p95 · סימן = p50 · קריאות',
   },
-  'usage.recentErrors.hint.paid': { en: 'from paid AI calls', he: 'מתוך קריאות בתשלום למודל' },
+  'usage.recentErrors.hint.calls': { en: 'from calls to the AI model', he: 'מתוך הקריאות למודל' },
   'usage.col.passage': { en: 'Passage', he: 'קטע' },
   'usage.col.chapter': { en: 'Chapter', he: 'פרק' },
   'usage.tanach.recorded': { en: 'Tanach · recorded cost', he: 'תנ״ך · עלות מתועדת' },
@@ -2371,7 +2371,10 @@ const CATALOG = {
     he: 'ממוצע על פני {count} פרקים',
   },
   'usage.tanach.perCall': { en: 'Cost per call', he: 'עלות לקריאה' },
-  'usage.tanach.perCall.sub': { en: 'all producers and models', he: 'כל המפיקים והמודלים' },
+  'usage.tanach.perCall.sub': {
+    en: 'known charges, last 30 days',
+    he: 'חיובים ידועים, 30 הימים האחרונים',
+  },
   'usage.chart.perCall.title': { en: 'Cost per call over time', he: 'עלות לקריאה לאורך זמן' },
   'usage.byProducer.count': { en: '{count} producers', he: '{count} מפיקים' },
   'usage.byChapter.title': { en: 'Cost by chapter', he: 'עלות לפי פרק' },

@@ -7,7 +7,7 @@ import {
   billingByDay,
   billingSummary,
   dollarsToNanos,
-  recentFinishedAttempts,
+  recentModelCalls,
 } from '../src/telemetry/billing';
 import gateway from './fixtures/billing-cache-responses.json';
 import captured from './fixtures/billing-response.json';
@@ -207,7 +207,7 @@ describe('permanent billing records', () => {
 });
 
 // The Analytics page reads these two for a reader that keeps no log of its
-// own: daily spend for the Cost chart, and the newest paid calls for Health.
+// own: daily spend for the Cost chart, and the newest model calls for Health.
 describe('reads for the Analytics page', () => {
   /** One paid call, written straight into the ledger. */
   async function record(
@@ -219,6 +219,10 @@ describe('reads for the Analytics page', () => {
       kind?: string;
       failed?: boolean;
       billedNanos?: number;
+      /** The AI gateway answered from its cache: the model was never asked. */
+      gatewayHit?: boolean;
+      /** reconcileBilling has been at this record, so its finish time is late. */
+      recovered?: boolean;
     },
   ) {
     const id = crypto.randomUUID();
@@ -229,8 +233,9 @@ describe('reads for the Analytics page', () => {
       .run();
     await db
       .prepare(`INSERT INTO billing_attempts
-      (id, app, key_hash, started_at, finished_at, model, producer, work, kind, status, error_code)
-      VALUES (?, ?, 'k', ?, ?, 'm', ?, 'Genesis 12:1', ?, ?, ?)`)
+      (id, app, key_hash, started_at, finished_at, model, producer, work, kind, status, error_code,
+       gateway_hit, reconcile_after)
+      VALUES (?, ?, 'k', ?, ?, 'm', ?, 'Genesis 12:1', ?, ?, ?, ?, ?)`)
       .bind(
         id,
         app,
@@ -240,6 +245,8 @@ describe('reads for the Analytics page', () => {
         call.kind ?? null,
         call.failed ? 'failed' : call.finished ? 'succeeded' : 'started',
         call.failed ? 'response-error' : null,
+        call.gatewayHit ? 1 : 0,
+        call.recovered ? '2026-03-01T12:00:00.000Z' : null,
       )
       .run();
     if (call.billedNanos != null)
@@ -292,36 +299,39 @@ describe('reads for the Analytics page', () => {
 
   it('returns the newest finished calls first and leaves out ones still running', async () => {
     const app = 'recent-calls';
-    await record(app, {
-      started: '2026-03-01T08:00:00.000Z',
-      finished: '2026-03-01T08:00:02.000Z',
-      producer: 'events',
-      kind: 'mark',
+    const at = (hour: string, seconds: number) => ({
+      started: `2026-03-01T${hour}:00:00.000Z`,
+      finished: `2026-03-01T${hour}:00:0${seconds}.000Z`,
     });
-    await record(app, {
-      started: '2026-03-01T09:00:00.000Z',
-      finished: '2026-03-01T09:00:05.000Z',
-      producer: 'synthesis',
-      kind: 'enrichment',
-      failed: true,
-    });
+    await record(app, { ...at('08', 2), producer: 'events', kind: 'mark' });
+    await record(app, { ...at('09', 5), producer: 'synthesis', kind: 'enrichment', failed: true });
     await record(app, { started: '2026-03-01T10:00:00.000Z', kind: 'translate' });
-    await record('recent-calls-other', {
-      started: '2026-03-01T11:00:00.000Z',
-      finished: '2026-03-01T11:00:01.000Z',
-    });
+    await record('recent-calls-other', at('11', 1));
 
-    const calls = await recentFinishedAttempts(db, app);
+    const calls = await recentModelCalls(db, app);
     expect(calls.map((c) => c.producer)).toEqual(['synthesis', 'events']);
-    expect(calls[0]).toMatchObject({
+    expect(calls[0]).toEqual({
       startedAt: '2026-03-01T09:00:00.000Z',
       finishedAt: '2026-03-01T09:00:05.000Z',
+      model: 'm',
+      producer: 'synthesis',
       kind: 'enrichment',
       work: 'Genesis 12:1',
+      unit: null,
       status: 'failed',
       errorCode: 'response-error',
-      gatewayHit: 0,
     });
-    expect(await recentFinishedAttempts(db, app, 1)).toHaveLength(1);
+    expect(await recentModelCalls(db, app, 1)).toHaveLength(1);
+  });
+
+  it('leaves out records whose times are not a model call’s time', async () => {
+    const app = 'model-calls-only';
+    const call = { started: '2026-03-01T08:00:00.000Z', finished: '2026-03-01T08:00:02.000Z' };
+    await record(app, { ...call, producer: 'asked-the-model' });
+    // Answered by the gateway's cache in a fraction of a second.
+    await record(app, { ...call, producer: 'gateway-cache', gatewayHit: true });
+    // Finish time written by the recovery job, long after the call ended.
+    await record(app, { ...call, producer: 'recovered-later', recovered: true });
+    expect((await recentModelCalls(db, app)).map((c) => c.producer)).toEqual(['asked-the-model']);
   });
 });

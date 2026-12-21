@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@solidjs/testing-library';
+import { cleanup, fireEvent, render, within } from '@solidjs/testing-library';
 import { createRoot, createSignal } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sectionResource, UsagePage } from '../src/client/UsagePage';
@@ -25,6 +25,7 @@ const bucket = (calls: number, costUsd: number) => ({
   costInUsd: costUsd / 2,
   costOutUsd: costUsd / 2,
 });
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 /** tanach.dev's cost read: two chapters, a weekly portion and word lookups. */
 const tanachCost = {
   summary: {
@@ -40,8 +41,11 @@ const tanachCost = {
   },
   recent: [],
   byDay: [
-    { day: '2026-12-19', charges: 10, billedNanos: 100_000_000 },
-    { day: '2026-12-20', charges: 30, billedNanos: 300_000_000 },
+    // Two months back and five times dearer per call: outside the 30 days the
+    // cost-per-call card covers.
+    { day: daysAgo(60), charges: 100, billedNanos: 5_000_000_000 },
+    { day: daysAgo(2), charges: 10, billedNanos: 100_000_000 },
+    { day: daysAgo(1), charges: 30, billedNanos: 300_000_000 },
   ],
 };
 const rollup = (count: number) => ({
@@ -53,7 +57,7 @@ const rollup = (count: number) => ({
   errorCount: 1,
   errorsByKind: {},
 });
-/** Health numbers for one site. Tanach's are its paid calls. */
+/** Health numbers for one site. Tanach's are its calls to the model. */
 const healthFor = (site: 'talmud' | 'tanach') => ({
   site,
   perEndpoint: { 'studio-enrichment': rollup(7) },
@@ -159,8 +163,11 @@ describe('the site switch on the analytics page', () => {
     expect(view.getByText('$0.4000')).toBeTruthy();
     expect(view.getByText('$0.1750')).toBeTruthy();
     expect(view.getByText('average over 2 chapters')).toBeTruthy();
-    // Cost per call: $0.40 over 40 calls. The chart's axis shows it too.
-    expect(view.getAllByText('$0.0100').length).toBeGreaterThan(0);
+    // Cost per call covers the last 30 days of known charges, the same days
+    // the chart beside it draws: $0.40 over 40 charged calls.
+    const perCall = view.getByText('Cost per call').closest('.usage-stat') as HTMLElement;
+    expect(within(perCall).getByText('$0.0100')).toBeTruthy();
+    expect(within(perCall).getByText('known charges, last 30 days')).toBeTruthy();
     // The same charts and sections as Talmud's tab.
     expect(view.getByText('Spend over time')).toBeTruthy();
     expect(view.getByText('Cost per call over time')).toBeTruthy();
@@ -197,8 +204,8 @@ describe('the site switch on the analytics page', () => {
     await view.findByText('tanach-failure');
     expect(asked).toContain('/api/usage/telemetry?site=tanach');
     expect(view.queryByText('talmud-failure')).toBeNull();
-    // It says what is being counted, and drops what paid calls cannot show.
-    expect(view.getByText(/500 most recent paid AI calls/)).toBeTruthy();
+    // It says what is being counted, and drops what model calls cannot show.
+    expect(view.getByText(/500 most recent calls to the AI model/)).toBeTruthy();
     expect(view.queryByText('Cache hit%')).toBeNull();
     expect(view.queryByText('Cache efficiency')).toBeNull();
     expect(view.getByText('Passage')).toBeTruthy();

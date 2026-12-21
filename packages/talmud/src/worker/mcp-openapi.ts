@@ -904,7 +904,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     '/api/usage/telemetry': {
       get: {
         summary:
-          'Latency + cache-hit + error rollups per endpoint / mark / enrichment. For talmud.dev these come from its request log. With site=tanach they come from tanach.dev’s 500 newest paid model calls in the billing database, so cache hits there mean the AI gateway’s cache only.',
+          'Latency + cache-hit + error rollups per endpoint / mark / enrichment. For talmud.dev these come from its request log. With site=tanach they come from tanach.dev’s 500 newest calls to the model in the billing database, so there is no cache rate.',
         parameters: [
           {
             name: 'site',

@@ -13,7 +13,7 @@
  * tests/worker-route-table.test.ts pins it.
  */
 
-import { recentFinishedAttempts } from '@corpus/core/telemetry/billing';
+import { recentModelCalls } from '@corpus/core/telemetry/billing';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { estimateShasCost } from '../../lib/shasCost';
@@ -179,7 +179,7 @@ async function buildTelemetrySection(cache?: KVNamespace) {
 }
 
 /** The Health tab's numbers from a list of records, oldest first. Talmud's
- *  come from its request log, Tanach's from its paid calls. */
+ *  come from its request log, Tanach's from its calls to the model. */
 export function telemetrySection(telemetry: TelemetryRecord[]) {
   // Group dynamically over whatever endpoint/mark/enrichment values appear, so
   // the dashboard stays correct without code changes as new producers record.
@@ -516,8 +516,8 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       };
     });
   });
-  // `?site=tanach` answers from Tanach's newest paid calls in the billing
-  // database (see billing-telemetry.ts). Every answer names its site, so the
+  // `?site=tanach` answers from Tanach's newest calls to the model, in the
+  // billing database (see billing-telemetry.ts). Every answer names its site, so the
   // page can refuse one from a server that does not know about sites.
   app.get('/api/usage/telemetry', (c) => {
     const site = usageSite(c.req.query('site'));
@@ -535,7 +535,7 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       siteKey('usage-telemetry:v1', site),
       30_000,
       async () => ({
-        ...telemetrySection(attemptsToTelemetry(await recentFinishedAttempts(db, site))),
+        ...telemetrySection(attemptsToTelemetry(await recentModelCalls(db, site))),
         site,
       }),
     );

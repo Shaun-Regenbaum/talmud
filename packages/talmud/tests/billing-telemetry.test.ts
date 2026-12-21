@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { attemptsToTelemetry } from '../src/worker/billing-telemetry';
 import { telemetrySection } from '../src/worker/routes/usage';
 
-// tanach.dev keeps no request log, so its Health tab is built from the paid
-// calls in the billing database. These pin how a call becomes a log record,
+// tanach.dev keeps no request log, so its Health tab is built from its calls
+// to the model in the billing database. These pin how a call becomes a log record,
 // and that Talmud's own rollup then reads it without knowing the difference.
 
 const call = (over: Partial<FinishedAttempt>): FinishedAttempt => ({
@@ -17,11 +17,10 @@ const call = (over: Partial<FinishedAttempt>): FinishedAttempt => ({
   unit: null,
   status: 'succeeded',
   errorCode: null,
-  gatewayHit: 0,
   ...over,
 });
 
-describe('paid calls as Health records', () => {
+describe('model calls as Health records', () => {
   it('times a call from start to finish and files it under its producer', () => {
     const [rec] = attemptsToTelemetry([call({})]);
     expect(rec).toMatchObject({

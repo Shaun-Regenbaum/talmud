@@ -52,6 +52,23 @@ describe('GET /api/usage', () => {
     expect(days).toBe(365);
   });
 
+  it('keeps the daily read for 10 minutes, so a refresh every 30 seconds reads it once', async () => {
+    const day = { day: '2026-12-20', charges: 3, billedNanos: 42 };
+    const kept = new Map<string, { value: string; ttl?: number }>();
+    const cache = {
+      get: async (key: string) => kept.get(key)?.value ?? null,
+      put: async (key: string, value: string, opts?: { expirationTtl?: number }) => {
+        kept.set(key, { value, ttl: opts?.expirationTtl });
+      },
+    };
+    const { db, asked } = billingDb([day]);
+    const env = { CACHE: cache, BILLING_DB: db, BILLING_APP: 'tanach' };
+    expect((await usage(env)).byDay).toEqual([day]);
+    expect((await usage(env)).byDay).toEqual([day]);
+    expect(asked).toHaveLength(1);
+    expect([...kept.values()].map((entry) => entry.ttl)).toEqual([600]);
+  });
+
   it('still returns the ledger when the billing database is missing or fails', async () => {
     const without = await usage({});
     expect(without.summary).toBeDefined();

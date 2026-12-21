@@ -1193,9 +1193,9 @@ export const FR: Record<string, string> = {
   'usage.notLiveYet':
     'Pas encore disponible pour tanach.dev. Cette page lit les chiffres du site en ligne, qui n’a pas encore cette mise à jour. Ils apparaîtront après la prochaine mise en ligne.',
   'usage.health.tanachSource':
-    'Pour tanach.dev, il s’agit des 500 derniers appels payants au modèle, lus dans le registre de facturation. Une page servie depuis le cache ne fait aucun appel et n’est donc pas comptée ici.',
-  'usage.latency.barsHint.paid': 'latence p95 · trait = p50 · appels',
-  'usage.recentErrors.hint.paid': 'issues des appels payants au modèle',
+    'Pour tanach.dev, il s’agit des 500 derniers appels au modèle, lus dans le registre de facturation. Une page servie depuis le cache ne fait aucun appel et n’est donc pas comptée ici.',
+  'usage.latency.barsHint.calls': 'latence p95 · trait = p50 · appels',
+  'usage.recentErrors.hint.calls': 'issues des appels au modèle',
   'usage.col.passage': 'Passage',
   'usage.col.chapter': 'Chapitre',
   'usage.tanach.recorded': 'Tanakh · coût enregistré',
@@ -1203,7 +1203,7 @@ export const FR: Record<string, string> = {
   'usage.tanach.perChapter': 'Coût par chapitre',
   'usage.tanach.perChapter.sub': 'moyenne sur {count} chapitres',
   'usage.tanach.perCall': 'Coût par appel',
-  'usage.tanach.perCall.sub': 'tous producteurs et modèles',
+  'usage.tanach.perCall.sub': 'frais connus, 30 derniers jours',
   'usage.chart.perCall.title': 'Coût par appel dans le temps',
   'usage.byProducer.count': '{count} producteurs',
   'usage.byChapter.title': 'Coût par chapitre',

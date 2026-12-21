@@ -1166,9 +1166,9 @@ export const ES: Record<string, string> = {
   'usage.notLiveYet':
     'Aún no disponible para tanach.dev. Esta página lee las cifras del sitio en producción, que todavía no tiene esta actualización. Aparecerán tras la próxima publicación.',
   'usage.health.tanachSource':
-    'Para tanach.dev son las 500 llamadas de pago más recientes al modelo, leídas del registro de facturación. Una página servida desde la caché no hace ninguna llamada, así que no se cuenta aquí.',
-  'usage.latency.barsHint.paid': 'latencia p95 · marca = p50 · llamadas',
-  'usage.recentErrors.hint.paid': 'de las llamadas de pago al modelo',
+    'Para tanach.dev son las 500 llamadas más recientes al modelo, leídas del registro de facturación. Una página servida desde la caché no hace ninguna llamada, así que no se cuenta aquí.',
+  'usage.latency.barsHint.calls': 'latencia p95 · marca = p50 · llamadas',
+  'usage.recentErrors.hint.calls': 'de las llamadas al modelo',
   'usage.col.passage': 'Pasaje',
   'usage.col.chapter': 'Capítulo',
   'usage.tanach.recorded': 'Tanaj · coste registrado',
@@ -1176,7 +1176,7 @@ export const ES: Record<string, string> = {
   'usage.tanach.perChapter': 'Coste por capítulo',
   'usage.tanach.perChapter.sub': 'media de {count} capítulos',
   'usage.tanach.perCall': 'Coste por llamada',
-  'usage.tanach.perCall.sub': 'todos los procesos y modelos',
+  'usage.tanach.perCall.sub': 'cargos conocidos, últimos 30 días',
   'usage.chart.perCall.title': 'Evolución del coste por llamada',
   'usage.byProducer.count': '{count} procesos',
   'usage.byChapter.title': 'Coste por capítulo',

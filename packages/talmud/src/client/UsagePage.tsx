@@ -2332,7 +2332,7 @@ function LatencyTable(props: {
   title: string;
   hint?: string;
   rows: Array<[string, PerEndpoint]>;
-  /** Leave out the cache-hit column, for rows that are paid calls only. */
+  /** Leave out the cache-hit column, for rows that are calls to the model. */
   noCacheHit?: boolean;
 }): JSX.Element {
   const rows = () => props.rows.filter(([, r]) => r.count > 0).map(([name, r]) => ({ name, r }));
@@ -2707,8 +2707,8 @@ function latColor(p95Ms: number): string {
 
 function SpeedSection(props: {
   telemetry: TelemetrySection;
-  /** The rows are paid model calls, not requests, so they carry no cache rate. */
-  paidCalls?: boolean;
+  /** The rows are calls to the model, not requests, so they carry no cache rate. */
+  modelCalls?: boolean;
 }): JSX.Element {
   const d = () => props.telemetry;
   const endpointRows = () =>
@@ -2725,7 +2725,7 @@ function SpeedSection(props: {
         value: r.p95Ms,
         tick: r.p50Ms,
         color: latColor(r.p95Ms),
-        sub: props.paidCalls
+        sub: props.modelCalls
           ? fmtInt(r.count)
           : `${Math.round(r.cacheHitRate * 100)}% · ${fmtInt(r.count)}`,
       }));
@@ -2734,26 +2734,26 @@ function SpeedSection(props: {
       <section style={{ 'margin-bottom': '1.1rem' }}>
         <SectionHeading
           title={t('usage.latency.slowest')}
-          hint={t(props.paidCalls ? 'usage.latency.barsHint.paid' : 'usage.latency.barsHint')}
+          hint={t(props.modelCalls ? 'usage.latency.barsHint.calls' : 'usage.latency.barsHint')}
         />
         <RankedBars items={latencyItems()} fmt={fmtMs} top={15} />
       </section>
       <LatencyTable
         title={t('usage.latency.byEndpoint', { count: d().totalCount })}
         rows={endpointRows()}
-        noCacheHit={props.paidCalls}
+        noCacheHit={props.modelCalls}
       />
       <LatencyTable
         title={t('usage.latency.byMark')}
         hint={t('usage.latency.byMark.hint')}
         rows={Object.entries(d().perMark).sort(([a], [b]) => a.localeCompare(b))}
-        noCacheHit={props.paidCalls}
+        noCacheHit={props.modelCalls}
       />
       <LatencyTable
         title={t('usage.latency.byEnrichment')}
         hint={t('usage.latency.byEnrichment.hint')}
         rows={Object.entries(d().perEnrichment).sort(([a], [b]) => a.localeCompare(b))}
-        noCacheHit={props.paidCalls}
+        noCacheHit={props.modelCalls}
       />
     </Collapsible>
   );
@@ -2871,8 +2871,8 @@ function ErrorsSection(props: {
   /** Queue errors and lint failures. Left out for a site that has neither,
    *  and then only the recent errors are shown. */
   health?: HealthSectionData;
-  /** The errors are failed paid calls, and the place is a passage, not a daf. */
-  paidCalls?: boolean;
+  /** The errors are failed calls to the model, and the place is a passage, not a daf. */
+  modelCalls?: boolean;
 }): JSX.Element {
   const d = () => props.health ?? NO_HEALTH;
   const recentErrors = () => props.recentErrors;
@@ -2901,7 +2901,7 @@ function ErrorsSection(props: {
     },
     {
       key: 'daf',
-      header: t(props.paidCalls ? 'usage.col.passage' : 'usage.col.daf'),
+      header: t(props.modelCalls ? 'usage.col.passage' : 'usage.col.daf'),
       muted: true,
       cell: (e) => `${e.tractate ?? ''} ${e.page ?? ''}`.trim() || '—',
     },
@@ -3010,7 +3010,7 @@ function ErrorsSection(props: {
       <section style={{ 'margin-bottom': '1.4rem' }}>
         <SectionHeading
           title={t('usage.recentErrors.title')}
-          hint={t(props.paidCalls ? 'usage.recentErrors.hint.paid' : 'usage.recentErrors.hint')}
+          hint={t(props.modelCalls ? 'usage.recentErrors.hint.calls' : 'usage.recentErrors.hint')}
         />
         <Show
           when={recentErrors().length > 0}
@@ -3535,11 +3535,21 @@ function TanachCostSection(props: { data: TanachCostData; ledgerRevision: number
     if (rows.length === 0) return null;
     return rows.reduce((sum, [, b]) => sum + b.costUsd, 0) / rows.length;
   };
-  const perCall = (): number | null =>
-    totals().calls > 0 ? totals().costUsd / totals().calls : null;
-
   // The two charts, from the known charges of each day.
   const days = () => props.data.byDay ?? [];
+  // Cost per call over the last 30 days, from the same days the chart beside
+  // it draws, so the card and the chart count the same calls.
+  const perCall = (): number | null => {
+    const cutoff = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
+    let nanos = 0;
+    let charges = 0;
+    for (const d of days()) {
+      if (d.day < cutoff) continue;
+      nanos += d.billedNanos;
+      charges += d.charges;
+    }
+    return charges > 0 ? nanos / 1e9 / charges : null;
+  };
   const [chartRange, setChartRange] = createSignal<ChartRange>('30');
   const clip = (pts: LinePoint[]): LinePoint[] =>
     chartRange() === 'all' ? pts : clipRecent(pts, Number(chartRange()));
@@ -3888,7 +3898,7 @@ export function UsagePage(props: {
 
       <Show when={tab() === 'health'}>
         {/* Both sites use the same Speed and Errors sections. Tanach's numbers
-            are its paid calls from the billing record, so the page says that,
+            are its calls to the model from the billing record, so the page says that,
             and leaves out what only Talmud records: cache use, queue errors
             and lint failures. */}
         <Show when={site() === 'tanach' && telemetry.value()}>
@@ -3899,10 +3909,10 @@ export function UsagePage(props: {
         <SectionShell section={telemetry} skeletonRows={5}>
           {(tel) => (
             <>
-              <SpeedSection telemetry={tel()} paidCalls={site() === 'tanach'} />
+              <SpeedSection telemetry={tel()} modelCalls={site() === 'tanach'} />
               <Show
                 when={site() === 'talmud'}
-                fallback={<ErrorsSection recentErrors={tel().recentErrors} paidCalls />}
+                fallback={<ErrorsSection recentErrors={tel().recentErrors} modelCalls />}
               >
                 <CacheSection telemetry={tel()} stats={cacheStats.value()} />
               </Show>

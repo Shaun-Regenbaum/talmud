@@ -253,7 +253,7 @@ export async function billingByDay(db: D1Database, app: string, from: string, th
   return results;
 }
 
-/** One finished paid call, as the ledger recorded it. */
+/** One finished call to the model, as the ledger recorded it. */
 export interface FinishedAttempt {
   startedAt: string;
   finishedAt: string;
@@ -264,17 +264,21 @@ export interface FinishedAttempt {
   unit: string | null;
   status: string;
   errorCode: string | null;
-  gatewayHit: number;
 }
 
-/** The newest finished paid calls for an app, newest first. The (app,
- * started_at) index answers it, so it reads about `limit` rows whatever the
- * size of the table. */
-export async function recentFinishedAttempts(db: D1Database, app: string, limit = 500) {
+/** The newest finished calls that reached the model, newest first. Two kinds
+ * of record are left out because their times are not a call's time. One the
+ * AI gateway answered from its cache: nothing was asked of the model, and it
+ * comes back in a fraction of a second. One reconcileBilling touched: that
+ * job writes the finish time when it recovers the charge, minutes or hours
+ * after the call ended. The (app, started_at) index answers this, so it reads
+ * little more than `limit` rows whatever the size of the table. */
+export async function recentModelCalls(db: D1Database, app: string, limit = 500) {
   const { results } = await db
     .prepare(`SELECT started_at AS startedAt, finished_at AS finishedAt, model, producer, kind,
-      work, unit, status, error_code AS errorCode, gateway_hit AS gatewayHit
+      work, unit, status, error_code AS errorCode
       FROM billing_attempts WHERE app = ? AND finished_at IS NOT NULL
+      AND gateway_hit = 0 AND reconcile_after IS NULL
       ORDER BY started_at DESC LIMIT ?`)
     .bind(app, limit)
     .all<FinishedAttempt>();
