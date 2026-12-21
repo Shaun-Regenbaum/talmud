@@ -1,42 +1,45 @@
-/* The guided tour's first-visit bar (TourBanner). */
+/* The guided tour's first-visit offer (TourBanner): one quiet line of text.
+   No box and no filled button, so it never competes with the reader's own
+   controls or with the text. */
 .tour-banner {
   display: flex;
-  position: relative;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px 14px;
-  margin: 0 0 0.6rem;
-  /* Room for the × on its side only, so text and button share one row on a
-     phone. */
-  padding: 8px 12px;
-  padding-inline-end: 36px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface-sunk);
+  gap: 0 6px;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font: 13px / 18px var(--font-ui, system-ui, sans-serif);
   text-align: center;
-  font-family: var(--font-ui, system-ui, sans-serif);
 }
 .tour-banner-text {
   min-width: 0;
-  font-size: 13px;
-  color: var(--fg);
 }
-.tour-banner .ui-button {
-  height: auto;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 13px;
+/* Padding makes the link and the × easy to tap. The matching negative margin
+   keeps that room out of the layout, so the line is only as tall as its text
+   and pushes the page down as little as possible. */
+.tour-banner-action {
+  margin: -8px 0;
+  padding: 8px 2px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 3px;
+}
+.tour-banner-action:hover {
+  text-decoration-color: currentColor;
 }
 .tour-banner-dismiss {
-  position: absolute;
-  top: 6px;
-  inset-inline-end: 6px;
-  padding: 2px 6px;
+  margin: -8px -6px -8px 0;
+  padding: 8px 10px;
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1;
+  opacity: 0.75;
   cursor: pointer;
+}
+.tour-banner-dismiss:hover {
+  opacity: 1;
 }

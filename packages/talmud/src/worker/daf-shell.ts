@@ -7,7 +7,7 @@ import {
   dafShapeKey,
   type SavedDafShape,
 } from '../lib/daf-shape';
-import { dafTextApiPath, parseDafPath } from '../lib/routes';
+import { dafTextApiPath, pageHref, parseDafPath } from '../lib/routes';
 import { clampAmud } from '../lib/sefref/amudim';
 
 /**
@@ -66,7 +66,7 @@ export function serverDafScriptHashes(): Promise<string[]> {
   return scriptHashes;
 }
 
-/** The tour bar's words, as the reader's i18n catalog has them. */
+/** The tour offer's words, as the reader's i18n catalog has them. */
 const TOUR_BAR = {
   en: { text: 'New here?', action: 'Take the one-minute tour', dismiss: 'Dismiss' },
   he: { text: 'חדשים כאן?', action: 'סיור של דקה', dismiss: 'סגירה' },
@@ -110,8 +110,11 @@ export function withServerDaf(html: string, saved: SavedDafShape, lang = 'en'): 
     `<main class="daf-page ssr-daf" id="ssr-daf" aria-busy="true">` +
     `<div class="ssr-daf-header"><span>${ref}</span></div>` +
     '<div class="daf-layout"><div class="daf-cluster"><section class="daf-body-col">' +
+    // The same markup as the reader's TourBanner (@corpus/ui/TourBanner), so
+    // the line is the same height before and after the swap. A test compares
+    // the two.
     `<div class="tour-banner" id="ssr-daf-banner"><span class="tour-banner-text">${bar.text}</span>` +
-    `<button type="button" class="ui-button ui-button-primary">${bar.action}</button>` +
+    `<a class="tour-banner-action" href="${pageHref('tutorial')}">${bar.action}</a>` +
     `<button type="button" class="tour-banner-dismiss" aria-label="${bar.dismiss}" title="${bar.dismiss}">×</button></div>` +
     `<script>${SERVER_DAF_SCRIPTS.banner}</script>` +
     '<div class="daf-surface" style="display:flex;justify-content:center">' +
