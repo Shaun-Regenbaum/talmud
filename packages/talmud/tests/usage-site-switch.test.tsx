@@ -40,13 +40,6 @@ const tanachCost = {
     },
   },
   recent: [],
-  byDay: [
-    // Two months back and five times dearer per call: outside the 30 days the
-    // cost-per-call card covers.
-    { day: daysAgo(60), charges: 100, billedNanos: 5_000_000_000 },
-    { day: daysAgo(2), charges: 10, billedNanos: 100_000_000 },
-    { day: daysAgo(1), charges: 30, billedNanos: 300_000_000 },
-  ],
 };
 /** The 30-day spend for one site, as GET /api/billing answers. */
 const spend = (app: 'talmud' | 'tanach', usd: number, attempts: number) => ({
@@ -63,6 +56,10 @@ const spend = (app: 'talmud' | 'tanach', usd: number, attempts: number) => ({
   byProducer: [
     { producer: 'synthesis', attempts: attempts - 10, billedNanos: Math.round(usd * 0.75e9) },
     { producer: 'events', attempts: 10, billedNanos: Math.round(usd * 0.25e9) },
+  ],
+  byDay: [
+    { day: '2026-12-19', attempts: 10, billedNanos: Math.round(usd * 0.25e9) },
+    { day: '2026-12-20', attempts: attempts - 10, billedNanos: Math.round(usd * 0.75e9) },
   ],
 });
 const rollup = (count: number) => ({
@@ -264,10 +261,10 @@ describe('the site switch on the analytics page', () => {
     // lookups: (0.30 + 0.05) / 2.
     expect(view.getByText('$0.1750')).toBeTruthy();
     expect(view.getByText('average over 2 chapters, all time')).toBeTruthy();
-    // Cost per call covers the last 30 days, the same days the chart beside
-    // it draws: $0.40 over 40 charged calls.
+    // Cost per call is the card's own spend over the card's own calls, the
+    // same record the charts beside it draw: $0.64 over 4,744 calls.
     const perCall = view.getByText('Cost per call').closest('.usage-stat') as HTMLElement;
-    expect(within(perCall).getByText('$0.0100')).toBeTruthy();
+    expect(within(perCall).getByText('$0.0001')).toBeTruthy();
     expect(within(perCall).getByText('average, last 30 days')).toBeTruthy();
     // The same charts and sections as Talmud's tab. The producer rows are the
     // 30-day spend, so they add up to the card.

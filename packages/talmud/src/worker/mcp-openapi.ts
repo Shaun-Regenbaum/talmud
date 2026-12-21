@@ -863,10 +863,8 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     '/api/usage/tanach-cost': {
       get: {
         summary:
-          'Recorded Tanach generation costs by chapter, producer and model, including recent calls, and the known charges for each day of the last year.',
-        responses: {
-          '200': { description: 'Tanach usage ledger: { summary, recent, byDay? }.' },
-        },
+          'Recorded Tanach generation costs by chapter, producer and model, including recent calls.',
+        responses: { '200': { description: 'Tanach usage ledger with summary and recent calls.' } },
       },
     },
     '/api/usage/study': {

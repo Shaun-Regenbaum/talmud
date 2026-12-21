@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { reservationNanos, reservationStatus } from '../src/llm/spend-reservations';
 import {
   beginBillingAttempt,
-  billingByDay,
   billingDay,
   billingSummary,
   dollarsToNanos,
@@ -260,46 +259,6 @@ describe('reads for the Analytics page', () => {
         .bind(chargeId, id, app, call.finished ?? call.started, call.billedNanos)
         .run();
   }
-
-  it('adds up each day’s known charges, for the one app and the days asked', async () => {
-    const app = 'daily-chart';
-    await record(app, {
-      started: '2026-03-01T08:00:00.000Z',
-      finished: '2026-03-01T08:00:01.000Z',
-      billedNanos: 100,
-    });
-    await record(app, {
-      started: '2026-03-01T23:59:00.000Z',
-      finished: '2026-03-01T23:59:30.000Z',
-      billedNanos: 50,
-    });
-    await record(app, {
-      started: '2026-03-03T00:00:00.000Z',
-      finished: '2026-03-03T00:00:01.000Z',
-      billedNanos: 7,
-    });
-    // Outside the range, and another app's: neither may be counted.
-    await record(app, {
-      started: '2026-03-04T00:00:00.000Z',
-      finished: '2026-03-04T00:00:01.000Z',
-      billedNanos: 999,
-    });
-    await record('daily-chart-other', {
-      started: '2026-03-01T08:00:00.000Z',
-      finished: '2026-03-01T08:00:01.000Z',
-      billedNanos: 999,
-    });
-    // A call with no known charge adds no row and no day.
-    await record(app, {
-      started: '2026-03-02T08:00:00.000Z',
-      finished: '2026-03-02T08:00:01.000Z',
-    });
-
-    expect(await billingByDay(db, app, '2026-03-01', '2026-03-03')).toEqual([
-      { day: '2026-03-01', charges: 2, billedNanos: 150 },
-      { day: '2026-03-03', charges: 1, billedNanos: 7 },
-    ]);
-  });
 
   it('counts one day by producer, with each charge on the day its call started', async () => {
     const app = 'one-day';
