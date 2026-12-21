@@ -20,6 +20,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-21',
+    title: 'Hebrew moves to the end of the language switch',
+    body: 'On talmud.dev the language switch now reads EN, FR, ES, then Hebrew. The three languages written left to right sit together, and Hebrew, the one written right to left, comes last.',
+    pr: 1007,
+  },
+  {
     date: '2026-12-20',
     title: 'Name the right Rabbi Yose in the Yerushalmi',
     body: 'In the Yerushalmi’s own discussion, a plain "Rabbi Yose" now points to Rabbi Yose bar Zevida, the colleague of Rabbi Yonah, not the earlier Rabbi Yose ben Chalafta. Sefaria notes he is likely who the Yerushalmi means. Sages that only appear inside a longer name, like "Rabbi Yose" inside "Rabbi Yose bar Bun", are no longer listed on their own, on Yerushalmi or Bavli pages.',
