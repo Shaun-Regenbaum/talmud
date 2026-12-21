@@ -53,7 +53,7 @@ export async function startDafGeneration(
     return { status: 404, body: { generating: false, error: `unknown daf: ${tractate} ${page}` } };
   }
   // The Yerushalmi trial writes notes on staging only, and only for its pages.
-  const refusal = notesRefusal(c.env, tractate, page);
+  const refusal = notesRefusal(tractate, page);
   if (refusal) return { status: 404, body: { generating: false, error: refusal } };
   const gate = await checkBudget(c.env, { custom: false });
   if (!gate.ok) {
@@ -130,7 +130,7 @@ export function registerDafGenerateRoutes(app: Hono<{ Bindings: Bindings }>): vo
     const tractate = c.req.param('tractate');
     const page = c.req.param('page');
     const lang: ContentLang = parseLang(c.req.query('lang'));
-    const refusal = notesRefusal(c.env, tractate, page);
+    const refusal = notesRefusal(tractate, page);
     if (refusal) return c.json({ error: refusal }, 404);
     const instance = await wf.create({ params: { tractate, page, lang } });
     return c.json({ ok: true, id: instance.id, tractate, page, lang });

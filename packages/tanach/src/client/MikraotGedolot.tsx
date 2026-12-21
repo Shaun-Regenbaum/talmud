@@ -7,6 +7,7 @@ import { DafRenderer } from '../lib/daf-render/index.ts';
 import { generatedTextFor } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts';
+import { type BiblicalChapter, biblicalSpread, currentChapter } from './currentContent';
 import { t } from './i18n.ts';
 
 interface MGVerse {
@@ -65,6 +66,7 @@ export function MikraotGedolot(props: {
   book: string;
   chapter: number;
   lang: 'en' | 'he';
+  biblicalText?: BiblicalChapter | null;
   sections: Section[];
   sources: SourceVerse[];
   activeVerse: number | null;
@@ -74,6 +76,12 @@ export function MikraotGedolot(props: {
   onSource: (verse: number, kind: SourceKind) => void;
 }): JSX.Element {
   const [data] = createResource(() => ({ book: props.book, chapter: props.chapter }), fetchMG);
+  const currentData = createMemo(() => {
+    const complete = currentChapter(data.error ? null : data(), props.book, props.chapter);
+    if (complete) return complete;
+    const text = currentChapter(props.biblicalText, props.book, props.chapter);
+    return text ? biblicalSpread(text) : null;
+  });
   const [width, setWidth] = createSignal(wideWidth());
   const [reflow, setReflow] = createSignal(0);
   const onResize = () => {
@@ -86,14 +94,14 @@ export function MikraotGedolot(props: {
   }
 
   const main = createMemo(() => {
-    const d = data();
+    const d = currentData();
     if (!d) return ' ';
     return d.verses
       .map((v) => seg(v.n, v.pasuk, `<span class="vnum">${hebrewNumeral(v.n)}</span> `))
       .join(' ');
   });
   const inner = createMemo(() => {
-    const d = data();
+    const d = currentData();
     if (!d) return ' ';
     return (
       d.verses
@@ -103,7 +111,7 @@ export function MikraotGedolot(props: {
     );
   });
   const outer = createMemo(() => {
-    const d = data();
+    const d = currentData();
     if (!d) return ' ';
     return (
       d.verses
@@ -227,7 +235,7 @@ export function MikraotGedolot(props: {
   // Re-measure after the daf lays out / inputs change. The daf renders async, so
   // give it a couple of frames.
   createEffect(
-    () => [data(), width(), reflow(), props.sections, props.sources, props.lang],
+    () => [currentData(), width(), reflow(), props.sections, props.sources, props.lang],
     () => {
       requestAnimationFrame(() =>
         requestAnimationFrame(() =>
@@ -255,7 +263,7 @@ export function MikraotGedolot(props: {
       <Show when={data.error}>
         <p class="status error">{(data.error as Error)?.message}</p>
       </Show>
-      <Show when={data()}>
+      <Show when={currentData()}>
         {(d) => (
           <>
             {/* biome-ignore lint/a11y/noStaticElementInteractions: hover-only cross-highlighting of pasuk/Rashi/Onkelos segments is decorative; activation lives on the gutter <button>s — a role would mis-announce the rendered daf text */}

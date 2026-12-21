@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@solidjs/testing-library';
+import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mergePersonConnections, PersonConnections } from '../../src/client/PersonConnections';
 import { generationRange } from '../../src/client/PersonEra';
@@ -100,5 +100,24 @@ describe('links from a person card to the people it connects', () => {
         bavliRevision: 'none',
         otherRevision: 'none',
       });
+  });
+});
+
+describe('independent person connection sources', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  it('shows checked connections while the summary request is still pending', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        String(url).includes('/api/sage-graph/checked')
+          ? Promise.resolve(Response.json(fixture.graph))
+          : new Promise<Response>(() => {}),
+      ),
+    );
+    const { container } = render(() => <PersonConnections id="rav-pappa" />);
+    await waitFor(() => expect(container.querySelector('button[aria-expanded]')).toBeTruthy());
   });
 });

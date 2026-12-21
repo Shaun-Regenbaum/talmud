@@ -44,6 +44,9 @@ export interface RunResult {
    *  persist it in the long-lived run cache (it would pin the stale value), and
    *  re-fetches shortly to swap in the fresh version. See src/worker/index.ts. */
   stale?: boolean;
+  /** Translated placeholder awaiting native-language generation. Unlike
+   *  refreshing, this does not promise that generation is running. */
+  stand_in?: boolean;
   refreshing?: boolean;
   cache_hit?: boolean;
   /** Build manifest stamped (additively) by core's runProducer on every fresh

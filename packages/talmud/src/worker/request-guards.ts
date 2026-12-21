@@ -35,6 +35,36 @@ export function isTrustedRequest(c: {
   return presented.length > 0 && timingSafeEqualStr(presented, secret);
 }
 
+/** Settings objects handed to the /mcp request bridge. The bridge calls the
+ *  /api routes inside this worker with one of these; a request from outside
+ *  always arrives with the worker's own settings. So membership here cannot be
+ *  faked by anything a caller sends, unlike a header. */
+const mcpBridgeEnvs = new WeakSet<object>();
+
+/** A copy of `env` for the /mcp request bridge to call the app with. */
+export function mcpBridgeEnv<E extends object>(env: E): E {
+  const bridged = { ...env };
+  mcpBridgeEnvs.add(bridged);
+  return bridged;
+}
+
+/** True when the request came through talmud.dev's MCP (the /mcp bridge). */
+export function viaMcpBridge(c: { env: object }): boolean {
+  return mcpBridgeEnvs.has(c.env);
+}
+
+/**
+ * True for the owner using talmud.dev's MCP: the request came through the /mcp
+ * bridge and carries the studio secret. Reader bug reports are readable, and
+ * can be checked off, only this way.
+ */
+export function isOwnerViaMcp(c: {
+  req: { header: (k: string) => string | undefined };
+  env: Bindings;
+}): boolean {
+  return viaMcpBridge(c) && isTrustedRequest(c);
+}
+
 /** POST routes that can start paid AI work for a caller without the secret:
  *  a producer run, a whole-daf generation or warm, a translation, a typed
  *  question, the context matcher. */

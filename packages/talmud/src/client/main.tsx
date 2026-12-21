@@ -8,6 +8,7 @@ import '@corpus/ui/loadprogress.css';
 import '@corpus/ui/components.css';
 import { legacyPath } from '../lib/routes';
 import App from './App';
+import { scrubBacklogSnapshot } from './backlogSnapshot';
 import { installGlobalErrorLogger } from './missLog';
 import { Router } from './router';
 import {
@@ -18,6 +19,7 @@ import {
 } from './yerushalmiRoute';
 
 installGlobalErrorLogger();
+scrubBacklogSnapshot();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');

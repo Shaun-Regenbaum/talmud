@@ -56,7 +56,7 @@ import {
   commentaryMissing,
   getYerushalmiPageCached,
   yerushalmiCommentBundle,
-  yerushalmiPageData,
+  yerushalmiDisplayData,
   yerushalmiSegments,
 } from './yerushalmi-source';
 
@@ -287,7 +287,7 @@ export async function getSefariaPageCached(
   if (isYerushalmiTractate(tractate)) {
     const y = await getYerushalmiPageCached(cache, tractate, page);
     track?.onCache?.(y ? 'hit' : 'miss');
-    return y ? yerushalmiPageData(y) : null;
+    return y ? yerushalmiDisplayData(cache, tractate, y) : null;
   }
   // v5: added pieceKeys (Sefaria's 1-based "S:P" position strings) parallel
   // to pieces — v4 entries don't have them, so the daf↔commentary click

@@ -1,6 +1,6 @@
 import { createRouter, type RouteSectionProps, useNavigate } from '@solidjs/router';
 import { createEffect, lazy, Show, untrack } from 'solid-js';
-import { bookFromSlug } from '../lib/routes';
+import { bookFromSlug, chapterHref } from '../lib/routes';
 import { AlignPage } from './AlignPage.tsx';
 import { App } from './App.tsx';
 import { ConnectPage } from './ConnectPage.tsx';
@@ -8,6 +8,9 @@ import { setNavigator } from './navigate';
 
 const TanachCosts = lazy(() => import('./TanachCosts'));
 const UsagePage = lazy(() => import('./UsagePage'));
+const ChangelogPage = lazy(() =>
+  import('@corpus/ui/ChangelogPage').then((m) => ({ default: m.ChangelogPage })),
+);
 
 /** The reader. On "/" it opens this week's Torah portion; on /chapter/... the chapter named. */
 function ChapterRoute(props: RouteSectionProps) {
@@ -30,6 +33,18 @@ function UsageRoute(props: RouteSectionProps) {
       <TanachCosts location={props.location} />
     </Show>
   );
+}
+
+/** The release history shared with Talmud. "Back to reader" returns to the chapter the link came from. */
+function ChangelogRoute(props: RouteSectionProps) {
+  const query = () => new URLSearchParams(props.location.search);
+  const back = () => {
+    const book = query().get('book');
+    const path = book ? chapterHref(book, query().get('chapter') ?? undefined) : '/';
+    const lang = query().get('lang');
+    return lang ? `${path}?lang=${encodeURIComponent(lang)}` : path;
+  };
+  return <ChangelogPage lang={query().get('lang') ?? 'en'} readerHref={back()} />;
 }
 
 const onUsagePages = (pathname: string) => /^\/usage(\/|$)/.test(pathname);
@@ -68,5 +83,6 @@ export const Router = createRouter({
     { path: '/usage/*rest', component: UsageRoute },
     { path: '/align', component: AlignPage },
     { path: '/connect', component: ConnectPage },
+    { path: '/changelog', component: ChangelogRoute },
   ],
 });

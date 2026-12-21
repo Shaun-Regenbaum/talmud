@@ -7,11 +7,14 @@ import '@corpus/ui/components.css';
 import '@corpus/ui/geomap.css';
 import '@corpus/ui/loadprogress.css';
 import '@corpus/ui/inspector.css';
+import { scrubBacklogSnapshot } from '../../../talmud/src/client/backlogSnapshot';
 import { legacyPath } from '../lib/routes';
 import { Layout, Router } from './router.tsx';
 import './styles.css';
 
 setStudyApp('tanach');
+// tanach.dev/usage once had a Reports tab that saved reader bug reports here.
+scrubBacklogSnapshot();
 const root = document.getElementById('root');
 
 // Old addresses (/?book=&chapter=, /usage#usage/cost) move to their current

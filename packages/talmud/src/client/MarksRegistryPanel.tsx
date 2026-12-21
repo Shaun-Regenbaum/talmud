@@ -30,6 +30,7 @@ import type { SidebarRecipe } from '@corpus/core/sidebar/recipe';
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { notesAllowedOn } from '../lib/yerushalmi-trial';
 import { trackAI } from './aiActivity';
 import { devModeActive } from './DevModeShelf';
 import type { RunResult } from './enrichmentQueue';
@@ -436,7 +437,10 @@ export default function MarksRegistryPanel(props: Props) {
       // and enrichment under the new lang (each run threads lang() into the
       // request + the worker's :he cache namespace). Without it, switching
       // EN↔HE left the previous language's mark output rendered until reload.
-      return { reg, on: enabled(), stamp: `${props.tractate}/${props.page}/${lang()}` };
+      const stamp = `${props.tractate}/${props.page}/${lang()}`;
+      // A Yerushalmi page outside the trial has no notes to load or write.
+      if (!notesAllowedOn(props.tractate, props.page)) return null;
+      return { reg, on: enabled(), stamp };
     },
     (v) => {
       if (!v) return;
@@ -524,12 +528,10 @@ export default function MarksRegistryPanel(props: Props) {
     () => {
       const reg = registry();
       if (!reg) return null;
-      return {
-        reg,
-        on: enabled(),
-        r: runs(),
-        stamp: `${props.tractate}/${props.page}/${lang()}`,
-      };
+      const stamp = `${props.tractate}/${props.page}/${lang()}`;
+      // A Yerushalmi page outside the trial has no notes to load or write.
+      if (!notesAllowedOn(props.tractate, props.page)) return null;
+      return { reg, on: enabled(), r: runs(), stamp };
     },
     (v) => {
       if (!v) return;

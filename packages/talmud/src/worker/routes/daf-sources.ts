@@ -14,6 +14,7 @@ import { z } from 'zod';
 import type { MatchInput } from '../../lib/context/anchor/ai-prompt';
 import type { TalmudPageData } from '../../lib/sefref';
 import { getDafyomiMasechet } from '../../lib/sefref/dafyomi/masechtos';
+import { notesRefusal } from '../../lib/yerushalmi-trial';
 import { keyForCtxMatch, keyForReferences } from '../cache-keys';
 import { aiMatchToSegments } from '../context-match';
 import { collectContext, type SourceTiming } from '../context-providers';
@@ -181,6 +182,9 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
       : [];
     if (!t || !p || items.length === 0)
       return c.json({ error: 'tractate, page, and items[] required' }, 400);
+    // Matching is paid model work: on a Yerushalmi page only the trial pages get it.
+    const refusal = notesRefusal(t, p);
+    if (refusal) return c.json({ error: refusal }, 404);
     const cache = c.env.CACHE;
     // The AI placement for a fixed (daf, item-set) is stable, and auto-grounding
     // re-requests it on every visit — so cache it forever (bump the version to

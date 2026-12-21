@@ -22,7 +22,6 @@ import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } f
 import { useDashboardRequest } from './dashboardRequest';
 import { lang, t } from './i18n';
 import { goTo, readerHref } from './navigate';
-import { studioHeaders } from './studioSecret';
 import { TABS, tabFromRest } from './usageTabs';
 
 interface PerEndpoint {
@@ -56,15 +55,6 @@ interface JobError {
   error: string;
   totalMs: number;
   queueWaitMs?: number;
-}
-
-interface BugReport {
-  ts: number;
-  tractate: string;
-  page: string;
-  description: string;
-  ua: string | null;
-  country: string | null;
 }
 
 interface LintFailure {
@@ -328,22 +318,6 @@ export interface BacklogSectionData {
   rabbis: UnknownSummary<UnknownRabbi>;
   places: UnknownSummary<ObservedPlace>;
   concepts: UnknownSummary<ObservedConcept>;
-  /** Only sent to a request holding the studio secret. */
-  reports?: { active: BugReport[]; done: BugReport[] };
-  /** True when the worker left the reports out for lack of the secret. */
-  reportsLocked?: boolean;
-}
-
-/** What of the backlog may be kept in the localStorage snapshot: everything but
- *  the reader reports, so they never stay on screen, or on disk, in a browser
- *  that no longer gets them. Applied on read too, which cleans a snapshot an
- *  older build wrote with the reports in it. `reportsLocked` goes too: the Data
- *  page fetches without the secret, and its saved "locked" must not stand in
- *  for the owner's own answer on the reports tab. */
-export function keepBacklogSnapshot(data: BacklogSectionData): BacklogSectionData {
-  if (!data || typeof data !== 'object') return data;
-  const { reports: _reports, reportsLocked: _locked, ...rest } = data;
-  return rest;
 }
 interface HealthSectionData {
   jobErrors: JobError[];
@@ -414,8 +388,6 @@ interface Section<T> {
   refetch: () => void;
 }
 interface SectionOptions<T> {
-  /** Extra request headers, read on every fetch (e.g. the studio secret). */
-  headers?: () => Record<string, string>;
   /** What of a value may be kept in the localStorage snapshot. Applied when
    *  the snapshot is written and again when it is read back. */
   keep?: (data: T) => T;
@@ -441,7 +413,7 @@ export function sectionResource<T>(
     if (saved !== undefined) writeStored(storeKey, saved);
   }
   const [res, { refetch }] = createResource<T>(async () => {
-    const r = await request(url, opts.headers ? { headers: opts.headers() } : undefined);
+    const r = await request(url);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = (await r.json()) as T;
     if (storeKey) writeStored(storeKey, keep(data));
@@ -3020,206 +2992,6 @@ function ErrorsSection(props: {
   );
 }
 
-// ---- Health: User reports ------------------------------------------------
-// One bug report, with a check-off / restore button. Checking it off moves it
-// to the collapsed "done" group (persisted server-side by report timestamp).
-function ReportItem(props: {
-  report: BugReport;
-  done: boolean;
-  busy?: boolean;
-  /** Absent when the list is read-only (staging). */
-  onToggle?: () => void;
-}): JSX.Element {
-  const r = () => props.report;
-  return (
-    <li
-      style={{
-        display: 'flex',
-        gap: '0.6rem',
-        'align-items': 'flex-start',
-        padding: '0.6rem 0.7rem',
-        margin: '0 0 0.45rem',
-        background: 'var(--bg)',
-        border: '1px solid var(--line)',
-        'border-radius': '4px',
-      }}
-    >
-      <Show when={props.onToggle}>
-        <Button
-          type="button"
-          active={props.done}
-          disabled={props.busy}
-          aria-label={props.done ? t('usage.reports.restore') : t('usage.reports.markDone')}
-          onClick={() => props.onToggle?.()}
-          title={props.done ? t('usage.reports.restore') : t('usage.reports.markDone')}
-        >
-          {props.done ? '↺' : '✓'}
-        </Button>
-      </Show>
-      <div style={{ flex: 1 }}>
-        <div style={{ 'font-size': '0.75rem', color: 'var(--muted)', 'margin-bottom': '0.25rem' }}>
-          {fmtTime(r().ts)} ·{' '}
-          <b>
-            {r().tractate} {r().page}
-          </b>
-          <Show when={r().country}>
-            <span> · {r().country}</span>
-          </Show>
-        </div>
-        <div
-          style={{
-            'white-space': 'pre-wrap',
-            'font-size': '0.88rem',
-            color: props.done ? 'var(--muted)' : 'var(--fg)',
-            'line-height': 1.45,
-            'text-decoration': props.done ? 'line-through' : 'none',
-          }}
-        >
-          {r().description}
-        </div>
-      </div>
-    </li>
-  );
-}
-
-export function BacklogReports(props: {
-  reports: { active: BugReport[]; done: BugReport[] };
-  /** Staging shows production's reports, but its check-off would write to
-   *  staging's own store, so there the list has no buttons. */
-  readOnly?: boolean;
-}): JSX.Element {
-  // A click moves the report at once; the POST persists it and invalidates the
-  // backlog cache. One request per report at a time: its button is disabled
-  // until the worker answers, so answers can never arrive out of order.
-  // `confirmed` holds what the worker accepted and `pending` the click in
-  // flight. A refused click (it needs the studio secret, which may have
-  // changed in this browser since the list loaded) falls back to the last
-  // confirmed state.
-  const request = useDashboardRequest();
-  const [confirmed, setConfirmed] = createSignal<Record<number, boolean>>({});
-  const [pending, setPending] = createSignal<Record<number, boolean>>({});
-  const toggle = (ts: number, done: boolean) => {
-    if (ts in pending()) return;
-    setPending((p) => ({ ...p, [ts]: done }));
-    const settle = (ok: boolean) => {
-      if (ok) setConfirmed((c) => ({ ...c, [ts]: done }));
-      setPending((p) => Object.fromEntries(Object.entries(p).filter(([k]) => Number(k) !== ts)));
-    };
-    void request('/api/admin/report-dismiss', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...studioHeaders() },
-      body: JSON.stringify({ ts, done }),
-    }).then(
-      (r) => settle(r.ok),
-      () => settle(false),
-    );
-  };
-  const all = () => [...props.reports.active, ...props.reports.done];
-  const isDone = (r: BugReport) =>
-    pending()[r.ts] ?? confirmed()[r.ts] ?? props.reports.done.some((d) => d.ts === r.ts);
-  const busy = (r: BugReport) => r.ts in pending();
-  const active = () => all().filter((r) => !isDone(r));
-  const done = () => all().filter((r) => isDone(r));
-  return (
-    <div style={{ 'margin-bottom': '1.3rem' }}>
-      <h3 style={{ 'font-size': '0.8rem', color: 'var(--muted)', margin: '0 0 0.4rem' }}>
-        {t('usage.reports.title', { count: fmtInt(active().length) })}
-      </h3>
-      <Show when={props.readOnly}>
-        <p style={{ color: 'var(--muted)', 'font-size': '0.82rem', margin: '0 0 0.6rem' }}>
-          {t('usage.reports.readOnly')}
-        </p>
-      </Show>
-      <Show
-        when={active().length > 0}
-        fallback={
-          <p style={{ color: 'var(--muted)', 'font-size': '0.82rem' }}>
-            {t('usage.reports.empty')}
-          </p>
-        }
-      >
-        <ul style={{ 'list-style': 'none', padding: 0, margin: 0 }}>
-          <For each={active()}>
-            {(r) => (
-              <ReportItem
-                report={r}
-                done={false}
-                busy={busy(r)}
-                onToggle={props.readOnly ? undefined : () => toggle(r.ts, true)}
-              />
-            )}
-          </For>
-        </ul>
-      </Show>
-      <Show when={done().length > 0}>
-        <Collapsible
-          id="backlog.reportsDone"
-          title={t('usage.reports.doneTitle', { count: fmtInt(done().length) })}
-        >
-          <ul style={{ 'list-style': 'none', padding: 0, margin: 0 }}>
-            <For each={done()}>
-              {(r) => (
-                <ReportItem
-                  report={r}
-                  done
-                  busy={busy(r)}
-                  onToggle={props.readOnly ? undefined : () => toggle(r.ts, false)}
-                />
-              )}
-            </For>
-          </ul>
-        </Collapsible>
-      </Show>
-    </div>
-  );
-}
-
-/** staging.talmud.dev and staging.tanach.dev read production's reports (see
- *  PROD_USAGE_READS in the worker), with production's studio secret. */
-function onStaging(): boolean {
-  return typeof location !== 'undefined' && location.hostname.startsWith('staging.');
-}
-
-/** The reports tab. Reports are never kept in the localStorage snapshot (see
- *  keepBacklogSnapshot), so until the fresh fetch lands the value has neither
- *  `reports` nor `reportsLocked`: this shows the skeleton then, or the error if
- *  the fetch failed. A locked answer gets a hint naming what to set. */
-function ReportsTab(props: { section: Section<BacklogSectionData> }): JSX.Element {
-  return (
-    <SectionShell section={props.section} skeletonRows={6}>
-      {(b) => (
-        <Show
-          when={b().reports}
-          fallback={
-            <Show
-              when={b().reportsLocked}
-              fallback={
-                <Show when={props.section.error()} fallback={<SkeletonBlock rows={6} />}>
-                  <StatusMessage tone="error">
-                    {t('usage.loadFailed', { error: String(props.section.error()) })}
-                  </StatusMessage>
-                </Show>
-              }
-            >
-              <StatusMessage>
-                {t(
-                  onStaging()
-                    ? 'usage.reports.stagingLocked'
-                    : studioHeaders()['x-studio-secret']
-                      ? 'usage.reports.badSecret'
-                      : 'usage.reports.locked',
-                )}
-              </StatusMessage>
-            </Show>
-          }
-        >
-          {(rep) => <BacklogReports reports={rep()} readOnly={onStaging()} />}
-        </Show>
-      )}
-    </SectionShell>
-  );
-}
-
 // ---- Tabbed dashboard ----------------------------------------------------
 
 // ---------------------------------------------------------------------------
@@ -3661,12 +3433,6 @@ export function UsagePage(props: {
     '/api/usage/telemetry',
     'usage.snap.telemetry',
   );
-  // The reports tab is this section's only reader here, and the reports in it
-  // are sent only with the owner's studio secret.
-  const backlog = sectionResource<BacklogSectionData>('/api/usage/backlog', 'usage.snap.backlog', {
-    headers: studioHeaders,
-    keep: keepBacklogSnapshot,
-  });
   const health = sectionResource<HealthSectionData>('/api/usage/health', 'usage.snap.health');
   const cacheStats = sectionResource<CacheStats>('/api/admin/cache-stats', 'usage.snap.cacheStats');
   const llmCost = sectionResource<LlmCostData>('/api/admin/llm-cost', 'usage.snap.llmcost');
@@ -3696,9 +3462,6 @@ export function UsagePage(props: {
       health.refetch();
       cacheStats.refetch();
     },
-    reports: () => {
-      backlog.refetch();
-    },
   };
 
   // The open tab is part of the address (/usage/cost), so Back steps through
@@ -3717,7 +3480,6 @@ export function UsagePage(props: {
     cost.loading() ||
     activity.loading() ||
     telemetry.loading() ||
-    backlog.loading() ||
     health.loading() ||
     cacheStats.loading() ||
     llmCost.loading();
@@ -3841,10 +3603,6 @@ export function UsagePage(props: {
             <ErrorsSection recentErrors={telemetry.value()?.recentErrors ?? []} health={h()} />
           )}
         </SectionShell>
-      </Show>
-
-      <Show when={tab() === 'reports'}>
-        <ReportsTab section={backlog} />
       </Show>
     </main>
   );

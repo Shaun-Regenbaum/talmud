@@ -24,7 +24,7 @@ import {
 } from '@corpus/core/llm/llm';
 import { costSplitUsd, normalizeUsage, costUsd as priceCostUsd } from '@corpus/core/llm/pricing';
 import { isLLMModelId } from '@corpus/core/llm/settings';
-import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
+import { apiRequestBridge, type McpEvent, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { rawDependenciesOf } from '@corpus/core/model/compat';
 import type { Authority } from '@corpus/core/model/provenance';
 import {
@@ -124,7 +124,7 @@ import {
 } from '../lib/typing/profile';
 import { buildStatementSpine, crossSectionStatementFlow } from '../lib/typing/statementSpine';
 import { deriveVoiceEdges } from '../lib/typing/voices';
-import { notesRefusal, yerushalmiOpenInEnv } from '../lib/yerushalmi-trial';
+import { notesRefusal } from '../lib/yerushalmi-trial';
 import {
   alignOutlineToSegments,
   flattenYerushalmiOutline,
@@ -173,6 +173,7 @@ import {
   type DafViewPiece,
   dafViewCacheControl,
   dafViewCompleteness,
+  dafViewResultFields,
   type EnumeratedPiece,
   pieceKey,
 } from './daf-view';
@@ -248,6 +249,7 @@ import {
 } from './question-limits';
 import {
   canonicalSlug,
+  generationOf,
   groundRabbiInstances,
   groundRabbiNames,
   lookupRelationships,
@@ -274,6 +276,7 @@ import { recordRecentJobError } from './recent-errors';
 import {
   isGenerationRequest,
   isTrustedRequest,
+  mcpBridgeEnv,
   pausedAiFields,
   pauseErrorMessage,
   pauseRetryAfterSec,
@@ -314,7 +317,7 @@ import {
   readCachedTalmudParallels,
   readCachedYerushalmi,
 } from './source-cache';
-import { correctServedParsed, correctServedResult } from './source-corrections';
+import { correctServedResult } from './source-corrections';
 import { computeCoverage, isKnownTractate } from './spine-coverage';
 import {
   isStagingOnlyId,
@@ -488,97 +491,18 @@ app.get('/api/usage/tanach-cost', (c) => {
 // forwards those reads to talmud.dev. Staging's own usage is thin and would
 // make every chart look empty.
 const PROD_USAGE_READS = /^\/api\/(usage(\/|$)|admin\/(cache-stats|llm-cost)$)/;
-// The two reads whose reader bug reports production sends only to a caller
-// holding the studio secret (routes/usage.ts). The caller's secret is passed on
-// for these and no others: admin/llm-cost?clear=1 is also forwarded, and it
-// deletes the cost ledger for a trusted caller.
-const PROD_REPORT_READS = /^\/api\/usage(\/backlog)?$/;
 app.use('/api/*', async (c, next) => {
   if (c.env.APP_ENV !== 'staging' || c.req.method !== 'GET') return next();
   const { pathname, search } = new URL(c.req.url);
   if (!PROD_USAGE_READS.test(pathname)) return next();
-  const secret = PROD_REPORT_READS.test(pathname) ? c.req.header('x-studio-secret') : undefined;
   const prod = await fetch(`https://talmud.dev${pathname}${search}`, {
-    headers: { accept: 'application/json', ...(secret ? { 'x-studio-secret': secret } : {}) },
+    headers: { accept: 'application/json' },
   });
-  const cacheControl = prod.headers.get('cache-control');
   return new Response(prod.body, {
     status: prod.status,
-    headers: {
-      'content-type': prod.headers.get('content-type') ?? 'application/json',
-      ...(cacheControl ? { 'cache-control': cacheControl } : {}),
-    },
+    headers: { 'content-type': prod.headers.get('content-type') ?? 'application/json' },
   });
 });
-
-// The Yerushalmi reader is a staging trial. Production answers nothing that
-// names a Yerushalmi tractate ("Jerusalem Talmud Berakhot", in any case) in its
-// path, its `tractate` query parameter or its JSON body's `tractate`, so no
-// page, note, translation or generation is ever served or started for it there.
-app.use('/api/*', async (c, next) => {
-  if (yerushalmiOpenInEnv(c.env)) return next();
-  const refuse = () => c.json({ error: 'not available here' }, 404);
-  let url: URL;
-  let path: string;
-  try {
-    url = new URL(c.req.url);
-    path = decodeURIComponent(url.pathname);
-  } catch {
-    return refuse();
-  }
-  // Check each part of the path except the route names themselves: the Bavli
-  // reader's Yerushalmi parallels live at /api/yerushalmi/<Bavli tractate>/<page>.
-  const parts = path.split('/').filter(Boolean);
-  if (parts.some((part) => !/^yerushalmi(-daf)?$/i.test(part) && looksLikeYerushalmi(part))) {
-    return refuse();
-  }
-  if (looksLikeYerushalmi(url.searchParams.get('tractate') ?? '')) return refuse();
-  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
-    const tractate = await bodyTractate(c.req.raw);
-    if (tractate !== null && looksLikeYerushalmi(tractate)) return refuse();
-  }
-  return next();
-});
-
-/**
- * The `tractate` field of a small JSON request body, or null. Reads at most
- * 64 KB of a copy of the body: every request that names a tractate is far
- * smaller, and a larger body is left whole for the route's own size limit.
- */
-async function bodyTractate(req: Request): Promise<string | null> {
-  if (!req.body) return null;
-  const declared = Number(req.headers.get('content-length') ?? '0');
-  if (declared > 64 * 1024) return null;
-  const reader = req.clone().body?.getReader();
-  if (!reader) return null;
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 64 * 1024) return null;
-      chunks.push(value);
-    }
-  } catch {
-    return null;
-  } finally {
-    reader.cancel().catch(() => {});
-  }
-  try {
-    const bytes = new Uint8Array(size);
-    let at = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, at);
-      at += chunk.byteLength;
-    }
-    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as { tractate?: unknown } | null;
-    return typeof parsed?.tractate === 'string' ? parsed.tractate : null;
-  } catch {
-    return null;
-  }
-}
 
 app.get('/api/health', (c) => c.json({ ok: true }));
 registerUsageReportRoutes(app);
@@ -614,25 +538,44 @@ app.get('/', async (c) => {
  * (env.LOADER) whose only outside access is the request bridge, which re-enters
  * this Hono app in-process for any /api/* path. The endpoint is public and gets
  * the untrusted safe subset; a trusted operator can forward an `x-studio-secret`
- * header on their MCP client to unlock the privileged /api/run knobs.
+ * header on their MCP client to unlock the privileged /api/run knobs. The
+ * owner reads reader bug reports this way and no other (GET /api/admin/reports,
+ * which checks isOwnerViaMcp).
  */
+/**
+ * The MCP event as the public MCP statistics record it. A connection holding
+ * the studio secret can read reader bug reports, and an error its script
+ * throws may quote one, so a tool call's error text is replaced. The call
+ * still counts as failed, or timed out. Protocol-level errors (version
+ * negotiation and the like) never carry script output and are kept as they
+ * are, since the statistics classify them by their text.
+ */
+export function publicMcpEvent(ev: McpEvent, ownerConnection: boolean): McpEvent {
+  if (!ownerConnection || !ev.error || ev.method !== 'tools/call') return ev;
+  return { ...ev, error: 'error in an owner session (text not recorded)' };
+}
+
 app.all('/mcp', async (c) => {
   if (!c.env.LOADER) {
     return c.json({ error: 'MCP unavailable: worker_loaders LOADER binding not configured' }, 503);
   }
   const studioSecret = c.req.header('x-studio-secret');
+  const ownerConnection = isTrustedRequest(c);
   return serveCodeModeMcp(c, {
     loader: c.env.LOADER,
     spec: TALMUD_OPENAPI,
     name: 'talmud',
     timeoutMs: MCP_EXECUTE_TIMEOUT_MS,
     onEvent: (ev) => {
-      c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev));
+      c.executionCtx.waitUntil(
+        recordMcpEvent(c.env.SURFACE, c.req.raw, publicMcpEvent(ev, ownerConnection)),
+      );
       c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'talmud', ev));
     },
     request: apiRequestBridge({
       app,
-      env: c.env,
+      // Marks these requests as coming through the MCP (see isOwnerViaMcp).
+      env: mcpBridgeEnv(c.env),
       waitUntil: (p) => c.executionCtx.waitUntil(p),
       ...(studioSecret ? { headers: { 'x-studio-secret': studioSecret } } : {}),
     }),
@@ -2754,8 +2697,11 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // notes replace them.
   let standIns = 0;
   const markCached = new Map<string, boolean>();
-  const depsOf = (res: RunResult | null) =>
-    (res as { deps_resolved?: Record<string, unknown> } | null)?.deps_resolved;
+  // How many instances each mark had in THIS read. The per-instance lists
+  // above were read a moment earlier; if a mark finished in between, the
+  // earlier list is empty while this read has instances, and the enrichments
+  // must count as missing, not as "nothing on this daf".
+  const markInstanceCount = new Map<string, number>();
 
   // Marks — one cache entry each. (Awaited before the enrichments pass below, so
   // markCached is populated when the per-instance cold check reads it.)
@@ -2770,6 +2716,8 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
       // reader re-runs it and the fresh write overwrites the junk.
       const res = raw && outputMatchesShallow(markOutputSchema(def), raw.parsed) ? raw : null;
       markCached.set(def.id, !!res);
+      const parsedInstances = (res?.parsed as { instances?: unknown } | null)?.instances;
+      markInstanceCount.set(def.id, Array.isArray(parsedInstances) ? parsedInstances.length : 0);
       // A translated stand-in is shown, but the daf still counts as missing it,
       // so opening the page writes the real note over it.
       if (res && isStandIn(res)) standIns += 1;
@@ -2778,15 +2726,16 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
       enumerated.push({
         producerId: def.id,
         cold: !res || isStandIn(res),
-        demandDriven: isExperimentalProducer(def.id),
+        demandDriven: notWarmedHere(def.id, c.env),
       });
       if (res) {
         pieces[pieceKey(def.id)] = {
           producerId: def.id,
           kind: 'mark',
           label: def.label ?? def.id,
-          // Source typo fixes apply to what is sent, never to what is cached.
-          parsed: await correctServedParsed(res.parsed),
+          // Correct parsed output and its JSON content together, without
+          // rewriting the cache or dropping rendering metadata.
+          ...dafViewResultFields(await correctServedResult(res)),
         };
       }
     }),
@@ -2802,15 +2751,18 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
       // view completeness (which gates the hard edge cache).
       // Experimental (dev-only) enrichments are treated the same way: never warmed.
       const demandDriven =
-        (def as { demand_driven?: boolean }).demand_driven === true ||
-        isExperimentalProducer(def.id);
+        (def as { demand_driven?: boolean }).demand_driven === true || notWarmedHere(def.id, c.env);
       if (perInstance) {
         const insts = instancesByMark.get(targetMark as string) ?? [];
         // Zero instances is "cold" ONLY if the parent mark itself isn't cached
         // yet (still warming). A cached-but-empty mark (this daf genuinely has no
         // pesukim/aggadata/…) is COMPLETE — nothing to render — so it must not
         // hold the whole view in the soft-cache tier forever.
-        let anyCold = insts.length === 0 ? !markCached.get(targetMark as string) : false;
+        let anyCold =
+          insts.length === 0
+            ? !markCached.get(targetMark as string) ||
+              (markInstanceCount.get(targetMark as string) ?? 0) > 0
+            : false;
         await Promise.all(
           insts.map(async (inst) => {
             const instanceId = await instanceIdOf(inst);
@@ -2831,9 +2783,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
                 label: def.label,
                 instanceId,
                 instanceLabel: instanceLabel((inst as { fields?: Record<string, unknown> }).fields),
-                parsed: res.parsed,
-                content: res.content,
-                deps_resolved: depsOf(res),
+                ...dafViewResultFields(await correctServedResult(res)),
               };
             } else {
               anyCold = true;
@@ -2854,9 +2804,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
             producerId: def.id,
             kind: 'enrichment',
             label: def.label,
-            parsed: res.parsed,
-            content: res.content,
-            deps_resolved: depsOf(res),
+            ...dafViewResultFields(await correctServedResult(res)),
           };
         }
       }
@@ -4096,7 +4044,8 @@ export async function readCachedResult(env: Bindings, key: string): Promise<RunR
     const tractate = canonicalTractateName(rabbiKey[1]);
     const segments = await cachedSegmentsHe(env, tractate, rabbiKey[2]);
     if (!segments) return stored as RunResult;
-    const parsed = filterRabbiBoundaries(stored.parsed, segments.join('\n'));
+    let parsed = filterRabbiBoundaries(stored.parsed, segments.join('\n'));
+    if (isYerushalmiTractate(tractate)) parsed = repairYerushalmiRabbis(parsed, segments);
     if (parsed !== stored.parsed) {
       return { ...stored, parsed, content: JSON.stringify(parsed) } as RunResult;
     }
@@ -4580,6 +4529,117 @@ export function postProcessRabbi(
   };
 }
 
+/**
+ * Plain names the Yerushalmi's own discussion uses for a different sage than
+ * the Bavli does. Each entry names its source. Used only on Yerushalmi pages.
+ */
+const YERUSHALMI_USAGE: ReadonlyArray<{ he: string; slug: string }> = [
+  // Sefaria, topic "rabbi-yose-b-zevida" (read 2026-12-20): "It has been
+  // suggested that when the Talmud Yerushalmi says R. Yose, it is referring to
+  // him." Sefaria also lists "Rabbi Yose" / "רבי יוסי" among his names. The
+  // Bavli's plain "Rabbi Yose" is Rabbi Yose b. Chalafta, the tanna.
+  { he: 'רבי יוסי', slug: 'rabbi-yosei-bar-zevida' },
+];
+// Words that mark a mention as quoted tannaitic material (a Mishnah or a
+// baraita) rather than the Yerushalmi's own discussion.
+const TANNAITIC_BEFORE: ReadonlySet<string> = new Set([
+  'תני',
+  'ותני',
+  'דתני',
+  'תנא',
+  'תניא',
+  'דברי',
+  'כדברי',
+  'מתניתא',
+]);
+const TANNAITIC_AFTER: ReadonlySet<string> = new Set(['אומר', 'אומרים']);
+
+/**
+ * Count the standalone mentions of `name` on a Yerushalmi page by layer: in the
+ * discussion, or in tannaitic material (a passage that opens "משנה", a mention
+ * shortly after "תני" / "דברי" and the like, or "X אומר"). Mentions inside a
+ * longer name, or followed by a patronymic, are not counted. Names are
+ * normalized Hebrew.
+ */
+function yerushalmiMentionLayers(
+  segmentsHe: readonly string[],
+  name: string,
+  longer: readonly string[],
+): { discussion: number; tannaitic: number } {
+  const out = { discussion: 0, tannaitic: 0 };
+  for (const segment of segmentsHe) {
+    const text = normalizeHe(expandAbbreviations(segment));
+    const mishnah = /^משנה(\s|$)/.test(text);
+    for (const at of standaloneMentions(text, name, longer, { patronymic: true })) {
+      // A few words back, so "תני אמר רבי יוסי" still reads as a baraita.
+      const before = text.slice(0, at).trim().split(/\s+/).slice(-3);
+      const after =
+        text
+          .slice(at + name.length)
+          .trim()
+          .split(/\s+/, 1)[0] ?? '';
+      const quoted = before.some((w) => TANNAITIC_BEFORE.has(w)) || TANNAITIC_AFTER.has(after);
+      if (mishnah || quoted) out.tannaitic++;
+      else out.discussion++;
+    }
+  }
+  return out;
+}
+
+/**
+ * Yerushalmi corrections to a rabbi mark, after grounding and on every read of
+ * a saved one (so pages already written are corrected without rewriting them):
+ * - drop a sage whose name appears on the page only inside a longer name of
+ *   another sage here ("רבי יוסי" only inside "רבי יוסי בר בון");
+ * - a plain name the Yerushalmi uses for another sage (YERUSHALMI_USAGE), seen
+ *   only in the page's own discussion, becomes that sage: name, slug, canonical
+ *   and generation follow him, so his card and notes are his. The printed
+ *   Hebrew (nameHe) stays, so the underline still finds it.
+ * Returns the same object when nothing changes.
+ */
+export function repairYerushalmiRabbis(parsed: unknown, segmentsHe: readonly string[]): unknown {
+  const p = parsed as { instances?: Array<{ fields?: Record<string, unknown> }> } | null;
+  if (!p || !Array.isArray(p.instances)) return parsed;
+  const names = p.instances.map((i) =>
+    normalizeHe(expandAbbreviations(String(i.fields?.nameHe ?? ''))),
+  );
+  const page = segmentsHe.map((seg) => normalizeHe(expandAbbreviations(seg))).join(' ');
+  let changed = false;
+  const instances: typeof p.instances = [];
+  p.instances.forEach((inst, i) => {
+    const name = names[i];
+    const others = name ? names.filter((other) => other && other !== name) : [];
+    // Named on the page, but never on his own: only inside another sage's name.
+    const mentioned = name ? standaloneMentions(page, name, []).length > 0 : false;
+    if (mentioned && standaloneMentions(page, name, others, { patronymic: true }).length === 0) {
+      changed = true;
+      return;
+    }
+    const usage = name ? YERUSHALMI_USAGE.find((u) => normalizeHe(u.he) === name) : undefined;
+    if (usage && inst.fields?.slug !== usage.slug) {
+      const layers = yerushalmiMentionLayers(segmentsHe, name, others);
+      if (layers.discussion > 0 && layers.tannaitic === 0) {
+        const canonical = slugToName(usage.slug);
+        instances.push({
+          ...inst,
+          fields: {
+            ...inst.fields,
+            name: canonical,
+            slug: usage.slug,
+            canonical,
+            generation: generationOf(usage.slug) ?? inst.fields?.generation,
+            genSource: 'yerushalmi-usage',
+          },
+        });
+        changed = true;
+        return;
+      }
+    }
+    instances.push(inst);
+  });
+  return changed ? { ...p, instances } : parsed;
+}
+
 // After grounding: fill an 'unknown' generation from the rabbi-places registry
 // ONLY for instances the hierarchy registry has no opinion on (genSource
 // 'none') — so a model-missed later authority (Rashi, a named Gaon, …) still
@@ -4885,6 +4945,9 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         // grounding had no opinion on (genSource 'none') from rabbi-places.
         parsed = groundRabbiInstances(parsed);
         parsed = fillUngroundedGenerations(parsed);
+        if (isYerushalmiTractate(a.tractate)) {
+          parsed = repairYerushalmiRabbis(parsed, slice.segments_he);
+        }
       } else if (parsed && a.def.id === 'places') {
         // Places have no global gazetteer — log every observed location to the
         // "needs global enrichment" backlog so we can see what to add over time.
@@ -5228,7 +5291,7 @@ async function runMarkOnce(
   if (!producerRunsOn(def.id, tractate)) {
     throw new Error(`mark ${def.id} does not apply to ${tractate}`);
   }
-  assertNotesAllowed(rc.env, def.id, tractate, page);
+  assertNotesAllowed(def.id, tractate, page);
   const res = (await runProducer(RUN_PORTS, rc, 'mark', def, tractate, page, undefined, {
     bypassCache,
     lang: rc.lang,
@@ -5339,7 +5402,7 @@ async function runEnrichmentOnce(
   if (isStagingOnlyId(def.id) && stagingOnlyBlockedInRun(rc.env)) {
     throw new StagingOnlyProducerError(def.id);
   }
-  assertNotesAllowed(rc.env, def.id, tractate, page);
+  assertNotesAllowed(def.id, tractate, page);
   const effInput = isWholeDafEnrichment(def) ? { fields: {} } : markInput;
   const res = (await runProducer(RUN_PORTS, rc, 'enrich', def, tractate, page, effInput, {
     bypassCache,
@@ -5618,19 +5681,31 @@ export async function cacheKeyForRunBody(
  */
 const BAVLI_ONLY_PRODUCERS = new Set(['yerushalmi']);
 
-/** The generation chokepoint for the Yerushalmi trial: never on production, and
- *  only on the trial pages (see yerushalmi-trial.ts). Bavli pages always pass. */
-function assertNotesAllowed(env: Bindings, id: string, tractate: string, page: string): void {
-  if (isYerushalmiTractate(tractate) && !yerushalmiOpenInEnv(env)) {
-    throw new StagingOnlyProducerError(id);
-  }
-  const refusal = notesRefusal(env, tractate, page);
+/** The generation chokepoint for the Yerushalmi trial: only the trial pages,
+ *  and never a lookalike name (see yerushalmi-trial.ts). Bavli pages always
+ *  pass. Who may start notes is decided at the door, not here. */
+function assertNotesAllowed(id: string, tractate: string, page: string): void {
+  const refusal = notesRefusal(tractate, page);
   if (refusal) throw new Error(`${id}: ${refusal}`);
 }
 export function producerRunsOn(id: string, tractate: string): boolean {
   if (!isYerushalmiTractate(tractate)) return true;
   const target = findCodeEnrichment(id)?.target_mark ?? id;
   return !BAVLI_ONLY_PRODUCERS.has(id) && !BAVLI_ONLY_PRODUCERS.has(target);
+}
+
+/**
+ * Producers this environment never generates in the background: experimental
+ * (dev-only) ones everywhere, and staging-only ones (Questions, every
+ * suggested-questions and Q&A producer, archived marks) wherever they are
+ * blocked, which is production. The warm workflow skips them, and the daf view
+ * does not count them as missing. Without this, production scheduled the
+ * staging-only `questions` mark, which refuses to run there, so the workflow
+ * stopped partway, and every new daf stayed "partial" waiting for notes that
+ * can never be written.
+ */
+export function notWarmedHere(id: string, env: { APP_ENV?: string }): boolean {
+  return isExperimentalProducer(id) || (isStagingOnlyId(id) && stagingOnlyBlockedInRun(env));
 }
 
 export function isExperimentalProducer(id: string): boolean {
@@ -5698,7 +5773,7 @@ app.post('/api/run', async (c) => {
   if (!isValidAmud(body.tractate, body.page)) {
     return c.json({ error: `unknown daf: ${body.tractate} ${body.page}` }, 404);
   }
-  const refusal = notesRefusal(c.env, body.tractate, body.page);
+  const refusal = notesRefusal(body.tractate, body.page);
   if (refusal) return c.json({ error: refusal }, 404);
   const askedFor = body.mark_id ?? body.enrichment_id;
   if (askedFor && !producerRunsOn(askedFor, body.tractate)) {
@@ -6095,7 +6170,7 @@ app.post('/api/warm-daf', async (c) => {
   const raw = parsed.value;
   const body = raw as { tractate?: string; page?: string; lang?: string };
   if (!body.tractate || !body.page) return c.json({ error: 'tractate and page required' }, 400);
-  const refusal = notesRefusal(c.env, body.tractate, body.page);
+  const refusal = notesRefusal(body.tractate, body.page);
   if (refusal) return c.json({ error: refusal }, 404);
   if (!c.env.ENRICHMENT_QUEUE)
     return c.json({ error: 'ENRICHMENT_QUEUE binding not available' }, 503);
@@ -6699,6 +6774,53 @@ export function sanitizeNameHe(nameHe: string): string {
   return keep.join(' ').trim();
 }
 
+/** Words after a name that make it someone else's: a patronymic ("רבי יוסי בר בון"). */
+const NAME_PATRONYMIC: ReadonlySet<string> = new Set(['בר', 'בן', 'ברבי', 'בריה', 'בי']);
+/** One or two letters fused to the front of a name ("ורבי", "דרבי"). */
+const NAME_PREFIX = /^[ודלכשבמה]{1,2}$/;
+
+/**
+ * Start positions of the mentions of `name` on its own in normalized Hebrew
+ * `text`, one per occurrence, so overlapping longer names never double-count.
+ * A mention may carry a fused prefix ("ורבי יוסי"). It is not on its own when
+ * it begins a longer name in `longer` that continues the same person's name
+ * ("רבי יוסי בר בון"; a pair like "רבי אמי ורבי אסי" names two people and does
+ * not count), or is itself a son's patronymic ("ברבי יוסי", "בר רבי יוסי").
+ * With `patronymic`, a mention followed by a patronymic word ("רבי יוסי בר ...")
+ * is also not on its own, even when that longer name is not in `longer`.
+ */
+export function standaloneMentions(
+  text: string,
+  name: string,
+  longer: Iterable<string>,
+  opts: { patronymic?: boolean } = {},
+): number[] {
+  if (!name) return [];
+  const covering = [...longer].filter(
+    (l) => l.startsWith(`${name} `) && !/^ו(רבי|רב|רבן|רבנן)(\s|$)/.test(l.slice(name.length + 1)),
+  );
+  const out: number[] = [];
+  for (let from = 0; ; ) {
+    const at = text.indexOf(name, from);
+    if (at < 0) break;
+    from = at + 1;
+    const end = at + name.length;
+    if (end < text.length && !/\s/.test(text[end])) continue;
+    let wordStart = at;
+    while (wordStart > 0 && !/\s/.test(text[wordStart - 1])) wordStart--;
+    const prefix = text.slice(wordStart, at);
+    if (prefix && !NAME_PREFIX.test(prefix)) continue;
+    if (prefix.endsWith('ב') && name.startsWith('רבי')) continue; // "ברבי X": son of X
+    const before = text.slice(0, wordStart).trim().split(/\s+/).pop() ?? '';
+    if (before === 'בר' || before === 'בן' || before === 'בריה') continue;
+    if (covering.some((l) => text.startsWith(l, at))) continue;
+    const next = text.slice(end).trim().split(/\s+/, 1)[0] ?? '';
+    if (opts.patronymic && NAME_PATRONYMIC.has(next)) continue;
+    out.push(at);
+  }
+  return out;
+}
+
 // Scan the daf's Hebrew text for canonical rabbi forms and return any that
 // don't already appear in the model's output. Generation is left 'unknown'
 // for now — they still get a grey underline and show up in the timeline.
@@ -6723,6 +6845,11 @@ export function augmentWithKnownRabbis(
     if (seenHe.has(k.nameHeNorm)) continue;
     if (crossesBoundary(k.nameHe)) continue;
     if (countGuardedMatches(textNorm, k.nameHeNorm, k.guard) === 0) continue;
+    // Some full names are short ("רבי יוסי" is Rabbi Yose b. Chalafta's whole
+    // name). When every occurrence sits inside a longer name already found
+    // ("רבי יוסי בר בון"), that sage is not on the daf.
+    if (standaloneMentions(textNorm, k.nameHeNorm, seenHe, { patronymic: true }).length === 0)
+      continue;
     added.push({ name: k.name, nameHe: k.nameHe, generation: 'unknown' });
     seenHe.add(k.nameHeNorm);
   }
@@ -6734,23 +6861,12 @@ export function augmentWithKnownRabbis(
   for (const [short, entries] of KNOWN_RABBIS_HE_SHORT) {
     if (seenHe.has(short)) continue;
     if (crossesBoundary(short)) continue;
-    const shortCount = countHebrewWordBoundaryMatches(textNorm, short);
-    if (shortCount === 0) continue;
+    if (countHebrewWordBoundaryMatches(textNorm, short, 1) === 0) continue;
     // Skip the occurrences that are just the inside of a longer already-seen
     // name (the daf says "רבי תנחום בר חנילאי", which the full pass already
-    // added) — OCCURRENCE-AWARE: each occurrence of a covering longer form
-    // accounts for exactly one short-form occurrence (the longer form's own
-    // word-boundary match contains one). Only skip the short form entirely
-    // when EVERY short occurrence is accounted for; a daf that carries
-    // "רבן יוחנן בן זכאי" AND a later standalone "רבן יוחנן" still gets the
-    // standalone mention.
-    let coveredCount = 0;
-    for (const s of seenHe) {
-      if (!s.startsWith(`${short} `)) continue;
-      coveredCount += countHebrewWordBoundaryMatches(textNorm, s, shortCount - coveredCount);
-      if (coveredCount >= shortCount) break;
-    }
-    if (coveredCount >= shortCount) continue;
+    // added). A daf that carries "רבן יוחנן בן זכאי" AND a later standalone
+    // "רבן יוחנן" still gets the standalone mention.
+    if (standaloneMentions(textNorm, short, seenHe).length === 0) continue;
     const unique = entries.length === 1 ? entries[0] : null;
     added.push({
       // Unique mapping → the registry entry's canonical name (this IS that
@@ -7570,7 +7686,7 @@ app.post('/api/admin/translate-fill/:tractate/:page', async (c) => {
   const page = c.req.param('page');
   if (!isValidAmud(tractate, page))
     return c.json({ error: `unknown daf: ${tractate} ${page}` }, 404);
-  const refusal = notesRefusal(c.env, tractate, page);
+  const refusal = notesRefusal(tractate, page);
   if (refusal) return c.json({ error: refusal }, 404);
   const requested = parseLang(c.req.query('lang'));
   const lang = requested === 'en' ? 'fr' : requested;
@@ -7935,7 +8051,7 @@ async function processEnrichmentJob(
   // A queued job for a Yerushalmi page outside the trial (or on production),
   // or for a lookalike name, does no work at all, not even the deep warm's
   // links and bridges.
-  const refusal = notesRefusal(env, job.tractate, job.page);
+  const refusal = notesRefusal(job.tractate, job.page);
   if (refusal) {
     await writeResult({ status: 'error', error: refusal });
     return;
@@ -8123,17 +8239,18 @@ export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams>
     const lang: ContentLang = parseLang(event.payload.lang);
     // Whoever started it, a Yerushalmi page outside the trial (or a lookalike
     // name) generates nothing.
-    if (notesRefusal(this.env, tractate, page)) return;
+    if (notesRefusal(tractate, page)) return;
     const wrapped = wrapEnv(withStaging(this.env));
-    // Experimental (dev-only) producers are never generated in the background.
+    // Experimental (dev-only) producers, and staging-only ones where they are
+    // blocked, are never generated in the background (see notWarmedHere).
     const marksLite = CODE_MARKS.filter(
-      (m) => !isExperimentalProducer(m.id) && producerRunsOn(m.id, tractate),
+      (m) => !notWarmedHere(m.id, this.env) && producerRunsOn(m.id, tractate),
     ).map((m) => ({
       id: m.id,
       anchor: (m as { anchor?: string }).anchor,
     }));
     const enrichLite = CODE_ENRICHMENTS.filter(
-      (e) => !isExperimentalProducer(e.id) && producerRunsOn(e.id, tractate),
+      (e) => !notWarmedHere(e.id, this.env) && producerRunsOn(e.id, tractate),
     ).map((e) => ({
       id: e.id,
       scope: e.scope,

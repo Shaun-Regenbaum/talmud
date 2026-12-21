@@ -3,7 +3,7 @@
  *
  * A chapter is /chapter/<Book>/<chapter>, with the spaces in a book name
  * written as underscores, the way Sefaria writes them: /chapter/I_Samuel/3.
- * The other pages are plain paths: /usage, /align, /connect. Reader options
+ * The other pages are plain paths: /usage, /align, /connect, /changelog. Reader options
  * such as ?lang=he and ?nikud=0 stay in the query string.
  *
  * Build in-app links with these helpers, never by hand, so an address only
@@ -21,7 +21,7 @@ import { chapterHref } from '@corpus/core/links/tanach';
 export { bookFromSlug, bookToSlug, chapterHref } from '@corpus/core/links/tanach';
 
 /** Pages with their own address, besides the reader. */
-export const PAGES = ['usage', 'align', 'connect'] as const;
+export const PAGES = ['usage', 'align', 'connect', 'changelog'] as const;
 export type PageName = (typeof PAGES)[number];
 
 /**
@@ -40,6 +40,16 @@ export function alignHref(book: string, chapter: number, lang?: 'en' | 'he'): st
   const query = new URLSearchParams({ book, chapter: String(chapter) });
   if (lang) query.set('lang', lang);
   return `${pageHref('align')}?${query}`;
+}
+
+/**
+ * The release history, remembering the chapter its "back to reader" link
+ * returns to: /changelog?book=Genesis&chapter=1.
+ */
+export function changelogHref(book: string, chapter: number, lang?: 'en' | 'he'): string {
+  const query = new URLSearchParams({ book, chapter: String(chapter) });
+  if (lang) query.set('lang', lang);
+  return `${pageHref('changelog')}?${query}`;
 }
 
 /**

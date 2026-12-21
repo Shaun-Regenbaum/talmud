@@ -1,6 +1,7 @@
 import type { Lemma } from '../lib/wordLens';
 
 const messages = {
+  changelog: { en: 'Changelog', he: 'יומן שינויים' },
   'study.allow': {
     en: 'Allow anonymous study counts on this browser',
     he: 'לאפשר ספירת פעולות לימוד ללא זיהוי בדפדפן הזה',

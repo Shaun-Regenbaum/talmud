@@ -10,7 +10,7 @@
 - [ ] `pnpm typecheck`
 - [ ] `pnpm test`
 - [ ] `pnpm build`
-- [ ] Added an entry to `packages/talmud/src/lib/changelog.ts` (CI refuses changes to app code without one)
+- [ ] Added an entry to `packages/ui/src/changelog.ts` (CI refuses changes to app code without one)
 - [ ] Looked at it in the browser (attach a screenshot for anything visible)
 
 ## Things a reviewer should know
