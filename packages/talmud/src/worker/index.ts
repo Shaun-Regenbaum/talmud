@@ -169,6 +169,7 @@ import { fetchCommentaryWorks, registerCommentaryRoutes } from './commentary';
 import { collectContext } from './context-providers';
 import { cronHeavyPhase } from './cron-schedule';
 import { recordEnrichmentDafIndex, recordMarkDafIndex } from './daf-index';
+import { withDafPreload } from './daf-shell';
 import {
   type DafViewPiece,
   dafViewCacheControl,
@@ -533,6 +534,22 @@ app.get('/', async (c) => {
       headers: { location: to, 'cache-control': 'private, no-store' },
     });
   return c.env.ASSETS.fetch(c.req.raw);
+});
+
+// A daf page is the same app shell, plus a hint to start fetching that daf's
+// text right away (daf-shell.ts). wrangler's run_worker_first lists /daf/* so
+// these requests reach the Worker; everything else about the shell is the
+// asset pipeline's.
+app.get('/daf/*', async (c) => {
+  const shell = await c.env.ASSETS.fetch(new Request(new URL('/', c.req.url)));
+  if (!shell.ok || !shell.headers.get('content-type')?.includes('text/html')) return shell;
+  const headers = new Headers(shell.headers);
+  headers.delete('content-length');
+  headers.delete('etag');
+  return new Response(withDafPreload(await shell.text(), new URL(c.req.url).pathname), {
+    status: 200,
+    headers,
+  });
 });
 
 /**

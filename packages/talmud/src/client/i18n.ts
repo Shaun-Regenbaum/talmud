@@ -18,8 +18,6 @@
 import { CONTENT_LANGS, type ContentLang, isContentLang } from '@corpus/core/cache/lang';
 import { createSignal } from 'solid-js';
 import { detectBrowserLang } from '../lib/browserLang';
-import { ES } from './i18n-es';
-import { FR } from './i18n-fr';
 import { goTo } from './navigate';
 
 /** One language runs the whole page: the interface text, the cards the
@@ -56,6 +54,36 @@ function initialLang(): UiLang {
 }
 
 const [uiLang, setLangSignal] = createSignal<UiLang>(initialLang());
+
+/**
+ * French and Spanish interface text, each in its own file. Most readers use
+ * English or Hebrew, so these are fetched only when someone picks the
+ * language. Until a file arrives, t() shows the English text.
+ */
+type PackLang = 'es' | 'fr';
+const [packs, setPacks] = createSignal<Partial<Record<PackLang, Record<string, string>>>>({});
+const packLoads = new Map<PackLang, Promise<void>>();
+
+/** Fetch a language's interface text, once. Settles when it is ready, or
+ *  when it failed (English stays, and the next call tries again). */
+export function loadLangPack(l: UiLang): Promise<void> {
+  if (l !== 'es' && l !== 'fr') return Promise.resolve();
+  let load = packLoads.get(l);
+  if (!load) {
+    const pack =
+      l === 'es' ? import('./i18n-es').then((m) => m.ES) : import('./i18n-fr').then((m) => m.FR);
+    load = pack.then(
+      (text) => {
+        setPacks((cur) => ({ ...cur, [l]: text }));
+      },
+      () => {
+        packLoads.delete(l);
+      },
+    );
+    packLoads.set(l, load);
+  }
+  return load;
+}
 
 /**
  * The buttons the language switch shows, in order: the left-to-right languages
@@ -100,6 +128,7 @@ applyLangToUrl(uiLang());
 
 export function setLang(next: UiLang): void {
   if (next === uiLang()) return;
+  void loadLangPack(next);
   setLangSignal(next);
   if (typeof window !== 'undefined') {
     try {
@@ -3516,7 +3545,7 @@ export type CatalogKey = keyof typeof CATALOG;
 export function t(key: string, params?: Record<string, string | number>): string {
   const entry = (CATALOG as Record<string, Entry>)[key];
   const ui = uiLang();
-  const translations = ui === 'es' ? ES : ui === 'fr' ? FR : undefined;
+  const translations = ui === 'es' || ui === 'fr' ? packs()[ui] : undefined;
   let s = entry ? (translations?.[key] ?? (ui === 'he' ? entry.he : entry.en)) : key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
