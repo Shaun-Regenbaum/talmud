@@ -23,6 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-21',
     title: 'Tanach’s spend charts match its spend card',
     body: 'On tanach.dev’s Cost tab the two charts now draw the same 30 days as the "Spent on AI" card above them, from the same record. On staging they show the live site’s numbers like the rest of the page. Counting a month of spend for the first time is also gentler on the sites.',
+    pr: 1026,
   },
   {
     date: '2026-12-21',
