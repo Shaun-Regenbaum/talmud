@@ -157,6 +157,8 @@ function dashboardResponse(c: Context<{ Bindings: Env }>) {
   const url = new URL(c.req.url);
   const target = new URL(url.origin);
   target.pathname = url.pathname.slice(dashboardPrefix.length);
+  // The page's site switch. Nothing else in the query is passed on.
+  if (url.searchParams.get('site') === 'tanach') target.searchParams.set('site', 'tanach');
   const headers = new Headers();
   const site = c.req.header('sec-fetch-site');
   if (site) headers.set('sec-fetch-site', site);

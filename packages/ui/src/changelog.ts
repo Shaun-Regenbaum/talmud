@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'One site switch for the whole Analytics page',
+    body: 'The Analytics page now has a talmud.dev / tanach.dev switch in its header, and every tab follows it. Traffic, MCP, API and Study journeys show the same screen for either site. Tanach’s Cost tab now also lists its recorded charges. Tanach has no Health numbers yet, and the tab says so.',
+    pr: 1009,
+  },
+  {
+    date: '2026-12-21',
     title: 'Hebrew moves to the end of the language switch',
     body: 'On talmud.dev the language switch now reads EN, FR, ES, then Hebrew. The three languages written left to right sit together, and Hebrew, the one written right to left, comes last.',
     pr: 1007,
