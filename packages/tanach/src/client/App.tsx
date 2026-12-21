@@ -1517,19 +1517,17 @@ export function App(props: AppProps = {}): JSX.Element {
         />
       </Show>
 
-      {/* First-visit nudge offering the guided tour (/tutorial). It sits above the
+      {/* First-visit offer of the guided tour (/tutorial). It sits above the
           text's own container, not inside it: the margin titles and icons are
-          placed by measuring inside that container, and the bar going away must
-          not leave them a row out of line. */}
+          placed by measuring inside that container. It renders nothing once
+          dismissed, so no wrapper is left behind to shift the page. */}
       <Show when={!props.tour && loc().view === 'scroll' && data()}>
-        <div class="tour-banner-row">
-          <TourBanner
-            text={t('tour.banner.text', loc().lang)}
-            action={t('tour.banner.action', loc().lang)}
-            dismissLabel={t('tour.banner.dismiss', loc().lang)}
-            href={`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`}
-          />
-        </div>
+        <TourBanner
+          text={t('tour.banner.text', loc().lang)}
+          action={t('tour.banner.action', loc().lang)}
+          dismissLabel={t('tour.banner.dismiss', loc().lang)}
+          href={`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`}
+        />
       </Show>
 
       {/* Scroll — Sefer Torah columns with Masoretic parsha breaks */}

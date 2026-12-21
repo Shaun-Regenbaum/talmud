@@ -7,16 +7,19 @@
   align-items: center;
   justify-content: center;
   gap: 0 6px;
-  margin: 0 0 0.25rem;
+  margin: 0 0 6px;
   color: var(--muted);
-  font: 13px / 1.4 var(--font-ui, system-ui, sans-serif);
+  font: 13px / 18px var(--font-ui, system-ui, sans-serif);
   text-align: center;
 }
 .tour-banner-text {
   min-width: 0;
 }
-/* Padding makes the link and the × easy to tap without making them look big. */
+/* Padding makes the link and the × easy to tap. The matching negative margin
+   keeps that room out of the layout, so the line is only as tall as its text
+   and pushes the page down as little as possible. */
 .tour-banner-action {
+  margin: -8px 0;
   padding: 8px 2px;
   color: var(--accent);
   text-decoration: underline;
@@ -27,6 +30,7 @@
   text-decoration-color: currentColor;
 }
 .tour-banner-dismiss {
+  margin: -8px -6px -8px 0;
   padding: 8px 10px;
   border: none;
   background: transparent;
