@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'One clear paragraph on each rare-word card',
+    body: 'On tanach.dev, 1,700 word cards had two paragraphs that said much the same thing. Each now has one paragraph that says it once. The short meaning at the top of 324 cards no longer carries a verse or a commentator’s name. The paragraph below says where and who.',
+  },
+  {
+    date: '2026-12-21',
     title: 'One plain spend number on the Cost tab',
     body: 'The Cost tab on both sites now opens with one card: what the AI calls cost over the last 30 days. One line under it says how many calls that covers and which are left out. It replaces the "current key" card and the large "Recorded charges" box. Opening the tab no longer slows the sites down either: the old count of charges blocked other work for about seven seconds each time. The Traffic tab can now show tanach.dev’s visits.',
     pr: 1021,
