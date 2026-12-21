@@ -136,6 +136,34 @@ describe('fetchZoneActivity for tanach.dev', () => {
     expect((await fetchZoneActivity(env, 30)).totals?.day.requests).toBe(100);
   });
 
+  it('reads Tanach’s zone with Tanach’s own token, and Talmud’s zones with the main one', async () => {
+    const tokens: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: { headers: Record<string, string>; body: string }) => {
+        tokens.push(`${JSON.parse(init.body).variables.zoneTag}=${init.headers.authorization}`);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => zoneResponse([{ date: '2026-06-02', requests: 1, uniques: 1 }]),
+        } as unknown as Response;
+      }),
+    );
+    const env = {
+      CF_ZONE_ANALYTICS_TOKEN: 'main',
+      CF_ZONE_ANALYTICS_TOKEN_TANACH: 'tanach-only',
+      CF_ZONE_TAG: 'A',
+      CF_ZONE_TAG_TANACH: 'T',
+    };
+    await fetchZoneActivity(env, 30, 'tanach');
+    await fetchZoneActivity(env, 30, 'talmud');
+    expect(tokens).toEqual(['T=Bearer tanach-only', 'A=Bearer main']);
+    // Without its own token, Tanach falls back to the main one.
+    tokens.length = 0;
+    await fetchZoneActivity({ ...env, CF_ZONE_ANALYTICS_TOKEN_TANACH: undefined }, 30, 'tanach');
+    expect(tokens).toEqual(['T=Bearer main']);
+  });
+
   it('names the missing var when the Tanach zone is not set', async () => {
     const act = await fetchZoneActivity({ ...TOK, CF_ZONE_TAG: 'A' }, 30, 'tanach');
     expect(act.configured).toBe(false);

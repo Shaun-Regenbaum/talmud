@@ -72,6 +72,9 @@ interface ZoneEnv {
   CF_ZONE_ANALYTICS_TOKEN?: string;
   CF_ZONE_TAG?: string;
   CF_ZONE_TAG_TANACH?: string;
+  /** A token that can read tanach.dev's zone. The main token was made for
+   *  Talmud's two zones and Cloudflare refuses it for this one. */
+  CF_ZONE_ANALYTICS_TOKEN_TANACH?: string;
 }
 
 /** The two readers the dashboard reports on. */
@@ -203,7 +206,10 @@ export async function fetchZoneActivity(
   days = 30,
   site: UsageSite = 'talmud',
 ): Promise<ZoneActivity> {
-  const token = env.CF_ZONE_ANALYTICS_TOKEN || env.CF_ANALYTICS_TOKEN;
+  const token =
+    (site === 'tanach' && env.CF_ZONE_ANALYTICS_TOKEN_TANACH) ||
+    env.CF_ZONE_ANALYTICS_TOKEN ||
+    env.CF_ANALYTICS_TOKEN;
   const zoneVar = ZONE_VAR[site];
   const zoneTags = (env[zoneVar] ?? '')
     .split(',')
