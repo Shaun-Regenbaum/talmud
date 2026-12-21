@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'See the daf right away on a phone',
+    body: 'A daf page now arrives with the daf already drawn, in its printed shape, so a phone shows it in about a second instead of two and a half. The page becomes tappable when the rest of the site has loaded, at the same moment as before.',
+    pr: 1023,
+  },
+  {
+    date: '2026-12-21',
     title: 'MCP moves into the API tab, and callers get plain names',
     body: 'On the Analytics page the MCP tab is now part of the API tab. Each caller has a plain name, one line saying what kind of caller it is, and a logo when it has one. The long day-by-day list of requests is now three small charts. The table can also start saying where calls come from: from today a call made by another website’s page records that site’s public name, and a call made by a script or server records who owns its network. Nothing new is recorded about readers.',
     pr: 1024,

@@ -79,17 +79,14 @@ import { type ReaderDaf, withCommentaryLinks } from './dafCommentary';
 import { cancelPrefetch, prefetchDaf } from './dafPrefetch';
 import { setDafRunsTarget } from './dafRunsStore';
 import { openDafView } from './dafViewStore';
-import { ensureMasechetIncipit } from './ensureMasechetIncipit';
 import { GutterIcons, type GutterKind } from './GutterIcons';
 import { GutterOverlay } from './GutterOverlay';
 import type { GenerationId } from './generations';
 import { buildTokenRange } from './highlightRange';
 import { lang, setLang, t, UI_LANGS, uiLang } from './i18n';
 import { injectCheckedNames } from './injectCheckedNames';
-import { injectHadran } from './injectHadran';
 import { injectInitialNames } from './injectInitialNames';
 import { type GenerationRabbi, injectRabbiUnderlines } from './injectRabbiUnderlines';
-import { injectSegmentMarkers } from './injectSegmentMarkers';
 import { inspectRequest } from './inspectBridge';
 import { enqueueEnrichmentRun } from './MarkEnrichmentCards';
 import MarksRegistryPanel, {
@@ -100,6 +97,7 @@ import MarksRegistryPanel, {
 import { MobileShelf } from './MobileShelf';
 import { goTo } from './navigate';
 import { PagePins } from './pagePins';
+import { prepareDafTexts } from './prepareDaf';
 import { TextZoomControl } from './TextZoomControl';
 import { findTappedPhrase, readingRanges, type TappedPhrase } from './tappedPhrase';
 import {
@@ -112,11 +110,11 @@ import {
   zoomOut,
 } from './textZoom';
 import './reader-controls.css';
-import { boldDibburHamatchil, boldSectionOpeners } from './boldOpeners';
 import RunTreeDock from './RunTreeDock';
 import { recordStage } from './rendererActivity';
 import { applyMarkRenderers } from './renderers/dispatch';
 import { buildSeedMarks } from './seed-marks';
+import { revealReader } from './serverDaf';
 import type {
   AggadataResult,
   ChartResult,
@@ -130,7 +128,6 @@ import { ACCENTS } from './sidebar/primitives';
 import { TranslationPopup, type TranslationScope } from './TranslationPopup';
 import { TutorialBanner } from './TutorialBanner';
 import TypeProfilePanel from './TypeProfilePanel';
-import { tokenizeHebrewHtml } from './tokenize';
 import {
   hasCompletedTutorial,
   hasDismissedBanner,
@@ -2524,57 +2521,11 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (daf.loading || daf.error) return null;
     const d = daf();
     if (!d) return null;
-    let main = tokenizeHebrewHtml(boldSectionOpeners(d.mainText.hebrew));
-    // When Sefaria provided per-piece arrays, wrap each piece with a
-    // .daf-comm-piece[data-piece-key][data-comm="rashi|tosafot"] span so the
-    // commentary↔daf anchor click handler can highlight specific Rashi /
-    // Tosafot pieces (rather than the whole column). Falls back to the
-    // joined hebrew string when pieces aren't available. The key is
-    // Sefaria's 1-based "S:P" ref position ("segment 11, piece 1" →
-    // "11:1") so it maps directly to the related-links ref shape. When
-    // pieceKeys is missing (pre-v5 cache), we omit the attribute — the
-    // click handler treats that as "no anchor data".
-    const wrapPieces = (
-      pieces: string[] | undefined,
-      pieceKeys: string[] | undefined,
-      joined: string,
-      comm: 'rashi' | 'tosafot',
-    ): string => {
-      if (!pieces || pieces.length === 0) return tokenizeHebrewHtml(joined);
-      return tokenizeHebrewHtml(
-        pieces
-          .map((p, i) => {
-            const key = pieceKeys?.[i];
-            const keyAttr = key ? ` data-piece-key="${key}"` : '';
-            return `<span class="daf-comm-piece" data-comm="${comm}"${keyAttr}>${boldDibburHamatchil(p)}</span>`;
-          })
-          .join(' '),
-      );
-    };
-    let inner = d.rashi
-      ? wrapPieces(d.rashi.pieces, d.rashi.pieceKeys, d.rashi.hebrew, 'rashi')
-      : '';
-    let outer = d.tosafot
-      ? wrapPieces(d.tosafot.pieces, d.tosafot.pieceKeys, d.tosafot.hebrew, 'tosafot')
-      : '';
-
-    // First word of the masechet (Bavli 2a, Yerushalmi 1a) renders as a
-    // centered block incipit. Source HTML from HebrewBooks inconsistently marks
-    // this word with `.gdropcap` — the helper adds it when missing.
-    if (page() === firstPage(tractate())) {
-      main = ensureMasechetIncipit(main);
-    }
-
-    // Sefaria segment alignment — tag each .daf-word in the main column with
-    // `data-seg="<idx>"` so commentary anchors (Rashi/Tosafot/others) can be
-    // resolved into concrete span ranges for highlighting.
-    const mainSegs = (d as unknown as { mainSegmentsHe?: string[] }).mainSegmentsHe ?? [];
-    if (mainSegs.length > 0) {
-      const t0 = performance.now();
-      const { html, stats } = injectSegmentMarkers(main, mainSegs);
-      main = html;
-      const ms = Math.round(performance.now() - t0);
-      recordStage('sefaria-align', 'Sefaria align', ms, {
+    const prepared = prepareDafTexts(d, page() === firstPage(tractate()));
+    const align = prepared.align;
+    if (align) {
+      const { stats } = align;
+      recordStage('sefaria-align', 'Sefaria align', align.ms, {
         detail: `${stats.alignedSegments}/${stats.totalSegments} segs · ${stats.alignedWords}/${stats.totalWords} words${
           stats.unalignedSegments.length
             ? ` · not placed: ${stats.unalignedSegments.join(',')}`
@@ -2587,17 +2538,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         );
       }
     }
-
-    // Chapter-closing formula "הדרן עלך ..." renders as its own centered
-    // line at a larger size. Applied to the main column AND the commentaries
-    // (Rashi/Tosafot can carry their own chapter boundary when a commentary
-    // run wraps from one chapter into the next). Runs before section /
-    // rabbi injection so the hadran wrapper is stable.
-    main = injectHadran(main);
-    if (inner) inner = injectHadran(inner);
-    if (outer) outer = injectHadran(outer);
-
-    return { main, inner, outer, mainSegs };
+    return prepared;
   });
 
   const tokenized = createMemo<DafTexts | null>((previous = null) => {
@@ -4464,6 +4405,9 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                         amud={pageAmud()}
                         options={{ contentWidth: dafWidth(), mainWidth: 0.48 }}
                         onLayout={(r) => {
+                          // The reader's own daf is drawn: it replaces the
+                          // one the server sent, if any.
+                          revealReader();
                           followSelectedLine();
                           // Surface layout/spacer computation timing in the dev
                           // renderer panel. The layout case + exception come from

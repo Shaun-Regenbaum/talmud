@@ -5,6 +5,7 @@ import { parseDafPath } from '../lib/routes';
 import { AiPausedBanner } from './AiPausedBanner';
 import { lang } from './i18n';
 import { goTo, rememberDaf, setNavigator } from './navigate';
+import { revealReader } from './serverDaf';
 import { TopBar } from './TopBar';
 
 /**
@@ -16,6 +17,10 @@ export default function App(props: RouteSectionProps) {
   setNavigator(useNavigate());
   // The first part of the path names the page: "" and "daf" are the reader.
   const section = createMemo(() => props.location.pathname.split('/')[1] || 'daf');
+  // A daf the server drew only stands in for the reader on a daf page.
+  createEffect(section, (page) => {
+    if (page !== 'daf') revealReader();
+  });
   // Remember the daf on screen, so "back to the daf" from another page returns to it.
   createEffect(
     () => props.location.pathname,

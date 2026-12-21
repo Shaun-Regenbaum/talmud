@@ -11,7 +11,7 @@ The Talmud reader at [talmud.dev](https://talmud.dev). A Solid client, a Hono AP
 | `src/lib` | Shared logic: context sources, the sage registry and data, section typing, the Vilna page layout (`daf-render`, a port of daf-renderer), terms. |
 | `static` | Fonts, icons, the PWA manifest, one daf of study aids with its NOTICE. |
 | `tests` | About 4,200 Vitest tests. Node tests are `*.test.ts`; jsdom client tests are `*.test.tsx`; `tests/integration` runs against a live worker. |
-| `scripts` | Data builders and warmers (see `package.json` scripts). |
+| `scripts` | Data builders and warmers (see `package.json` scripts). `scripts/daf-shape` measures each page's shape so the server can send the daf already drawn. |
 | `wrangler.toml`, `wrangler.generator.toml` | The reader worker and the generation worker. Both bind the same KV namespace. |
 | `migrations` | The D1 billing schema. |
 
