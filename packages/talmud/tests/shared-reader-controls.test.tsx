@@ -8,6 +8,7 @@ import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { createSignal, Show } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
+import { UI_LANGS } from '../src/client/i18n';
 
 afterEach(cleanup);
 
@@ -56,6 +57,12 @@ describe('shared reader controls', () => {
     expect(view.getByRole('button', { name: 'talmud.dev' }).getAttribute('aria-pressed')).toBe(
       'false',
     );
+  });
+
+  it('shows the left-to-right languages first and Hebrew last', () => {
+    const view = render(() => <LangToggle lang="en" languages={UI_LANGS} onChange={() => {}} />);
+    const labels = view.getAllByRole('button').map((button) => button.textContent);
+    expect(labels).toEqual(['EN', 'FR', 'ES', 'עב']);
   });
 
   it('disables unavailable navigation without disabling the other direction', () => {
