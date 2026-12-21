@@ -2,12 +2,14 @@ import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import type { McpEvent } from '../src/mcp/code-mode';
 import {
+  callingSite,
   classifySurface,
   clientHash,
   declaredApp,
   hitDataPoint,
   mcpDataPoint,
   mcpOutcome,
+  networkOwner,
   statusClass,
   surfaceMiddleware,
   uaFamily,
@@ -75,6 +77,8 @@ describe('data points', () => {
       '2xx',
       'node',
       'abc',
+      '',
+      '',
       '',
     ]);
     expect(p.doubles).toEqual([42, 1]);
@@ -147,6 +151,34 @@ describe('surfaceMiddleware', () => {
     expect(points[0].blobs?.[1]).toBe('api');
   });
 
+  it('keeps where a direct API call came from: the website and the network', async () => {
+    const { app, env, points } = build();
+    const req = new Request('https://talmud.dev/api/daf-view/Sotah/4a', {
+      headers: { origin: 'https://Study.Example.org:8443', 'user-agent': 'Mozilla/5.0 Firefox' },
+    });
+    Object.defineProperty(req, 'cf', { value: { asOrganization: 'Hetzner Online GmbH' } });
+    await app.request(req, undefined, env);
+    expect(points[0].blobs?.[1]).toBe('api');
+    expect(points[0].blobs?.slice(8, 10)).toEqual(['study.example.org', 'Hetzner Online GmbH']);
+  });
+
+  it('keeps neither for a reader on our own site, nor for the MCP bridge', async () => {
+    const { app, env, points } = build();
+    for (const own of [{ 'sec-fetch-site': 'same-origin' }, { 'x-corpus-via': 'mcp' }]) {
+      const req = new Request('https://talmud.dev/api/daf-view/Sotah/4a', {
+        headers: {
+          ...own,
+          origin: 'https://talmud.dev',
+          referer: 'https://talmud.dev/daf/Sotah/4a',
+        },
+      });
+      Object.defineProperty(req, 'cf', { value: { asOrganization: 'Comcast Cable' } });
+      await app.request(req, undefined, env);
+    }
+    expect(points.map((p) => p.blobs?.[1])).toEqual(['app', 'mcp']);
+    for (const p of points) expect(p.blobs?.slice(8, 10)).toEqual(['', '']);
+  });
+
   it('is a no-op without a dataset binding', async () => {
     const { app, points } = build();
     const res = await app.request('/api/daf-view/Sotah/4a', {}, {});
@@ -177,5 +209,30 @@ describe('declaredApp', () => {
       app: 'Safran',
     });
     expect(p.blobs?.[7]).toBe('Safran');
+  });
+});
+
+describe('where a call came from', () => {
+  it('takes the calling website from Origin, or from Referer, as a bare hostname', () => {
+    expect(callingSite(headers({ origin: 'https://Example.org' }))).toBe('example.org');
+    expect(callingSite(headers({ referer: 'https://sub.example.org/some/page?q=1' }))).toBe(
+      'sub.example.org',
+    );
+    expect(callingSite(headers({ origin: 'http://localhost:5173' }))).toBe('localhost');
+  });
+
+  it('never keeps an address, and keeps nothing it cannot read as a hostname', () => {
+    expect(callingSite(headers({ origin: 'http://192.168.1.20:3000' }))).toBe('ip-address');
+    expect(callingSite(headers({ origin: 'http://[2001:db8::1]' }))).toBe('ip-address');
+    expect(callingSite(headers({ origin: 'null' }))).toBe('');
+    expect(callingSite(headers({ origin: 'not a url' }))).toBe('');
+    expect(callingSite(headers({}))).toBe('');
+  });
+
+  it('keeps the network owner as plain short text, or nothing', () => {
+    expect(networkOwner({ asOrganization: 'Hetzner Online GmbH' })).toBe('Hetzner Online GmbH');
+    expect(networkOwner({ asOrganization: `Caf\u00e9 Net ${'x'.repeat(80)}` })).toHaveLength(60);
+    expect(networkOwner({ asOrganization: 42 })).toBe('');
+    expect(networkOwner(undefined)).toBe('');
   });
 });

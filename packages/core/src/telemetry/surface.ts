@@ -7,10 +7,15 @@
  * keeping counters in KV. Read back through the account-level SQL API.
  *
  * Row layout (one dataset, `index1` = record kind):
- *   hit: blobs [kind='hit', surface, route, method, statusClass, uaFamily, client, app]
+ *   hit: blobs [kind='hit', surface, route, method, statusClass, uaFamily, client, app,
+ *               site, network]
  *        doubles [ms, 1]
  *        `app` is the name the caller declared in the X-App header ('' if none;
  *        rows written before it existed have no blob8 at all).
+ *        `site` and `network` say where a direct API call came from: the other
+ *        website whose page made it, and the owner of the caller's network
+ *        (a cloud, a company, an internet provider). Both are '' for a reader
+ *        on our own site and for the MCP bridge, and absent on older rows.
  *   reported: blobs [kind='reported', app, route, period, client]  doubles [count]
  *        usage an app counted itself (it keeps its own copy and tells us), kept
  *        apart from `hit` rows so reported and measured are never mixed up.
@@ -80,6 +85,38 @@ export function declaredApp(h: HeaderReader): string {
   return /^[A-Za-z0-9._ -]{1,40}$/.test(v) ? v : '';
 }
 
+/**
+ * The website a browser call came from: the host in its Origin header, or in
+ * its Referer when there is no Origin. Only the hostname is kept, never a
+ * path, and never an address: a page opened from a bare IP is recorded as
+ * 'ip-address', so the dataset holds no caller's address. '' when the request
+ * names no site.
+ */
+export function callingSite(h: HeaderReader): string {
+  const from = h.get('origin') || h.get('referer') || '';
+  if (!from || from === 'null') return '';
+  let host: string;
+  try {
+    host = new URL(from).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+  if (/^[0-9.]+$/.test(host) || host.includes(':')) return 'ip-address';
+  return /^[a-z0-9]([a-z0-9.-]{0,78}[a-z0-9])?$/.test(host) ? host : '';
+}
+
+/** The owner of the caller's network as Cloudflare names it ("Hetzner Online
+ *  GmbH", "Comcast Cable"). It is a company, not a person or an address.
+ *  Printable ASCII only, at most 60 characters; '' when unknown. */
+export function networkOwner(cf: unknown): string {
+  const org = (cf as { asOrganization?: unknown } | undefined)?.asOrganization;
+  if (typeof org !== 'string') return '';
+  return org
+    .replace(/[^\x20-\x7e]/g, '')
+    .trim()
+    .slice(0, 60);
+}
+
 export function statusClass(status: number): string {
   return `${Math.floor(status / 100)}xx`;
 }
@@ -109,6 +146,10 @@ export interface HitRecord {
   client: string;
   /** Declared in the X-App header; '' when the caller did not say. */
   app?: string;
+  /** The other website a browser call came from; '' when none or not kept. */
+  site?: string;
+  /** The owner of the caller's network; '' when unknown or not kept. */
+  network?: string;
 }
 
 export function hitDataPoint(r: HitRecord): AnalyticsEngineDataPoint {
@@ -123,6 +164,8 @@ export function hitDataPoint(r: HitRecord): AnalyticsEngineDataPoint {
       r.ua,
       r.client,
       r.app ?? '',
+      r.site ?? '',
+      r.network ?? '',
     ],
     doubles: [r.ms, 1],
   };
@@ -175,9 +218,13 @@ export function surfaceMiddleware<B extends object>(
     try {
       const h = c.req.raw.headers;
       const ua = h.get('user-agent');
+      const surface = classifySurface(h);
+      // Where a call came from is kept for direct API calls only. A reader on
+      // our own site, and the MCP bridge, leave both empty.
+      const outside = surface === 'api';
       sink.writeDataPoint(
         hitDataPoint({
-          surface: classifySurface(h),
+          surface,
           route: routeLabel(c),
           method: c.req.method,
           status: c.res.status,
@@ -185,6 +232,8 @@ export function surfaceMiddleware<B extends object>(
           ua: uaFamily(ua),
           client: await clientHash(h.get('cf-connecting-ip'), ua),
           app: declaredApp(h),
+          site: outside ? callingSite(h) : '',
+          network: outside ? networkOwner((c.req.raw as { cf?: unknown }).cf) : '',
         }),
       );
     } catch {

@@ -93,6 +93,66 @@ const healthFor = (site: 'talmud' | 'tanach') => ({
   totalCount: 7,
 });
 
+const w3 = (month: number) => ({ day: 1, week: Math.round(month / 4), month });
+/** What reached one site other than readers: API callers and MCP use. */
+const surfaceFor = (site: 'talmud' | 'tanach') => ({
+  ok: true,
+  byDay: [
+    { date: '2026-12-19', app: 5000, mcp: 3, api: 40 },
+    { date: '2026-12-20', app: 7000, mcp: 9, api: 60 },
+  ],
+  hits: { app: w3(12000), mcp: w3(12), api: w3(site === 'tanach' ? 4321 : 8765) },
+  mcp: {
+    calls: w3(200),
+    errors: w3(8),
+    timeouts: w3(2),
+    connects: w3(50),
+    clients: w3(30),
+    byDay: [],
+    byTool: [
+      { tool: 'execute', calls: 200, ok: 190, errors: 8, timeouts: 2, p50Ms: 200, p95Ms: 900 },
+    ],
+    topRoutes: [{ route: '/api/daf/:tractate/:page', hits: 77, errors: 0, p95Ms: 400 }],
+    recentErrors: [],
+  },
+  api: {
+    callers: [
+      {
+        label: 'study.example.org',
+        kind: 'site',
+        calls: 900,
+        clients: 40,
+        first: '2026-12-01 00:00:00',
+        last: '2026-12-20 10:00:00',
+        networks: [],
+      },
+      {
+        label: 'curl (unnamed)',
+        kind: 'unlabeled',
+        calls: 300,
+        clients: 12,
+        first: '2026-12-01 00:00:00',
+        last: '2026-12-20 10:00:00',
+        networks: [
+          { name: 'Hetzner Online GmbH', calls: 250 },
+          { name: 'Comcast Cable', calls: 50 },
+        ],
+      },
+      {
+        label: 'yisouspider',
+        kind: 'named',
+        calls: 20,
+        clients: 9,
+        first: '2026-12-01 00:00:00',
+        last: '2026-12-11 10:00:00',
+        // An answer kept from before networks were recorded has no list.
+      },
+    ],
+    reported: [],
+    overLimit: [],
+  },
+});
+
 /** Answers every dashboard read. Traffic differs by site so a test can tell
  *  whose numbers are showing. */
 function dashboard() {
@@ -110,7 +170,13 @@ function dashboard() {
     if (url === '/api/usage/telemetry?site=tanach') return Response.json(healthFor('tanach'));
     if (url === '/api/usage/health')
       return Response.json({ jobErrors: [], lintFailures: { counts: {}, recent: [] } });
-    if (url === '/api/usage/surfaces') return Response.json({ configured: false, apps: {} });
+    if (url === '/api/usage/surfaces')
+      return Response.json({
+        configured: true,
+        ok: true,
+        windowDays: 30,
+        apps: { talmud: surfaceFor('talmud'), tanach: surfaceFor('tanach') },
+      });
     return new Response('{}', { status: 503 });
   });
   return { fetch, asked };
@@ -238,6 +304,48 @@ describe('the site switch on the analytics page', () => {
     const view = render(() => <UsagePage reader="tanach" params={{ rest: 'cost' }} />);
     await view.findByText(/Failed to load/);
     await view.findByText('$0.6400');
+  });
+
+  it('puts the API and the MCP on one tab, with callers in plain words', async () => {
+    const { fetch } = dashboard();
+    vi.stubGlobal('fetch', fetch);
+    const view = render(() => <UsagePage params={{ rest: 'api' }} />);
+    // There is no separate MCP tab any more.
+    expect(view.queryByRole('button', { name: 'MCP' })).toBeNull();
+
+    // Headline cards: API calls, addresses, MCP calls, MCP failures.
+    const card = (label: string) => view.getByText(label).closest('.usage-stat') as HTMLElement;
+    await view.findByText('API calls · last 30 days');
+    expect(within(card('API calls · last 30 days')).getByText('8,765')).toBeTruthy();
+    expect(within(card('Addresses calling')).getByText('61')).toBeTruthy();
+    expect(within(card('MCP tool calls · last 30 days')).getByText('200')).toBeTruthy();
+    // 8 errors and 2 timeouts out of 200 calls.
+    expect(within(card('MCP calls that failed')).getByText('5.0%')).toBeTruthy();
+    expect(within(card('MCP calls that failed')).getByText('10 of 200 calls')).toBeTruthy();
+
+    // A website by its own name and logo.
+    expect(view.getByText('study.example.org')).toBeTruthy();
+    expect(view.getByText('A website whose pages load data from here.')).toBeTruthy();
+    const logos = [...view.container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    expect(logos).toContain('https://icons.duckduckgo.com/ip3/study.example.org.ico');
+    expect(logos).toContain('https://icons.duckduckgo.com/ip3/curl.se.ico');
+    // A generic tool: what it is, and whose networks it called from.
+    expect(view.getByText('curl')).toBeTruthy();
+    expect(
+      view.getByText(/It did not say whose\. · from Hetzner Online GmbH, Comcast Cable/),
+    ).toBeTruthy();
+    // A crawler that names itself, in words a visitor knows.
+    expect(view.getByText('Yisou spider (Shenma search)')).toBeTruthy();
+    expect(view.getByText('A search engine reading the site for its index.')).toBeTruthy();
+    // The MCP's own tables are on the same tab, folded away.
+    expect(view.getByText('MCP tools (30 days)')).toBeTruthy();
+    expect(view.getByText('Routes called from MCP code (30 days)')).toBeTruthy();
+
+    // The switch shows the other site's numbers on the same screen.
+    fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));
+    await vi.waitFor(() =>
+      expect(within(card('API calls · last 30 days')).getByText('4,321')).toBeTruthy(),
+    );
   });
 
   it('shows Tanach’s Health with Talmud’s Speed and Errors sections', async () => {

@@ -177,10 +177,10 @@ export const SQL = {
     `SELECT blob3 AS route, blob5 AS status, SUM(_sample_interval) AS hits, quantileWeighted(0.95)(double1, _sample_interval) AS p95 ` +
     `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'mcp' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY route, status ORDER BY hits DESC LIMIT 200`,
   apiCallers: (ds: string, days: number) =>
-    `SELECT blob8 AS app, blob6 AS ua, blob7 AS client, SUM(_sample_interval) AS hits, ` +
-    `MIN(timestamp) AS first, MAX(timestamp) AS last ` +
+    `SELECT blob8 AS app, blob6 AS ua, blob7 AS client, blob9 AS site, blob10 AS network, ` +
+    `SUM(_sample_interval) AS hits, MIN(timestamp) AS first, MAX(timestamp) AS last ` +
     `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'api' AND timestamp > NOW() - INTERVAL '${days}' DAY ` +
-    `GROUP BY app, ua, client ORDER BY hits DESC LIMIT 3000`,
+    `GROUP BY app, ua, client, site, network ORDER BY hits DESC LIMIT 3000`,
   reported: (ds: string, days: number) =>
     `SELECT blob2 AS app, blob3 AS route, SUM(double1 * _sample_interval) AS calls, MAX(timestamp) AS last ` +
     `FROM ${ds} WHERE index1 = 'reported' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY app, route LIMIT 2000`,
@@ -488,6 +488,8 @@ async function fetchApp(
           app: str(r.app),
           ua: str(r.ua),
           client: str(r.client),
+          site: str(r.site),
+          network: str(r.network),
           hits: num(r.hits),
           first: str(r.first),
           last: str(r.last),
