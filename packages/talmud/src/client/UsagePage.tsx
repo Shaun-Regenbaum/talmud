@@ -2657,6 +2657,7 @@ function displayEndpoint(name: string): string {
   if (name === 'studio-enrichment') return t('usage.run.enrichment');
   if (name === 'studio-adhoc') return t('usage.run.adhoc');
   if (name === 'translate') return t('usage.run.translate');
+  if (name === 'word-info') return t('usage.run.wordInfo');
   return name;
 }
 

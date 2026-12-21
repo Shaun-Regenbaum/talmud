@@ -9,6 +9,7 @@ import {
   keyForHalachaRefs,
   keyForHebraize,
   keyForHebrewBooks,
+  keyForLexiconNotes,
   keyForMesorah,
   keyForMishnaBundle,
   keyForParallelCandidates,
@@ -36,6 +37,7 @@ import {
   keyForSpineViewAcc,
   keyForTalmudParallels,
   keyForTranslate,
+  keyForWordInfo,
   keyForYerushalmi,
   prefixForRabbiObs,
 } from '../src/worker/cache-keys';
@@ -112,6 +114,11 @@ describe('content + rabbi caches — byte-exact contract', () => {
       'translate:v3:Berakhot:2a:שלום:deadbeef',
     );
     expect(keyForHebraize('ff00aa')).toBe('hebraize:v2:ff00aa');
+    // word-info: the same context hash as translate, and no language part.
+    expect(keyForWordInfo('Berakhot', '2a', 'שלום', ':deadbeef')).toBe(
+      'word-info:v1:Berakhot:2a:שלום:deadbeef',
+    );
+    expect(keyForLexiconNotes('שלום')).toBe('lexicon-notes:v1:שלום');
   });
   it('rabbi-bio: the slug-only and per-daf shapes (incl. the i= include segment)', () => {
     expect(keyForRabbiBioBySlug('abaye')).toBe('rabbi-bio:v1:abaye');
