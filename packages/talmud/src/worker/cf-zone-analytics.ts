@@ -56,6 +56,9 @@ export interface ZoneWindow {
 export interface ZoneActivity {
   configured: boolean; // do we have a token + zone tag
   ok: boolean; // did the query succeed
+  /** Which site these numbers are for. The page checks it, so an answer from a
+   *  server that does not know about sites is never shown as Tanach's. */
+  site?: UsageSite;
   error?: string;
   windowStart?: string;
   windowEnd?: string;
@@ -81,8 +84,10 @@ export function usageSite(value: string | undefined): UsageSite {
 }
 
 /** The var that lists each site's zones. tanach.dev is one zone. Its legacy
- *  host, tanach.shaunregenbaum.com, only redirects there, and sits in a zone
- *  CF_ZONE_TAG already counts for Talmud. */
+ *  host, tanach.shaunregenbaum.com, sits in the shaunregenbaum.com zone, which
+ *  CF_ZONE_TAG counts whole for Talmud. Browsers are redirected off that host,
+ *  but /api and /mcp still answer on it, so those requests stay in Talmud's
+ *  total. The daily dataset has no hostname to split them by. */
 const ZONE_VAR = { talmud: 'CF_ZONE_TAG', tanach: 'CF_ZONE_TAG_TANACH' } as const;
 
 const GRAPHQL_URL = 'https://api.cloudflare.com/client/v4/graphql';

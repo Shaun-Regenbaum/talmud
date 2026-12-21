@@ -242,7 +242,7 @@ async function buildCostSection(c: UsageCtx, cache?: KVNamespace) {
 }
 
 async function buildActivitySection(c: UsageCtx, cache?: KVNamespace, site: UsageSite = 'talmud') {
-  return loadActivityCached(c, cache, site);
+  return { ...(await loadActivityCached(c, cache, site)), site };
 }
 
 const REPORTS_DISMISSED_KEY = 'reports:v1:dismissed';

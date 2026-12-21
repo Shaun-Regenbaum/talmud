@@ -133,6 +133,8 @@ interface ZoneWindow {
 }
 
 interface ZoneActivity {
+  /** Which site the numbers are for. Older servers leave it out. */
+  site?: StudyApp;
   configured: boolean;
   ok: boolean;
   error?: string;
@@ -388,6 +390,9 @@ interface SectionOptions<T> {
   /** What of a value may be kept in the localStorage snapshot. Applied when
    *  the snapshot is written and again when it is read back. */
   keep?: (data: T) => T;
+  /** Says whether an answer really is for the address that asked. An answer
+   *  that fails is an error: it is not shown and not saved. */
+  accept?: (data: T, address: string) => boolean;
 }
 // A section's data: fetched from `url`, snapshotted to localStorage under
 // `storeKey` for instant first paint on the next visit. Pass functions for a
@@ -414,12 +419,19 @@ export function sectionResource<T>(
     const saved = stored(firstKey);
     if (saved !== undefined) writeStored(firstKey, saved);
   }
+  // The newest request for each saved copy. A slow answer that arrives after
+  // a newer one for the same copy must not replace it on disk.
+  const newest = new Map<string, number>();
+  let asked = 0;
   const [res, { refetch }] = createResource(address, async (from) => {
     const key = snapshotKey();
+    const turn = ++asked;
+    if (key) newest.set(key, turn);
     const r = await request(from);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = (await r.json()) as T;
-    if (key) writeStored(key, keep(data));
+    if (opts.accept && !opts.accept(data, from)) throw new Error(t('usage.otherSite'));
+    if (key && newest.get(key) === turn) writeStored(key, keep(data));
     return { from, data };
   });
   // While a new address loads, the resource still holds the answer from the
@@ -1686,7 +1698,11 @@ function producerCols(maxCost: () => number): Column<[string, UsageBucket]>[] {
 // estimate, two time-series charts (spend, and cost-per-daf), then the
 // per-producer and (below, via ByDafCostTable) per-daf breakdowns, and the full
 // billing detail tucked into a collapsible.
-function CostSection(props: { cost: CostSectionData; stats: CacheStats | undefined }): JSX.Element {
+function CostSection(props: {
+  cost: CostSectionData;
+  stats: CacheStats | undefined;
+  ledgerRevision?: number;
+}): JSX.Element {
   const self = () => props.cost.selfTracked;
   const or = () => props.cost.openRouter;
   const aigw = () => props.cost.aiGateway;
@@ -1813,7 +1829,7 @@ function CostSection(props: { cost: CostSectionData; stats: CacheStats | undefin
 
       {/* Per-daf table is rendered by ByDafCostTable (below CostSection). */}
 
-      <BillingLedger />
+      <BillingLedger revision={props.ledgerRevision} />
 
       {/* Full billing + projection detail (collapsed) */}
       <Collapsible
@@ -3386,7 +3402,7 @@ function SurfacesSection(props: {
   );
 }
 
-function TanachGenerationCosts(props: { revision: number }) {
+function TanachGenerationCosts(props: { revision: number; ledgerRevision: number }) {
   const request = useDashboardRequest();
   const [ledger] = createResource(
     () => props.revision,
@@ -3414,7 +3430,7 @@ function TanachGenerationCosts(props: { revision: number }) {
           )}
         </Show>
       </Show>
-      <BillingLedger site="tanach" />
+      <BillingLedger site="tanach" revision={props.ledgerRevision} />
     </section>
   );
 }
@@ -3428,12 +3444,21 @@ export function UsagePage(props: {
   // Which site every tab reports on. It starts on the site this page is on.
   const [site, setSite] = createSignal<StudyApp>(readers()[0]);
   const [costRevision, refreshTanach] = createSignal(0);
+  // Recorded charges are counted from the billing database on every read, so
+  // they reload when Refresh is pressed, not on the 30-second timer.
+  const [ledgerRevision, refreshLedger] = createSignal(0);
   // One resource per section, each loading from its own endpoint and snapshotted
   // to localStorage for an instant first paint on the next visit.
   const cost = sectionResource<CostSectionData>('/api/usage/cost', null);
   const activity = sectionResource<ZoneActivity>(
     () => (site() === 'tanach' ? '/api/usage/activity?site=tanach' : '/api/usage/activity'),
     () => (site() === 'tanach' ? 'usage.snap.activity.tanach' : 'usage.snap.activity'),
+    {
+      // A server from before the site switch ignores `site` and answers with
+      // Talmud's traffic. Staging reads production, so it meets one whenever
+      // production is a release behind. Never show that as Tanach's.
+      accept: (data, address) => !address.includes('site=tanach') || data.site === 'tanach',
+    },
   );
   const study = sectionResource<StudyCount[]>('/api/usage/study', null);
   const surfaces = sectionResource<SurfaceUsage>('/api/usage/surfaces', 'usage.snap.surfaces');
@@ -3447,7 +3472,7 @@ export function UsagePage(props: {
 
   // Which resources back each tab — drives both the manual refresh button and
   // the auto-refresh timer (only the visible tab revalidates).
-  const tabRefetch: Record<string, () => void> = {
+  const tabRefetch: Record<string, (pressed?: boolean) => void> = {
     traffic: () => {
       activity.refetch();
     },
@@ -3456,7 +3481,8 @@ export function UsagePage(props: {
       surfaces.refetch();
     },
     api: surfaces.refetch,
-    cost: () => {
+    cost: (pressed) => {
+      if (pressed) refreshLedger((revision) => revision + 1);
       if (site() === 'tanach') {
         refreshTanach((revision) => revision + 1);
         return;
@@ -3532,7 +3558,7 @@ export function UsagePage(props: {
           options={readers().map((reader) => ({ value: reader, label: `${reader}.dev` }))}
           onChange={setSite}
         />
-        <Button type="button" onClick={() => tabRefetch[tab()]?.()} disabled={busy()}>
+        <Button type="button" onClick={() => tabRefetch[tab()]?.(true)} disabled={busy()}>
           {busy() ? t('usage.refreshing') : t('usage.refresh')}
         </Button>
       </header>
@@ -3585,10 +3611,18 @@ export function UsagePage(props: {
       <Show when={tab() === 'cost'}>
         <Show
           when={site() === 'talmud'}
-          fallback={<TanachGenerationCosts revision={costRevision()} />}
+          fallback={
+            <TanachGenerationCosts revision={costRevision()} ledgerRevision={ledgerRevision()} />
+          }
         >
           <SectionShell section={cost} skeletonRows={6}>
-            {(c) => <CostSection cost={c()} stats={cacheStats.value()} />}
+            {(c) => (
+              <CostSection
+                cost={c()}
+                stats={cacheStats.value()}
+                ledgerRevision={ledgerRevision()}
+              />
+            )}
           </SectionShell>
           <ByDafCostTable llmCost={llmCost.value()} />
         </Show>

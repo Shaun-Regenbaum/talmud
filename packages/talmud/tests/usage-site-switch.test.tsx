@@ -8,9 +8,10 @@ import { sectionResource, UsagePage } from '../src/client/UsagePage';
 // site, and one site's numbers left on screen under the other site's name.
 
 const day = { requests: 0, visits: 0 };
-const traffic = (visits: number) => ({
+const traffic = (visits: number, site?: 'talmud' | 'tanach') => ({
   configured: true,
   ok: true,
+  ...(site ? { site } : {}),
   byDay: [],
   byCountry: [],
   totals: { day: { requests: visits * 2, visits }, week: day, month: day },
@@ -23,8 +24,8 @@ function dashboard() {
   const fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     asked.push(url);
-    if (url === '/api/usage/activity') return Response.json(traffic(1111));
-    if (url === '/api/usage/activity?site=tanach') return Response.json(traffic(2222));
+    if (url === '/api/usage/activity') return Response.json(traffic(1111, 'talmud'));
+    if (url === '/api/usage/activity?site=tanach') return Response.json(traffic(2222, 'tanach'));
     if (url === '/api/usage/study') return Response.json([]);
     if (url === '/api/usage/surfaces') return Response.json({ configured: false, apps: {} });
     return new Response('{}', { status: 503 });
@@ -87,6 +88,36 @@ describe('the site switch on the analytics page', () => {
     fireEvent.click(view.getByRole('button', { name: 'Health' }));
     expect(view.getByText(/tanach\.dev does not record speed/)).toBeTruthy();
   });
+
+  it('reloads the recorded charges when Refresh is pressed', async () => {
+    const { fetch, asked } = dashboard();
+    vi.stubGlobal('fetch', fetch);
+    window.location.hash = '#usage/cost';
+    const view = render(() => <UsagePage reader="tanach" />);
+    const charges = () => asked.filter((url) => url === '/api/billing?site=tanach').length;
+    await vi.waitFor(() => expect(charges()).toBe(1));
+    const refresh = view.getByRole('button', { name: /Refresh/ }) as HTMLButtonElement;
+    await vi.waitFor(() => expect(refresh.disabled).toBe(false));
+    fireEvent.click(refresh);
+    await vi.waitFor(() => expect(charges()).toBe(2));
+  });
+
+  it('will not show an older server’s Talmud traffic as Tanach’s', async () => {
+    // Production one release behind: it ignores `site` and names no site.
+    const fetch = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).startsWith('/api/usage/activity')
+        ? Response.json(traffic(1111))
+        : new Response('{}', { status: 503 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const view = render(() => <UsagePage reader="tanach" />);
+    await view.findByText(/the server answered for the other site/);
+    expect(view.queryByText('1,111')).toBeNull();
+    expect(localStorage.getItem('usage.snap.activity.tanach')).toBeNull();
+    // The same answer is still good for Talmud, whose servers never named a site.
+    fireEvent.click(view.getByRole('button', { name: 'talmud.dev' }));
+    await view.findByText('1,111');
+  });
 });
 
 describe('a section that follows the site switch', () => {
@@ -110,6 +141,36 @@ describe('a section that follows the site switch', () => {
       // Back on Talmud: its saved copy shows while the fresh answer loads.
       setSite('talmud');
       expect(section.value()?.totals.day.visits).toBe(1111);
+      dispose();
+    });
+  });
+
+  it('does not let a slow first answer replace a newer saved copy', async () => {
+    const waiting: Array<(visits: number) => void> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            waiting.push((visits) => resolve(Response.json(traffic(visits))));
+          }),
+      ),
+    );
+    await createRoot(async (dispose) => {
+      const [turn, setTurn] = createSignal(0);
+      // Same saved copy each time; the address changes so each turn asks again.
+      const section = sectionResource<ReturnType<typeof traffic>>(
+        () => `/api/usage/activity?turn=${turn()}`,
+        'snap.talmud',
+      );
+      await vi.waitFor(() => expect(waiting).toHaveLength(1));
+      setTurn(1);
+      await vi.waitFor(() => expect(waiting).toHaveLength(2));
+      waiting[1](2222);
+      await vi.waitFor(() => expect(section.value()?.totals.day.visits).toBe(2222));
+      waiting[0](1111);
+      await new Promise((done) => setTimeout(done, 20));
+      expect(JSON.parse(localStorage.getItem('snap.talmud') ?? '{}').totals.day.visits).toBe(2222);
       dispose();
     });
   });

@@ -2345,6 +2345,10 @@ const CATALOG = {
   },
   'usage.tanach.back': { en: 'Back to Tanach', he: 'חזרה לתנ״ך' },
   'usage.site': { en: 'Site', he: 'אתר' },
+  'usage.otherSite': {
+    en: 'the server answered for the other site',
+    he: 'השרת השיב עבור האתר השני',
+  },
   'usage.health.tanachNone': {
     en: 'tanach.dev does not record speed, cache use or errors yet, so there is nothing to show here.',
     he: 'tanach.dev עדיין לא רושם מהירות, שימוש במטמון או שגיאות, ולכן אין כאן מה להציג.',

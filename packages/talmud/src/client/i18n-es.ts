@@ -1163,6 +1163,7 @@ export const ES: Record<string, string> = {
   'usage.title': 'Estadísticas',
   'usage.tanach.back': 'Volver al Tanaj',
   'usage.site': 'Sitio',
+  'usage.otherSite': 'el servidor respondió por el otro sitio',
   'usage.health.tanachNone':
     'tanach.dev todavía no registra la velocidad, el uso de la caché ni los errores, así que no hay nada que mostrar aquí.',
   'usage.tanach.costPeriod':

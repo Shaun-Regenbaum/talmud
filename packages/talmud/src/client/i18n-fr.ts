@@ -1190,6 +1190,7 @@ export const FR: Record<string, string> = {
   'usage.title': 'Analytique',
   'usage.tanach.back': 'Retour au Tanakh',
   'usage.site': 'Site',
+  'usage.otherSite': 'le serveur a répondu pour l’autre site',
   'usage.health.tanachNone':
     'tanach.dev n’enregistre pas encore la vitesse, l’usage du cache ni les erreurs. Il n’y a donc rien à afficher ici.',
   'usage.tanach.costPeriod':
