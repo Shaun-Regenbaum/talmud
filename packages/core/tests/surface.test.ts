@@ -164,7 +164,11 @@ describe('surfaceMiddleware', () => {
 
   it('keeps neither for a reader on our own site, nor for the MCP bridge', async () => {
     const { app, env, points } = build();
-    for (const own of [{ 'sec-fetch-site': 'same-origin' }, { 'x-corpus-via': 'mcp' }]) {
+    const ownCallers: Record<string, string>[] = [
+      { 'sec-fetch-site': 'same-origin' },
+      { 'x-corpus-via': 'mcp' },
+    ];
+    for (const own of ownCallers) {
       const req = new Request('https://talmud.dev/api/daf-view/Sotah/4a', {
         headers: {
           ...own,

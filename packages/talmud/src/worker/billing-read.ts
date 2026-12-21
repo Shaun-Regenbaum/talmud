@@ -5,8 +5,16 @@
  * query takes about seven seconds, and while that query runs every other read
  * and write on the shared billing database fails: study counts cannot be
  * read, and a model call cannot record itself. A single day is a fraction of
- * a second. So each day is counted on its own and kept in KV, a finished day
- * is never counted again, and a summary is those kept days added up.
+ * a second. So each day is counted on its own and kept in KV, and a summary
+ * is those kept days added up.
+ *
+ * How long a kept day is trusted:
+ *   today, and a day that ended under 48 hours ago   five minutes
+ *   an older day                                     a day, then it is
+ *                                                    counted once more
+ * A charge can arrive long after its call (reconcileBilling recovers them
+ * hourly, with no deadline), so no day is ever final. The daily recount of
+ * old days is a few short queries per refresh, never all thirty at once.
  *
  * On top of that the default 30-day summary is kept whole for five minutes,
  * so a page view is one KV read. An older copy is answered at once and
@@ -45,12 +53,19 @@ interface KeptSummary {
 }
 
 const FRESH_MS = 5 * 60_000;
-/** A day's count is final once it was taken this long after the day ended.
- *  Until then a late charge can still arrive for one of its calls. */
-const SETTLE_MS = 6 * 3_600_000;
-/** How many days one request may count. A month fits; a year does not, so a
- *  first request for a year is finished by the requests after it. */
+/** A day stays "open" this long after it ends: most late charges land then,
+ *  so its count is taken again every five minutes like today's. */
+const OPEN_MS = 48 * 3_600_000;
+/** An older day's count is trusted this long, then taken once more. */
+const RECHECK_MS = 24 * 3_600_000;
+/** How many old days one request counts again. Their kept copies are still
+ *  shown meanwhile, so the rest simply wait for the next requests. */
+const MAX_RECHECKS = 4;
+/** How many days with no kept copy one request may count. A month fits; a
+ *  year does not, so a first request for a year is finished by later ones. */
 const MAX_DAYS_COUNTED = 45;
+/** Kept days are dropped after this long unread. */
+const KEEP_DAY_SECONDS = 40 * 86_400;
 
 const dayKey = (app: string, day: string) => `billing-day:v1:${app}:${day}`;
 const endOf = (day: string) => Date.parse(`${day}T00:00:00.000Z`) + 86_400_000;
@@ -118,43 +133,49 @@ async function countDays(
     days.map(async (day) => {
       if (!cache) return null;
       try {
-        return (await cache.get(dayKey(app, day), 'json')) as KeptDay | null;
+        const copy = (await cache.get(dayKey(app, day), 'json')) as KeptDay | null;
+        return copy?.day && typeof copy.at === 'number' ? copy : null;
       } catch {
         return null;
       }
     }),
   );
+  const count = async (day: string): Promise<BillingDay> => {
+    // One day at a time, on purpose: see the note at the top of this file.
+    const fresh = await billingDay(db, app, day);
+    // A failed write only means the day is counted again next time.
+    await cache
+      ?.put(dayKey(app, day), JSON.stringify({ at: now, day: fresh } satisfies KeptDay), {
+        expirationTtl: KEEP_DAY_SECONDS,
+      })
+      .catch(() => {});
+    return fresh;
+  };
   const counted: BillingDay[] = [];
   let budget = MAX_DAYS_COUNTED;
+  let rechecks = MAX_RECHECKS;
   let uncounted = 0;
   // Newest first, so a range too long to finish in one request has its
   // recent days first.
   for (let i = days.length - 1; i >= 0; i--) {
     const day = days[i];
     const copy = kept[i];
-    const final = copy && copy.at >= endOf(day) + SETTLE_MS;
-    if (copy?.day && (final || now - copy.at < FRESH_MS)) {
+    const open = now < endOf(day) + OPEN_MS;
+    if (copy && now - copy.at < (open ? FRESH_MS : RECHECK_MS)) {
       counted.push(copy.day);
-      continue;
-    }
-    if (budget === 0) {
+    } else if (copy && !open) {
+      // An old day due for its daily recount. A few per request.
+      if (rechecks > 0) {
+        rechecks -= 1;
+        counted.push(await count(day));
+      } else counted.push(copy.day);
+    } else if (budget > 0) {
+      budget -= 1;
+      counted.push(await count(day));
+    } else if (copy) {
       // Out of budget: an older copy is better than nothing.
-      if (copy?.day) counted.push(copy.day);
-      else uncounted += 1;
-      continue;
-    }
-    budget -= 1;
-    // One day at a time, on purpose: see the note at the top of this file.
-    const fresh = await billingDay(db, app, day);
-    counted.push(fresh);
-    if (cache) {
-      const settled = now >= endOf(day) + SETTLE_MS;
-      await cache
-        .put(dayKey(app, day), JSON.stringify({ at: now, day: fresh } satisfies KeptDay), {
-          expirationTtl: settled ? 400 * 86_400 : 86_400,
-        })
-        .catch(() => {});
-    }
+      counted.push(copy.day);
+    } else uncounted += 1;
   }
   return { counted, uncounted };
 }
@@ -168,7 +189,12 @@ export async function spendSummary(
   through: string,
   now = Date.now(),
 ): Promise<SpendSummary> {
-  const { counted, uncounted } = await countDays(db, cache, app, daysBetween(from, through), now);
+  // A day that has not started holds nothing, so it is never counted: a range
+  // reaching into the future would otherwise spend the whole allowance on
+  // empty days, every time, and never reach the real ones.
+  const today = new Date(now).toISOString().slice(0, 10);
+  const days = daysBetween(from, through).filter((day) => day <= today);
+  const { counted, uncounted } = await countDays(db, cache, app, days, now);
   const summary = summaryFromDays(app, from, through, counted);
   return uncounted > 0 ? { ...summary, uncountedDays: uncounted } : summary;
 }
@@ -188,9 +214,14 @@ export async function keptSpendSummary(
   const key = `billing-summary:v2:${app}:${from}:${through}`;
   const refresh = async () => {
     const summary = await spendSummary(db, cache, app, from, through, Date.now());
-    await cache.put(key, JSON.stringify({ at: Date.now(), summary } satisfies KeptSummary), {
-      expirationTtl: 86_400,
-    });
+    // Two requests that both found nothing kept both write here, and KV
+    // refuses a second write to one key within a second. The count is good
+    // either way, so a refused write must not lose it.
+    await cache
+      .put(key, JSON.stringify({ at: Date.now(), summary } satisfies KeptSummary), {
+        expirationTtl: 86_400,
+      })
+      .catch(() => {});
     return summary;
   };
   let kept: KeptSummary | null = null;

@@ -21,9 +21,26 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'MCP moves into the API tab, and callers get plain names',
+    body: 'On the Analytics page the MCP tab is now part of the API tab. Each caller has a plain name, one line saying what kind of caller it is, and a logo when it has one. The long day-by-day list of requests is now three small charts. From today a direct API call also records which website made it and whose network it came from, so the table can say where calls come from. Readers on the site are not affected.',
+  },
+  {
+    date: '2026-12-21',
     title: 'One plain spend number on the Cost tab',
     body: 'The Cost tab on both sites now opens with one card: what the AI calls cost over the last 30 days. One line under it says how many calls that covers and which are left out. It replaces the "current key" card and the large "Recorded charges" box. Opening the tab no longer slows the sites down either: the old count of charges blocked other work for about seven seconds each time. The Traffic tab can now show tanach.dev’s visits.',
     pr: 1021,
+  },
+  {
+    date: '2026-12-21',
+    title: 'A light card for rare words on tanach.dev',
+    body: 'The card that opens when you tap a rare word used to be dark brown on a light page. It is now a white card with the same border and shadow as the passage notes, and the Hebrew word is in the site’s maroon. The small translation that appears when you double-click a word changed the same way.',
+    pr: 1022,
+  },
+  {
+    date: '2026-12-21',
+    title: 'A guided tour for tanach.dev',
+    body: 'tanach.dev now has a one-minute tour, on Genesis 12. You tap a rare word, tap a verse number to read its commentators, and open the map of the chapter’s places, and the card reacts each time. On a computer it also shows the short notes on each passage. Find it in the "New here?" bar, or under More, then Help. It runs on the same code as Talmud’s tour.',
+    pr: 1020,
   },
   {
     date: '2026-12-21',

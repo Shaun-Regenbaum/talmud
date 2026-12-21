@@ -200,6 +200,7 @@ export const FR: Record<string, string> = {
     "Les lignes relient les lieux dans l'ordre enregistré, pas selon un itinéraire connu.",
   'usage.ledger.unavailable': 'La dépense des 30 derniers jours est indisponible pour le moment.',
   'usage.cost.spent': 'Dépensé en IA · 30 derniers jours',
+  'usage.cost.notRefreshed': 'actualisation impossible',
   'usage.spend.calls': '{count} appels au modèle d’IA',
   'usage.spend.cached': '{count} servis par un cache, sans frais',
   'usage.spend.unknown': '{count} sans coût enregistré, donc hors du total',

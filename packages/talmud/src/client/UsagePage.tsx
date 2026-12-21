@@ -1764,8 +1764,11 @@ function SpentCard(props: { ledger: Section<LedgerSummary> }): JSX.Element {
   };
   const sub = () => {
     const d = data();
-    if (d) return `${fmtDay(d.from)} – ${fmtDay(d.through)}`;
-    return props.ledger.error() ? t('usage.ledger.unavailable') : undefined;
+    if (!d) return props.ledger.error() ? t('usage.ledger.unavailable') : undefined;
+    const range = `${fmtDay(d.from)} – ${fmtDay(d.through)}`;
+    // A saved copy from an earlier visit shows when the read fails. Say so,
+    // or an old figure would pass for today's.
+    return props.ledger.error() ? `${range} · ${t('usage.cost.notRefreshed')}` : range;
   };
   return <StatCard label={t('usage.cost.spent')} value={value()} color="#2a8a42" sub={sub()} />;
 }
