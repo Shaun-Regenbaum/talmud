@@ -4,7 +4,7 @@ import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
 import { LruMap } from '../lib/lruMap';
 import { phraseGloss } from '../lib/translation-phrases';
-import { hasWordInfo, type WordInfo, wordInfoEligible } from '../lib/word-info';
+import { hasWordInfo, markRootLetters, type WordInfo, wordInfoEligible } from '../lib/word-info';
 import { lang, t } from './i18n';
 
 type Rect = { top: number; left: number; bottom: number; right: number };
@@ -54,7 +54,7 @@ export type PopupEntity = { kind: 'rabbi' | 'place'; name: string };
 // Module-level cache so reopening the popup for a word we already translated
 // skips the network call entirely.
 const localCache = new LruMap<string, string>(512);
-// The language and shoresh line. null is a real answer: nothing safe to show.
+// The language and shoresh of a word. null is a real answer: nothing safe to show.
 const infoCache = new LruMap<string, WordInfo | null>(512);
 
 export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
@@ -91,10 +91,9 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   const showTranslation = createMemo(() => !props.entity);
 
   // The language and shoresh of one plain word, asked for beside the
-  // translation and shown under it. A phrase, an abbreviation, a name card and
-  // the old Yerushalmi page get no such line and make no request.
+  // translation and shown on the word's own row. A phrase, an abbreviation, a
+  // name card and the old Yerushalmi page get none and make no request.
   const [info, setInfo] = createSignal<WordInfo | null>(null);
-  const [infoPending, setInfoPending] = createSignal(false);
   const infoRequest = createMemo(() =>
     !props.entity && !props.corpus && wordInfoEligible(props.word)
       ? JSON.stringify({
@@ -109,14 +108,12 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   );
   createEffect(infoRequest, (body) => {
     setInfo(null);
-    setInfoPending(false);
     if (!body) return;
     const saved = infoCache.get(body);
     if (saved !== undefined) {
       setInfo(saved);
       return;
     }
-    setInfoPending(true);
     const controller = new AbortController();
     const timer = window.setTimeout(
       async () => {
@@ -134,9 +131,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
           if (response.ok && (answer || data.info)) infoCache.set(body, answer);
           setInfo(answer);
         } catch {
-          // The line is an extra. Without it the translation stands alone.
-        } finally {
-          if (!controller.signal.aborted) setInfoPending(false);
+          // These are extras. Without them the translation stands alone.
         }
       },
       props.mobile ? 220 : 80,
@@ -313,8 +308,7 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   // Re-place (no scroll) when the popup's height changes as the translation
   // text arrives, so it stays glued just above the words.
   createEffect(
-    () =>
-      props.mobile && [translation(), loading(), error(), info(), infoPending(), placementInputs()],
+    () => props.mobile && [translation(), loading(), error(), info(), placementInputs()],
     (mobile) => {
       if (mobile) placeAbove(false);
     },
@@ -346,7 +340,8 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         'border-radius': '6px',
         'box-shadow': '0 4px 16px rgba(0, 0, 0, 0.12)',
         padding: '0.6rem 0.9rem',
-        'min-width': '10rem',
+        // A single word keeps room beside it for its language and shoresh.
+        'min-width': infoRequest() ? '15rem' : '10rem',
         'max-width': 'min(22rem, calc(100vw - 16px))',
         'max-height': 'calc(100dvh - 16px)',
         'box-sizing': 'border-box',
@@ -354,18 +349,51 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         'font-family': 'system-ui, -apple-system, sans-serif',
       }}
     >
-      <div
-        dir="rtl"
-        lang="he"
-        style={{
-          'font-family': '"Mekorot Vilna", serif',
-          'font-size': '1.2rem',
-          'font-weight': 'bold',
-          'margin-bottom': '0.25rem',
-          color: '#333',
-        }}
-      >
-        {props.word}
+      {/* The word, with its language and shoresh on the same row. The row
+          has room for them from the start, so nothing moves when they arrive.
+          Every part reads info() afresh, so going from one saved word to
+          another never leaves the first word's language behind. */}
+      <div class="translation-popup-head">
+        <div
+          dir="rtl"
+          lang="he"
+          class="translation-popup-word"
+          style={{
+            'font-family': '"Mekorot Vilna", serif',
+            'font-size': '1.2rem',
+            'font-weight': 'bold',
+            color: '#333',
+          }}
+        >
+          <For each={markRootLetters(props.word, info()?.root)}>
+            {(run) => (
+              <span class={run.root ? 'translation-root-letter' : undefined}>{run.text}</span>
+            )}
+          </For>
+        </div>
+        <Show when={!props.entity && info()}>
+          <span class="translation-word-info" dir={lang() === 'he' ? 'rtl' : 'ltr'}>
+            <Show
+              when={info()?.origin}
+              fallback={
+                <>
+                  <Show when={info()?.language}>
+                    {t(`translation.language.${info()?.language}`)}
+                  </Show>
+                  <Show when={info()?.language && info()?.root}>{' · '}</Show>
+                  <Show when={info()?.root}>
+                    {t('translation.root')}{' '}
+                    <bdi lang="he" class="translation-word-root">
+                      {info()?.root}
+                    </bdi>
+                  </Show>
+                </>
+              }
+            >
+              {t(`translation.from.${info()?.origin?.language}`)}
+            </Show>
+          </span>
+        </Show>
       </div>
       <Show
         when={props.entity}
@@ -382,35 +410,11 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
               </Show>
               <Show when={!loading() && !error() && translation()}>{translation()}</Show>
             </div>
-            <Show when={infoPending() || info()}>
-              {/* Every part reads info() afresh, so going from one saved word
-                  to another never leaves the first word's language behind. */}
-              <div class="translation-word-info">
-                <Show
-                  when={info()?.origin}
-                  fallback={
-                    <>
-                      <Show when={info()?.language}>
-                        {t(`translation.language.${info()?.language}`)}
-                      </Show>
-                      <Show when={info()?.language && info()?.root}>{' · '}</Show>
-                      <Show when={info()?.root}>
-                        {t('translation.root')}{' '}
-                        <bdi lang="he" class="translation-word-root">
-                          {info()?.root}
-                        </bdi>
-                      </Show>
-                    </>
-                  }
-                >
-                  {t(`translation.from.${info()?.origin?.language}`)}
-                  <Show when={info()?.origin?.word}>
-                    {' '}
-                    <bdi class="translation-word-source">{info()?.origin?.word}</bdi>
-                  </Show>
-                  <Show when={lang() === 'en' && info()?.origin?.word && info()?.origin?.meaning}>
-                    {` (${info()?.origin?.meaning})`}
-                  </Show>
+            <Show when={info()?.origin?.word}>
+              <div class="translation-word-note">
+                <bdi class="translation-word-source">{info()?.origin?.word}</bdi>
+                <Show when={lang() === 'en' && info()?.origin?.meaning}>
+                  {`, ${info()?.origin?.meaning}`}
                 </Show>
               </div>
             </Show>

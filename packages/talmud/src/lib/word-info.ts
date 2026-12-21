@@ -86,32 +86,152 @@ const UNCHECKABLE_ROOTS = new Set(['הוה', 'הוי', 'היה', 'אוה']);
  * (אפק for אפיק, where the root is נפק).
  */
 export function rootFitsWord(root: string, word: string): boolean {
+  return rootLetterPositions(root, plainLetters(plainWord(word))) !== null;
+}
+
+/** Letters that often stand for a vowel between two root letters. */
+const VOWEL_LETTERS = new Set(['ו', 'י']);
+
+/**
+ * Where the letters of a shoresh sit among the Hebrew letters of a word, or
+ * null when the shoresh does not fit the word. A root letter that has dropped
+ * out of the word has no position, so קום in ואוקמיה gives the ק and the מ.
+ *
+ * Whether a root fits is decided by its sturdy letters alone, as it always
+ * was. Which letters to colour is a guess on top of that, and it leans towards
+ * colouring too few: a weak letter is only claimed for the root when it sits
+ * right where the root letter would be.
+ */
+function rootLetterPositions(root: string, w: string[]): number[] | null {
   const r = plainLetters(root);
-  const w = plainLetters(plainWord(word)).join('');
-  if (r.length < 3 || r.length > 4) return false;
+  if (r.length < 3 || r.length > 4) return null;
   // A weak letter, or a first נ (נפק gives אפיק), may be missing, so it is not
-  // looked for. A four-letter root (תרגם, פרנס) shows all its letters.
-  const mayDrop = (ch: string, i: number) =>
-    r.length === 3 && (WEAK.has(ch) || (i === 0 && ch === 'נ'));
-  if (r.every(mayDrop)) {
-    if (!UNCHECKABLE_ROOTS.has(r.join(''))) return false;
+  // required. A four-letter root (תרגם, פרנס) shows all its letters.
+  const mayDrop = (i: number) => r.length === 3 && (WEAK.has(r[i]) || (i === 0 && r[i] === 'נ'));
+  const required = r.map((_, i) => i).filter((i) => !mayDrop(i));
+  const at: Array<number | null> = r.map(() => null);
+  if (required.length === 0) {
+    if (!UNCHECKABLE_ROOTS.has(r.join(''))) return null;
     const first = w.indexOf(r[0]);
-    return first >= 0 && [...w.slice(first + 1)].some((ch) => WEAK.has(ch));
+    if (first < 0 || !w.slice(first + 1).some((ch) => WEAK.has(ch))) return null;
+    at[0] = first;
+  } else {
+    const sturdy = tightestMatch(r, required, w);
+    if (!sturdy) return null;
+    for (const [i, position] of sturdy) at[i] = position;
   }
-  let from = 0;
+
+  // A weak letter before a placed one. Between two placed letters any spot
+  // will do. With nothing placed before it, it must touch the letter after it:
+  // the י that opens יוציא is the future tense, not the י of יצא. Only a
+  // second root letter may stand one vowel letter away (the ה of יהב in יהיב).
+  for (let i = r.length - 1; i >= 0; i--) {
+    if (at[i] !== null || !mayDrop(i)) continue;
+    const next = at.slice(i + 1).find((position) => position !== null);
+    if (next == null) continue;
+    const before = at
+      .slice(0, i)
+      .reverse()
+      .find((position) => position !== null);
+    if (before != null) {
+      const found = w.lastIndexOf(r[i], next - 1);
+      if (next > 0 && found > before) at[i] = found;
+    } else if (w[next - 1] === r[i]) {
+      at[i] = next - 1;
+    } else if (i > 0 && VOWEL_LETTERS.has(w[next - 1]) && w[next - 2] === r[i]) {
+      at[i] = next - 2;
+    }
+  }
+  // A weak letter after the last placed one: right after it, or one vowel
+  // letter on (the א of יצא in מוציא).
+  let last = -1;
   for (let i = 0; i < r.length; i++) {
-    const ch = r[i];
-    if (mayDrop(ch, i)) continue;
-    const at = w.indexOf(ch, from);
-    if (at >= 0) {
-      from = at + 1;
+    const placed = at[i];
+    if (placed !== null) {
+      last = placed;
       continue;
     }
-    // A doubled root (קלל, עלל) often shows its last letter once: להקל, עייל.
-    if (r.length === 3 && i === 2 && r[1] === ch) continue;
-    return false;
+    if (last < 0 || !mayDrop(i) || at.slice(i + 1).some((position) => position !== null)) {
+      continue;
+    }
+    if (w[last + 1] === r[i]) last = last + 1;
+    else if (VOWEL_LETTERS.has(w[last + 1]) && w[last + 2] === r[i]) last = last + 2;
+    else continue;
+    at[i] = last;
   }
-  return true;
+  return at.filter((position): position is number => position !== null);
+}
+
+/**
+ * Place the letters that must be in the word, in order, as close together as
+ * the word allows. A prefix that shares a letter with the root is then left
+ * out: ישב in שישב is the second ש, and תרגם in תתרגם the second ת.
+ */
+function tightestMatch(r: string[], required: number[], w: string[]): Map<number, number> | null {
+  // A doubled root (קלל, עלל) often shows its last letter once: להקל, עייל.
+  const lastMayBeMissing = r.length === 3 && r[1] === r[2];
+  let best: Map<number, number> | null = null;
+  let bestSpan = Number.POSITIVE_INFINITY;
+  for (let start = 0; start < w.length; start++) {
+    if (w[start] !== r[required[0]]) continue;
+    const match = new Map<number, number>([[required[0], start]]);
+    let from = start + 1;
+    let complete = true;
+    for (const i of required.slice(1)) {
+      const found = w.indexOf(r[i], from);
+      if (found >= 0) {
+        match.set(i, found);
+        from = found + 1;
+      } else if (!(i === 2 && lastMayBeMissing)) {
+        complete = false;
+        break;
+      }
+    }
+    if (!complete) continue;
+    const span = from - start;
+    // More letters found wins, then the tighter fit, then the later start.
+    if (!best || match.size > best.size || (match.size === best.size && span <= bestSpan)) {
+      best = match;
+      bestSpan = span;
+    }
+  }
+  return best;
+}
+
+/** Vowel points and cantillation marks that ride on a letter. Not the maqaf,
+ *  the paseq, the sof pasuq or the inverted nun, which stand on their own. */
+const RIDES_ON_LETTER = /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]/;
+
+/**
+ * The word as printed, cut into runs of letters that belong to the shoresh
+ * and runs that were added around it, so the reader can colour the root
+ * inside the word. Vowel points stay with their letter. When the shoresh does
+ * not fit the word, the whole word comes back as one plain run.
+ */
+export function markRootLetters(
+  word: string,
+  root: string | null | undefined,
+): Array<{ text: string; root: boolean }> {
+  // The same spelling the check reads: שׁ as one sign becomes ש and its dot.
+  const printed = word.normalize('NFC');
+  const positions = root ? rootLetterPositions(root, plainLetters(printed)) : null;
+  if (!positions || positions.length === 0) return [{ text: word, root: false }];
+  const marked = new Set(positions);
+  const runs: Array<{ text: string; root: boolean }> = [];
+  let letter = -1;
+  let inRoot = false;
+  for (const ch of printed) {
+    if (/[\u05D0-\u05EA]/.test(ch)) {
+      letter++;
+      inRoot = marked.has(letter);
+    } else if (!RIDES_ON_LETTER.test(ch)) {
+      inRoot = false;
+    }
+    const last = runs[runs.length - 1];
+    if (last && last.root === inRoot) last.text += ch;
+    else runs.push({ text: ch, root: inRoot });
+  }
+  return runs;
 }
 
 function withFinalLetter(letters: string[]): string {

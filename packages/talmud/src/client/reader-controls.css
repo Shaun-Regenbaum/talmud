@@ -132,25 +132,62 @@
   color: inherit;
 }
 
-/* The language and shoresh of the tapped word, under its translation. The
-   height is held while the answer loads so the popup does not jump. */
-.translation-word-info {
-  min-height: 1.4em;
-  margin-top: 2px;
-  color: var(--muted);
-  font: 400 12.5px / 1.4 var(--font-ui);
+/* The tapped word and, on the same row, its language and shoresh. The row
+   runs right to left in every language, so the Hebrew word keeps its place on
+   the right and the label sits in the space to its left. */
+.translation-popup-head {
+  display: flex;
+  direction: rtl;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.2rem;
+  margin-bottom: 0.25rem;
 }
-.translation-word-info::first-letter {
+.translation-word-info {
+  color: var(--muted);
+  font: 500 11px / 1.2 var(--font-ui);
+  letter-spacing: 0.07em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .translation-word-root {
-  color: var(--ink);
-  font-family: "Mekorot Vilna", serif;
-  font-size: 1.2em;
-  line-height: 1;
+  margin-inline-start: 0.3em;
+  color: var(--accent);
+  font:
+    700 16px / 1 "Mekorot Vilna",
+    serif;
+  letter-spacing: 0.14em;
+}
+/* The letters of the shoresh, coloured inside the word itself. */
+.translation-root-letter {
+  color: var(--accent);
+}
+/* Where a borrowed word comes from, under its translation. */
+.translation-word-note {
+  margin-top: 1px;
+  color: var(--muted);
+  font: 400 12.5px / 1.45 var(--font-ui);
 }
 .translation-word-source {
   font-style: italic;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .translation-word-info {
+    animation: translation-info-in 180ms ease-out;
+  }
+  .translation-root-letter {
+    animation: translation-root-in 220ms ease-out;
+  }
+}
+@keyframes translation-info-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes translation-root-in {
+  from {
+    color: #333;
+  }
 }
 .translation-scope {
   display: inline-flex;
