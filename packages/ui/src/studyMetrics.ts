@@ -1,6 +1,6 @@
 import type { Feature, Outcome, StudyEvent } from '@corpus/core/telemetry/study';
 import { createEffect, onCleanup } from 'solid-js';
-import { type Resource } from './resource';
+import type { Resource } from './resource';
 import { studyJourney } from './studyJourney';
 
 const preference = 'reader:skip-study-counts';
@@ -62,7 +62,8 @@ export function setCountsEnabled(enabled: boolean) {
 export function startStudy(feature: Feature): (outcome: Outcome) => void {
   if (
     !countsEnabled() ||
-    (app === 'talmud' && window.location.pathname === '/tutorial' && feature !== 'tutorial')
+    // Taps made on the guided tour are practice, not study.
+    (/^\/tutorial\/?$/i.test(window.location.pathname) && feature !== 'tutorial')
   )
     return () => {};
   if (!listening) {

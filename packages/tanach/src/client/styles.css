@@ -49,6 +49,15 @@ body {
 
 /* ---- scroll (Sefer Torah / tikun): dense justified columns, no ornament.
    Side gutters leave room for a future side panel (like the Talmud reader). */
+/* The guided tour's first-visit bar, lined up with the text below it. */
+.tour-banner-row {
+  max-width: 956px;
+  margin: 20px auto -12px;
+  padding: 0 28px;
+}
+.tour-banner-row .tour-banner {
+  margin: 0;
+}
 .scroll-main {
   position: relative;
   padding: 40px 28px 48px;
