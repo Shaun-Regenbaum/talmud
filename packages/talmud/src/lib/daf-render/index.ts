@@ -11,4 +11,5 @@
  * original so drift is visible.
  */
 export type { LayoutResult } from './core/layout';
+export { type DafShape, dafHtml } from './core/markup';
 export { DafRenderer } from './solid/DafRenderer';

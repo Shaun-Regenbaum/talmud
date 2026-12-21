@@ -96,6 +96,9 @@ remote = true
 # as an emergency kill-switch.
 [vars]
 BILLING_APP = "talmud"
+# Send /daf/<tractate>/<page> with the daf already drawn from its saved shape
+# (src/worker/daf-shell.ts; shapes come from scripts/daf-shape). "0" turns it off.
+SERVER_DAF = "1"
 AI_GATEWAY_ID = "talmud"
 # Default LLM for runLLM() when no explicit model is passed. The settings KV
 # layer can override at runtime; this is the bootstrap default. Either an
@@ -292,6 +295,7 @@ simple = { limit = 120, period = 60 }
 
 [env.staging.vars]
 APP_ENV = "staging"
+SERVER_DAF = "1"
 BILLING_APP = "talmud"
 WORKER_ROLE = "reader"
 AI_GATEWAY_ID = "talmud"
