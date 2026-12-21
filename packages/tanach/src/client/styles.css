@@ -49,10 +49,14 @@ body {
 
 /* ---- scroll (Sefer Torah / tikun): dense justified columns, no ornament.
    Side gutters leave room for a future side panel (like the Talmud reader). */
-/* The guided tour's first-visit bar, lined up with the text below it. */
+/* The guided tour's first-visit line, just above the chapter's buttons. It is
+   tucked into the top padding of the text area below it, so it is raised above
+   that area: otherwise the padding would take its clicks. */
 .tour-banner-row {
+  position: relative;
+  z-index: 1;
   max-width: 956px;
-  margin: 20px auto -12px;
+  margin: 10px auto -30px;
   padding: 0 28px;
 }
 .tour-banner-row .tour-banner {

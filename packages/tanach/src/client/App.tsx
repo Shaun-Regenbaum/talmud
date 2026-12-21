@@ -1527,7 +1527,7 @@ export function App(props: AppProps = {}): JSX.Element {
             text={t('tour.banner.text', loc().lang)}
             action={t('tour.banner.action', loc().lang)}
             dismissLabel={t('tour.banner.dismiss', loc().lang)}
-            onStart={() => goTo(`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`)}
+            href={`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`}
           />
         </div>
       </Show>

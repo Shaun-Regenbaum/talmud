@@ -2,10 +2,12 @@
  * The guided tour's first-visit bar and the two things a browser remembers
  * about the tour, shared by both readers.
  *
- * The bar sits in normal flow above the text (it pushes content rather than
- * covering it) and shows until the reader either takes the tour or dismisses
- * the bar. The two flags are distinct on purpose: dismissing the bar must not
- * mark the tour done, so the tour stays reachable from the Help button.
+ * The offer is one small line of text above the reader: a question, a plain
+ * link and an ×. It is meant to be easy to ignore: no box, no filled button,
+ * nothing that pops up or covers the text. It sits in normal flow and shows
+ * until the reader either takes the tour or dismisses it. The two flags are
+ * distinct on purpose: dismissing the line must not mark the tour done, so
+ * the tour stays reachable from the Help link.
  *
  *  - 'tutorial:completed' is set when the tour ends (finished or left early).
  *  - 'tutorial:banner-dismissed' is set when the bar's × is clicked.
@@ -61,11 +63,12 @@ export function markTourBannerDismissed(): void {
 export interface TourBannerProps {
   /** The short question, e.g. "New here?". */
   text: string;
-  /** The button, e.g. "Take the one-minute tour". */
+  /** The link, e.g. "Take the one-minute tour". */
   action: string;
   /** What a screen reader calls the ×. */
   dismissLabel: string;
-  onStart: () => void;
+  /** The tour's address. A plain link, which the app's router follows. */
+  href: string;
 }
 
 export function TourBanner(props: TourBannerProps): JSX.Element {
@@ -80,9 +83,9 @@ export function TourBanner(props: TourBannerProps): JSX.Element {
     <Show when={visible()}>
       <div class="tour-banner">
         <span class="tour-banner-text">{props.text}</span>
-        <button type="button" class="ui-button ui-button-primary" onClick={() => props.onStart()}>
+        <a class="tour-banner-action" href={props.href}>
           {props.action}
-        </button>
+        </a>
         <button
           type="button"
           class="tour-banner-dismiss"

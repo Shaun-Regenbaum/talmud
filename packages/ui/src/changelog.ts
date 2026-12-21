@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'A quieter offer of the guided tour',
+    body: 'New visitors to talmud.dev and tanach.dev used to see a tinted bar with a filled red button offering the tour. It is now one small line of grey text with a plain link, "New here? Take the one-minute tour", and an × that hides it for good. Nothing pops up and nothing covers the text.',
+  },
+  {
+    date: '2026-12-21',
     title: 'One clear paragraph on each rare-word card',
     body: 'On tanach.dev, 1,700 word cards had two paragraphs that said much the same thing. Each now has one paragraph that says it once. The short meaning at the top of 324 cards no longer carries a verse or a commentator’s name. The paragraph below says where and who.',
   },
