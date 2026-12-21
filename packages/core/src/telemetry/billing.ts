@@ -287,21 +287,6 @@ export async function billingDay(db: D1Database, app: string, day: string): Prom
   return { day, firstAt, producers };
 }
 
-/** Known charges for each UTC day in the range, oldest first. Kept out of
- * billingSummary on purpose: it reads every charge in the range, which is
- * about a million rows for a month of Talmud. Ask for it only where a chart
- * needs it. */
-export async function billingByDay(db: D1Database, app: string, from: string, through: string) {
-  const until = new Date(new Date(`${through}T00:00:00Z`).getTime() + 86_400_000).toISOString();
-  const { results } = await db
-    .prepare(`SELECT substr(charged_at, 1, 10) AS day, COUNT(*) AS charges,
-      SUM(billed_nanos) AS billedNanos FROM billing_charges
-      WHERE app = ? AND charged_at >= ? AND charged_at < ? GROUP BY 1 ORDER BY 1`)
-    .bind(app, `${from}T00:00:00.000Z`, until)
-    .all<{ day: string; charges: number; billedNanos: number }>();
-  return results;
-}
-
 /** One finished call to the model, as the ledger recorded it. */
 export interface FinishedAttempt {
   startedAt: string;

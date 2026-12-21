@@ -27,8 +27,14 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-21',
+    title: 'Tanach’s spend charts match its spend card',
+    body: 'On tanach.dev’s Cost tab the two charts now draw the same 30 days as the "Spent on AI" card above them, from the same record. On staging they show the live site’s numbers like the rest of the page. Counting a month of spend for the first time is also gentler on the sites.',
+    pr: 1026,
+  },
+  {
+    date: '2026-12-21',
     title: 'See the daf right away on a phone',
-    body: 'A daf page now arrives with the daf already drawn, in its printed shape, so a phone shows it in about a second instead of two and a half. The page becomes tappable when the rest of the site has loaded, at the same moment as before.',
+    body: 'A daf page now arrives with the daf already drawn, in its printed shape, so a phone shows it in about a second instead of two and a half. The page becomes tappable when the rest of the site has loaded, at the same moment as before, and the daf stays exactly where it was.',
     pr: 1023,
   },
   {

@@ -3505,13 +3505,10 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
   );
 }
 
-/** What tanach.dev's cost read returns: its running ledger, and the known
- *  charges for each recent day from the billing record. */
+/** What tanach.dev's cost read returns: its running ledger. */
 interface TanachCostData {
   summary: GenerationSummary;
   recent: UsageEntry[];
-  /** Left out by a server from before the spend chart. */
-  byDay?: Array<{ day: string; charges: number; billedNanos: number }>;
 }
 
 /** Tanach's ledger rows carry no priced and unpriced counts. A row with any
@@ -3579,33 +3576,21 @@ function TanachCostSection(props: {
     if (rows.length === 0) return null;
     return rows.reduce((sum, [, b]) => sum + b.costUsd, 0) / rows.length;
   };
-  // The two charts, from the known charges of each day.
-  const days = () => props.data.byDay ?? [];
-  // Cost per call over the last 30 days, from the same days the chart beside
-  // it draws, so the card and the chart count the same calls.
+  // The card, the line of facts and both charts read one record: the 30-day
+  // spend. So they agree with each other, and staging shows the live site's.
+  const days = () => props.ledger.value()?.byDay ?? [];
   const perCall = (): number | null => {
-    const cutoff = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
-    let nanos = 0;
-    let charges = 0;
-    for (const d of days()) {
-      if (d.day < cutoff) continue;
-      nanos += d.billedNanos;
-      charges += d.charges;
-    }
-    return charges > 0 ? nanos / 1e9 / charges : null;
+    const totals = props.ledger.value()?.totals;
+    return totals && totals.attempts > 0 ? totals.billedNanos / 1e9 / totals.attempts : null;
   };
-  const [chartRange, setChartRange] = createSignal<ChartRange>('30');
-  const clip = (pts: LinePoint[]): LinePoint[] =>
-    chartRange() === 'all' ? pts : clipRecent(pts, Number(chartRange()));
+  // Every day is drawn, the quiet ones at zero. Leaving them out would turn a
+  // month with one paid day into "not enough data".
   const spendPoints = (): LinePoint[] =>
-    days()
-      .filter((d) => d.billedNanos > 0)
-      .map((d) => ({ label: d.day, value: d.billedNanos / 1e9 }));
+    days().map((d) => ({ label: d.day, value: d.billedNanos / 1e9 }));
   const perCallPoints = (): LinePoint[] =>
     days()
-      .filter((d) => d.billedNanos > 0 && d.charges > 0)
-      .map((d) => ({ label: d.day, value: d.billedNanos / 1e9 / d.charges }));
-  const rangeUseful = (): boolean => clipRecent(spendPoints(), 30).length < spendPoints().length;
+      .filter((d) => d.attempts > 0)
+      .map((d) => ({ label: d.day, value: d.billedNanos / 1e9 / d.attempts }));
 
   const modelRows = (): ModelRow[] =>
     Object.entries(summary().byModel).map(([model, b]) => ({
@@ -3682,18 +3667,13 @@ function TanachCostSection(props: {
       </div>
       <Show when={props.ledger.value()}>{(ledger) => <LedgerFacts ledger={ledger()} />}</Show>
 
-      {/* Charts */}
-      <Show when={rangeUseful()}>
-        <div style={{ display: 'flex', 'justify-content': 'flex-end', 'margin-bottom': '0.3rem' }}>
-          <RangeToggle value={chartRange()} onChange={setChartRange} />
-        </div>
-      </Show>
+      {/* Charts: the same 30 days as the card. */}
       <div style={{ display: 'flex', gap: '0.6rem', 'flex-wrap': 'wrap', 'margin-bottom': '1rem' }}>
         <ChartCard title={t('usage.chart.spend.title')} sub={t('usage.chart.spend.sub')}>
-          <LineChart points={clip(spendPoints())} color="#2a8a42" fmtValue={fmtUsd} />
+          <LineChart points={spendPoints()} color="#2a8a42" fmtValue={fmtUsd} />
         </ChartCard>
         <ChartCard title={t('usage.chart.perCall.title')} sub={t('usage.chart.perDaf.sub')}>
-          <LineChart points={clip(perCallPoints())} color="#b3541e" fmtValue={fmtUsd} />
+          <LineChart points={perCallPoints()} color="#b3541e" fmtValue={fmtUsd} />
         </ChartCard>
       </div>
 
