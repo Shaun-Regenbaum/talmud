@@ -31,6 +31,7 @@ const EXPECTED_ROUTES = [
   'GET /api/health',
   'POST /api/usage-report',
   'GET /',
+  'GET /daf/*',
   'ALL /mcp',
   'GET /api/admin/ai-gateway-test',
   'GET /api/admin/llm-settings',

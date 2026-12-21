@@ -30,7 +30,13 @@ import { DafRenderer } from '../lib/daf-render';
 import type { DafTexts } from '../lib/daf-render/core/types';
 import type { DafGeoModel } from '../lib/geographyModel';
 import { perakimOf, perekAt } from '../lib/perakim';
-import { dafHref, pageHref, pageWithDafHref, YERUSHALMI_BERAKHOT } from '../lib/routes';
+import {
+  dafHref,
+  dafTextApiPath,
+  pageHref,
+  pageWithDafHref,
+  YERUSHALMI_BERAKHOT,
+} from '../lib/routes';
 import type { InitialPlacement } from '../lib/sage-graph/initial-placement';
 import { graphPins, type ReadingPins, readingPins } from '../lib/sage-graph/reading-pins';
 import {
@@ -195,9 +201,7 @@ function firstPage(tractate: string): string {
 
 async function fetchDaf(ref: Ref): Promise<ReaderDaf> {
   const t0 = performance.now();
-  const res = await fetch(
-    `/api/daf/${encodeURIComponent(ref.tractate)}/${ref.page}?commentary=defer`,
-  );
+  const res = await fetch(dafTextApiPath(ref.tractate, ref.page));
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = (await res.json()) as ReaderDaf & { _source?: string };
   const ms = Math.round(performance.now() - t0);
