@@ -63,7 +63,7 @@ export function startStudy(feature: Feature): (outcome: Outcome) => void {
   if (
     !countsEnabled() ||
     // Taps made on the guided tour are practice, not study.
-    (window.location.pathname === '/tutorial' && feature !== 'tutorial')
+    (/^\/tutorial\/?$/i.test(window.location.pathname) && feature !== 'tutorial')
   )
     return () => {};
   if (!listening) {

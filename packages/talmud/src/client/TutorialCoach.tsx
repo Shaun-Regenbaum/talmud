@@ -102,6 +102,7 @@ export function TutorialCoach(): JSX.Element {
       pinned=".daf-header-handle, .ui-reader-header"
       phoneBar=".daf-header-handle"
       popup=".daf-word-active, .translation-popup"
+      panel='[data-tour="note-panel"]'
     />
   );
 }

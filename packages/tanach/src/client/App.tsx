@@ -1517,21 +1517,25 @@ export function App(props: AppProps = {}): JSX.Element {
         />
       </Show>
 
+      {/* First-visit nudge offering the guided tour (/tutorial). It sits above the
+          text's own container, not inside it: the margin titles and icons are
+          placed by measuring inside that container, and the bar going away must
+          not leave them a row out of line. */}
+      <Show when={!props.tour && loc().view === 'scroll' && data()}>
+        <div class="tour-banner-row">
+          <TourBanner
+            text={t('tour.banner.text', loc().lang)}
+            action={t('tour.banner.action', loc().lang)}
+            dismissLabel={t('tour.banner.dismiss', loc().lang)}
+            onStart={() => goTo(`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`)}
+          />
+        </div>
+      </Show>
+
       {/* Scroll — Sefer Torah columns with Masoretic parsha breaks */}
       <Show when={loc().view === 'scroll' && data()}>
         {(ch) => (
           <main class="scroll-main" ref={(el) => (scrollMain = el)}>
-            {/* First-visit nudge offering the guided tour (/tutorial). */}
-            <Show when={!props.tour}>
-              <TourBanner
-                text={t('tour.banner.text', loc().lang)}
-                action={t('tour.banner.action', loc().lang)}
-                dismissLabel={t('tour.banner.dismiss', loc().lang)}
-                onStart={() =>
-                  goTo(`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`)
-                }
-              />
-            </Show>
             <PillRow>
               <For each={PEREK_PILLS}>
                 {(p) => (

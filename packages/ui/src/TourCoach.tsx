@@ -71,8 +71,15 @@ export interface TourStep {
    *  because a popup opens above the target. 'roomy': with air above it,
    *  because it grows when tapped. Default: the top of the free area. */
   place?: 'low' | 'roomy';
+  /** On a computer, put the card below the target when there is room,
+   *  because the page's own popup opens above it. */
+  cardBelow?: boolean;
   /** Show this step on one kind of screen only. */
   only?: 'phone' | 'computer';
+  /** Pass over this step when it returns true, asked as the reader arrives:
+   *  the thing it points at is not on this page (a margin too narrow for its
+   *  titles, say). */
+  skip?: () => boolean;
   /** The step's target is inside the app's header. The app reads it in
    *  `onStep` (Talmud opens its phone header drawer). */
   header?: boolean;
@@ -120,11 +127,18 @@ export interface TourCoachProps {
   closing?: JSX.Element;
   /** Selector for headers pinned over the text. Taps never reach under them. */
   pinned?: string;
+  /** Selector for controls that would take the reader off the tour's page (a
+   *  book picker, next-chapter buttons). The keyboard cannot reach them while
+   *  the tour is up. Default: the pinned headers. */
+  locked?: string;
   /** Selector for a bar stuck to the top of a phone screen. */
   phoneBar?: string;
   /** Selector for a popup the reader opened and the word it belongs to. On a
    *  computer the card moves beside it, so it is never covered. */
   popup?: string;
+  /** Selector for the panel a note opens in. On a computer the card moves to
+   *  the corner on the other side of the screen from it. */
+  panel?: string;
 }
 
 const GAP = 14;
@@ -223,10 +237,25 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
   // away from it, so it covers neither the note nor the lines the note is
   // about. It stays there for the rest of the step.
   const [docked, setDocked] = createSignal(false);
+  // The corner is the one across the screen from the open panel. Until the
+  // panel has been found it is the corner where the interface's lines start.
+  const [dockSide, setDockSide] = createSignal<'left' | 'right' | null>(null);
+  const findDockSide = () => {
+    if (!props.panel) return;
+    const panel = Array.from(document.querySelectorAll<HTMLElement>(props.panel)).find(
+      (el) => el.getBoundingClientRect().height > 40,
+    );
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    setDockSide(r.left + r.width / 2 > window.innerWidth / 2 ? 'left' : 'right');
+  };
   createEffect(
     () => !isMobile() && done() && props.seen.note !== null,
     (noteOpened) => {
-      if (noteOpened) setDocked(true);
+      if (!noteOpened) return;
+      setDocked(true);
+      // The panel is drawn a moment after the note opens.
+      requestAnimationFrame(findDockSide);
     },
   );
 
@@ -303,8 +332,17 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
   };
 
   const finish = () => props.onEnd();
-  const next = () => (isLast() ? finish() : setI(i() + 1));
-  const back = () => setI(Math.max(0, i() - 1));
+  const next = () => {
+    let n = i() + 1;
+    while (n < total() && steps()[n].skip?.()) n++;
+    if (n >= total()) finish();
+    else setI(n);
+  };
+  const back = () => {
+    let n = i() - 1;
+    while (n > 0 && steps()[n].skip?.()) n--;
+    setI(Math.max(0, n));
+  };
 
   /** The elements the ring goes around for the current step. */
   const ringEls = (): HTMLElement[] => {
@@ -337,9 +375,13 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
   // The page's own header when it is pinned over the text (a phone's menu bar;
   // a wide header once the page has scrolled). Returns where it ends, so the
   // area opened to taps never reaches up under it.
+  const pinnedSelector = () => props.pinned ?? '.ui-reader-header';
+  const lockedSelector = () => props.locked ?? pinnedSelector();
+  // Where the pinned header ended at the last measure.
+  const [guard, setGuard] = createSignal(0);
   const pinnedHeaderBottom = () => {
     let bottom = 0;
-    for (const el of document.querySelectorAll<HTMLElement>(props.pinned ?? '.ui-reader-header')) {
+    for (const el of document.querySelectorAll<HTMLElement>(pinnedSelector())) {
       const position = getComputedStyle(el).position;
       if (position !== 'sticky' && position !== 'fixed') continue;
       const r = el.getBoundingClientRect();
@@ -358,6 +400,14 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
       cardRo?.observe(cardEl);
       cardWatched = true;
     }
+    // The shield stops taps, not the Tab key. Controls that would change the
+    // page under the tour (book and page pickers, language) are taken out of
+    // the keyboard's reach as well.
+    for (const el of document.querySelectorAll<HTMLElement>(lockedSelector())) {
+      if (!el.inert) el.inert = true;
+    }
+    setGuard(pinnedHeaderBottom());
+    if (docked()) findDockSide();
     if (!passive) clearTimeout(retryTimer);
     const s = step();
     const open = s.tryIt?.open ? document.querySelector<HTMLElement>(s.tryIt.open) : null;
@@ -471,7 +521,7 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
     const left = r.left - GAP - PAD;
     // A popup opens above its word, so that step's card goes below whenever
     // there is room.
-    const preferBelow = step().place === 'low' && below >= MIN_VERT;
+    const preferBelow = !!step().cardBelow && below >= MIN_VERT;
     const vside = preferBelow || below >= above ? 'bottom' : 'top';
     const vspace = vside === 'bottom' ? below : above;
     if (vspace >= MIN_VERT) {
@@ -511,6 +561,7 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
       setDone(false);
       setStuck(false);
       setDocked(false);
+      setDockSide(null);
       setArmed(false);
       props.onStep(s);
       document.documentElement.setAttribute('data-tour-step', s.id);
@@ -612,6 +663,7 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
       v?.removeEventListener('scroll', onMove);
       window.removeEventListener('keydown', onKey, true);
 
+      for (const el of document.querySelectorAll<HTMLElement>(lockedSelector())) el.inert = false;
       props.onNoteOpen?.(false);
       props.onLeave?.();
       const root = document.documentElement;
@@ -663,7 +715,12 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
     if (!asking() || !ringShown() || proxyOn()) return null;
     // Around spread-open icons the opening is wider than the ring: a tap on
     // the shield would close them again, so a near miss should land inside.
-    return spread() ? grow(rect() as DOMRect, SPREAD_PAD) : ringBox();
+    const box = spread() ? grow(rect() as DOMRect, SPREAD_PAD) : ringBox();
+    // A target the reader has scrolled under the pinned header: the opening
+    // stops at the header's edge, so no tap reaches the header's controls.
+    const top = Math.max(box.top, guard());
+    const height = box.top + box.height - top;
+    return height > 0 ? { ...box, top, height } : null;
   };
   const dimmed = () => !step().tryIt || asking();
 
@@ -679,12 +736,10 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
   /** Does the step for the reader. */
   const showMe = () => {
     const s = step();
-    if (s.place === 'low') {
-      // The reader may have scrolled away; bring the target back before its
-      // popup opens beside it.
-      const el = ringEls()[0];
-      if (el && !inFreeArea(el)) el.scrollIntoView({ block: 'center', inline: 'center' });
-    }
+    // The reader may have scrolled away; bring the target back before a popup
+    // opens beside it.
+    const el = ringEls()[0];
+    if (el && !inFreeArea(el)) el.scrollIntoView({ block: 'center', inline: 'center' });
     props.onShowMe(s);
     later(() => {
       if (!done()) setStuck(true);
@@ -746,8 +801,9 @@ export function TourCoach(props: TourCoachProps): JSX.Element {
       };
     }
     if (docked()) {
+      const side = dockSide();
       return {
-        'inset-inline-start': '16px',
+        ...(side ? { [side]: '16px' } : { 'inset-inline-start': '16px' }),
         bottom: '16px',
         'max-height': 'calc(100vh - 32px)',
       };

@@ -63,8 +63,9 @@ export const TOUR_STEPS: TourStep[] = [
     titleKey: 'tour.word.title',
     titleKeyMobile: 'tour.word.titleMobile',
     bodyKey: 'tour.word.body',
+    // The word's card opens below it, so the word goes to the top of the free
+    // area (the default) and the card has the room underneath.
     ring: tourDemoWord,
-    place: 'low',
     tryIt: {
       // Any rare word in the text will do, not only the ringed one.
       open: '.scroll-band',
@@ -93,6 +94,8 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'section',
     only: 'computer',
+    // A window too narrow for its margins shows no passage titles.
+    skip: () => !tourDemoSection(),
     titleKey: 'tour.section.title',
     bodyKey: 'tour.section.body',
     ring: tourDemoSection,

@@ -109,6 +109,7 @@ export const TOUR_STEPS: TourStep[] = [
     bodyKey: 'tutorial.word.body',
     ring: tutorialDemoWord,
     place: 'low',
+    cardBelow: true,
     tryIt: {
       open: '.daf-surface',
       done: (seen) => seen.popup === 'word',

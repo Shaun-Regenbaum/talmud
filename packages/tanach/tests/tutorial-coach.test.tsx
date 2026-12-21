@@ -147,6 +147,26 @@ describe('the Tanach guided tour', () => {
     expect(walk()).toEqual(['welcome', 'word', 'verse', 'section', 'map', 'nav', 'finish']);
   });
 
+  it('passes over the passage note when the window is too narrow for margin titles', () => {
+    // Between a phone and a full-width window the reader drops its margin titles.
+    document.querySelector('.evt-margin')?.remove();
+    mount(900);
+    expect(walk()).toEqual(['welcome', 'word', 'verse', 'map', 'nav', 'finish']);
+  });
+
+  it('keeps the keyboard off the book picker while the tour is up, and gives it back', () => {
+    const header = document.body.appendChild(document.createElement('header'));
+    header.className = 'ui-reader-header';
+    mount(1280);
+    // The coach measures (and locks) on the frame after a step begins.
+    vi.advanceTimersByTime(300);
+    expect(header.inert).toBe(true);
+    dispose();
+    dispose = () => {};
+    expect(header.inert).toBe(false);
+    header.remove();
+  });
+
   it('asks for a tap, and offers Next only once the reader has done it', () => {
     mount(390);
     press(en('tour.start'));

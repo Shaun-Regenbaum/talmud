@@ -3,6 +3,12 @@
    `data-tour-step` on <html>; each app's own stylesheet uses those to decide
    what a step lets through and what rises above the shield. */
 
+/* A map the reader blows up to full screen during the tour covers the tour
+   too, card included: it has its own close button. */
+html.tour-on .geomap-modal-backdrop {
+  z-index: 6003;
+}
+
 /* On a phone the card sits over the foot of an open note (Talmud's bottom
    sheet, Tanach's drawer). Padding the note by the card's height keeps the
    note's own scrolling area clear of it. On a computer the height is 0. */

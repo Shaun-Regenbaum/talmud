@@ -77,6 +77,8 @@ export function TutorialCoach(props: { lang: 'en' | 'he' }): JSX.Element {
         </p>
       }
       popup=".lens-card, .xlate-pop"
+      panel=".ui-drawer, .note-pop"
+      locked=".ui-reader-header, .chapter-foot"
     />
   );
 }
