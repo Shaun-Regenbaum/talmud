@@ -232,6 +232,25 @@ export function keyForTranslate(
   return `translate:v3:${tractate}:${page}:${word}${ctxHash}${langKeySeg(lang)}`;
 }
 
+/** The language, borrowed-from language and shoresh of one tapped word in its
+ *  sentence (`ctxHash` is the same context hash the translation uses). No
+ *  language part: the answer is the same whatever language the reader uses. */
+export function keyForWordInfo(
+  tractate: string,
+  page: string,
+  word: string,
+  ctxHash: string,
+): string {
+  return `word-info:v1:${tractate}:${page}:${word}${ctxHash}`;
+}
+
+/** Sefaria's dictionary entries for a word as the lines sent to the model for
+ *  the word's language and shoresh. Beside `lexicon:<word>`, which keeps only
+ *  the definitions the translation uses. */
+export function keyForLexiconNotes(word: string): string {
+  return `lexicon-notes:v1:${word}`;
+}
+
 /** A hebraised English string, keyed by a content hash. */
 export function keyForHebraize(hash: string): string {
   return `hebraize:v2:${hash}`;

@@ -4,6 +4,7 @@ import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from 'solid-js';
 import { LruMap } from '../lib/lruMap';
 import { phraseGloss } from '../lib/translation-phrases';
+import { hasWordInfo, type WordInfo, wordInfoEligible } from '../lib/word-info';
 import { lang, t } from './i18n';
 
 type Rect = { top: number; left: number; bottom: number; right: number };
@@ -53,6 +54,8 @@ export type PopupEntity = { kind: 'rabbi' | 'place'; name: string };
 // Module-level cache so reopening the popup for a word we already translated
 // skips the network call entirely.
 const localCache = new LruMap<string, string>(512);
+// The language and shoresh line. null is a real answer: nothing safe to show.
+const infoCache = new LruMap<string, WordInfo | null>(512);
 
 export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   const [translation, setTranslation] = createSignal<string | null>(null);
@@ -86,6 +89,63 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
     }),
   );
   const showTranslation = createMemo(() => !props.entity);
+
+  // The language and shoresh of one plain word, asked for beside the
+  // translation and shown under it. A phrase, an abbreviation, a name card and
+  // the old Yerushalmi page get no such line and make no request.
+  const [info, setInfo] = createSignal<WordInfo | null>(null);
+  const [infoPending, setInfoPending] = createSignal(false);
+  const infoRequest = createMemo(() =>
+    !props.entity && !props.corpus && wordInfoEligible(props.word)
+      ? JSON.stringify({
+          word: props.word,
+          tractate: props.tractate,
+          page: props.page,
+          hebrewBefore: props.hebrewBefore,
+          hebrewAfter: props.hebrewAfter,
+          segIdx: props.segIdx,
+        })
+      : null,
+  );
+  createEffect(infoRequest, (body) => {
+    setInfo(null);
+    setInfoPending(false);
+    if (!body) return;
+    const saved = infoCache.get(body);
+    if (saved !== undefined) {
+      setInfo(saved);
+      return;
+    }
+    setInfoPending(true);
+    const controller = new AbortController();
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          const response = await fetch('/api/word-info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body,
+            signal: controller.signal,
+          });
+          const data = (await response.json()) as { info?: WordInfo | null; cached?: boolean };
+          if (controller.signal.aborted) return;
+          const answer = response.ok && hasWordInfo(data.info) ? data.info : null;
+          // No answer from a failed call is not saved: the next tap asks again.
+          if (response.ok && (answer || data.info)) infoCache.set(body, answer);
+          setInfo(answer);
+        } catch {
+          // The line is an extra. Without it the translation stands alone.
+        } finally {
+          if (!controller.signal.aborted) setInfoPending(false);
+        }
+      },
+      props.mobile ? 220 : 80,
+    );
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  });
 
   createEffect(
     () => [requestBody(), showTranslation()] as const,
@@ -253,7 +313,8 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
   // Re-place (no scroll) when the popup's height changes as the translation
   // text arrives, so it stays glued just above the words.
   createEffect(
-    () => props.mobile && [translation(), loading(), error(), placementInputs()],
+    () =>
+      props.mobile && [translation(), loading(), error(), info(), infoPending(), placementInputs()],
     (mobile) => {
       if (mobile) placeAbove(false);
     },
@@ -321,6 +382,38 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
               </Show>
               <Show when={!loading() && !error() && translation()}>{translation()}</Show>
             </div>
+            <Show when={infoPending() || info()}>
+              {/* Every part reads info() afresh, so going from one saved word
+                  to another never leaves the first word's language behind. */}
+              <div class="translation-word-info">
+                <Show
+                  when={info()?.origin}
+                  fallback={
+                    <>
+                      <Show when={info()?.language}>
+                        {t(`translation.language.${info()?.language}`)}
+                      </Show>
+                      <Show when={info()?.language && info()?.root}>{' · '}</Show>
+                      <Show when={info()?.root}>
+                        {t('translation.root')}{' '}
+                        <bdi lang="he" class="translation-word-root">
+                          {info()?.root}
+                        </bdi>
+                      </Show>
+                    </>
+                  }
+                >
+                  {t(`translation.from.${info()?.origin?.language}`)}
+                  <Show when={info()?.origin?.word}>
+                    {' '}
+                    <bdi class="translation-word-source">{info()?.origin?.word}</bdi>
+                  </Show>
+                  <Show when={lang() === 'en' && info()?.origin?.word && info()?.origin?.meaning}>
+                    {` (${info()?.origin?.meaning})`}
+                  </Show>
+                </Show>
+              </div>
+            </Show>
             <Show when={props.scope && (props.hasPhrase || props.hasSentence)}>
               <fieldset class="translation-scope" aria-label={t('translation.scope')}>
                 <For
