@@ -63,9 +63,11 @@ not_found_handling = "single-page-application"
 # worker-FIRST ordering: when it was just ["/"], every /api/* and /mcp request
 # returned the SPA shell and both apps' data layers went down (2026-07-17).
 # "/" is here so the legacy-host redirect fires on the bare domain (the
-# `app.get('/')` route hands it back to assets on the canonical host); hashed
-# /assets/* stay on the CDN fast path by not matching.
-run_worker_first = ["/", "/api/*", "/mcp"]
+# `app.get('/')` route hands it back to assets on the canonical host). "/daf/*"
+# is here so a daf page's shell carries a hint to start fetching that daf's
+# text (src/worker/daf-shell.ts). Hashed /assets/* stay on the CDN fast path
+# by not matching.
+run_worker_first = ["/", "/daf/*", "/api/*", "/mcp"]
 
 # Raise the CPU ceiling well above the 30s default. Queue jobs that parse a
 # large LLM streaming response (argument-move on a long daf emits a big
@@ -339,7 +341,7 @@ service = "corpus-staging-source"
 directory = "./dist/client"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/", "/api/*", "/mcp", "/gallery-api/*"]
+run_worker_first = ["/", "/daf/*", "/api/*", "/mcp", "/gallery-api/*"]
 
 [[env.staging.d1_databases]]
 binding = "SAGE_GRAPH_DB"
@@ -437,7 +439,7 @@ service = "corpus-staging-source"
 directory = "./dist/client"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/", "/api/*", "/mcp", "/gallery-api/*"]
+run_worker_first = ["/", "/daf/*", "/api/*", "/mcp", "/gallery-api/*"]
 
 [[env.v2.d1_databases]]
 binding = "SAGE_GRAPH_DB"
