@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-21',
+    title: 'See the daf right away on a phone',
+    body: 'A daf page now arrives with the daf already drawn, in its printed shape, so a phone shows it in about a second instead of two and a half. The page becomes tappable when the rest of the site has loaded, at the same moment as before.',
+  },
+  {
+    date: '2026-12-21',
     title: 'Compare a rare word with its shoresh at a glance',
     body: 'On tanach.dev the rare-word card now gives two counts in the same words, one under the other: how often this word appears in Tanach, and how often its whole shoresh does. A word that appears twice from a shoresh that appears 269 times now shows both numbers. The related word has a line of its own.',
   },
