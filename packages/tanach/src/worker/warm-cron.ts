@@ -242,9 +242,15 @@ async function warmEntry(
   }
 }
 
+/** The portion to prepare: the new one as soon as it is Sunday anywhere, so its
+ *  notes are ready when each reader's own week turns over. */
+function warmingParsha(cache: KVNamespace): Promise<WeeklyParsha | null> {
+  return currentParsha(cache, { israel: false, timeZone: 'Pacific/Kiritimati' });
+}
+
 export async function runTanachWarm(env: TanachEnv, ctx: ExecutionContext): Promise<void> {
   if (!env.CACHE) return;
-  const parsha = await currentParsha(env.CACHE, false).catch(() => null);
+  const parsha = await warmingParsha(env.CACHE).catch(() => null);
   if (!parsha) return;
 
   const entries = await buildWorkList(env.CACHE, parsha);
@@ -297,7 +303,7 @@ export interface WarmStatus {
 /** Progress of this week's warm, read straight from the cursor. */
 export async function warmStatus(env: TanachEnv): Promise<WarmStatus | null> {
   if (!env.CACHE) return null;
-  const parsha = await currentParsha(env.CACHE, false).catch(() => null);
+  const parsha = await warmingParsha(env.CACHE).catch(() => null);
   if (!parsha) return null;
   const entries = await buildWorkList(env.CACHE, parsha);
   const cursor = await readCursor(env.CACHE);
