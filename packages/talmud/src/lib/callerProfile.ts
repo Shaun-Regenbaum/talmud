@@ -170,7 +170,7 @@ export function logoUrl(domain: string): string {
  *  ("Apple Bank", "AzureWave") keeps its own name. */
 const NETWORK_BRANDS: Array<[RegExp, string]> = [
   [/^cloudflare\b/i, 'Cloudflare'],
-  [/^amazon(?:\.com\b|,| technologies\b| data services\b| web services\b|$)/i, 'Amazon'],
+  [/^amazon(?:\.com\b|,|\s|$)/i, 'Amazon'],
   [/^google\b/i, 'Google'],
   [/^microsoft\b/i, 'Microsoft'],
   [/^anthropic\b/i, 'Anthropic'],
@@ -178,7 +178,7 @@ const NETWORK_BRANDS: Array<[RegExp, string]> = [
   [/^perplexity\b/i, 'Perplexity'],
   [/^hetzner\b/i, 'Hetzner'],
   [/^digitalocean\b/i, 'DigitalOcean'],
-  [/^ovh\b/i, 'OVH'],
+  [/^ovh(?:cloud)?\b/i, 'OVH'],
   [/^(?:linode|akamai)\b/i, 'Akamai'],
   [/^oracle\b/i, 'Oracle'],
   [/^verizon\b/i, 'Verizon'],
@@ -187,7 +187,7 @@ const NETWORK_BRANDS: Array<[RegExp, string]> = [
   [/^fastly\b/i, 'Fastly'],
   [/^vercel\b/i, 'Vercel'],
   [/^github\b/i, 'GitHub'],
-  [/^apple,? inc\b/i, 'Apple'],
+  [/^apple(?:,? inc\b| distribution\b)/i, 'Apple'],
 ];
 
 /** What a company calls its legal self: dropped from a network's name. */

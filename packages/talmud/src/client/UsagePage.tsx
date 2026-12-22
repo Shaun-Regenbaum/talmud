@@ -3566,19 +3566,21 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
           maxRows={15}
           emptyText={t('usage.api.none')}
         />
-        <details class="usage-kinds">
-          <summary>{t('usage.api.kinds')}</summary>
-          <dl>
-            <For each={kinds()}>
-              {(what) => (
-                <>
-                  <dt>{t(`usage.api.kind.${what}`)}</dt>
-                  <dd>{t(`usage.api.what.${what}`)}</dd>
-                </>
-              )}
-            </For>
-          </dl>
-        </details>
+        <Show when={kinds().length > 0}>
+          <details class="usage-kinds">
+            <summary>{t('usage.api.kinds')}</summary>
+            <dl>
+              <For each={kinds()}>
+                {(what) => (
+                  <>
+                    <dt>{t(`usage.api.kind.${what}`)}</dt>
+                    <dd>{t(`usage.api.what.${what}`)}</dd>
+                  </>
+                )}
+              </For>
+            </dl>
+          </details>
+        </Show>
 
         <div style={{ 'margin-top': '1rem' }}>
           <Collapsible

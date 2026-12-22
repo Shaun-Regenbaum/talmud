@@ -97,6 +97,10 @@ describe('shortNetwork', () => {
         'Amazon.com, Inc.',
       ]),
     ).toEqual(['Amazon']);
+    expect(shortNetwork('Amazon Asia-Pacific Resources Private Limited')).toBe('Amazon');
+    expect(shortNetwork('OVHcloud')).toBe('OVH');
+    expect(shortNetwork('Apple Distribution International Ltd.')).toBe('Apple');
+    expect(shortNetwork('Microsoft Corporation')).toBe('Microsoft');
     expect(shortNetwork('Verizon Business')).toBe('Verizon');
     expect(shortNetwork('Anthropic, PBC')).toBe('Anthropic');
   });
