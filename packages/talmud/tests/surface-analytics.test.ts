@@ -6,6 +6,8 @@ import {
   aggregateTools,
   assembleApp,
   distinctClients,
+  RUNS_LISTED,
+  recentRuns,
   SQL,
   windowSums,
 } from '../src/worker/surface-analytics';
@@ -132,5 +134,118 @@ describe('assembleApp + SQL', () => {
     );
     expect(SQL.mcpTools('tanach_surface', 30)).toContain("blob2 = 'tools/call'");
     expect(SQL.mcpRoutes('talmud_surface', 30)).toContain("blob2 = 'mcp'");
+  });
+});
+
+describe('recentRuns', () => {
+  it('reads back what each run asked the API for', () => {
+    const runs = recentRuns([
+      {
+        timestamp: '2026-12-22 14:02:09',
+        tool: 'execute',
+        outcome: 'ok',
+        ms: 812,
+        calls: '/api/daf/:tractate/:page~40~0|/api/rabbi/:slug~2~1',
+        requests: 42,
+        failed: 1,
+      },
+    ]);
+    expect(runs).toEqual([
+      {
+        ts: '2026-12-22 14:02:09',
+        tool: 'execute',
+        outcome: 'ok',
+        ms: 812,
+        requests: 42,
+        failed: 1,
+        calls: [
+          { route: '/api/daf/:tractate/:page', requests: 40, failed: 0 },
+          { route: '/api/rabbi/:slug', requests: 2, failed: 1 },
+        ],
+      },
+    ]);
+  });
+
+  it('tells a run that asked for nothing from one that was never recorded', () => {
+    const [nothing, old, search] = recentRuns([
+      { timestamp: 't1', tool: 'execute', outcome: 'error', ms: 3, calls: '-', requests: 0 },
+      { timestamp: 't0', tool: 'execute', outcome: 'ok', ms: 9, calls: '' },
+      { timestamp: 't2', tool: 'search', outcome: 'ok', ms: 20, calls: '' },
+    ]);
+    expect(nothing.calls).toEqual([]);
+    expect(old.calls).toBeNull();
+    expect(old.requests).toBe(0);
+    expect(search.calls).toBeNull();
+  });
+
+  it('is part of the app answer, and empty when the read has no rows', () => {
+    const a = assembleApp({ hits: [], mcp: [], tools: [], clients: [], routes: [], errors: [] });
+    expect(a.mcp.recentRuns).toEqual([]);
+  });
+
+  it('does not show a caller’s own words kept as a tool name by older rows', () => {
+    const odd = 'what does rashi say about tzedakah';
+    const a = assembleApp({
+      hits: [],
+      mcp: [],
+      tools: [
+        { tool: odd, outcome: 'error', calls: 2, p50: 1, p95: 2 },
+        { tool: 'another odd name!', outcome: 'error', calls: 1, p50: 1, p95: 2 },
+        { tool: 'get_daf', outcome: 'error', calls: 1, p50: 1, p95: 2 },
+      ],
+      clients: [],
+      routes: [],
+      errors: [
+        {
+          timestamp: 't',
+          method: 'tools/call',
+          status: 200,
+          tool: odd,
+          outcome: 'error',
+          error: `MCP error -32602: Tool ${odd} not found`,
+        },
+        {
+          timestamp: 't',
+          method: 'tools/call',
+          status: 200,
+          tool: 'execute',
+          outcome: 'error',
+          error: 's.filter is not a function',
+        },
+      ],
+      runs: [{ timestamp: 't', tool: odd, outcome: 'error', ms: 1, calls: '' }],
+    });
+    expect(JSON.stringify(a)).not.toContain('rashi');
+    // Both odd names fall under one row, and a real-looking name stays.
+    expect(a.mcp.byTool.map((t) => [t.tool, t.calls])).toEqual([
+      ['other', 3],
+      ['get_daf', 1],
+    ]);
+    expect(a.mcp.recentErrors.map((e) => e.error)).toEqual([
+      'no such tool (name not kept)',
+      's.filter is not a function',
+    ]);
+    expect(a.mcp.recentRuns?.[0].tool).toBe('other');
+  });
+
+  it('totals the requests over every route, not only the ones it lists', () => {
+    const routes = Array.from({ length: 30 }, (_, i) => ({
+      route: `/api/r${i}`,
+      status: i % 2 ? '2xx' : '4xx',
+      hits: 10,
+      p95: 1,
+    }));
+    const a = assembleApp({ hits: [], mcp: [], tools: [], clients: [], routes, errors: [] });
+    expect(a.mcp.topRoutes).toHaveLength(25);
+    expect(a.mcp.routeRequests).toBe(300);
+  });
+
+  it('asks for the newest tool calls only', () => {
+    const q = SQL.mcpRuns('talmud_surface');
+    expect(q).toContain("index1 = 'mcp'");
+    expect(q).toContain("blob2 = 'tools/call'");
+    expect(q).toContain('ORDER BY timestamp DESC');
+    expect(q).toContain(`LIMIT ${RUNS_LISTED}`);
+    expect(q).toContain('blob9 AS calls');
   });
 });

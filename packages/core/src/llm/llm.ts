@@ -26,7 +26,15 @@ import type { ContentLang } from '../cache/lang.ts';
 import { type BillingAttempt, type BillingEnv, beginBillingAttempt } from '../telemetry/billing';
 import { gatewayActive, rawAiBinding, runWithRetry } from './ai-gateway';
 import { BudgetPausedError, checkBudget, type EmailBinding, recordSpend } from './budget';
-import { LLMError, NEITHER, nextFallbackIndex, openRouterFailureClass, TIMEOUT } from './llm-error';
+import {
+  LLMError,
+  NEITHER,
+  nextFallbackIndex,
+  openRouterFailureClass,
+  refusingHost,
+  TIMEOUT,
+  TRANSIENT,
+} from './llm-error';
 import { costSplitUsd, normalizeUsage } from './pricing';
 import { readProviderJson } from './provider-json';
 import { DEFAULT_FALLBACK_CHAIN, DEFAULT_MODEL } from './settings';
@@ -765,6 +773,10 @@ async function callOpenRouterGateway(
     };
   }
   const url = openRouterGatewayUrl(env);
+  // Hosts whose content filter refused this request; the retry skips them.
+  const ignore: string[] = [
+    ...((body.provider as { ignore?: string[] } | undefined)?.ignore ?? []),
+  ];
   // One AbortController for the whole call (fetch + stream drain). On timeout
   // the controller aborts: any in-flight backoff sleep is interrupted (runWithRetry
   // takes the signal), and the abort surfaces as a TIMEOUT-classed 408 which is
@@ -817,12 +829,18 @@ async function callOpenRouterGateway(
       if (!r.ok) {
         await billing?.finish('failed', `http-${r.status}`);
         const text = await r.text().catch(() => '');
+        const refused = refusingHost(r.status, text);
+        const tryAnotherHost = refused !== null && !ignore.includes(refused);
+        if (tryAnotherHost) {
+          ignore.push(refused);
+          body.provider = { ...((body.provider as Record<string, unknown>) ?? {}), ignore };
+        }
         // Quota / key-cap bodies are SWITCH_PROVIDER: not retried on this key
         // (runWithRetry), and nextFallbackIndex will not walk another
         // openrouter/* model. The body is kept on the error for the server
         // log only.
         throw new LLMError(r.status, `OpenRouter HTTP ${r.status}: ${text.slice(0, 500)}`, {
-          cls: openRouterFailureClass(r.status, text),
+          cls: tryAnotherHost ? TRANSIENT : openRouterFailureClass(r.status, text),
         });
       }
       if (!opts.stream) {

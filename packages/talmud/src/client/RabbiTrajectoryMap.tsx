@@ -16,7 +16,9 @@ import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { buildTrajectory, type TrajectoryStop } from '../lib/geographyModel';
 import { collapsePlaced, type PlacedStop, regionTint, stopLatLng, TRAJ_COLOR } from './geoMapBase';
+import { Hebraized } from './Hebraized';
 import { lang, t } from './i18n';
+import { proseText } from './prose';
 import type { GeographyData, GeographyEvidence } from './RabbiGeographyCard';
 
 export interface LocationInference {
@@ -232,7 +234,7 @@ export default function RabbiTrajectoryMap(props: Props): JSX.Element {
                       {(s) => (
                         <span>
                           {t(`rabbi.places.kind.${s.kind}`)}
-                          {s.detail ? ` · ${s.detail}` : ''}
+                          {s.detail ? ` · ${proseText(s.detail)}` : ''}
                         </span>
                       )}
                     </For>
@@ -347,7 +349,7 @@ export default function RabbiTrajectoryMap(props: Props): JSX.Element {
                             style={{ 'font-size': '0.8rem', color: '#555', 'line-height': 1.5 }}
                           >
                             {' · '}
-                            {s.detail}
+                            <Hebraized text={s.detail} />
                           </span>
                         </Show>
                         <Show when={ev()}>

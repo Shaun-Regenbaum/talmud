@@ -24,14 +24,19 @@
  *   limit: blobs [kind='limit', route, client, app, mode, bucket]  doubles [1]
  *        a request that went over the rate limit (see ./rate-limit).
  *   mcp: blobs [kind='mcp', jsonrpcMethod, tool, outcome, statusClass, uaFamily,
- *               client, errorSnippet]   doubles [ms, 1, httpStatus]
+ *               client, errorSnippet, calls]
+ *        doubles [ms, 1, httpStatus, apiRequests, apiRequestsFailed]
+ *        `calls` says which API routes an `execute` call's code asked for and
+ *        how often (see packMcpCalls). It names routes only: never the code,
+ *        nor the daf, verse or sage that was asked about. '' on every other
+ *        row and on rows written before it existed.
  * `client` is a truncated hash of (ip, user-agent): enough to count distinct
  * callers per day, not enough to identify anyone.
  */
 
 import type { Context, MiddlewareHandler } from 'hono';
 import { matchedRoutes } from 'hono/route';
-import { type McpEvent, VIA_HEADER, VIA_MCP } from '../mcp/code-mode';
+import { type McpCall, type McpEvent, OTHER_ROUTE, VIA_HEADER, VIA_MCP } from '../mcp/code-mode';
 
 export type Surface = 'app' | 'mcp' | 'api';
 export const SURFACES: readonly Surface[] = ['app', 'mcp', 'api'];
@@ -211,7 +216,33 @@ export function routeLabel(c: Context): string {
   } catch {
     /* no match result (e.g. synthetic request): fall through */
   }
-  return `${c.req.path.split('/').slice(0, 3).join('/')}/*`;
+  // No route matched. The first part of the path says which route the caller
+  // was guessing at, and is kept only when it looks like a route name: anything
+  // longer or stranger could be a caller's own words.
+  const [, api, first] = c.req.path.split('/');
+  return api === 'api' && first && ROUTE_NAME.test(first) ? `/api/${first}/*` : '/api/*';
+}
+
+/** What a route name or a tool name looks like. A sentence does not fit it. */
+const ROUTE_NAME = /^[A-Za-z0-9_.-]{1,40}$/;
+
+/** Stands in for a tool name that does not look like one. */
+export const OTHER_TOOL = 'other';
+/** Stands in for the error of a call whose tool name was not kept: the MCP
+ *  library quotes the name it was given in that error. */
+export const OTHER_TOOL_ERROR = 'no such tool (name not kept)';
+
+/** A tool name as it may be stored and shown. The name comes from the caller
+ *  before anything has checked it, so one that is not shaped like a name is
+ *  replaced. Used when a row is written and again when it is read, because
+ *  rows written before this rule are still there. */
+export function shownToolName(name: string | undefined): string {
+  return !name || ROUTE_NAME.test(name) ? (name ?? '') : OTHER_TOOL;
+}
+
+/** The error text that goes with a tool name: replaced when the name was. */
+export function shownToolError(name: string | undefined, error: string | undefined): string {
+  return shownToolName(name) === (name ?? '') ? (error ?? '') : error ? OTHER_TOOL_ERROR : '';
 }
 
 export interface HitRecord {
@@ -263,20 +294,70 @@ export function mcpOutcome(ev: Pick<McpEvent, 'timedOut' | 'error' | 'status'>):
   return 'ok';
 }
 
+/** How many routes one run's stored list names. The rest are added together
+ *  under OTHER_ROUTE, so the totals still match. */
+export const MCP_ROUTES_KEPT = 12;
+/** Stored for a run that asked the API for nothing. An empty value means the
+ *  run is from before runs were recorded. */
+export const NO_CALLS = '-';
+
+/** A run's calls as one stored text: `route~requests~failed`, joined by `|`. */
+export function packMcpCalls(calls: McpCall[]): string {
+  if (!calls.length) return NO_CALLS;
+  const sorted = calls.map((c) => ({ ...c })).sort((a, b) => b.requests - a.requests);
+  const kept = sorted.slice(0, MCP_ROUTES_KEPT);
+  const rest = sorted.slice(MCP_ROUTES_KEPT);
+  if (rest.length) {
+    const other = kept.find((c) => c.route === OTHER_ROUTE) ?? {
+      route: OTHER_ROUTE,
+      requests: 0,
+      failed: 0,
+    };
+    if (!kept.includes(other)) kept.push(other);
+    for (const c of rest) {
+      other.requests += c.requests;
+      other.failed += c.failed;
+    }
+  }
+  return kept.map((c) => `${c.route}~${c.requests}~${c.failed}`).join('|');
+}
+
+/** Reads a stored list back. `null` means the run was not recorded. */
+export function unpackMcpCalls(packed: string): McpCall[] | null {
+  if (!packed) return null;
+  if (packed === NO_CALLS) return [];
+  const calls: McpCall[] = [];
+  for (const part of packed.split('|')) {
+    const [route, requests, failed] = part.split('~');
+    const n = Number(requests);
+    if (!route || !Number.isFinite(n) || n <= 0) continue;
+    calls.push({ route, requests: n, failed: Math.max(0, Number(failed) || 0) });
+  }
+  return calls;
+}
+
 export function mcpDataPoint(ev: McpEvent, ua: string, client: string): AnalyticsEngineDataPoint {
+  const calls = ev.calls;
   return {
     indexes: ['mcp'],
     blobs: [
       'mcp',
       ev.method,
-      ev.tool ?? '',
+      shownToolName(ev.tool),
       mcpOutcome(ev),
       statusClass(ev.status),
       ua,
       client,
-      (ev.error ?? '').slice(0, 120),
+      shownToolError(ev.tool, ev.error).slice(0, 120),
+      calls ? packMcpCalls(calls) : '',
     ],
-    doubles: [ev.ms, 1, ev.status],
+    doubles: [
+      ev.ms,
+      1,
+      ev.status,
+      calls?.reduce((sum, c) => sum + c.requests, 0) ?? 0,
+      calls?.reduce((sum, c) => sum + c.failed, 0) ?? 0,
+    ],
   };
 }
 

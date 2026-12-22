@@ -16,8 +16,10 @@
  *      map to the same Hebrew — the lookup normalizes both.
  */
 
-import { type DisplayItem, heKey } from './bilingual';
 import { canonicalDictEntries } from './hebrewTerms';
+import { type ProseLang, type ProseLanguage, respell } from './languages';
+import type { ProseItem } from './mentions';
+import { heKey } from './phrases';
 
 const HEBRAIZE_DICT: Record<string, string> = {
   // HEBREW_GLOSS_STYLE "ALWAYS hebraize" core terms — single-sourced from
@@ -427,128 +429,77 @@ const BARE_DISPLAY_SPELLINGS = [
   'terutz',
 ] as const;
 
-/** Known spellings are data for the paragraph formatter, never blind replacements.
- * Include known compounds so a shorter spelling cannot split a work or term. */
-export const DISPLAY_ITEMS: readonly DisplayItem[] = Object.entries({
-  ...Object.fromEntries(
-    BARE_DISPLAY_SPELLINGS.map((en) => [en, NORMALIZED_DICT[normalizeKey(en)]]),
-  ),
-  ...Object.fromEntries(
-    Object.entries(HEBRAIZE_DICT).filter(([en]) =>
-      BARE_DISPLAY_SPELLINGS.some((bare) => en.toLowerCase().startsWith(`${bare.toLowerCase()} `)),
-    ),
-  ),
-}).map(([en, he]) => ({ en, he, kind: 'name', transliteration: true }));
-
-/** Function words that, when immediately preceding a pure-Hebrew parens
- *  group, mark the parens as a redundant mid-phrase interjection rather
- *  than a Form B gloss. `the (מליקה) procedure` has "the" before — strip.
- *  `procedure (מליקה)` has "procedure" before (content word, not in list)
- *  — keep, because parens correctly hold the Hebrew gloss for "procedure". */
-const PAREN_STRIP_STOPWORDS = [
-  // Articles
-  'the',
-  'a',
-  'an',
-  // Possessive determiners — behave like articles before a noun.
-  'his',
-  'her',
-  'its',
-  'their',
-  'our',
-  'my',
-  'your',
-  // Demonstratives
-  'this',
-  'that',
-  'these',
-  'those',
-  // Prepositions
-  'of',
-  'in',
-  'on',
-  'at',
-  'by',
-  'for',
-  'with',
-  'to',
-  'from',
-  'as',
-  'into',
-  'onto',
-  'upon',
-  'against',
-  'between',
-  'among',
-  'through',
-  'over',
-  'under',
-  'before',
-  'after',
-  'about',
-  // Conjunctions
-  'and',
-  'or',
-  'but',
-  'nor',
-  'so',
-  'yet',
+/** Commentators and works both readers cite. They are names only, so they stay
+ *  out of the dictionary above, which also rewrites what stands in parentheses. */
+const COMMENTATORS: readonly (readonly [string, string])[] = [
+  ['Rashbam', 'רשב״ם'],
+  ['Ibn Ezra', 'אבן עזרא'],
+  ['Radak', 'רד״ק'],
+  ['Ralbag', 'רלב״ג'],
+  ['Sforno', 'ספורנו'],
+  ['Seforno', 'ספורנו'],
+  ['Abarbanel', 'אברבנאל'],
+  ['Malbim', 'מלבי״ם'],
+  ['Shadal', 'שד״ל'],
+  ['Chizkuni', 'חזקוני'],
+  ['Hizkuni', 'חזקוני'],
+  ['Bekhor Shor', 'בכור שור'],
+  ['Bechor Shor', 'בכור שור'],
+  ['Kli Yakar', 'כלי יקר'],
+  ['Or HaChaim', 'אור החיים'],
+  ['Baal HaTurim', 'בעל הטורים'],
+  ['Metzudat David', 'מצודת דוד'],
+  ['Metzudat Zion', 'מצודת ציון'],
+  ['Metzudot', 'מצודות'],
+  ['Onkelos', 'אונקלוס'],
+  ['Targum Jonathan', 'תרגום יונתן'],
+  ['Targum Yonatan', 'תרגום יונתן'],
+  ['Maharshal', 'מהרש״ל'],
+  ['Rabbeinu Tam', 'רבינו תם'],
+  ['Rabbeinu Chananel', 'רבינו חננאל'],
 ];
 
-/** Match: `<stopword><space>(Hebrew content)` — and strip just the parens.
- *  Hebrew content can include nikud, gershayim, and basic Hebrew-adjacent
- *  punctuation (commas, periods, colons used in verse refs). */
-const STOPWORD_HEB_PAREN_RE = new RegExp(
-  `(\\b(?:${PAREN_STRIP_STOPWORDS.join('|')})\\s+)\\(([֐-׿][֐-׿װ-״\\s'".,:;-]*)\\)`,
-  'gi',
-);
+/** [romanization, Hebrew] for every spelling above, with the longer entries that
+ * begin with one, so a shorter spelling cannot split a work or term. */
+const FIXED: readonly (readonly [string, string])[] = [
+  ...COMMENTATORS,
+  ...BARE_DISPLAY_SPELLINGS.map((en) => [en, NORMALIZED_DICT[normalizeKey(en)]] as const),
+  ...Object.entries(HEBRAIZE_DICT).filter(([en]) =>
+    BARE_DISPLAY_SPELLINGS.some((bare) => en.toLowerCase().startsWith(`${bare.toLowerCase()} `)),
+  ),
+];
 
-/** Strip pure-Hebrew parens that are awkward mid-phrase interjections.
- *  Detected via the preceding function word — if the parens are preceded
- *  by an article/preposition/conjunction, the LLM injected them where a
- *  Form B gloss would have an English noun. Stripping the parens makes
- *  the Hebrew read as plain prose: `the (מליקה) procedure` → `the מליקה
- *  procedure`. Content-word-preceded parens (real Form B glosses like
- *  `Tanna (תנא)`) are left alone. */
-export function stripStopwordHebrewParens(text: string): string {
-  if (!text) return text;
-  return text.replace(STOPWORD_HEB_PAREN_RE, '$1$2');
+/** The fixed spellings in one language: its own label first, then the
+ *  romanizations models write in any language. */
+export function fixedSpellings(language: ProseLanguage, lang: ProseLang): ProseItem[] {
+  const own = Object.entries(language.labels).map(([he, local]) => [local, he] as const);
+  const fixed = FIXED.filter(([local]) => !language.ordinary?.has(local));
+  return [...own, ...fixed].map(([local, he]) => ({
+    local: respell(local, lang),
+    he,
+    kind: 'name',
+    transliteration: true,
+  }));
 }
 
-/** Strip parenthetical echoes — `X (X)` collapses to `X`. The source LLM
- *  produces these when it dutifully applies "Form B" gloss to a proper noun
- *  or bare Hebrew letter that has no useful English equivalent (e.g.
- *  `רבי עקיבא (רבי עקיבא)`, `ח׳ (ח׳)`, `דוד המלך (דוד המלך)`). The backref
- *  forces the parens content to equal the preceding token sequence
- *  character-for-character; legit Form B like `Rabbi Akiva (רבי עקיבא)` —
- *  different scripts — never matches. Caps at 6 tokens preceding to keep
- *  the regex bounded. */
-const ECHO_PAREN_RE = /(\S+(?:\s+\S+){0,5})\s*\(\1\)/g;
+const strayParens = new WeakMap<ProseLanguage, RegExp>();
 
-/** Two ADJACENT identical parentheticals — `(X) (X)` → `(X)`. ECHO_PAREN_RE only
- *  catches the bare `X (X)` form; the LLM gloss convention sometimes doubles a
- *  *parenthesized* term instead (`(ביאת שמשו) (ביאת שמשו)`). A repeated
- *  parenthetical is never intentional, so collapsing it is always safe. */
-const DOUBLE_PAREN_RE = /\(\s*([^()]+?)\s*\)(\s*)\(\s*\1\s*\)/g;
+/** `the (מליקה) procedure` reads as prose without the parentheses. A Hebrew-only
+ *  parenthesis right after a function word explains nothing before it; after a
+ *  content word (`Tanna (תנא)`) it does, and stays. */
+export function dropStrayParens(text: string, language: ProseLanguage): string {
+  let re = strayParens.get(language);
+  if (!re) {
+    re = new RegExp(
+      `((?<![\\p{L}\\p{M}])(?:${[...language.smallWords].join('|')})\\s+)\\(([\\u0590-\\u05FF][\\u0590-\\u05FF\\s'".,:;-]*)\\)`,
+      'giu',
+    );
+    strayParens.set(language, re);
+  }
+  return text.replace(re, '$1$2');
+}
 
-// Hebrew/Aramaic ranges as \u escapes - see the same note in Hebraized.tsx:
-// a literal presentation form (U+FB1D..) can decompose under normalization and
-// silently blow the range open. ־/׳/״ = maqaf/geresh/gershayim.
-const HE = '\\u0590-\\u05FF\\uFB1D-\\uFB4F';
-// A Hebrew run immediately followed by an ALL-Hebrew parenthetical. The gloss
-// convention is "Hebrew term (English meaning)", so an all-Hebrew paren here is
-// suspect - but only a near-echo (the paren restates the term, often
-// malformed/duplicated) is redundant. A genuine Hebrew clarification that adds
-// new words must be kept, so we gate the drop on word overlap below rather than
-// stripping every Hebrew paren. The paren body is restricted to Hebrew + Hebrew
-// punctuation, so digits / other scripts never match. The GAP between term and
-// paren tolerates closing quotes (straight + curly) and spaces, so a quoted
-// term like 'מלא צואר' (מלא צואר) still matches; the quote is preserved.
-const GLOSS_GAP = ` '"\\u2018\\u2019\\u201C\\u201D`;
-const HE_GLOSS_PAREN_RE = new RegExp(
-  `([${HE}][${HE}\\u05BE\\u05F3\\u05F4'"‘’“” -]*?)([${GLOSS_GAP}]*)\\(\\s*([${HE}][${HE}\\u05BE\\u05F3\\u05F4'"‘’“” ]*)\\)`,
-  'g',
-);
+const HEBREW_LETTER = /[א-ת]/;
 
 /** Hebrew final-form letters → their medial form, so a word at the end of a
  *  parenthetical (final kaf/mem/nun/pe/tsadi) compares equal to the same word
@@ -578,49 +529,62 @@ function hebrewSpellingSkeleton(word: string): string {
  *  reported leaks (טרפה/טריפה, skeleton "טרפה") are well above this. */
 const MIN_SKELETON_MATCH_LEN = 3;
 
-/** Drop an all-Hebrew parenthetical that merely restates the Hebrew term before
- *  it (a redundant/duplicated gloss). Conservative: drop only when EVERY word in
- *  the paren already appears in the preceding term — exactly, OR (for long
- *  enough words) as a male/chaser spelling variant (same skeleton, e.g.
- *  "a טרפה (טריפה)" — defective inline, full in the paren). The observed failures
- *  are exact, spelling-variant, or padded repetitions like
- *  "מלא צואר (מלא צואר וחוץ לצואר)". A paren that introduces even one genuinely
- *  new word is a real clarification and is kept. Any closing quote in the gap is
- *  kept (it belongs to the term); only the paren and the whitespace that
- *  separated it are dropped. */
-function dropHebrewGlossEchoes(text: string): string {
-  return text.replace(HE_GLOSS_PAREN_RE, (m: string, term: string, gap: string, paren: string) => {
-    const termWords = heKey(term).split(/\s+/).filter(Boolean);
-    const parenWords = heKey(paren).split(/\s+/).filter(Boolean);
-    if (parenWords.length === 0) return m;
-    const termSet = new Set(termWords);
-    // Only long skeletons are trusted for variant matching (see MIN_… above).
-    const termSkeletons = new Set(
-      termWords.map(hebrewSpellingSkeleton).filter((s) => s.length >= MIN_SKELETON_MATCH_LEN),
-    );
-    const addsNewWord = parenWords.some((w: string) => {
-      if (termSet.has(w)) return false;
-      const skel = hebrewSpellingSkeleton(w);
-      return !(skel.length >= MIN_SKELETON_MATCH_LEN && termSkeletons.has(skel));
-    });
-    if (addsNewWord) return m;
-    return term + gap.replace(/\s+/g, '');
+const HEBREW_RUN_CHAR = /[\u0590-\u05FF\uFB1D-\uFB4F'"‘’“” -]/;
+const HAS_LATIN_OR_DIGIT = /[A-Za-z0-9]/;
+
+/** Whether a Hebrew parenthesis adds nothing to the Hebrew before it: every word
+ *  is already there, exactly or in its fuller or shorter spelling ("a טרפה
+ *  (טריפה)"). One new word makes it a clarification, which stays. */
+function restatesHebrew(term: string, paren: string): boolean {
+  const termWords = heKey(term).split(' ').filter(Boolean);
+  const parenWords = heKey(paren).split(' ').filter(Boolean);
+  if (!parenWords.length) return false;
+  const exact = new Set(termWords);
+  // Only long skeletons are trusted for variant matching (see MIN_… above).
+  const skeletons = new Set(
+    termWords.map(hebrewSpellingSkeleton).filter((w) => w.length >= MIN_SKELETON_MATCH_LEN),
+  );
+  return parenWords.every((w) => {
+    const skeleton = hebrewSpellingSkeleton(w);
+    return exact.has(w) || (skeleton.length >= MIN_SKELETON_MATCH_LEN && skeletons.has(skeleton));
   });
 }
 
-export function stripEchoParens(text: string): string {
-  if (!text) return text;
-  let prev = text;
-  // Iterate: nested echoes (rare, but possible after the LLM cascades two
-  // glosses) need a second pass to fully collapse.
-  for (let i = 0; i < 3; i++) {
-    let next = prev.replace(ECHO_PAREN_RE, '$1');
-    next = next.replace(DOUBLE_PAREN_RE, '($1)');
-    next = dropHebrewGlossEchoes(next);
-    if (next === prev) break;
-    prev = next;
+/** Drop a parenthesis that only repeats what stands before it: `רבי עקיבא
+ *  (רבי עקיבא)`, `(X) (X)`, and a Hebrew word given again in another spelling.
+ *  `Rabbi Akiva (רבי עקיבא)` is two scripts, so it is never an echo. One walk
+ *  over the parentheses, so the work grows only with the text. */
+export function dropEchoes(text: string): string {
+  if (!text.includes('(')) return text;
+  let out = '';
+  let from = 0;
+  for (const m of text.matchAll(/\(([^()]*)\)/g)) {
+    out += text.slice(from, m.index);
+    from = m.index + m[0].length;
+    const inner = m[1].trim();
+    const before = out.trimEnd();
+    const at = before.length - inner.length;
+    const sameWords =
+      !!inner &&
+      before.endsWith(inner) &&
+      inner.split(/\s+/).length <= 6 &&
+      !/[\p{L}\p{M}\p{N}]/u.test(before[at - 1] ?? '');
+    if (sameWords || (inner && before.endsWith(`(${inner})`))) {
+      out = before;
+      continue;
+    }
+    if (HEBREW_LETTER.test(inner) && !HAS_LATIN_OR_DIGIT.test(inner)) {
+      // The Hebrew just before, up to a closing quote mark that belongs to it.
+      let start = out.length;
+      while (start > 0 && out.length - start < 200 && HEBREW_RUN_CHAR.test(out[start - 1])) start--;
+      if (restatesHebrew(out.slice(start), inner)) {
+        out = before;
+        continue;
+      }
+    }
+    out += m[0];
   }
-  return prev;
+  return out + text.slice(from);
 }
 
 /** Capitalize an English opening after formatting. Hebrew has no letter case. */
@@ -631,17 +595,34 @@ export function capitalizeFirst(text: string): string {
   return text.slice(0, i) + text.charAt(i).toUpperCase() + text.slice(i + 1);
 }
 
-/** Read dictionary spellings without deciding paragraph order or touching an
- * existing Hebrew-first English gloss. Unknown text stays as written. */
-export function prepareDisplayText(text: string): string {
-  let out = text.replace(PAREN_RE, (full, inner: string, at: number) => {
+/** Dictionary spellings that are also ordinary words in a language we write:
+ *  "may he get (and keep) it", Spanish "amar (querer)". */
+const ORDINARY_WORDS: ReadonlySet<string> = new Set(['get', 'amar', 'rema', 'sura', 'mar', 'tur']);
+
+/** Put known romanizations into Hebrew script: `(yi'ud)` becomes `(ייעוד)`, and
+ *  `kushya (a difficulty)` becomes `קושיא (a difficulty)`. A parenthesis that
+ *  already explains Hebrew is left alone, and so is an unknown word. The
+ *  dictionary was written against English, so elsewhere a lone lower-case word
+ *  is left too: it may be an ordinary one (Spanish "amar" is "to love"). */
+export function dictionaryHebrew(text: string, lang: ProseLang): string {
+  const lookup = (raw: string, alone: boolean): string | undefined => {
+    const word = raw.trim();
+    const hebrew = NORMALIZED_DICT[normalizeKey(word)];
+    if (/\s/.test(word) || !hebrew) return hebrew;
+    // Alone in parentheses, an English "(get)" can only be the term.
+    if (ORDINARY_WORDS.has(word.toLowerCase()) && !(alone && lang === 'en')) return undefined;
+    if (lang === 'en') return hebrew;
+    const exact = word.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    return /^\p{Lu}/u.test(word) && exact in HEBRAIZE_DICT ? hebrew : undefined;
+  };
+  const out = text.replace(PAREN_RE, (full, inner: string, at: number) => {
     if (/[א-ת][\u0591-\u05C7"'׳״’”]*(?:['’]s)?\s*$/.test(text.slice(0, at))) return full;
-    const heb = NORMALIZED_DICT[normalizeKey(inner)];
+    const heb = lookup(inner, true);
     return heb ? `(${heb})` : full;
   });
-  out = out.replace(INVERTED_RE, (full, translit: string, gloss: string) => {
-    const heb = NORMALIZED_DICT[normalizeKey(translit)];
+  return out.replace(INVERTED_RE, (full, translit: string, gloss: string) => {
+    // A numeral explains nothing: "Rabban Gamliel of Yavneh (II)".
+    const heb = /[a-z]/.test(gloss) ? lookup(translit, false) : undefined;
     return heb ? `${heb} (${gloss})` : full;
   });
-  return stripStopwordHebrewParens(out);
 }

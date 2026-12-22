@@ -1,6 +1,6 @@
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
 import { securityHeaders } from '@corpus/core/http/security-headers';
-import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
+import { apiRequestBridge, mcpCallLog, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
 import {
   recordStudyRequest,
@@ -136,7 +136,20 @@ app.post('/api/study-event', async (c) => {
   return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'tanach');
 });
 
-app.get('/api/usage/study', (c) => studyReportResponse(c.env.BILLING_DB));
+// On staging the report shows the live site's counts, like the rest of the
+// Analytics page. Staging's own are mostly automated test visits and read as
+// wrong. `?own=1` reads them, to check a new counter before release.
+app.get('/api/usage/study', async (c) => {
+  if (c.env.APP_ENV !== 'staging' || c.req.query('own') === '1')
+    return studyReportResponse(c.env.BILLING_DB);
+  const live = await fetch('https://tanach.dev/api/usage/study', {
+    headers: { accept: 'application/json' },
+  });
+  return new Response(live.body, {
+    status: live.status,
+    headers: { 'content-type': live.headers.get('content-type') ?? 'application/json' },
+  });
+});
 
 // Use the Talmud Worker bound to this environment for the shared dashboard.
 const dashboardReads = [
@@ -1025,10 +1038,12 @@ app.all('/mcp', async (c) => {
   if (!c.env.LOADER) {
     return c.json({ error: 'MCP unavailable: worker_loaders LOADER binding not configured' }, 503);
   }
+  const calls = mcpCallLog(TANACH_OPENAPI);
   return serveCodeModeMcp(c, {
     loader: c.env.LOADER,
     spec: TANACH_OPENAPI,
     name: 'tanach',
+    calls,
     onEvent: (ev) => {
       c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev));
       c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'tanach', ev));
@@ -1036,6 +1051,7 @@ app.all('/mcp', async (c) => {
     request: apiRequestBridge({
       app,
       env: c.env,
+      calls,
       waitUntil: (p) => c.executionCtx.waitUntil(p),
     }),
   });

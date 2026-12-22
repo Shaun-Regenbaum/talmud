@@ -109,8 +109,62 @@ const surfaceFor = (site: 'talmud' | 'tanach') => ({
     byTool: [
       { tool: 'execute', calls: 200, ok: 190, errors: 8, timeouts: 2, p50Ms: 200, p95Ms: 900 },
     ],
-    topRoutes: [{ route: '/api/daf/:tractate/:page', hits: 77, errors: 0, p95Ms: 400 }],
+    topRoutes: [
+      { route: '/api/daf/:tractate/:page', hits: 77, errors: 0, p95Ms: 400 },
+      { route: '/api/brand-new/:id', hits: 3, errors: 1, p95Ms: 90 },
+    ],
+    routeRequests: 95,
     recentErrors: [],
+    recentRuns: [
+      {
+        ts: '2026-12-22 14:02:09',
+        tool: 'execute',
+        outcome: 'ok',
+        ms: 812,
+        requests: 42,
+        failed: 1,
+        calls: [
+          { route: '/api/daf/:tractate/:page', requests: 40, failed: 0 },
+          { route: '/api/rabbi/:slug', requests: 2, failed: 1 },
+        ],
+      },
+      {
+        ts: '2026-12-22 13:40:00',
+        tool: 'execute',
+        outcome: 'error',
+        ms: 9,
+        requests: 0,
+        failed: 0,
+        calls: [],
+      },
+      {
+        ts: '2026-12-22 13:38:00',
+        tool: 'get_daf',
+        outcome: 'error',
+        ms: 2,
+        requests: 0,
+        failed: 0,
+        calls: null,
+      },
+      {
+        ts: '2026-12-22 13:39:00',
+        tool: 'search',
+        outcome: 'ok',
+        ms: 30,
+        requests: 0,
+        failed: 0,
+        calls: null,
+      },
+      {
+        ts: '2026-12-20 08:00:00',
+        tool: 'execute',
+        outcome: 'timeout',
+        ms: 90_000,
+        requests: 0,
+        failed: 0,
+        calls: null,
+      },
+    ],
   },
   api: {
     callers: [
@@ -323,6 +377,30 @@ describe('the site switch on the analytics page', () => {
     await view.findByText('$0.6400');
   });
 
+  it('on staging, shows the live site’s study counts and keeps staging’s own a click away', async () => {
+    const { fetch, asked } = dashboard();
+    vi.stubGlobal('fetch', fetch);
+    const view = render(() => <UsagePage staging params={{ rest: 'study' }} />);
+    await view.findByText('These are the live site’s counts.');
+    expect(asked).toContain('/api/usage/study');
+    expect(asked).not.toContain('/api/usage/study?own=1');
+    fireEvent.click(view.getByRole('button', { name: 'Show staging’s own' }));
+    await view.findByText(/These are staging’s own counts\./);
+    await vi.waitFor(() => expect(asked).toContain('/api/usage/study?own=1'));
+    // The way back stays on the page whatever that read answers.
+    expect(view.getByRole('button', { name: 'Show the live site’s' })).toBeTruthy();
+  });
+
+  it('says nothing about staging anywhere else, where there is one set of counts', async () => {
+    const { fetch } = dashboard();
+    vi.stubGlobal('fetch', fetch);
+    // The test page runs on localhost: a local server has only its own counts.
+    const view = render(() => <UsagePage params={{ rest: 'study' }} />);
+    await view.findByText('Study activity');
+    expect(view.queryByText('These are the live site’s counts.')).toBeNull();
+    expect(view.queryByRole('button', { name: 'Show staging’s own' })).toBeNull();
+  });
+
   it('puts the API and the MCP on one tab, with callers in plain words', async () => {
     const { fetch } = dashboard();
     vi.stubGlobal('fetch', fetch);
@@ -340,23 +418,66 @@ describe('the site switch on the analytics page', () => {
     expect(within(card('MCP calls that failed')).getByText('5.0%')).toBeTruthy();
     expect(within(card('MCP calls that failed')).getByText('10 of 200 calls')).toBeTruthy();
 
-    // A website by its own name and logo.
-    expect(view.getByText('example.org')).toBeTruthy();
-    expect(view.getByText('A website whose pages load data from here.')).toBeTruthy();
+    // One line a caller: a logo, a name, and its kind in two or three words.
+    // The full sentence is the kind's tooltip.
+    const row = (name: string) => view.getByText(name).closest('tr') as HTMLElement;
+    expect(within(row('example.org')).getByText('Website')).toBeTruthy();
+    expect(
+      within(row('example.org')).getByTitle('A website whose pages load data from here.'),
+    ).toBeTruthy();
     const logos = [...view.container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
     expect(logos).toContain('https://icons.duckduckgo.com/ip3/example.org.ico');
     expect(logos).toContain('https://icons.duckduckgo.com/ip3/curl.se.ico');
-    // A generic tool: what it is, and whose networks it called from.
-    expect(view.getByText('curl')).toBeTruthy();
-    expect(
-      view.getByText(/It did not say whose\. · from Hetzner Online GmbH, Comcast Cable/),
-    ).toBeTruthy();
+    // A generic tool: what it is, and whose networks it called from, each
+    // company by its everyday name.
+    expect(within(row('curl')).getByText('Unnamed script')).toBeTruthy();
     // A crawler that names itself, in words a visitor knows.
-    expect(view.getByText('Yisou spider (Shenma search)')).toBeTruthy();
-    expect(view.getByText('A search engine reading the site for its index.')).toBeTruthy();
-    // The MCP's own tables are on the same tab, folded away.
-    expect(view.getByText('MCP tools (30 days)')).toBeTruthy();
-    expect(view.getByText('Routes called from MCP code (30 days)')).toBeTruthy();
+    expect(within(row('Yisou spider (Shenma search)')).getByText('Search engine')).toBeTruthy();
+    // The sentence that sat under every name is now said once, in a short
+    // list of what each kind means, for a reader who cannot hover.
+    const kinds = view.getByText('What the kinds mean').closest('details') as HTMLElement;
+    expect(within(kinds).getAllByText(/It did not say whose/)).toHaveLength(1);
+    expect(within(kinds).getByText('Search engine')).toBeTruthy();
+    expect(view.getAllByText(/It did not say whose/)).toHaveLength(1);
+    // A phone has no From column, so the networks are also under the name.
+    expect(within(row('curl')).getAllByText('Hetzner, Comcast')).toHaveLength(2);
+
+    // Everything about the MCP is in one box.
+    const box = view
+      .getByText('What assistants did through the MCP')
+      .closest('.ui-detail-section') as HTMLElement;
+    // The two tools, in words that say what each does. A call that timed out
+    // counts as failed: 8 errors and 2 timeouts.
+    const tool = within(box).getByText('Ran code that asks the API for data').closest('tr');
+    expect(within(tool as HTMLElement).getByText('200')).toBeTruthy();
+    expect(within(tool as HTMLElement).getByText('10')).toBeTruthy();
+    // What that code asked for: a plain name and the path on one line. A
+    // route with no name yet is shown by its path.
+    expect(within(box).getByText('Requests in the last 30 days: 95')).toBeTruthy();
+    expect(within(box).getByText('Text of a daf')).toBeTruthy();
+    expect(within(box).getByText('/api/daf/:tractate/:page')).toBeTruthy();
+    expect(within(box).getByText('/api/brand-new/:id')).toBeTruthy();
+    // Run by run: what each one asked for.
+    expect(within(box).queryByText('12-22 14:02')).toBeNull();
+    fireEvent.click(within(box).getByRole('button', { name: 'Latest runs' }));
+    expect(within(box).getByText('12-22 14:02')).toBeTruthy();
+    expect(within(box).queryByText('/api/brand-new/:id')).toBeNull();
+    expect(within(box).getByText('×40')).toBeTruthy();
+    expect(within(box).getByText('One sage’s record')).toBeTruthy();
+    expect(within(box).getByText('(failed: 1)')).toBeTruthy();
+    // Code that asked for nothing, and a tool that never ran.
+    expect(within(box).getAllByText('nothing')).toHaveLength(2);
+    expect(within(box).getByText('the list of routes only')).toBeTruthy();
+    expect(within(box).getByText('not recorded for this run')).toBeTruthy();
+    expect(within(box).getByText('timed out')).toBeTruthy();
+    // A tool the MCP does not have is shown by the name the caller used.
+    expect(within(box).getByText('get_daf')).toBeTruthy();
+    // The failures are the third view of the same box.
+    fireEvent.click(within(box).getByRole('button', { name: 'Latest failures' }));
+    expect(within(box).queryByText('12-22 14:02')).toBeNull();
+    expect(
+      within(box).getByText('The last 7 days, the newest 20 at most. Times are UTC.'),
+    ).toBeTruthy();
 
     // The switch shows the other site's numbers on the same screen.
     fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));

@@ -25,6 +25,30 @@ export const CHANGELOG: ChangelogEntry[] = [
     body: 'On most pages each line of the Gemara, Rashi and Tosafot now ends on the same word as in the printed Vilna Shas, and the columns step in and out where the print does. Rashi and Tosafot are a little smaller next to the Gemara, as in print. The line layout comes from TorahApp and is credited under the daf. Shekalim shows its two commentaries again.',
   },
   {
+    date: '2026-12-22',
+    title: 'A simpler API tab on the Analytics page',
+    body: '"Who calls the API" is now one line a caller: its name, what kind of caller it is in two or three words, and whose network it came from. Everything about the MCP is in one box, with a switch between what assistants asked for, their latest runs, and failures. On the Study journeys tab the steps of a journey are named like the features: "Daf shown", "Next pressed".',
+    pr: 1032,
+  },
+  {
+    date: '2026-12-22',
+    title: 'Notes no longer change wording while you read',
+    body: 'About a third of the paragraphs in a page’s notes used to be reworded a moment after they appeared, as Hebrew names were swapped in. Every note is now final when it appears. talmud.dev and tanach.dev follow one style in English, French and Spanish: the Hebrew first with your language in parentheses, then the Hebrew alone. Names keep one spelling, and Tanach’s word cards and commentators follow the same style.',
+    pr: 1031,
+  },
+  {
+    date: '2026-12-22',
+    title: 'Analytics says what readers and assistants actually did',
+    body: 'On the Study journeys tab each row is now named for what happened, in the words on the page: "Daf opened", "Tidbit opened", "Word tapped for its translation". On the API tab, the MCP section lists what assistants asked for in plain words, such as "Every daf where a sage appears", and shows the latest runs one by one. It keeps the kind of request only, never the code or which daf or verse was asked about.',
+    pr: 1030,
+  },
+  {
+    date: '2026-12-22',
+    title: 'Fewer notes that never appear',
+    body: 'Some notes, mostly on verses, stayed missing for days: the answer was written but had a small punctuation slip, so it was thrown away, and the same bad copy came back on every visit. Those are now read correctly, and an answer that is really broken is asked for again. A job that made the sites stall for about two seconds every five minutes is now quick.',
+    pr: 1029,
+  },
+  {
     date: '2026-12-21',
     title: 'A quieter offer of the guided tour',
     body: 'New visitors to talmud.dev and tanach.dev used to see a tinted bar with a filled red button offering the tour. It is now one small line of grey text with a plain link, "New here? Take the one-minute tour", and an × that hides it for good. Nothing pops up and nothing covers the text.',

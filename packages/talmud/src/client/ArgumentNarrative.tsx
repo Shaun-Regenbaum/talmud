@@ -10,8 +10,8 @@
 import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, For, Show } from 'solid-js';
-import { finishDisplayText } from './displayText';
 import { lang, t } from './i18n';
+import { proseText } from './prose';
 import { runProducer } from './runProducer';
 
 interface Actor {
@@ -141,7 +141,7 @@ export default function ArgumentNarrative(props: {
                   'margin-bottom': '0.6rem',
                 }}
               >
-                {finishDisplayText(d().summary, { english: lang() === 'en' })}
+                {proseText(d().summary)}
               </div>
             </Show>
 
@@ -164,9 +164,9 @@ export default function ArgumentNarrative(props: {
                         border: `1px solid ${ROLE_COLOR[a.role] ?? '#ccc'}`,
                         color: ROLE_COLOR[a.role] ?? '#666',
                       }}
-                      title={finishDisplayText(a.role, { english: lang() === 'en' })}
+                      title={proseText(a.role)}
                     >
-                      {finishDisplayText(a.name, { english: lang() === 'en' })}
+                      {proseText(a.name)}
                     </span>
                   )}
                 </For>
@@ -257,10 +257,10 @@ export default function ArgumentNarrative(props: {
                         <span>
                           <Show when={b.actor}>
                             <span style={{ 'font-weight': 600, color: '#222' }}>
-                              {finishDisplayText(b.actor, { english: lang() === 'en' })}:{' '}
+                              {proseText(b.actor)}:{' '}
                             </span>
                           </Show>
-                          {finishDisplayText(b.action, { english: lang() === 'en' })}
+                          {proseText(b.action)}
                         </span>
                       </li>
                     );

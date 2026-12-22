@@ -70,3 +70,61 @@ describe('the /usage/data proxy to the Talmud Worker', () => {
     expect(res.status).not.toBe(200);
   });
 });
+
+// The Study journeys tab on tanach.dev reads Tanach's own route. Staging's
+// counts are mostly automated test visits, so staging shows the live site's.
+describe('GET /api/usage/study on tanach', () => {
+  const studyDb = () => {
+    let asked = 0;
+    const db = {
+      prepare: () => ({
+        all: async () => {
+          asked++;
+          return { results: [{ app: 'tanach', feature: 'reader', count: 12 }] };
+        },
+      }),
+    };
+    return { db, asked: () => asked };
+  };
+  const liveSite = () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        asked.push(url);
+        return Response.json([{ app: 'tanach', feature: 'reader', count: 640 }]);
+      }),
+    );
+    return asked;
+  };
+
+  it('on staging, answers with the live site’s counts unless asked for its own', async () => {
+    const asked = liveSite();
+    const own = studyDb();
+    // Staging will not start without its storage. This read never touches it.
+    const env = {
+      APP_ENV: 'staging',
+      BILLING_DB: own.db,
+      BILLING_APP: 'tanach',
+      CACHE: {},
+      STAGING_SOURCE: {},
+    };
+    const live = await call('/api/usage/study', env);
+    expect(asked).toEqual(['https://tanach.dev/api/usage/study']);
+    expect(await live.json()).toEqual([{ app: 'tanach', feature: 'reader', count: 640 }]);
+    expect(own.asked()).toBe(0);
+    const mine = await call('/api/usage/study?own=1', env);
+    expect(asked).toHaveLength(1);
+    expect(await mine.json()).toEqual([{ app: 'tanach', feature: 'reader', count: 12 }]);
+    vi.unstubAllGlobals();
+  });
+
+  it('on the live site, reads its own counts and asks nobody else', async () => {
+    const asked = liveSite();
+    const own = studyDb();
+    const res = await call('/api/usage/study', { BILLING_DB: own.db });
+    expect(asked).toEqual([]);
+    expect(await res.json()).toEqual([{ app: 'tanach', feature: 'reader', count: 12 }]);
+    vi.unstubAllGlobals();
+  });
+});

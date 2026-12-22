@@ -69,7 +69,7 @@ export function isOwnerViaMcp(c: {
  *  a producer run, a whole-daf generation or warm, a translation, a typed
  *  question, the context matcher. */
 const GENERATION_POST =
-  /^\/api\/(run|daf-generate|warm-daf|translate|word-info|commentary-translate|hebraize|bilingual|qa\/ask|context\/match)(\/|$)/;
+  /^\/api\/(run|daf-generate|warm-daf|translate|word-info|commentary-translate|qa\/ask|context\/match)(\/|$)/;
 
 /**
  * True when a request can start paid AI work, so the rate limit counts it

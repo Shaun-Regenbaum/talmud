@@ -54,6 +54,86 @@ export interface McpEvent {
   /** The tool ran code and it failed (sandbox error, thrown error, or timeout). */
   error?: string;
   timedOut: boolean;
+  /** For an `execute` call: the API routes its code asked for. Absent when the
+   *  app keeps no call log. */
+  calls?: McpCall[];
+}
+
+/** One API route a run of model-written code asked for, and how often. */
+export interface McpCall {
+  /** The route as the spec names it, with `:name` for each variable part, or
+   *  `OTHER_ROUTE`. Never the address that was asked for. */
+  route: string;
+  requests: number;
+  /** Requests that got an error status (400 and up), or no answer at all. A
+   *  request still running when the run ended counts as neither. */
+  failed: number;
+}
+
+/** Stands in for any path the spec does not list, so no asked-for address is kept. */
+export const OTHER_ROUTE = 'other';
+
+export interface McpCallLog {
+  /** A request has been sent. Returns what to call with its status when it ends. */
+  start(path: string): (status: number) => void;
+  /** Busiest route first. */
+  calls(): McpCall[];
+}
+
+function escapeForRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const routeMatchers = new WeakMap<object, { route: string; test: RegExp; vars: number }[]>();
+
+/** The spec's name for a path (`/api/daf/Berakhot/2a` -> `/api/daf/:tractate/:page`).
+ *  A path the spec does not list becomes OTHER_ROUTE. */
+export function specRoute(spec: Record<string, unknown>, path: string): string {
+  let matchers = routeMatchers.get(spec);
+  if (!matchers) {
+    const paths = spec.paths && typeof spec.paths === 'object' ? Object.keys(spec.paths) : [];
+    matchers = paths
+      .map((template) => {
+        const fixed = template.split(/\{[^}]+\}/).map(escapeForRegExp);
+        return {
+          route: template.replace(/\{([^}]+)\}/g, ':$1'),
+          test: new RegExp(`^${fixed.join('[^/]+')}/?$`),
+          vars: fixed.length - 1,
+        };
+      })
+      // A fixed path wins over one with a variable in the same place.
+      .sort((a, b) => a.vars - b.vars);
+    routeMatchers.set(spec, matchers);
+  }
+  return matchers.find((m) => m.test.test(path))?.route ?? OTHER_ROUTE;
+}
+
+/** Counts what one MCP request's code asks the API for. Make one per request and
+ *  give it to both `apiRequestBridge` and `serveCodeModeMcp`. */
+export function mcpCallLog(spec: Record<string, unknown>): McpCallLog {
+  const byRoute = new Map<string, McpCall>();
+  return {
+    start(path) {
+      const route = specRoute(spec, path);
+      let call = byRoute.get(route);
+      if (!call) {
+        call = { route, requests: 0, failed: 0 };
+        byRoute.set(route, call);
+      }
+      call.requests++;
+      const counted = call;
+      let ended = false;
+      return (status) => {
+        if (ended) return;
+        ended = true;
+        if (status === 0 || status >= 400) counted.failed++;
+      };
+    },
+    calls: () =>
+      [...byRoute.values()]
+        .map((call) => ({ ...call }))
+        .sort((a, b) => b.requests - a.requests || a.route.localeCompare(b.route)),
+  };
 }
 
 export interface CodeModeMcpOptions {
@@ -69,11 +149,17 @@ export interface CodeModeMcpOptions {
   timeoutMs?: number;
   /** Fired once per MCP HTTP request, after the response is built. */
   onEvent?: (ev: McpEvent) => void;
+  /** The log this request's bridge writes to. An `execute` event then says
+   *  which routes its code asked for. */
+  calls?: McpCallLog;
 }
 
 interface JsonRpcPeek {
   method: string;
   tool?: string;
+  /** The request carries more than one message. Only the first is described
+   *  here, and they all share one call log. */
+  batch?: boolean;
 }
 
 /** Read the JSON-RPC envelope without consuming the body: Hono caches
@@ -90,7 +176,11 @@ async function peekJsonRpc(c: Context): Promise<JsonRpcPeek> {
     ) {
       const m = msg as { method: string; params?: { name?: unknown } };
       const tool = typeof m.params?.name === 'string' ? m.params.name : undefined;
-      return { method: m.method, ...(tool ? { tool } : {}) };
+      return {
+        method: m.method,
+        ...(tool ? { tool } : {}),
+        ...(Array.isArray(body) && body.length > 1 ? { batch: true } : {}),
+      };
     }
   } catch {
     /* not JSON: fall through */
@@ -117,7 +207,17 @@ export async function serveCodeModeMcp(c: Context, opts: CodeModeMcpOptions): Pr
     if (reported) return;
     reported = true;
     try {
-      opts.onEvent?.({ method: peek.method, ...(peek.tool ? { tool: peek.tool } : {}), ...rest });
+      opts.onEvent?.({
+        method: peek.method,
+        ...(peek.tool ? { tool: peek.tool } : {}),
+        ...rest,
+        // Only `execute` can reach the API. `search` reads the route list.
+        // Several messages in one request share the log, so nobody can say
+        // which of them asked for what: that request is left unrecorded.
+        ...(opts.calls && peek.method === 'tools/call' && peek.tool === 'execute' && !peek.batch
+          ? { calls: opts.calls.calls() }
+          : {}),
+      });
     } catch {
       // Recording a request must never change its response.
     }
@@ -239,6 +339,8 @@ export interface ApiBridgeOptions<E extends object> {
   headers?: Record<string, string>;
   /** Fired per proxied call. */
   onRequest?: (ev: { method: string; path: string; ms: number; status: number }) => void;
+  /** Counts each proxied call by route, for the MCP request it belongs to. */
+  calls?: McpCallLog;
 }
 
 /** The host-side `request` bridge: proxies `/api/*` (only) back into the app. */
@@ -261,6 +363,7 @@ export function apiRequestBridge<E extends object>(
       ...(o.headers ?? {}),
     };
     const t0 = Date.now();
+    const ended = o.calls?.start(u.pathname);
     try {
       const pending: Promise<Response> = Promise.resolve(
         o.app.request(
@@ -282,12 +385,16 @@ export function apiRequestBridge<E extends object>(
       const res = await pending;
       o.onRequest?.({ method, path: u.pathname, ms: Date.now() - t0, status: res.status });
       const text = await res.text();
+      // Counted once the answer has been read in full: one that breaks off
+      // part-way is a failure, and lands in the catch below.
+      ended?.(res.status);
       try {
         return JSON.parse(text);
       } catch {
         return text;
       }
     } catch (err) {
+      ended?.(0);
       o.onRequest?.({ method, path: u.pathname, ms: Date.now() - t0, status: 0 });
       return { error: err instanceof Error ? err.message : String(err) };
     }

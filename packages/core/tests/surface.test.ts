@@ -1,20 +1,28 @@
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
-import type { McpEvent } from '../src/mcp/code-mode';
+import { type McpEvent, OTHER_ROUTE } from '../src/mcp/code-mode';
 import {
   callingSite,
   classifySurface,
   clientHash,
   declaredApp,
   hitDataPoint,
+  MCP_ROUTES_KEPT,
   mcpDataPoint,
   mcpOutcome,
+  NO_CALLS,
   networkOwner,
+  OTHER_TOOL,
+  OTHER_TOOL_ERROR,
+  packMcpCalls,
   publicSiteName,
   recordedFamily,
+  shownToolError,
+  shownToolName,
   statusClass,
   surfaceMiddleware,
   uaFamily,
+  unpackMcpCalls,
 } from '../src/telemetry/surface';
 
 const headers = (o: Record<string, string>) => new Headers(o);
@@ -85,6 +93,119 @@ describe('data points', () => {
     ]);
     expect(p.doubles).toEqual([42, 1]);
   });
+  it('an execute row keeps which routes its code asked for', () => {
+    const p = mcpDataPoint(
+      {
+        method: 'tools/call',
+        tool: 'execute',
+        ms: 800,
+        status: 200,
+        timedOut: false,
+        calls: [
+          { route: '/api/daf/:tractate/:page', requests: 40, failed: 0 },
+          { route: '/api/rabbi/:slug', requests: 2, failed: 1 },
+        ],
+      },
+      'claude-code',
+      'abc',
+    );
+    expect(p.blobs?.[8]).toBe('/api/daf/:tractate/:page~40~0|/api/rabbi/:slug~2~1');
+    expect(p.doubles).toEqual([800, 1, 200, 42, 1]);
+    expect(unpackMcpCalls(String(p.blobs?.[8]))).toEqual([
+      { route: '/api/daf/:tractate/:page', requests: 40, failed: 0 },
+      { route: '/api/rabbi/:slug', requests: 2, failed: 1 },
+    ]);
+  });
+
+  it('keeps a tool name only when it is shaped like one', () => {
+    const tool = (name?: string) =>
+      mcpDataPoint(
+        {
+          method: 'tools/call',
+          ms: 1,
+          status: 200,
+          timedOut: false,
+          ...(name ? { tool: name } : {}),
+        },
+        'curl',
+        'abc',
+      ).blobs?.[2];
+    expect(tool('execute')).toBe('execute');
+    // A tool the server does not have: worth seeing, and only a name.
+    expect(tool('get_daf')).toBe('get_daf');
+    expect(tool('what does rashi say about tzedakah')).toBe(OTHER_TOOL);
+    expect(tool('x'.repeat(41))).toBe(OTHER_TOOL);
+    expect(tool()).toBe('');
+  });
+
+  it('drops the error that quotes a tool name it did not keep', () => {
+    const row = (name: string, error: string) =>
+      mcpDataPoint(
+        { method: 'tools/call', tool: name, ms: 1, status: 200, timedOut: false, error },
+        'curl',
+        'abc',
+      ).blobs;
+    // The MCP library names the tool it was asked for in its error.
+    const odd = row('what does rashi say', 'MCP error -32602: Tool what does rashi say not found');
+    expect(odd?.[2]).toBe(OTHER_TOOL);
+    expect(odd?.[7]).toBe(OTHER_TOOL_ERROR);
+    expect(JSON.stringify(odd)).not.toContain('rashi');
+    // A name shaped like a name keeps its error: it says what went wrong.
+    expect(row('get_daf', 'MCP error -32602: Tool get_daf not found')?.[7]).toBe(
+      'MCP error -32602: Tool get_daf not found',
+    );
+    expect(row('execute', 's.filter is not a function')?.[7]).toBe('s.filter is not a function');
+    // The same rule reads back rows written before it existed.
+    expect(shownToolName('tell me about tzedakah')).toBe(OTHER_TOOL);
+    expect(shownToolError('tell me about tzedakah', 'Tool tell me about tzedakah not found')).toBe(
+      OTHER_TOOL_ERROR,
+    );
+    expect(shownToolError('tell me about tzedakah', '')).toBe('');
+    expect(shownToolError('execute', 'boom')).toBe('boom');
+    expect(shownToolError(undefined, 'Method not allowed.')).toBe('Method not allowed.');
+  });
+
+  it('tells a run that asked for nothing from a run that was not recorded', () => {
+    expect(packMcpCalls([])).toBe(NO_CALLS);
+    expect(unpackMcpCalls(NO_CALLS)).toEqual([]);
+    expect(unpackMcpCalls('')).toBeNull();
+    const ran = mcpDataPoint(
+      { method: 'tools/call', tool: 'execute', ms: 5, status: 200, timedOut: false, calls: [] },
+      'curl',
+      'abc',
+    );
+    expect(ran.blobs?.[8]).toBe(NO_CALLS);
+  });
+
+  it('keeps the busiest routes and adds the rest together, so totals still match', () => {
+    const calls = Array.from({ length: MCP_ROUTES_KEPT + 3 }, (_, i) => ({
+      route: `/api/r${i}`,
+      requests: 100 - i,
+      failed: i % 2,
+    }));
+    const before = JSON.stringify(calls);
+    const back = unpackMcpCalls(packMcpCalls(calls)) ?? [];
+    expect(JSON.stringify(calls)).toBe(before);
+    expect(back).toHaveLength(MCP_ROUTES_KEPT + 1);
+    expect(back.at(-1)?.route).toBe(OTHER_ROUTE);
+    const sum = (list: { requests: number; failed: number }[], k: 'requests' | 'failed') =>
+      list.reduce((n, c) => n + c[k], 0);
+    expect(sum(back, 'requests')).toBe(sum(calls, 'requests'));
+    expect(sum(back, 'failed')).toBe(sum(calls, 'failed'));
+    // A route already counted as "other" is added to, not listed twice.
+    const withOther = [{ route: OTHER_ROUTE, requests: 500, failed: 0 }, ...calls];
+    const again = unpackMcpCalls(packMcpCalls(withOther)) ?? [];
+    expect(again.filter((c) => c.route === OTHER_ROUTE)).toHaveLength(1);
+    expect(sum(again, 'requests')).toBe(sum(withOther, 'requests'));
+  });
+
+  it('skips a damaged entry when reading a stored list back', () => {
+    expect(unpackMcpCalls('/api/a~3~1|broken|/api/b~x~0|/api/c~2~')).toEqual([
+      { route: '/api/a', requests: 3, failed: 1 },
+      { route: '/api/c', requests: 2, failed: 0 },
+    ]);
+  });
+
   it('mcp rows classify the outcome and keep a short error snippet', () => {
     const ev: McpEvent = {
       method: 'tools/call',
@@ -97,7 +218,9 @@ describe('data points', () => {
     expect(mcpOutcome(ev)).toBe('timeout');
     const p = mcpDataPoint(ev, 'claude-code', 'abc');
     expect(p.blobs?.slice(0, 4)).toEqual(['mcp', 'tools/call', 'execute', 'timeout']);
-    expect(p.doubles).toEqual([90_010, 1, 200]);
+    // No call log: the list is left empty, which reads back as "not recorded".
+    expect(p.blobs?.[8]).toBe('');
+    expect(p.doubles).toEqual([90_010, 1, 200, 0, 0]);
     expect(mcpOutcome({ timedOut: false, error: 'boom', status: 200 })).toBe('error');
     expect(mcpOutcome({ timedOut: false, status: 500 })).toBe('http-error');
     expect(mcpOutcome({ timedOut: false, status: 200 })).toBe('ok');
@@ -141,6 +264,26 @@ describe('surfaceMiddleware', () => {
       '/api/daf-view/:tractate/:page',
       'GET',
       '2xx',
+    ]);
+  });
+
+  it('keeps a wrong route’s first part only when it looks like a route name', async () => {
+    const { app, env, points } = build();
+    for (const path of [
+      '/api/commentary/Genesis/1',
+      '/api/what%20does%20rashi%20say%20about%20tzedakah',
+      `/api/${'x'.repeat(60)}/1`,
+      '/api/',
+    ]) {
+      await app.request(path, {}, env);
+    }
+    expect(points.map((p) => p.blobs?.[2])).toEqual([
+      // Which route the caller was guessing at.
+      '/api/commentary/*',
+      // A caller's own words: not kept.
+      '/api/*',
+      '/api/*',
+      '/api/*',
     ]);
   });
 

@@ -165,7 +165,6 @@ function fakePorts(opts: {
         ? { items: null, usd: opts.usd ?? 0.001, model: 'm' }
         : { items: items.map((s) => `T(${s})`), usd: opts.usd ?? 0.001, model: 'm' };
     },
-    normalizeFrench: (p: unknown) => p,
   };
   return ports;
 }

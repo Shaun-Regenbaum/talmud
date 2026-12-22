@@ -24,7 +24,12 @@ import {
 } from '@corpus/core/llm/llm';
 import { costSplitUsd, normalizeUsage, costUsd as priceCostUsd } from '@corpus/core/llm/pricing';
 import { isLLMModelId } from '@corpus/core/llm/settings';
-import { apiRequestBridge, type McpEvent, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
+import {
+  apiRequestBridge,
+  type McpEvent,
+  mcpCallLog,
+  serveCodeModeMcp,
+} from '@corpus/core/mcp/code-mode';
 import { rawDependenciesOf } from '@corpus/core/model/compat';
 import type { Authority } from '@corpus/core/model/provenance';
 import {
@@ -40,6 +45,7 @@ import {
   prependPreamble,
 } from '@corpus/core/run/daf-preamble';
 import { outputMatchesShallow } from '@corpus/core/run/output-validation';
+import { parseModelJson } from '@corpus/core/run/parse-model-json';
 import {
   type ResolvedInputs,
   type ResolveInputsPorts,
@@ -73,9 +79,9 @@ import { talmudParallelsToLinks, yerushalmiToLinks } from '../lib/context/parall
 import { type SectionExit, sectionExits } from '../lib/context/sectionExits';
 import { dafSpine } from '../lib/context/spine';
 import heAliasData from '../lib/data/rabbi-he-aliases.json';
-import { localizeDafPieces, normalizeFrench } from '../lib/frenchStyle';
 import { buildGeoModel, type GeoEnrichment, type RabbiGeoSource } from '../lib/geographyModel';
 import type { TopicCodifier } from '../lib/halacha/codifiers';
+import { localizeGeography } from '../lib/localizedGeography';
 import {
   mergeRebuiltMoves,
   pickFanOutInstances,
@@ -134,7 +140,6 @@ import { type CuratedYerushalmiParallel, curatedParallelsForDaf } from '../lib/y
 import { resolveAiDown } from './ai-credits';
 import { clearAiDown, isHardAiPause, noteAiDown, readAiDown, transportProvesAiUp } from './ai-down';
 import { runBacklogBackfill } from './backfill-backlog';
-import { registerBilingualRoutes } from './bilingual-route';
 import { keptSpendSummary, spendSummary } from './billing-read';
 import {
   instanceIdOf,
@@ -192,7 +197,6 @@ import {
   pesukimViewUrl,
   RUN_RETRY_AFTER_S,
 } from './follow-up';
-import { registerHebraizeRoutes } from './hebraize-route';
 import { aliasRedirect } from './host-redirect';
 import { stripHtmlServer } from './html-text';
 import { readJsonBody } from './http-helpers';
@@ -224,7 +228,6 @@ import {
   voiceGraphBlobShape,
 } from './kv-shapes';
 import { noteLintAttempt } from './lint-failures';
-import { stripJsonFence } from './llm-helpers';
 import { ALIGN_MARKS } from './mark-categories';
 import { MCP_EXECUTE_TIMEOUT_MS } from './mcp-limits';
 import { TALMUD_OPENAPI } from './mcp-openapi';
@@ -500,8 +503,14 @@ app.post('/api/study-event', async (c) => {
     return c.body(null, 429);
   return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'talmud');
 });
-// Staging reads its own counters so the report can be checked before release.
-app.get('/api/usage/study', (c) => studyReportResponse(c.env.BILLING_DB));
+// On staging the report shows the live site's counts, like every other number
+// on the Analytics page. Staging's own are mostly automated test visits and
+// read as wrong. `?own=1` reads them, to check a new counter before release.
+app.get('/api/usage/study', (c) =>
+  c.env.APP_ENV === 'staging' && c.req.query('own') !== '1'
+    ? readFromProduction(c.req.url)
+    : studyReportResponse(c.env.BILLING_DB),
+);
 
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client), written to Analytics Engine
@@ -626,11 +635,13 @@ app.all('/mcp', async (c) => {
   }
   const studioSecret = c.req.header('x-studio-secret');
   const ownerConnection = isTrustedRequest(c);
+  const calls = mcpCallLog(TALMUD_OPENAPI);
   return serveCodeModeMcp(c, {
     loader: c.env.LOADER,
     spec: TALMUD_OPENAPI,
     name: 'talmud',
     timeoutMs: MCP_EXECUTE_TIMEOUT_MS,
+    calls,
     onEvent: (ev) => {
       c.executionCtx.waitUntil(
         recordMcpEvent(c.env.SURFACE, c.req.raw, publicMcpEvent(ev, ownerConnection)),
@@ -641,6 +652,7 @@ app.all('/mcp', async (c) => {
       app,
       // Marks these requests as coming through the MCP (see isOwnerViaMcp).
       env: mcpBridgeEnv(c.env),
+      calls,
       waitUntil: (p) => c.executionCtx.waitUntil(p),
       ...(studioSecret ? { headers: { 'x-studio-secret': studioSecret } } : {}),
     }),
@@ -999,7 +1011,7 @@ async function computeDafBridge(env: Bindings, tractate: string, page: string): 
           });
           let verdict: { continues?: unknown; note?: unknown } = {};
           try {
-            verdict = JSON.parse(res.content);
+            verdict = parseModelJson(res.content) as typeof verdict;
           } catch {
             /* fall through */
           }
@@ -1477,7 +1489,7 @@ async function computeCrossFlow(env: Bindings, tractate: string, page: string): 
     });
     let parsed: unknown = {};
     try {
-      parsed = JSON.parse(res.content);
+      parsed = parseModelJson(res.content);
     } catch {
       /* leave empty */
     }
@@ -2926,7 +2938,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // suspiciously large one is logged at WARN (`[mem] daf-view-large`) for a
   // trivial filter. Pure observability — no behaviour change.
   const pieceCount = Object.keys(pieces).length;
-  const outPieces = lang === 'fr' || lang === 'es' ? localizeDafPieces(pieces, lang) : pieces;
+  const outPieces = lang === 'fr' || lang === 'es' ? localizeGeography(pieces, lang) : pieces;
   const payload = JSON.stringify({
     tractate,
     page,
@@ -3877,20 +3889,6 @@ function artifactStore(env: Bindings): ArtifactStore {
  *  has a Hebrew prompt; otherwise it collapses to the English key). */
 /** The language a mark's cache entry is keyed under. An LLM mark keys by the
  *  requested language; a computed mark has no language and stays on 'en'. */
-/** Apply the French house style to what a producer just generated, before it is
- *  cached. Marks keep their `name` fields: the registry matches sages by them. */
-function withFrenchStyle<R extends { parsed: unknown }>(
-  lang: ContentLang | undefined,
-  kind: 'mark' | 'enrich',
-  res: R,
-): R {
-  if (lang !== 'fr') return res;
-  return {
-    ...res,
-    parsed: normalizeFrench(res.parsed, kind === 'mark' ? { protectKeys: ['name'] } : {}),
-  };
-}
-
 export function markKeyLang(def: { extractor?: unknown }, lang: ContentLang): ContentLang {
   return (def.extractor as { kind?: string } | undefined)?.kind === 'computed' ? 'en' : lang;
 }
@@ -4431,6 +4429,7 @@ async function runExtractorFannedOut(
     anchorsOverride: Record<string, unknown>,
     maxTokens: number,
     segRange?: { start: number; end: number },
+    skipGatewayCache = false,
   ) => {
     const callVars: Record<string, unknown> = { ...pointeredBase, anchors: anchorsOverride };
     // Fan-out scoping: when this call covers a single section, send that
@@ -4455,6 +4454,7 @@ async function runExtractorFannedOut(
         { role: 'user', content: userPrompt },
       ]),
       max_tokens: maxTokens,
+      ...(skipGatewayCache ? { bypass_cache: true } : {}),
     } as Parameters<typeof runLLM>[1]);
     return { r, systemPrompt, userPrompt };
   };
@@ -4475,11 +4475,30 @@ async function runExtractorFannedOut(
   let reasoning = '';
   let sysSample = '';
   let userSample = '';
+  const addUsage = (u: LLMResult['usage']) => {
+    if (!u) return;
+    usage.prompt_tokens = (usage.prompt_tokens ?? 0) + (u.prompt_tokens ?? 0);
+    usage.completion_tokens = (usage.completion_tokens ?? 0) + (u.completion_tokens ?? 0);
+    usage.total_tokens = (usage.total_tokens ?? 0) + (u.total_tokens ?? 0);
+    // Sum the billed cost too, so the synthesized result (and the cache
+    // entry's cost stamp built from it) reflects what the fanned-out
+    // subcalls actually cost — not null, which would force a list-price
+    // fallback and drop the prompt-cache discount. (Budget + per-call ledger
+    // already saw each subcall's cost inside runLLM; this is for the stamp.)
+    // NOTE: the synthesized `model` is the LAST subcall's, so the stamp's
+    // list-price *estimate* assumes one model. That estimate is only a
+    // fallback used when billed cost is absent — and the only fanned-out
+    // models (OpenRouter deepseek) DO report billed cost (summed here, and
+    // preferred over the estimate), while Workers AI models have no list
+    // price at all. So a mixed-model fan-out never produces a wrong dollar
+    // figure in practice; billed wins.
+    if (typeof u.cost === 'number') usage.cost = (usage.cost ?? 0) + u.cost;
+  };
 
   for (let i = 0; i < instances.length; i += FAN_OUT_CONCURRENCY) {
     const wave = instances.slice(i, i + FAN_OUT_CONCURRENCY);
     const settled = await Promise.all(
-      wave.map((inst) => {
+      wave.map(async (inst) => {
         // Type-check BEFORE any coercion: Number(null) / Number('') === 0, which
         // would turn a malformed section into a bogus 0-0 range and silently
         // send only segment 0. A non-number index falls back to full-daf text.
@@ -4494,7 +4513,18 @@ async function runExtractorFannedOut(
           rawEnd >= rawStart
             ? { start: rawStart, end: rawEnd }
             : undefined;
-        return renderAndCall({ ...anchors, [fanOutMarkId]: [inst] }, 8000, segRange);
+        const ask = (skipGatewayCache: boolean) =>
+          renderAndCall({ ...anchors, [fanOutMarkId]: [inst] }, 8000, segRange, skipGatewayCache);
+        const first = await ask(false);
+        try {
+          parseModelJson(first.r.content);
+          return first;
+        } catch {
+          // One fresh try, past the gateway's cache: it keeps a broken answer
+          // for seven days and would hand it back on every later attempt.
+          addUsage(first.r.usage);
+          return ask(true);
+        }
       }),
     );
     for (const { r, systemPrompt, userPrompt } of settled) {
@@ -4506,7 +4536,7 @@ async function runExtractorFannedOut(
       // isn't cached with a section's moves silently missing.
       let p: { instances?: unknown[] };
       try {
-        p = JSON.parse(stripJsonFence(r.content)) as { instances?: unknown[] };
+        p = parseModelJson(r.content) as { instances?: unknown[] };
       } catch (err) {
         // finish_reason distinguishes a max_tokens truncation ('length' — the
         // section's moves outgrew the per-section cap) from model garbage.
@@ -4520,24 +4550,7 @@ async function runExtractorFannedOut(
       model = r.model;
       transport = r.transport;
       if (r.reasoning_content) reasoning = r.reasoning_content;
-      if (r.usage) {
-        usage.prompt_tokens = (usage.prompt_tokens ?? 0) + (r.usage.prompt_tokens ?? 0);
-        usage.completion_tokens = (usage.completion_tokens ?? 0) + (r.usage.completion_tokens ?? 0);
-        usage.total_tokens = (usage.total_tokens ?? 0) + (r.usage.total_tokens ?? 0);
-        // Sum the billed cost too, so the synthesized result (and the cache
-        // entry's cost stamp built from it) reflects what the fanned-out
-        // subcalls actually cost — not null, which would force a list-price
-        // fallback and drop the prompt-cache discount. (Budget + per-call ledger
-        // already saw each subcall's cost inside runLLM; this is for the stamp.)
-        // NOTE: the synthesized `model` is the LAST subcall's, so the stamp's
-        // list-price *estimate* assumes one model. That estimate is only a
-        // fallback used when billed cost is absent — and the only fanned-out
-        // models (OpenRouter deepseek) DO report billed cost (summed here, and
-        // preferred over the estimate), while Workers AI models have no list
-        // price at all. So a mixed-model fan-out never produces a wrong dollar
-        // figure in practice; billed wins.
-        if (typeof r.usage.cost === 'number') usage.cost = (usage.cost ?? 0) + r.usage.cost;
-      }
+      addUsage(r.usage);
     }
   }
 
@@ -4887,20 +4900,16 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
   runChecks: async (rc, a) => {
     const slice = await getGemaraSlice(rc.env, a.tractate, a.page, false);
     if (a.kind === 'mark') {
-      return withFrenchStyle(
-        rc.lang,
-        a.kind,
-        await runPasses(a.def.passes ?? [], a.parsed, {
-          tractate: a.tractate,
-          page: a.page,
-          segmentsHe: slice.segments_he,
-          defId: a.def.id,
-          lang: rc.lang,
-          // The yerushalmi-floor transform needs the deterministic floor anchors the
-          // resolver stashed; harmless (and absent) for every other mark.
-          yerushalmiFloor: a.inputs.vars.__yerushalmiFloor as YerushalmiFloorGroup[] | undefined,
-        }),
-      );
+      return runPasses(a.def.passes ?? [], a.parsed, {
+        tractate: a.tractate,
+        page: a.page,
+        segmentsHe: slice.segments_he,
+        defId: a.def.id,
+        lang: rc.lang,
+        // The yerushalmi-floor transform needs the deterministic floor anchors the
+        // resolver stashed; harmless (and absent) for every other mark.
+        yerushalmiFloor: a.inputs.vars.__yerushalmiFloor as YerushalmiFloorGroup[] | undefined,
+      });
     }
     // commentary-verbatim needs the daf's real Rashi/Tosafot text to verify
     // cited quotes against — fetch it only when a check actually wants it.
@@ -4911,24 +4920,20 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         .map((c) => stripHtmlServer(c.hebrew))
         .filter(Boolean);
     }
-    return withFrenchStyle(
-      rc.lang,
-      a.kind,
-      await runPasses(a.def.passes ?? [], a.parsed, {
-        tractate: a.tractate,
-        page: a.page,
-        segmentsHe: slice.segments_he,
-        commentaryHe,
-        // halacha-ground drops cited code refs Sefaria does not link to the topic.
-        halachaCodes: a.inputs.vars.__halachaCodes as TopicCodifier[] | undefined,
-        // questions-ground checks every citation against the numbered passages.
-        questionPool: a.inputs.vars.__questionPool as PoolEntry[] | undefined,
-        // aggadata-ground drops parallels Sefaria does not link to the story.
-        parallelCandidates: a.inputs.vars.__parallelCandidates as ParallelCandidate[] | undefined,
-        defId: a.def.id,
-        lang: rc.lang,
-      }),
-    );
+    return runPasses(a.def.passes ?? [], a.parsed, {
+      tractate: a.tractate,
+      page: a.page,
+      segmentsHe: slice.segments_he,
+      commentaryHe,
+      // halacha-ground drops cited code refs Sefaria does not link to the topic.
+      halachaCodes: a.inputs.vars.__halachaCodes as TopicCodifier[] | undefined,
+      // questions-ground checks every citation against the numbered passages.
+      questionPool: a.inputs.vars.__questionPool as PoolEntry[] | undefined,
+      // aggadata-ground drops parallels Sefaria does not link to the story.
+      parallelCandidates: a.inputs.vars.__parallelCandidates as ParallelCandidate[] | undefined,
+      defId: a.def.id,
+      lang: rc.lang,
+    });
   },
   lintGate: (rc, cacheKey, info) =>
     noteLintAttempt(rc.env, rc.ctx, cacheKey, {
@@ -7280,7 +7285,11 @@ export async function computeRabbiPin(
         tag: 'rabbi.identity.pin',
         attribution,
       });
-      pick = JSON.parse(res.content);
+      pick = parseModelJson(res.content) as {
+        slug?: unknown;
+        confidence?: unknown;
+        reason?: unknown;
+      } | null;
     } catch {
       return declined; // budget-gated / parse failure → stay honest
     }
@@ -7554,9 +7563,6 @@ app.get('/api/pesukim/:tractate/:page', async (c) => {
   });
 });
 
-registerHebraizeRoutes(app);
-registerBilingualRoutes(app);
-
 app.get('/api/admin/rabbi-enriched/:slug', async (c) => {
   const slug = canonicalSlug(c.req.param('slug'));
   // The card falls back to /api/rabbi when record is null. Do not let an older
@@ -7669,8 +7675,6 @@ function translateFillPorts(env: Bindings): FillPorts {
     },
     exists: async (key) => !!(await env.CACHE?.get(key)),
     write: (key, value) => writeCachedResult(env, key, value as unknown as RunResult),
-    normalizeFrench: (parsed, kind) =>
-      normalizeFrench(parsed, kind === 'mark' ? { protectKeys: ['name'] } : {}),
     translate: async (lang, items, ctx) => {
       const res = await runLLM(env, {
         model: FLASH_LATEST_MODEL,
@@ -7696,7 +7700,7 @@ function translateFillPorts(env: Bindings): FillPorts {
       });
       const usd = Number((res.usage as { cost?: unknown } | null)?.cost ?? 0) || 0;
       try {
-        const parsed = JSON.parse(res.content) as { items?: unknown };
+        const parsed = parseModelJson(res.content) as { items?: unknown };
         const got = parsed.items;
         if (
           Array.isArray(got) &&
@@ -7907,7 +7911,10 @@ async function deepWarmDaf(
   let marks = 0,
     enqueued = 0,
     skipped = 0;
-  const wanted = (eid: string): boolean => !only || only.has(eid);
+  // A note kept off this environment (see staging-only.ts) would only be queued
+  // to be refused: that was nine in ten of production's recorded job failures.
+  const wanted = (eid: string): boolean =>
+    (!only || only.has(eid)) && !(isStagingOnlyId(eid) && stagingOnlyBlockedInRun(rc.env));
 
   for (const [markId, enrichmentIds] of Object.entries(DEEP_WARM_PLAN)) {
     if (!enrichmentIds.some(wanted)) continue; // no cascade enrichment uses this mark

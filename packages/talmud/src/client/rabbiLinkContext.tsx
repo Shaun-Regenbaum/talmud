@@ -6,9 +6,6 @@ export interface RabbiLinkContextValue {
   rabbis: Accessor<IdentifiedRabbi[]>;
   extraNames: Accessor<string[]>;
   onPushRabbi: (name: string) => void;
-  /** The page on screen, so prose can use that page's glossary (names and
-   *  terms whose Hebrew another paragraph on the page gives). */
-  page?: Accessor<{ tractate: string; page: string }>;
 }
 
 const RabbiLinkContext = createContext<RabbiLinkContextValue | null>(null);

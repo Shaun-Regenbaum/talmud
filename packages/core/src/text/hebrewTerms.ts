@@ -1,8 +1,7 @@
 /**
  * Canonical "ALWAYS hebraize" term list — the single source of truth shared by
  * the generation prompt (HEBREW_GLOSS_STYLE in src/worker/code-marks.ts) and
- * the deterministic render-time backstop (HEBRAIZE_DICT in
- * src/client/hebraize.ts).
+ * the formatter's dictionary (HEBRAIZE_DICT in ./hebraize.ts).
  *
  * Before this module existed the list was duplicated: the prompt told the LLM
  * to gloss ~40 terms, and the client dict independently re-listed them so the
