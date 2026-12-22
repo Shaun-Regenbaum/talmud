@@ -476,7 +476,7 @@ export function FollowAlongHub() {
       <header class="fa-topbar">
         <div class="fa-topbar-inner">
           <button type="button" class="fa-brand" onClick={backToCatalog}>
-            <span class="fa-brand-mark">ש</span>
+            <img src="/logo.png" alt="" class="fa-brand-logo" width="32" height="32" />
             <div>
               <strong>Follow-Along</strong>
               <span class="fa-brand-sub">demo.talmud.dev</span>
@@ -502,7 +502,7 @@ export function FollowAlongHub() {
                   }}
                 >
                   <IconUpload size={13} />
-                  <span>Custom Text / Upload</span>
+                  <span>Upload Text</span>
                 </button>
               </div>
             }
@@ -612,24 +612,6 @@ export function FollowAlongHub() {
       {/* VIEW 3: 20-Shiur Catalog Table */}
       <Show when={view() === 'catalog'}>
         <main class="fa-catalog-wrap">
-          <div class="fa-hero">
-            <div>
-              <h1>Live &amp; Async Audio Follow-Along</h1>
-              <p>
-                Pick any of the 20 Torah recordings to follow in <strong>Async</strong>{' '}
-                (pre-calculated),
-                <strong> Realtime</strong> (live streaming), or <strong>My Voice</strong> (your own
-                microphone). Talmud classes use the printed Vilna <em>Tzurat HaDaf</em>; Chumash,
-                Mishnah, and topical talks use
-                <em> Tanach.dev</em> styling.
-              </p>
-            </div>
-            <button type="button" class="fa-btn primary lg" onClick={() => setView('custom')}>
-              <IconUpload size={14} />
-              <span>Upload Source Sheet / Text</span>
-            </button>
-          </div>
-
           <div class="fa-filter-bar">
             <div class="fa-filter-pills">
               <button
@@ -644,15 +626,14 @@ export function FollowAlongHub() {
                 class={{ 'fa-btn': true, active: filter() === 'gemara-daf' }}
                 onClick={() => setFilter('gemara-daf')}
               >
-                Gemara · Tzurat HaDaf (
-                {allCatalogItems().filter((i) => i.bucket === 'gemara-daf').length})
+                Gemara ({allCatalogItems().filter((i) => i.bucket === 'gemara-daf').length})
               </button>
               <button
                 type="button"
                 class={{ 'fa-btn': true, active: filter() === 'structured-text' }}
                 onClick={() => setFilter('structured-text')}
               >
-                Mishnah &amp; Chumash · Tanach (
+                Mishnah &amp; Chumash (
                 {allCatalogItems().filter((i) => i.bucket === 'structured-text').length})
               </button>
               <button
@@ -660,14 +641,13 @@ export function FollowAlongHub() {
                 class={{ 'fa-btn': true, active: filter() === 'topical-search' }}
                 onClick={() => setFilter('topical-search')}
               >
-                Search-First Topical (
-                {allCatalogItems().filter((i) => i.bucket === 'topical-search').length})
+                Topical ({allCatalogItems().filter((i) => i.bucket === 'topical-search').length})
               </button>
             </div>
             <input
               type="search"
               class="fa-search"
-              placeholder="Filter by tractate, topic, or speaker..."
+              placeholder="Search tractate, topic, or speaker..."
               value={search()}
               onInput={(e) => setSearch(e.currentTarget.value)}
             />
@@ -675,16 +655,16 @@ export function FollowAlongHub() {
 
           <Show
             when={!catalog.loading}
-            fallback={<div class="fa-daf-loading">Loading 20-shiur catalog...</div>}
+            fallback={<div class="fa-daf-loading">Loading catalog...</div>}
           >
             <div class="fa-table-card">
               <table class="fa-table">
                 <thead>
                   <tr>
                     <th>Recording</th>
-                    <th>Page Style</th>
-                    <th>Anchors (Quiet / Bal / Aggr)</th>
-                    <th>Actions</th>
+                    <th>Format</th>
+                    <th>Notes</th>
+                    <th>Open</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -705,12 +685,12 @@ export function FollowAlongHub() {
                           </span>
                         </td>
                         <td class="fa-mono">
-                          <span class="fa-anchor-count-cell">
+                          <span
+                            class="fa-anchor-count-cell"
+                            title={`Quiet: ${item.anchorCounts.quiet}, Balanced: ${item.anchorCounts.balanced}, Aggressive: ${item.anchorCounts.aggressive}`}
+                          >
                             <IconNote size={12} />
-                            <span>
-                              {item.anchorCounts.quiet} / {item.anchorCounts.balanced} /{' '}
-                              {item.anchorCounts.aggressive}
-                            </span>
+                            <span>{item.anchorCounts.aggressive}</span>
                           </span>
                         </td>
                         <td>

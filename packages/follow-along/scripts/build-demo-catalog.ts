@@ -23,16 +23,17 @@ import {
   type SefariaV3Response,
 } from '@corpus/core/sefaria/client';
 import { runAsyncAlignment } from '../src/align/pipeline.ts';
-import { applyHighlightLayers } from '../src/align/postprocess.ts';
+import { applyHighlightLayers, postprocessTrack } from '../src/align/postprocess.ts';
 import { BENCHMARK_CORPUS, type BenchmarkShiur, type CorpusBucket } from '../src/bench/corpus.ts';
 import { scoreTrack } from '../src/bench/metrics.ts';
 import { loadSefariaRefs } from '../src/loaders/sefaria.ts';
 import { discoverSefariaSources } from '../src/loaders/sefaria-search.ts';
 import { buildSourceIndex } from '../src/text/chunk.ts';
-import { stripHtml } from '../src/text/normalize.ts';
+import { stripHtml, verifyQuoteInSegment } from '../src/text/normalize.ts';
 import type {
   AnchorOpportunityKind,
   SourceDocument,
+  SourceIndex,
   TimedTranscript,
   TrackClause,
 } from '../src/types.ts';
@@ -194,11 +195,172 @@ async function fetchVerifiedSefariaExcerpt(ref: string): Promise<AnchorSourceExc
   }
 }
 
+const PRO_MODEL = process.env.FOLLOW_ALONG_PRO_MODEL ?? 'gemini-3.1-pro-preview';
+
 /**
- * Generate 10–14 deeply researched, tiered contextual study notes across a shiur's tracked
- * clauses using Gemini + live Sefaria verification so Async mode brings in real, helpful
- * extra context (why it matters here, the underlying dispute/background, and verified Sefaria
- * primary text excerpts whenever an outside source is cited).
+ * Pass 2 (Async Frontier Post-Processing): Send the complete timed clauses and complete
+ * loaded source segments to Gemini 3.1 Pro so it can look both backward and forward across
+ * the whole shiur to:
+ *   1) recover English paraphrases & commentary explanations that fast Pass 1 missed,
+ *   2) fix premature jumps or wrong main-vs-Rashi/Tosafot attributions,
+ *   3) lock onto exact verbatim Hebrew/Aramaic quotes (deterministically verified via
+ *      `verifyQuoteInSegment` — never accepts a hallucinated quote!).
+ */
+async function refineAlignmentWithPro(
+  shiur: BenchmarkShiur,
+  clauses: TrackClause[],
+  docs: SourceDocument[],
+  index: SourceIndex,
+): Promise<TrackClause[]> {
+  if (!GEMINI_KEY || clauses.length === 0) return clauses;
+
+  const segList = docs.flatMap((d) =>
+    d.segments.map((s) => ({
+      id: s.id,
+      role: s.role,
+      he: s.text.slice(0, 260),
+      en: s.altText ? s.altText.slice(0, 220) : undefined,
+    })),
+  );
+
+  const clauseList = clauses.map((c) => ({
+    id: c.id,
+    t: Math.round(c.audioStart),
+    raw: (c.cleaned ?? c.raw).slice(0, 240),
+    curSeg: c.match?.segmentId ?? null,
+    curQuote: c.match?.quote?.slice(0, 65) ?? null,
+  }));
+
+  const prompt = [
+    'You are performing a careful, full-context async post-processing pass on an audio-to-text alignment of a Torah shiur.',
+    'You can see ALL timed spoken clauses (past and future) alongside ALL loaded source segments (`segments`, with Hebrew `he` and English `en`).',
+    '',
+    "For EVERY clause in `clauses`, decide the true `segmentId` (must match an exact `id` from `segments`, or null if genuinely off-page/unrelated) and an exact verbatim `quote` copied directly from that segment's `he` text (4–14 words that best match what the speaker is reading, translating, or explaining right then).",
+    '',
+    'Rules:',
+    '1. Recover missed matches: when the speaker translates, explains, or discusses a passage in English (even without quoting Hebrew verbatim), match it to the exact `segmentId` and `quote` they are explaining.',
+    '2. Fix wrong jumps: if `curSeg` jumped to a random distant segment on one stray word, fix it using the surrounding clauses.',
+    '3. Commentary awareness: if the speaker says "Rashi says", "Tosafot asks", or "Bartenura explains", match the matching commentary segment when loaded.',
+    '4. Precision over recall: if the speaker is telling an unrelated anecdote, giving a general intro, or citing an outside tractate not in `segments`, set `segmentId: null` and `quote: null`.',
+    "5. NEVER invent a segmentId or quote. Every `quote` must be an exact substring of that segment's `he` text.",
+    '',
+    'Return ONLY JSON: {"updates":[{"id":number,"segmentId":string|null,"quote":string|null,"kind":"reading"|"translation"|"paraphrase"|"commentary"|"unrelated"}]}',
+  ].join('\n');
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${PRO_MODEL}:generateContent?key=${GEMINI_KEY}`;
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json',
+        },
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `${prompt}\n\nTitle: ${shiur.title}\nSegments:\n${JSON.stringify(segList)}\n\nClauses:\n${JSON.stringify(clauseList)}`,
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    if (!resp.ok) {
+      console.warn(`  [pro-refine] HTTP ${resp.status} for ${shiur.slug}`);
+      return clauses;
+    }
+    const data = (await resp.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    if (!rawText) return clauses;
+
+    const parsed = JSON.parse(extractJson(rawText)) as {
+      updates?: Array<{
+        id: number;
+        segmentId: string | null;
+        quote?: string | null;
+        kind?: TrackClause['kind'];
+      }>;
+    };
+    const byId = new Map((parsed.updates ?? []).map((u) => [u.id, u]));
+
+    const refined: TrackClause[] = clauses.map((c) => {
+      const upd = byId.get(c.id);
+      if (!upd) return c;
+      if (!upd.segmentId) {
+        return {
+          ...c,
+          kind: upd.kind ?? 'unrelated',
+          action: 'clear',
+          match: null,
+          validation: 'no_source',
+        };
+      }
+      const seg = index.segmentById.get(upd.segmentId);
+      if (!seg) return c;
+
+      const rawQuote = (upd.quote ?? '').trim();
+      const verified = rawQuote ? verifyQuoteInSegment(seg.text, rawQuote) : null;
+      if (verified) {
+        return {
+          ...c,
+          kind: upd.kind ?? c.kind,
+          action: c.match?.segmentId === seg.id ? 'stay' : 'advance',
+          validation: verified.status,
+          match: {
+            docId: seg.docId,
+            segmentId: seg.id,
+            ref: seg.ref,
+            role: seg.role,
+            quote: verified.quote,
+            wordRange: verified.wordRange,
+            charRange: verified.charRange,
+            confidence: 0.92,
+            reason: `pro-refined (${PRO_MODEL})`,
+          },
+        };
+      }
+
+      const fallbackEnd = Math.min(seg.text.length, 90);
+      return {
+        ...c,
+        kind: upd.kind ?? c.kind,
+        action: c.match?.segmentId === seg.id ? 'stay' : 'advance',
+        validation: 'segment_only',
+        match: {
+          docId: seg.docId,
+          segmentId: seg.id,
+          ref: seg.ref,
+          role: seg.role,
+          quote: seg.text.slice(0, fallbackEnd),
+          wordRange: null,
+          charRange: [0, fallbackEnd],
+          confidence: 0.82,
+          reason: `pro-refined segment (${PRO_MODEL})`,
+        },
+      };
+    });
+
+    return postprocessTrack(refined, index);
+  } catch (err) {
+    console.warn(
+      `  [pro-refine] error for ${shiur.slug}:`,
+      err instanceof Error ? err.message : err,
+    );
+    return clauses;
+  }
+}
+
+/**
+ * Pass 3 (Chavruta-Quality Study Notes with Gemini 3.1 Pro + Live Sefaria Verification):
+ * Writes plain-English, genuinely helpful notes like a great study partner sitting next to
+ * you — zero textbook filler, clear side-by-side disputes, real stories when assumed, and
+ * verified primary-source excerpts fetched live from Sefaria.
  */
 async function generateTieredAnchors(
   shiur: BenchmarkShiur,
@@ -230,29 +392,37 @@ async function generateTieredAnchors(
     .join('\n');
 
   const prompt = [
-    'You are a Talmud and Jewish studies researcher writing rich, well-researched contextual study notes for an Async Torah audio reader.',
-    'Given the timed clauses of a shiur and its source texts, return 10 to 13 genuinely insightful study notes spread across the recording.',
-    'Every note MUST be historically and textually accurate — NEVER invent a citation, verse, biography, or halachic ruling.',
-    'Write in crisp, plain English that a smart reader outside yeshiva understands on the first read (use Hebrew letters for Hebrew terms when natural).',
+    'You are a warm, sharp Torah study partner (chavruta) sitting next to a smart listener who is hearing this shiur for the first time.',
+    'Pick 10 to 12 moments where a real listener would actually pause and think: "Wait — what did that Hebrew word mean?", "Wait — what is the dispute here?", or "Wait — what is that story/Gemara the rabbi assumed I know?"',
     '',
-    'For EACH note, provide:',
-    '  - `clauseId`: the clause ID where this topic comes up',
-    '  - `kind`: one of "concept", "term", "person", "outside_source", "legal_rule", "story_background"',
-    '  - `score`: importance from 0.36 to 0.96 so the reader can tune note density:',
-    '      * 3–4 essential notes (0.82–0.96): core legal dispute, key unfamiliar Aramaic/Hebrew term, or major outside source',
-    '      * 4–5 balanced notes (0.60–0.79): helpful conceptual distinction, key sage/commentator, or clarifying nuance',
-    '      * 3–4 deeper notes (0.36–0.57): secondary terminology, subtle callback, or extra historical context',
-    '  - `term`: the specific Hebrew/Aramaic term, name, or concept being anchored',
-    '  - `title`: clear, descriptive title (<= 7 words)',
-    '  - `body`: 2–3 substantive plain-English sentences (~35–60 words) that truly teach the concept, rule, or figure. For a sage/commentator, explain what they are known for and their actual approach — not just birth/death dates!',
-    '  - `whyHere`: 1–2 crisp sentences explaining specifically WHY the speaker brings this up right at this point in the shiur and how it connects to the passage on screen.',
-    '  - `deeperContext`: 1–2 crisp sentences bringing in genuinely useful EXTRA context — who argues with whom and why, the practical halachic difference, historical/textual background, or how the parallel Gemara resolves the issue.',
-    '  - `lookupRef`: optional canonical English Sefaria reference (e.g. "Berakhot 61b:1", "Bava Batra 10a:5", "Song of Songs 1:4", "Shulchan Arukh, Orach Chayim 52:1", "Mishneh Torah, Gifts to the Poor 10:7", "Rashi on Genesis 18:1:1", "Tosafot on Shabbat 2a:1", "Kitzur Shulchan Arukh 34:1") ONLY when a specific classical text on Sefaria directly illustrates this note. Omit or leave null if unsure of the exact ref.',
+    'WRITING STYLE (strictly follow):',
+    '- Plain, everyday English. Short sentences. One idea per sentence.',
+    '- Concrete before abstract. NEVER write academic or textbook filler like "synthesized rigorous Lithuanian-style analysis", "hermeneutical method positing", or generic Wikipedia birth/death-date bios.',
+    '- NEVER use markdown asterisks (*like this*). Write clean plain text, using Hebrew letters when natural.',
+    '- For a Hebrew/Aramaic term: give its literal meaning AND what it does in this argument.',
+    '- For a dispute (e.g., Beit Shammai vs. Beit Hillel, Rav Huna vs. Rav Pappa): spell out Side A and Side B plainly and state the practical difference.',
+    '- For an outside story, verse, or Gemara the rabbi refers to quickly: tell the actual story or rule directly so the listener is never lost.',
+    '- For a rabbi or commentator (e.g., Chiddushei HaRim, Vilna Gaon, Rashi, Rambam): explain ONLY their specific idea here and why it is surprising — skip generic bio padding.',
+    '- NEVER invent a citation, verse, or ruling. Only use `lookupRef` when you know the exact canonical English Sefaria ref.',
+    '',
+    'Fields for each note:',
+    '  - `clauseId`: clause ID where the listener needs this help',
+    '  - `kind`: "concept" | "term" | "person" | "outside_source" | "legal_rule" | "story_background"',
+    '  - `score`: importance 0.36..0.96 so the reader can dial notes up or down:',
+    '      * 3–4 essential (0.82–0.96): things that will confuse a listener if unexplained',
+    '      * 4–5 balanced (0.60–0.79): disputes, key outside sources, or core distinctions',
+    '      * 3–4 extra (0.36–0.57): helpful background or secondary terms',
+    '  - `term`: the specific Hebrew/Aramaic phrase, name, or concept',
+    '  - `title`: crisp, concrete plain-English heading (<= 7 words, e.g., "What Chisuri Mechasra means", "Why she needs a full dinar")',
+    '  - `body`: 2–3 short, crystal-clear sentences that immediately unlock the idea on the first read',
+    '  - `whyHere`: 1 short sentence linking this note directly to what the speaker just said',
+    '  - `deeperContext`: 1–2 short sentences with the practical takeaway, the competing view, or the real-world consequence',
+    '  - `lookupRef`: exact canonical Sefaria ref (e.g., "Shabbat 21b:3", "Bava Batra 10a:5", "Berakhot 61b:1", "Shulchan Arukh, Orach Chayim 52:1", "Mishneh Torah, Gifts to the Poor 10:7", "Song of Songs 1:4", "Rashi on Genesis 18:1:1") if a real passage on Sefaria illustrates this note; otherwise null.',
     '',
     'Return ONLY JSON: {"anchors":[{"clauseId":number,"kind":string,"score":number,"term":string,"title":string,"body":string,"whyHere":string,"deeperContext":string,"lookupRef":string|null}]}.',
   ].join('\n');
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_KEY}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${PRO_MODEL}:generateContent?key=${GEMINI_KEY}`;
   const resp = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -491,10 +661,34 @@ async function buildOneShiur(
     );
   }
 
+  // 2b. Pass 2 (Async Frontier Refinement with Gemini 3.1 Pro): recover missed paraphrases,
+  // fix jumps using full forward+backward context, and verify every verbatim quote!
+  const proTrackPath = path.join(cacheDir, `${shiur.slug}.v4-pro.aligned.json`);
+  if (existsSync(proTrackPath)) {
+    const cachedPro = JSON.parse(readFileSync(proTrackPath, 'utf8')) as {
+      clauses?: TrackClause[];
+    };
+    if (cachedPro.clauses?.length) {
+      clauses = cachedPro.clauses;
+      console.log(`  [${shiur.slug}] Reused Gemini Pro refined track (${clauses.length} clauses)`);
+    }
+  } else {
+    const beforePct = Math.round(
+      (clauses.filter((c) => Boolean(c.match)).length / Math.max(1, clauses.length)) * 100,
+    );
+    console.log(`  [${shiur.slug}] Running Pass 2 frontier refinement (${PRO_MODEL})...`);
+    clauses = await refineAlignmentWithPro(shiur, clauses, docs, index);
+    const afterPct = Math.round(
+      (clauses.filter((c) => Boolean(c.match)).length / Math.max(1, clauses.length)) * 100,
+    );
+    writeFileSync(proTrackPath, JSON.stringify({ model: PRO_MODEL, clauses }, null, 2));
+    console.log(`  [${shiur.slug}] Pro refinement: ${beforePct}% -> ${afterPct}%`);
+  }
+
   const layeredClauses = applyHighlightLayers(clauses);
 
-  // 3. Load or generate deeply researched tiered contextual notes for ALL 20 shiurim!
-  const anchorsCachePath = path.join(cacheDir, `${shiur.slug}.anchors-v4-researched.json`);
+  // 3. Pass 3: Generate plain-English Chavruta study notes with Gemini 3.1 Pro + Sefaria verification!
+  const anchorsCachePath = path.join(cacheDir, `${shiur.slug}.anchors-v5-pro-chavruta.json`);
   let anchors: DemoContextualAnchor[];
   if (existsSync(anchorsCachePath)) {
     anchors = JSON.parse(readFileSync(anchorsCachePath, 'utf8')) as DemoContextualAnchor[];

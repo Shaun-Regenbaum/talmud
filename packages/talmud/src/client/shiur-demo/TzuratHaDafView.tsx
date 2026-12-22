@@ -31,12 +31,16 @@ async function fetchPrintedDaf(loc: { tractate: string; page: string }): Promise
 }
 
 /** Find a flexible word-range match inside printed Vilna words (tolerates minor Sefaria/Vilna drift). */
-function findVilnaWordRange(words: string[], quote: string): [number, number] | null {
+function findVilnaWordRange(
+  words: string[],
+  quote: string,
+  preferWordIdx?: number,
+): [number, number] | null {
   if (!quote.trim() || !words.length) return null;
   const exact = printedWordRange(words, quote);
   if (exact) return exact;
 
-  // Fallback: match the longest 3–5 word window of normalized Hebrew letters
+  // Fallback: match the longest 2–4 word window of normalized Hebrew letters
   const qNorm = quote
     .split(/\s+/)
     .map(letters)
@@ -60,6 +64,15 @@ function findVilnaWordRange(words: string[], quote: string): [number, number] | 
       }
       if (hits.length === 1) {
         return [hits[0], Math.min(words.length, hits[0] + qNorm.length)];
+      }
+      if (hits.length > 1 && hits.length <= 4) {
+        const bestHit =
+          preferWordIdx !== undefined
+            ? hits.reduce((best, h) =>
+                Math.abs(h - preferWordIdx) < Math.abs(best - preferWordIdx) ? h : best,
+              )
+            : hits[0];
+        return [bestHit, Math.min(words.length, bestHit + qNorm.length)];
       }
     }
   }
@@ -211,8 +224,21 @@ export function TzuratHaDafView(props: {
     if (foc?.quote) {
       const focPage = pageFromRef(foc.ref);
       if (!focPage || focPage === props.activePage) {
-        const { pool, texts } = pickColumn(foc.ref);
-        const range = findVilnaWordRange(texts, foc.quote);
+        const { pool, texts, isSide } = pickColumn(foc.ref);
+        let preferIdx: number | undefined;
+        if (!isSide) {
+          const segIdx = segmentIndexFromRef(foc.ref);
+          if (segIdx !== null) {
+            const firstSegWord = hostRef.querySelector<HTMLElement>(
+              `.daf-main .daf-word[data-seg="${segIdx}"]`,
+            );
+            if (firstSegWord) {
+              const idx = pool.indexOf(firstSegWord);
+              if (idx >= 0) preferIdx = idx;
+            }
+          }
+        }
+        const range = findVilnaWordRange(texts, foc.quote, preferIdx);
         if (range) {
           for (let i = range[0]; i < range[1]; i++) {
             pool[i].classList.add('fa-daf-focus');

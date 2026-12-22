@@ -37,6 +37,15 @@
   text-align: left;
   padding: 0;
 }
+.fa-brand-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(45, 20, 12, 0.16);
+}
 .fa-brand-mark {
   width: 28px;
   height: 28px;
@@ -678,6 +687,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
   color: var(--muted, #6e695f);
 }
 

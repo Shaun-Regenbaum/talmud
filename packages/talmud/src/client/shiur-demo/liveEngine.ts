@@ -419,6 +419,7 @@ export class BrowserLiveEngine {
   private anchorSeq = 0;
   private committedDg = '';
   private committedSoniox = '';
+  private pendingDecisionTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(opts: LiveControllerOptions) {
     this.opts = opts;
@@ -890,7 +891,42 @@ export class BrowserLiveEngine {
       return best.phrase;
     }
 
-    // Tier 0b: Phonetic consonant-skeleton match for Latin-script Flux
+    // Tier 0c: Direct English/Latin word matching (for English-only documents or English explanations)
+    const enToks = tokens.filter((t) => !HEBREW_RE.test(t) && t.length >= 3 && !STOP_WORDS.has(t));
+    if (enToks.length >= 2) {
+      let bestEn: { phrase: FlatPhrase; score: number; matched: number } | null = null;
+      for (const p of pool) {
+        const hasHe = p.tokens.some((t) => HEBREW_RE.test(t));
+        const hayToks = hasHe ? normTokens((p.seg.altText ?? '').slice(0, 320)) : p.tokens;
+        if (hayToks.length === 0) continue;
+        let matched = 0;
+        let recency = 0;
+        for (let i = 0; i < enToks.length; i++) {
+          const sp = enToks[i];
+          if (
+            hayToks.some((src) => src === sp || (sp.length >= 5 && src.startsWith(sp.slice(0, 5))))
+          ) {
+            matched += 1;
+            recency += (i + 1) / enToks.length;
+          }
+        }
+        const need = hasHe ? 3 : 2;
+        if (matched < need) continue;
+        const isCrossPage = Boolean(
+          !restrictPageId && this.curPageId && p.pageId !== this.curPageId,
+        );
+        if (isCrossPage && matched < 3) continue;
+        const loc =
+          !restrictPageId && !isCrossPage && center >= 0 && Math.abs(p.globalIdx - center) <= 3
+            ? 1.2
+            : 0;
+        const score = matched * 1.4 + recency + loc;
+        if (!bestEn || score > bestEn.score) bestEn = { phrase: p, score, matched };
+      }
+      if (bestEn) return bestEn.phrase;
+    }
+
+    // Tier 0b: Phonetic consonant-skeleton match for Latin-script Flux against Hebrew text
     const skels = tokens
       .slice(-8)
       .filter((t) => !STOP_WORDS.has(t))
@@ -987,6 +1023,10 @@ export class BrowserLiveEngine {
     if (hit && (hit.id !== this.curPhraseId || now - this.lastTier0At > 1600)) {
       this.lastTier0At = now;
       this.wordsSinceDecision = 0;
+      if (this.pendingDecisionTimer) {
+        clearTimeout(this.pendingDecisionTimer);
+        this.pendingDecisionTimer = null;
+      }
       this.emitHighlight(hit, 'tier0', Math.max(1, Math.round(performance.now() - t0)));
     }
 
@@ -994,14 +1034,37 @@ export class BrowserLiveEngine {
       const spoken = this.secondaryTail
         ? `${this.secondaryTail.slice(-140)} | LIVE: ${this.primaryTail.slice(-140)}`.trim()
         : this.primaryTail.slice(-220).trim();
+      const wordCount = spoken.split(/\s+/).filter(Boolean).length;
+
       if (
         !this.decisionInFlight &&
-        now - this.lastDecisionAt >= 1100 &&
-        now - this.lastTier0At >= 800 &&
-        this.wordsSinceDecision >= 3 &&
-        spoken.split(/\s+/).length >= 4
+        now - this.lastDecisionAt >= 900 &&
+        now - this.lastTier0At >= 650 &&
+        this.wordsSinceDecision >= 2 &&
+        wordCount >= 2
       ) {
+        if (this.pendingDecisionTimer) {
+          clearTimeout(this.pendingDecisionTimer);
+          this.pendingDecisionTimer = null;
+        }
         void this.runTier1Clef2(spoken);
+      } else if (wordCount >= 2 && spoken.length >= 6) {
+        // Trailing debounce: if the speaker finishes a short phrase and pauses (common in My Voice),
+        // guarantee Clef-2 still runs on what they just said instead of waiting for more speech.
+        if (this.pendingDecisionTimer) clearTimeout(this.pendingDecisionTimer);
+        this.pendingDecisionTimer = setTimeout(() => {
+          this.pendingDecisionTimer = null;
+          if (this.closed || this.decisionInFlight) return;
+          const latest = this.secondaryTail
+            ? `${this.secondaryTail.slice(-140)} | LIVE: ${this.primaryTail.slice(-140)}`.trim()
+            : this.primaryTail.slice(-220).trim();
+          if (
+            latest.split(/\s+/).filter(Boolean).length >= 2 &&
+            Date.now() - this.lastTier0At >= 450
+          ) {
+            void this.runTier1Clef2(latest);
+          }
+        }, 380);
       }
 
       // Tier 2: Background live contextual anchor check (respects Anchor Sensitivity!)
@@ -1033,19 +1096,20 @@ export class BrowserLiveEngine {
         : undefined;
 
     let localSegs: typeof this.segs;
-    if (overridePageId && pageSegs.length > 14) {
-      // When landing on a newly flipped page, rank segments by quick English+Hebrew word overlap
-      // with `spoken` (passed via primaryTail/secondaryTail) so any part of the page is reachable.
+    if ((overridePageId || !curInPage) && pageSegs.length > 14) {
+      // On cold start (My Voice starting anywhere on the page) or after a page flip,
+      // rank ALL segments (main + Rashi/Tosafot) by quick word overlap with `spoken`
+      // so starting in the middle or bottom of a long page is always reachable!
       const qToks = new Set(
         normTokens(`${this.secondaryTail} ${this.primaryTail}`.slice(-260)).filter(
-          (t) => t.length >= 3 && !STOP_WORDS.has(t),
+          (t) => t.length >= 2 && !STOP_WORDS.has(t),
         ),
       );
-      const scored = mains.map((s, idx) => {
-        const hay = `${s.seg.text} ${s.seg.altText ?? ''}`.toLowerCase();
+      const scored = pageSegs.map((s, idx) => {
+        const hay = `${stripNikud(s.seg.text)} ${s.seg.altText ?? ''}`.toLowerCase();
         let hits = 0;
         for (const t of qToks) {
-          if (hay.includes(t)) hits += 1;
+          if (hay.includes(t)) hits += HEBREW_RE.test(t) ? 2 : 1;
         }
         return { s, hits, idx };
       });
@@ -1056,7 +1120,7 @@ export class BrowserLiveEngine {
         chosen.add(x.s.seg.id);
         localSegs.push(x.s);
       }
-      for (const s of mains.slice(0, 4)) {
+      for (const s of mains.slice(0, 5)) {
         if (!chosen.has(s.seg.id)) {
           chosen.add(s.seg.id);
           localSegs.push(s);
@@ -1272,8 +1336,14 @@ export class BrowserLiveEngine {
         }
       }
 
-      const minProb = forcedPageId ? 0.2 : 0.24;
-      if (ch !== 'NONE' && ch !== 'OTHER_PAGE' && prob >= minProb) {
+      const probsObj = phraseAns?.probabilities ?? {};
+      let secondProb = 0;
+      for (const [k, v] of Object.entries(probsObj)) {
+        if (k !== ch && v > secondProb) secondProb = v;
+      }
+      const minProb = forcedPageId ? 0.16 : 0.2;
+      const clearWinner = prob >= 0.14 && prob >= secondProb * 1.75;
+      if (ch !== 'NONE' && ch !== 'OTHER_PAGE' && (prob >= minProb || clearWinner)) {
         const hit = winPhrases.find((p) => p.id === ch);
         if (hit) {
           this.emitHighlight(hit, 'clef-2', dt);
@@ -1378,6 +1448,10 @@ export class BrowserLiveEngine {
 
   close(): void {
     this.closed = true;
+    if (this.pendingDecisionTimer) {
+      clearTimeout(this.pendingDecisionTimer);
+      this.pendingDecisionTimer = null;
+    }
     this.audioCleanup?.();
     this.audioCleanup = null;
     for (const ws of this.sockets) {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T17:34:05.935Z",
+  "generatedAt": "2026-12-22T18:18:43.164Z",
   "edgeUrl": "https://follow-along-edge.402.workers.dev",
   "totalItems": 20,
   "items": [
@@ -21,12 +21,12 @@
       "clipStartSec": 0,
       "clipEndSec": 245,
       "trackedDurationSec": 245,
-      "matchedRate": 0.969,
+      "matchedRate": 0.985,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 8,
-        "aggressive": 12
+        "quiet": 6,
+        "balanced": 11,
+        "aggressive": 11
       },
       "refs": [
         "Bava Batra 173b",
@@ -51,11 +51,11 @@
       "clipStartSec": 915,
       "clipEndSec": 1128,
       "trackedDurationSec": 213,
-      "matchedRate": 0.462,
+      "matchedRate": 0.354,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 9,
+        "quiet": 9,
+        "balanced": 12,
         "aggressive": 12
       },
       "refs": [
@@ -81,12 +81,12 @@
       "clipStartSec": 0,
       "clipEndSec": 247,
       "trackedDurationSec": 247,
-      "matchedRate": 0.492,
+      "matchedRate": 0.015,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 8,
-        "aggressive": 11
+        "quiet": 5,
+        "balanced": 11,
+        "aggressive": 12
       },
       "refs": [
         "Chagigah 15b",
@@ -112,12 +112,12 @@
       "clipStartSec": 0,
       "clipEndSec": 207,
       "trackedDurationSec": 207,
-      "matchedRate": 0.9,
+      "matchedRate": 0.883,
       "clauseCount": 60,
       "anchorCounts": {
-        "quiet": 3,
+        "quiet": 5,
         "balanced": 8,
-        "aggressive": 11
+        "aggressive": 10
       },
       "refs": [
         "Kiddushin 10b",
@@ -143,12 +143,12 @@
       "clipStartSec": 0,
       "clipEndSec": 236,
       "trackedDurationSec": 236,
-      "matchedRate": 0.95,
+      "matchedRate": 0.967,
       "clauseCount": 60,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 9,
-        "aggressive": 12
+        "quiet": 7,
+        "balanced": 10,
+        "aggressive": 11
       },
       "refs": [
         "Kiddushin 4a",
@@ -174,11 +174,11 @@
       "clipStartSec": 0,
       "clipEndSec": 215,
       "trackedDurationSec": 215,
-      "matchedRate": 0.98,
+      "matchedRate": 0.96,
       "clauseCount": 50,
       "anchorCounts": {
         "quiet": 4,
-        "balanced": 8,
+        "balanced": 9,
         "aggressive": 11
       },
       "refs": [
@@ -204,12 +204,12 @@
       "clipStartSec": 0,
       "clipEndSec": 275,
       "trackedDurationSec": 275,
-      "matchedRate": 0.723,
+      "matchedRate": 0.785,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 9,
-        "aggressive": 11
+        "quiet": 3,
+        "balanced": 11,
+        "aggressive": 12
       },
       "refs": [
         "Makkot 2a",
@@ -234,11 +234,11 @@
       "clipStartSec": 52,
       "clipEndSec": 306,
       "trackedDurationSec": 254,
-      "matchedRate": 0.785,
+      "matchedRate": 0.846,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 8,
+        "quiet": 10,
+        "balanced": 11,
         "aggressive": 11
       },
       "refs": [
@@ -264,12 +264,12 @@
       "clipStartSec": 910,
       "clipEndSec": 1145,
       "trackedDurationSec": 235,
-      "matchedRate": 0.492,
+      "matchedRate": 0.185,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 10,
-        "aggressive": 12
+        "quiet": 7,
+        "balanced": 11,
+        "aggressive": 11
       },
       "refs": [
         "Shabbat 2a",
@@ -294,12 +294,12 @@
       "clipStartSec": 13,
       "clipEndSec": 380,
       "trackedDurationSec": 367,
-      "matchedRate": 0.877,
+      "matchedRate": 0.215,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 8,
-        "aggressive": 11
+        "quiet": 6,
+        "balanced": 11,
+        "aggressive": 12
       },
       "refs": [
         "Yoma 75b",
@@ -319,11 +319,11 @@
       "clipStartSec": 0,
       "clipEndSec": 444,
       "trackedDurationSec": 444,
-      "matchedRate": 0.867,
+      "matchedRate": 0.578,
       "clauseCount": 90,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 8,
+        "quiet": 8,
+        "balanced": 12,
         "aggressive": 12
       },
       "refs": [
@@ -342,12 +342,12 @@
       "clipStartSec": 158,
       "clipEndSec": 496,
       "trackedDurationSec": 338,
-      "matchedRate": 0.985,
+      "matchedRate": 0.662,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
+        "quiet": 6,
         "balanced": 9,
-        "aggressive": 12
+        "aggressive": 10
       },
       "refs": [
         "Mishnah Bikkurim 1:1-2"
@@ -365,11 +365,11 @@
       "clipStartSec": 51,
       "clipEndSec": 324,
       "trackedDurationSec": 273,
-      "matchedRate": 0.969,
+      "matchedRate": 1,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 10,
+        "quiet": 6,
+        "balanced": 11,
         "aggressive": 12
       },
       "refs": [
@@ -388,12 +388,12 @@
       "clipStartSec": 0,
       "clipEndSec": 355,
       "trackedDurationSec": 355,
-      "matchedRate": 0.985,
+      "matchedRate": 0.908,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 8,
-        "aggressive": 12
+        "quiet": 5,
+        "balanced": 10,
+        "aggressive": 10
       },
       "refs": [
         "Mishnah Kiddushin 1:6-7"
@@ -411,11 +411,11 @@
       "clipStartSec": 0,
       "clipEndSec": 250,
       "trackedDurationSec": 250,
-      "matchedRate": 0.909,
+      "matchedRate": 1,
       "clauseCount": 55,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 8,
+        "quiet": 5,
+        "balanced": 10,
         "aggressive": 11
       },
       "refs": [
@@ -434,11 +434,11 @@
       "clipStartSec": 0,
       "clipEndSec": 241,
       "trackedDurationSec": 241,
-      "matchedRate": 0.914,
+      "matchedRate": 0.31,
       "clauseCount": 58,
       "anchorCounts": {
-        "quiet": 5,
-        "balanced": 10,
+        "quiet": 4,
+        "balanced": 9,
         "aggressive": 11
       },
       "refs": [
@@ -461,12 +461,12 @@
       "clipStartSec": 148,
       "clipEndSec": 387,
       "trackedDurationSec": 239,
-      "matchedRate": 0.585,
+      "matchedRate": 0.877,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 9,
-        "aggressive": 12
+        "quiet": 5,
+        "balanced": 8,
+        "aggressive": 10
       },
       "refs": [
         "Shabbat 21b",
@@ -488,12 +488,12 @@
       "clipStartSec": 0,
       "clipEndSec": 260,
       "trackedDurationSec": 260,
-      "matchedRate": 0.908,
+      "matchedRate": 0.954,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 8,
-        "aggressive": 11
+        "quiet": 7,
+        "balanced": 12,
+        "aggressive": 12
       },
       "refs": [
         "Kitzur Shulchan Arukh 34",
@@ -515,12 +515,12 @@
       "clipStartSec": 45,
       "clipEndSec": 270,
       "trackedDurationSec": 225,
-      "matchedRate": 0.785,
+      "matchedRate": 0.338,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 8,
-        "aggressive": 11
+        "quiet": 6,
+        "balanced": 12,
+        "aggressive": 12
       },
       "refs": [
         "Mishneh Torah, Gifts to the Poor 10:7",
@@ -542,12 +542,12 @@
       "clipStartSec": 0,
       "clipEndSec": 251,
       "trackedDurationSec": 251,
-      "matchedRate": 0.892,
+      "matchedRate": 0.354,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
+        "quiet": 4,
         "balanced": 7,
-        "aggressive": 11
+        "aggressive": 10
       },
       "refs": [
         "Genesis 18:1",

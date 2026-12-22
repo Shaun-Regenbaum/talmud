@@ -22,6 +22,8 @@ interface Env {
   EDGE_KEY?: string;
   DEEPGRAM_API_KEY?: string;
   SONIOX_API_KEY?: string;
+  SONIOX_EU_API_KEY?: string;
+  SONIOX_US_API_KEY?: string;
   SONIOX_WS_URL?: string;
 }
 
@@ -73,16 +75,60 @@ export default {
     }
 
     const url = new URL(request.url);
-    const cf = (request as Request & { cf?: { colo?: string; country?: string } }).cf;
+    const cf = (
+      request as Request & { cf?: { colo?: string; country?: string; continent?: string } }
+    ).cf;
     const colo = cf?.colo ?? 'unknown';
+    const continent = cf?.continent ?? 'unknown';
+    const preferUs = continent === 'NA' || continent === 'SA';
+
+    const pickSoniox = (): { region: 'us' | 'eu'; wsUrl: string; apiKey: string } | null => {
+      if (preferUs && env.SONIOX_US_API_KEY) {
+        return {
+          region: 'us',
+          wsUrl: 'https://stt-rt.soniox.com/transcribe-websocket',
+          apiKey: env.SONIOX_US_API_KEY,
+        };
+      }
+      if (env.SONIOX_EU_API_KEY) {
+        return {
+          region: 'eu',
+          wsUrl: 'https://stt-rt.eu.soniox.com/transcribe-websocket',
+          apiKey: env.SONIOX_EU_API_KEY,
+        };
+      }
+      if (env.SONIOX_US_API_KEY) {
+        return {
+          region: 'us',
+          wsUrl: 'https://stt-rt.soniox.com/transcribe-websocket',
+          apiKey: env.SONIOX_US_API_KEY,
+        };
+      }
+      if (env.SONIOX_API_KEY) {
+        const wsUrl = (
+          env.SONIOX_WS_URL?.trim() || 'https://stt-rt.eu.soniox.com/transcribe-websocket'
+        )
+          .replace(/^wss:/, 'https:')
+          .replace(/^ws:/, 'http:');
+        return {
+          region: wsUrl.includes('.eu.') ? 'eu' : 'us',
+          wsUrl,
+          apiKey: env.SONIOX_API_KEY,
+        };
+      }
+      return null;
+    };
 
     if (url.pathname === '/health') {
+      const snx = pickSoniox();
       return json({
         ok: true,
         colo,
         country: cf?.country ?? 'unknown',
+        continent,
         deepgramReady: Boolean(env.DEEPGRAM_API_KEY),
-        sonioxReady: Boolean(env.SONIOX_API_KEY),
+        sonioxReady: Boolean(snx),
+        sonioxRegion: snx?.region ?? null,
       });
     }
 
@@ -153,20 +199,16 @@ export default {
       });
     }
 
-    // 4. Live WebSocket proxy to Soniox (EU default `stt-rt.eu.soniox.com`, or override via env.SONIOX_WS_URL)
+    // 4. Geo-aware live WebSocket proxy to Soniox (NA/SA -> US endpoint, EU/IL/rest -> EU endpoint)
     if (url.pathname === '/ws/soniox') {
-      if (!env.SONIOX_API_KEY) {
+      const snx = pickSoniox();
+      if (!snx) {
         return json({ error: 'SONIOX_API_KEY not configured on edge worker' }, 503);
       }
-      const target = (
-        env.SONIOX_WS_URL?.trim() || 'https://stt-rt.eu.soniox.com/transcribe-websocket'
-      )
-        .replace(/^wss:/, 'https:')
-        .replace(/^ws:/, 'http:');
-      return fetch(target, {
+      return fetch(snx.wsUrl, {
         headers: {
           Upgrade: 'websocket',
-          Authorization: `Bearer ${env.SONIOX_API_KEY}`,
+          Authorization: `Bearer ${snx.apiKey}`,
         },
       });
     }
