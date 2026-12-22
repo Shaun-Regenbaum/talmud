@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    title: 'A clearer Daf Overview and a dedicated Argument Map',
+    body: 'Overview and Argument Map are now two separate buttons above the daf. Overview pairs the short summary with one collapsed list of context for the page, and Argument Map opens straight to a visual shape of the daf where you can switch between structure, Rishonim, Halacha, and Aggadah weight. A thin bar along the left of the Gemara follows each part while all note icons sit cleanly on the right.',
+  },
+  {
+    date: '2026-12-22',
     title: 'Tanach opens where this week’s parsha starts',
     body: 'tanach.dev used to open at the top of the chapter, even when the parsha starts partway through it. It now scrolls to the first verse of the parsha and highlights it for a few seconds. The new parsha also appears as soon as it is Sunday where you are. Before, it could be hours late.',
     pr: 1033,
