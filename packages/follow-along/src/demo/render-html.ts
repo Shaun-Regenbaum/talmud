@@ -569,6 +569,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       modeTab: 'sim', // 'sim' | 'mic'
       clips: [],
       selectedSlug: 'kiddushin-11-levin',
+      engine: 'cf-edge', // 'cf-edge' (Tel Aviv Flux + Clef-2) | 'openai-jev'
       rate: 1,
       preset: 'kiddushin-11',
       customRef: 'Berakhot 33a',
@@ -1231,8 +1232,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     'custom-text': { label: 'Paste Any Text', custom: 'text' },
   };
 
-  function encodePcm24k(float32Samples, sampleRate) {
-    const targetRate = 24000;
+  function encodePcm(float32Samples, sampleRate, targetRate) {
     const ratio = sampleRate / targetRate;
     const outLen = Math.floor(float32Samples.length / ratio);
     const buf = new ArrayBuffer(outLen * 2);
@@ -1337,7 +1337,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
   function applyLiveMatchEvent(payload) {
     const clause = payload.clause;
     if (!clause) return;
-    const tierLabel = payload.tier === 'lexical' ? 'Tier 0 instant' : 'Jev';
+    const tierLabel = payload.tier === 'lexical' ? 'Tier 0 instant' : (payload.decisionLabel || 'CF Clef-2');
     state.live.lastClause = clause;
     state.live.chunksSent += 1;
     state.live.lastLatencyMs = typeof payload.latencyMs === 'number' ? payload.latencyMs : (clause.matcherLatencyMs || 0);
@@ -1410,6 +1410,13 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     if (capEl) capEl.textContent = state.live.liveCaption;
   }
 
+  function setLiveCaption(text) {
+    if (!text) return;
+    state.live.liveCaption = text.slice(-140);
+    const capEl = document.getElementById('liveCaption');
+    if (capEl) capEl.textContent = state.live.liveCaption;
+  }
+
   async function startLiveMic() {
     if (!state.live.sessionId) return;
     stopLive();
@@ -1424,16 +1431,21 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       const source = ctx.createMediaStreamSource(stream);
       const proc = ctx.createScriptProcessor(4096, 1, 1);
 
-      const es = new EventSource('/api/live/mic-stream/' + encodeURIComponent(state.live.sessionId));
+      const micRate = state.live.engine === 'cf-edge' ? 16000 : 24000;
+      const es = new EventSource('/api/live/mic-stream/' + encodeURIComponent(state.live.sessionId) + '?engine=' + encodeURIComponent(state.live.engine));
       liveEventSource = es;
 
-      es.addEventListener('ready', () => {
-        state.live.status = 'Live mic active (gpt-live-transcribe + Tier 0/Jev) — speak Hebrew, Aramaic, or English';
+      es.addEventListener('ready', (ev) => {
+        const d = JSON.parse(ev.data || '{}');
+        state.live.status = 'Live mic active (' + (d.engine || 'streaming') + ')';
         const st = document.getElementById('liveStatus');
         if (st) st.textContent = state.live.status;
       });
       es.addEventListener('delta', (ev) => {
         try { appendLiveDelta(JSON.parse(ev.data).delta); } catch {}
+      });
+      es.addEventListener('caption', (ev) => {
+        try { setLiveCaption(JSON.parse(ev.data).text); } catch {}
       });
       es.addEventListener('match', (ev) => {
         try { applyLiveMatchEvent(JSON.parse(ev.data)); } catch {}
@@ -1450,7 +1462,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       proc.onaudioprocess = (ev) => {
         if (state.live.runningMode !== 'mic') return;
         const ch = ev.inputBuffer.getChannelData(0);
-        const pcm = encodePcm24k(ch, ctx.sampleRate);
+        const pcm = encodePcm(ch, ctx.sampleRate, micRate);
         fetch('/api/live/session/' + encodeURIComponent(state.live.sessionId) + '/pcm', {
           method: 'POST',
           headers: { 'Content-Type': 'application/octet-stream' },
@@ -1496,7 +1508,8 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       '/api/live/stream/' + encodeURIComponent(state.live.sessionId) +
       '?slug=' + encodeURIComponent(slug) +
       '&startSec=' + encodeURIComponent(String(startAtSec || 0)) +
-      '&rate=' + encodeURIComponent(String(rate));
+      '&rate=' + encodeURIComponent(String(rate)) +
+      '&engine=' + encodeURIComponent(state.live.engine || 'cf-edge');
     const es = new EventSource(streamUrl);
     liveEventSource = es;
 
@@ -1529,6 +1542,10 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
 
     es.addEventListener('delta', (ev) => {
       try { appendLiveDelta(JSON.parse(ev.data).delta); } catch {}
+    });
+
+    es.addEventListener('caption', (ev) => {
+      try { setLiveCaption(JSON.parse(ev.data).text); } catch {}
     });
 
     es.addEventListener('match', (ev) => {
@@ -1597,6 +1614,10 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
                     '<option value="' + esc(c.slug) + '" ' + (c.slug === state.live.selectedSlug ? 'selected' : '') + '>' +
                     esc(c.title) + (c.speaker ? ' — ' + esc(c.speaker) : '') + '</option>'
                   ).join('')}
+                </select>
+                <select class="model-select" id="engineSelect" title="Live streaming engine">
+                  <option value="cf-edge" \${state.live.engine === 'cf-edge' ? 'selected' : ''}>CF Edge TLV (Flux + Clef-2 · ~300ms)</option>
+                  <option value="openai-jev" \${state.live.engine === 'openai-jev' ? 'selected' : ''}>OpenAI + Jev (Hebrew captions · ~1.1s)</option>
                 </select>
                 <select class="model-select" id="rateSelect" title="Playback speed">
                   <option value="1" \${state.live.rate === 1 ? 'selected' : ''}>1× speed</option>
@@ -1695,6 +1716,12 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     \`;
 
     document.getElementById('clipSelect')?.addEventListener('change', (e) => selectLiveClip(e.target.value));
+    document.getElementById('engineSelect')?.addEventListener('change', (e) => {
+      state.live.engine = e.target.value;
+      if (state.live.runningMode === 'replay') {
+        startLiveReplay(state.live.selectedSlug, state.live.curSec || 0);
+      }
+    });
     document.getElementById('rateSelect')?.addEventListener('change', (e) => {
       state.live.rate = Number(e.target.value);
       if (state.live.runningMode === 'replay') {

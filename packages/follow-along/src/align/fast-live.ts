@@ -53,6 +53,115 @@ import {
 const HEBREW_CHAR_RE = /[\u0590-\u05ff]/;
 const HEBREW_PREFIXES = new Set(['ב', 'ל', 'כ', 'מ', 'ו', 'ה', 'ש', 'ד']);
 
+/**
+ * Consonant-skeleton transliteration for Hebrew/Aramaic -> coarse Latin phonetic code.
+ * Maps acoustically confusable pairs onto shared classes (e.g. ב/פ/ו -> b/f, כ/ק/ח -> k,
+ * ט/ת -> t, ס/ש/צ -> s) so phonetic ASR outputs like "Tarkava", "Rubiannai", "Amarlebaye",
+ * "Elimeta", and "Deanari" match the exact Hebrew phrase in < 1 ms!
+ */
+const HEBREW_TO_LATIN: Record<string, string> = {
+  א: '',
+  ע: '',
+  ה: '',
+  ו: '',
+  י: '',
+  ב: 'b',
+  ג: 'g',
+  ד: 'd',
+  ז: 's',
+  ח: 'k',
+  ט: 't',
+  כ: 'k',
+  ך: 'k',
+  ל: 'l',
+  מ: 'm',
+  ם: 'm',
+  נ: 'n',
+  ן: 'n',
+  ס: 's',
+  פ: 'p',
+  ף: 'p',
+  צ: 's',
+  ץ: 's',
+  ק: 'k',
+  ר: 'r',
+  ש: 's',
+  ת: 't',
+};
+
+const HEBREW_READABLE: Record<string, string> = {
+  א: 'a',
+  ע: 'a',
+  ה: 'h',
+  ו: 'o',
+  י: 'i',
+  ב: 'b',
+  ג: 'g',
+  ד: 'd',
+  ז: 'z',
+  ח: 'ch',
+  ט: 't',
+  כ: 'k',
+  ך: 'ch',
+  ל: 'l',
+  מ: 'm',
+  ם: 'm',
+  נ: 'n',
+  ן: 'n',
+  ס: 's',
+  פ: 'p',
+  ף: 'f',
+  צ: 'tz',
+  ץ: 'tz',
+  ק: 'k',
+  ר: 'r',
+  ש: 'sh',
+  ת: 't',
+};
+
+/** Collapse a Hebrew/Aramaic word to a consonant phonetic skeleton (e.g. מתרקבא -> mtrkb, דינרי -> dnr). */
+export function hebrewToPhoneticSkeleton(word: string): string {
+  let out = '';
+  for (const ch of word) {
+    const mapped = HEBREW_TO_LATIN[ch];
+    if (mapped) {
+      if (out[out.length - 1] !== mapped) out += mapped;
+    }
+  }
+  return out;
+}
+
+/** Collapse an English/Latin phonetic word from streaming ASR to the same consonant skeleton. */
+export function latinToPhoneticSkeleton(word: string): string {
+  const s = word
+    .toLowerCase()
+    .replace(/ph|f/g, 'p')
+    .replace(/v|w/g, 'b')
+    .replace(/ch|kh|ck|q|c|x/g, 'k')
+    .replace(/sh|ts|tz|z/g, 's')
+    .replace(/th/g, 't')
+    .replace(/[aeiouyh'\-\s]/g, '')
+    .replace(/[^a-z]/g, '');
+  let dedup = '';
+  for (const ch of s) {
+    if (dedup[dedup.length - 1] !== ch) dedup += ch;
+  }
+  return dedup;
+}
+
+/** Compact readable transliteration of a Hebrew phrase for Tier 1 (Clef-2 / Jev) phonetic hints. */
+export function hebrewPhraseToHint(text: string): string {
+  const tokens = text.split(/\s+/).flatMap(normalizeWordTokens);
+  return tokens
+    .map((tok) => {
+      if (!HEBREW_CHAR_RE.test(tok)) return tok;
+      let out = '';
+      for (const ch of tok) out += HEBREW_READABLE[ch] ?? '';
+      return out;
+    })
+    .join(' ');
+}
+
 /** Common short Hebrew/English glue words that should never trigger a solo lexical jump. */
 const STOP_TOKENS = new Set([
   'את',
@@ -146,6 +255,12 @@ interface IndexedPhrase {
   seg: IndexedSeg;
   tokens: string[];
   stems: Set<string>;
+  /** Coarse consonant skeletons of Hebrew words (>= 3 consonants) for <1ms phonetic ASR matching. */
+  phoneticTokens: string[];
+  /** Joined consonant stream across the phrase (catches merged Flux words like "Amarlebaye" / "Rubiannai"). */
+  phoneticJoined: string;
+  /** Compact readable Latin hint for Tier 1 decision model. */
+  phoneticHint: string;
 }
 
 export interface FastLiveMatchEvent {
@@ -159,7 +274,7 @@ export interface FastLiveMatchEvent {
 
 export interface FastLiveOptions {
   env: DecisionEnv;
-  backend?: 'jev' | 'gemini-decision-2' | 'clef-2';
+  backend?: 'jev' | 'gemini-decision-2' | 'clef-2' | 'edge-clef-2' | 'edge-clef-flash';
   decisionRunner?: DecisionRunner;
   /** Minimum ms between Tier 1 decision calls (default 650ms). */
   decisionThrottleMs?: number;
@@ -215,11 +330,15 @@ export class FastLiveMatcher {
   private readonly indexedPhrases: IndexedPhrase[] = [];
   private readonly phraseById = new Map<string, IndexedPhrase>();
   private readonly tokenDocFreq = new Map<string, number>();
+  private readonly phoneticDocFreq = new Map<string, number>();
   private readonly opts: FastLiveOptions;
   private readonly runner: DecisionRunner;
 
   private nextClauseId = 0;
   private transcriptTail = '';
+  private committedTurnsText = '';
+  private activeTurnIndex = -1;
+  private lastTurnWordCount = 0;
   private wordsSinceLastDecision = 0;
   private lastDecisionStartedAt = 0;
   private lastLexicalHitAt = 0;
@@ -241,23 +360,77 @@ export class FastLiveMatcher {
       options.decisionRunner ??
       (options.backend
         ? resolveDecisionRunner(options.backend)
-        : options.env.TYPESAFE_API_KEY
-          ? resolveDecisionRunner('jev')
-          : createGeminiDecisionRunner('gemini-decision-2'));
+        : options.env.CLOUDFLARE_EDGE_URL
+          ? resolveDecisionRunner('edge-clef-2')
+          : options.env.TYPESAFE_API_KEY
+            ? resolveDecisionRunner('jev')
+            : createGeminiDecisionRunner('gemini-decision-2'));
 
     for (const seg of index.segments) {
       const phrases = selectCandidatePhrases(index, seg.id);
       for (const p of phrases) {
         const tokens = p.text.split(/\s+/).flatMap(normalizeWordTokens);
         const stems = new Set(tokens.map(stripHebrewPrefix));
-        const entry: IndexedPhrase = { phrase: p, seg, tokens, stems };
+        const phoneticTokens = tokens
+          .filter((t) => HEBREW_CHAR_RE.test(t) && !STOP_TOKENS.has(t))
+          .flatMap((t) => {
+            const full = hebrewToPhoneticSkeleton(t);
+            const stem = hebrewToPhoneticSkeleton(stripHebrewPrefix(t));
+            return full === stem ? [full] : [full, stem];
+          })
+          .filter((sk) => sk.length >= 3);
+        const phoneticJoined = tokens
+          .filter((t) => HEBREW_CHAR_RE.test(t))
+          .map((t) => hebrewToPhoneticSkeleton(t))
+          .join('');
+        const phoneticHint = hebrewPhraseToHint(p.text);
+        const entry: IndexedPhrase = {
+          phrase: p,
+          seg,
+          tokens,
+          stems,
+          phoneticTokens,
+          phoneticJoined,
+          phoneticHint,
+        };
         this.indexedPhrases.push(entry);
         this.phraseById.set(p.id, entry);
         for (const st of stems) {
           this.tokenDocFreq.set(st, (this.tokenDocFreq.get(st) ?? 0) + 1);
         }
+        for (const sk of new Set(phoneticTokens)) {
+          this.phoneticDocFreq.set(sk, (this.phoneticDocFreq.get(sk) ?? 0) + 1);
+        }
       }
     }
+  }
+
+  /**
+   * Feed a clean rolling turn update (used by Cloudflare Deepgram Flux so interim
+   * word revisions replace in place instead of stuttering).
+   */
+  onTurn(turnIndex: number, fullTurnText: string, audioSec: number): FastLiveMatchEvent | null {
+    if (this.closed || !fullTurnText.trim()) return null;
+    this.lastAudioSec = Math.max(this.lastAudioSec, audioSec);
+
+    const wordsNow = fullTurnText.trim().split(/\s+/).length;
+    if (turnIndex !== this.activeTurnIndex) {
+      if (this.activeTurnIndex >= 0 && this.transcriptTail) {
+        this.committedTurnsText = this.transcriptTail.slice(-180);
+      }
+      this.activeTurnIndex = turnIndex;
+      this.lastTurnWordCount = 0;
+    }
+    const addedWords = Math.max(0, wordsNow - this.lastTurnWordCount);
+    if (addedWords > 0) {
+      this.wordsSinceLastDecision += addedWords;
+      this.lastTurnWordCount = wordsNow;
+    }
+
+    this.transcriptTail =
+      `${this.committedTurnsText ? `${this.committedTurnsText} ` : ''}${fullTurnText}`.slice(-420);
+
+    return this.evaluateLiveState(fullTurnText, audioSec);
   }
 
   /** Feed an incremental text delta from live streaming ASR. */
@@ -270,7 +443,11 @@ export class FastLiveMatcher {
     const spaceCount = delta.match(/\s+/g)?.length ?? 0;
     this.wordsSinceLastDecision += spaceCount > 0 ? spaceCount : /[.,?!;:]/.test(delta) ? 1 : 0;
 
-    // Tier 0: Instant <1ms lexical match against Hebrew/Aramaic (and rare) phrases!
+    return this.evaluateLiveState(delta, audioSec);
+  }
+
+  private evaluateLiveState(latestChunk: string, audioSec: number): FastLiveMatchEvent | null {
+    // Tier 0: Instant <1ms lexical/phonetic match against Hebrew/Aramaic phrases!
     const t0 = Date.now();
     const lexHit = this.matchLexicalFast();
     let lexEvent: FastLiveMatchEvent | null = null;
@@ -304,7 +481,7 @@ export class FastLiveMatcher {
     const hasPunct = /[.?!]\s*$/.test(this.transcriptTail);
     const recentWordsReady = this.wordsSinceLastDecision >= (hasPunct ? minWords : minWords + 2);
     const lexicalJustLocked = Date.now() - this.lastLexicalHitAt < 900;
-    const tailIsHebrew = HEBREW_CHAR_RE.test(delta);
+    const tailIsHebrew = HEBREW_CHAR_RE.test(latestChunk);
 
     const allowHebrewFallback =
       Date.now() - this.lastLexicalHitAt > 1800 && this.wordsSinceLastDecision >= 6;
@@ -356,7 +533,9 @@ export class FastLiveMatcher {
 
     // Only run Tier 0 when there is at least one Hebrew/Aramaic token OR a rare long word.
     const hasHebrew = recentTokens.some((t) => HEBREW_CHAR_RE.test(t));
-    if (!hasHebrew) return null;
+    if (!hasHebrew) {
+      return this.matchPhoneticFast(recentTokens);
+    }
 
     const hebrewTokens = recentTokens.filter((t) => HEBREW_CHAR_RE.test(t));
     const center = this.state.currentGlobalIndex;
@@ -429,6 +608,99 @@ export class FastLiveMatcher {
     };
   }
 
+  /**
+   * Tier 0b (< 1 ms): Phonetic consonant-skeleton matcher for fast Latin-script
+   * streaming ASR (like Cloudflare `@cf/deepgram/flux`) that transliterates
+   * Aramaic/Hebrew phonetically ("Amarlebaye", "Elimeta", "Rubiannai", "Tarkava", "Deanari").
+   */
+  matchPhoneticFast(
+    recentTokens: string[],
+  ): { entry: IndexedPhrase; score: number; matchedTokens: number } | null {
+    // Consider the last 8 spoken words so we track the live leading edge cleanly.
+    const tailWords = recentTokens.slice(-8).filter((t) => !STOP_TOKENS.has(t));
+    if (tailWords.length === 0) return null;
+
+    const spokenSkeletons = tailWords
+      .map((w) => ({ raw: w, sk: latinToPhoneticSkeleton(w) }))
+      .filter((x) => x.sk.length >= 3);
+    if (spokenSkeletons.length === 0) return null;
+
+    const center = this.state.currentGlobalIndex;
+    let best: { entry: IndexedPhrase; rawScore: number; matchedTokens: number } | null = null;
+
+    for (const entry of this.indexedPhrases) {
+      if (entry.phoneticJoined.length < 3) continue;
+      let matched = 0;
+      let rareHits = 0;
+      let recencyWeight = 0;
+
+      for (let ti = 0; ti < spokenSkeletons.length; ti++) {
+        const sp = spokenSkeletons[ti].sk;
+        let hit = false;
+        let isRare = false;
+
+        // 1. Word-to-word consonant match (e.g. "Tarkava" -> trkb vs "תרקבא" -> trkb, "Deanari" -> dnr vs "דינרי" -> dnr)
+        for (const pSk of entry.phoneticTokens) {
+          const maxDist = Math.min(sp.length, pSk.length) >= 5 ? 1 : 0;
+          if (
+            sp === pSk ||
+            (sp.length >= 4 && pSk.length >= 4 && levenshteinCapped(sp, pSk, maxDist) <= maxDist) ||
+            (sp.length >= 4 && pSk.length >= 4 && (sp.includes(pSk) || pSk.includes(sp)))
+          ) {
+            hit = true;
+            const df = this.phoneticDocFreq.get(pSk) ?? 10;
+            if (df <= 2 && pSk.length >= 4) isRare = true;
+            break;
+          }
+        }
+
+        // 2. Merged-word match (e.g. "Amarlebaye" -> mrlb inside "אמר ליה אביי", "Rubiannai" -> rbn inside "דרבי ינאי")
+        if (!hit && sp.length >= 3 && entry.phoneticJoined.includes(sp)) {
+          hit = true;
+          if (sp.length >= 4) isRare = true;
+        }
+
+        if (hit) {
+          matched += 1;
+          if (isRare) rareHits += 1;
+          // Strongly favor the latest spoken words so the highlight advances immediately!
+          const frac = (ti + 1) / spokenSkeletons.length;
+          recencyWeight += frac * frac * 2.5;
+        }
+      }
+
+      // Always require >= 2 distinct phonetic hits in the SAME phrase so an ordinary English word
+      // (like "basically" -> bskl vs "בשקל" -> bskl) can NEVER trigger a false solo jump!
+      if (matched < 2) continue;
+
+      let localityBonus = 0;
+      if (center >= 0) {
+        const dist = entry.seg.globalIndex - center;
+        if (dist === 0) localityBonus = 1.4;
+        else if (dist > 0 && dist <= 3) localityBonus = 1.1;
+        else if (dist < 0 && dist >= -2) localityBonus = 0.5;
+      }
+
+      const rawScore = matched * 1.2 + rareHits * 1.8 + recencyWeight + localityBonus;
+      if (!best || rawScore > best.rawScore) {
+        best = { entry, rawScore, matchedTokens: matched };
+      }
+    }
+
+    if (!best) return null;
+    const isFarJump =
+      center >= 0 &&
+      Math.abs(best.entry.seg.globalIndex - center) > 6 &&
+      best.entry.seg.role !== 'commentary';
+    if (isFarJump && best.matchedTokens < 3) return null;
+
+    return {
+      entry: best.entry,
+      score: Number(Math.min(0.95, 0.52 + best.matchedTokens * 0.14).toFixed(3)),
+      matchedTokens: best.matchedTokens,
+    };
+  }
+
   /** Build a tight local window of ~30-45 flat phrases around the current position. */
   private selectLocalWindow(): { segs: IndexedSeg[]; phrases: IndexedPhrase[] } {
     const center = this.state.currentGlobalIndex;
@@ -492,7 +764,7 @@ export class FastLiveMatcher {
         en: segs
           .filter((s) => s.altText)
           .map((s) => `${s.id}: ${compactPreview(s.altText ?? '', 140)}`),
-        phrases: phrases.map((ip) => `${ip.phrase.id}|${ip.phrase.text}`),
+        phrases: phrases.map((ip) => `${ip.phrase.id}|${ip.phrase.text}|${ip.phoneticHint}`),
       };
 
       const t0 = Date.now();

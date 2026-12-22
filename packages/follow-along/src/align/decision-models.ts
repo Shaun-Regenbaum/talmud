@@ -30,6 +30,8 @@ export type DecisionRunner = <Q extends Record<string, JevQuestion>>(
 
 export interface DecisionEnv extends LLMEnv {
   CLOUDFLARE_API_TOKEN?: string;
+  CLOUDFLARE_EDGE_URL?: string;
+  CLOUDFLARE_EDGE_KEY?: string;
   GEMINI_API_KEY?: string;
   GOOGLE_CLOUD_PROJECT?: string;
   GOOGLE_ACCESS_TOKEN?: string;
@@ -258,9 +260,71 @@ export function createGeminiDecisionRunner(
   };
 }
 
+/**
+ * Call Cloudflare Clef through our deployed Edge Worker (`env.AI` binding),
+ * avoiding the public REST API hop (~200ms total from Tel Aviv POP).
+ */
+export function createEdgeClefRunner(
+  model: CloudflareClefModel = '@cf/cloudflare/clef-2',
+  fetchImpl: typeof fetch = fetch,
+): DecisionRunner {
+  return async <Q extends Record<string, JevQuestion>>(
+    env: DecisionEnv,
+    opts: JevCallOptions<Q>,
+  ): Promise<JevResult<Q>> => {
+    const edgeUrl = env.CLOUDFLARE_EDGE_URL?.replace(/\/$/, '');
+    if (!edgeUrl) {
+      throw new Error('CLOUDFLARE_EDGE_URL is required for edge Clef runner');
+    }
+    const t0 = Date.now();
+    const res = await fetchImpl(`${edgeUrl}/api/clef`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(env.CLOUDFLARE_EDGE_KEY ? { 'x-edge-key': env.CLOUDFLARE_EDGE_KEY } : {}),
+      },
+      body: JSON.stringify({
+        model,
+        state: typeof opts.state === 'string' ? opts.state : JSON.stringify(opts.state),
+        questions: opts.questions,
+      }),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`Edge ${model} HTTP ${res.status}: ${text.slice(0, 300)}`);
+    }
+    const data = (await res.json()) as {
+      aiMs?: number;
+      result?: {
+        model?: string;
+        answers?: Record<string, unknown>;
+        usage?: { input_tokens?: number; output_tokens?: number };
+      };
+    };
+    const resultObj = data.result ?? {};
+    const elapsed_ms = Date.now() - t0;
+    return {
+      answers: normalizeAnswers(resultObj.answers ?? {}, opts.questions),
+      model: resultObj.model ?? model,
+      usage: {
+        input_tokens: resultObj.usage?.input_tokens ?? 0,
+        output_tokens: resultObj.usage?.output_tokens ?? 0,
+      },
+      elapsed_ms,
+      transport: 'typesafe',
+    };
+  };
+}
+
 /** Resolve the System One runner for a named decision backend. */
 export function resolveDecisionRunner(
-  backend: 'jev' | 'clef-2' | 'clef-flash' | 'gemini-decision-2',
+  backend:
+    | 'jev'
+    | 'clef-2'
+    | 'clef-flash'
+    | 'edge-clef-2'
+    | 'edge-clef-flash'
+    | 'gemini-decision-2',
   fetchImpl: typeof fetch = fetch,
 ): DecisionRunner {
   switch (backend) {
@@ -270,6 +334,10 @@ export function resolveDecisionRunner(
       return createCloudflareClefRunner('@cf/cloudflare/clef-2', fetchImpl);
     case 'clef-flash':
       return createCloudflareClefRunner('@cf/cloudflare/clef-flash', fetchImpl);
+    case 'edge-clef-2':
+      return createEdgeClefRunner('@cf/cloudflare/clef-2', fetchImpl);
+    case 'edge-clef-flash':
+      return createEdgeClefRunner('@cf/cloudflare/clef-flash', fetchImpl);
     case 'gemini-decision-2':
       return createGeminiDecisionRunner('gemini-decision-2', fetchImpl);
   }

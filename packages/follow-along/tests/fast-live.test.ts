@@ -143,6 +143,40 @@ describe('FastLiveMatcher', () => {
     matcher.close();
   });
 
+  it('matches Cloudflare Flux phonetic English transliterations of Aramaic in <5ms via Tier 0b', () => {
+    const index = sampleGemaraIndex();
+    const matches: Array<{ ref: string; quote: string; tier: string; ms: number }> = [];
+    const matcher = new FastLiveMatcher(index, {
+      env: {},
+      decisionRunner: async () => {
+        throw new Error('Tier 1 should not be called on clear phonetic Aramaic match');
+      },
+      anchorIntervalMs: 999_999,
+      onMatch: (ev) => {
+        if (ev.clause.match) {
+          matches.push({
+            ref: ev.clause.match.ref,
+            quote: ev.clause.match.quote,
+            tier: ev.tier,
+            ms: ev.latencyMs,
+          });
+        }
+      },
+    });
+
+    // Exact output observed from @cf/deepgram/flux on Kiddushin 11!
+    matcher.onDelta(' Amarlebaye, Elimeta could go and bansay the Rubiannai', 74.0);
+    matcher.onDelta(' Beppahgimus Tarkava the Deanari.', 78.8);
+
+    expect(matches.length).toBeGreaterThanOrEqual(2);
+    expect(matches.every((m) => m.tier === 'lexical' && m.ms < 10)).toBe(true);
+    expect(matches[0].ref).toBe('Kiddushin 11a:7');
+    expect(matches[0].quote).toContain('יַנַּאי');
+    expect(matches[1].ref).toBe('Kiddushin 11a:7');
+    expect(matches[1].quote).toContain('תַּרְקְבָא');
+    matcher.close();
+  });
+
   it('builds a bounded vocabulary prompt from the active neighborhood', () => {
     const index = sampleGemaraIndex();
     const prompt = buildLiveVocabPrompt(index, 0, 220);

@@ -30,6 +30,7 @@ import { BENCHMARK_CORPUS, findBenchmarkShiur } from '../src/bench/corpus.ts';
 import { loadPlainText } from '../src/loaders/plain.ts';
 import { loadSefariaRefs } from '../src/loaders/sefaria.ts';
 import { buildSourceIndex } from '../src/text/chunk.ts';
+import { CloudflareFluxTranscriber } from '../src/transcribe/cf-flux.ts';
 import { OpenAIRealtimeTranscriber } from '../src/transcribe/openai-realtime.ts';
 import type { SourceDocument, SourceIndex } from '../src/types.ts';
 
@@ -44,9 +45,12 @@ function resolveDataDir(): string {
 const dataDir = resolveDataDir();
 const htmlPath = path.join(dataDir, 'demo', 'index.html');
 const port = Number(process.env.PORT ?? '4179');
+const defaultEdgeUrl = (
+  process.env.CLOUDFLARE_EDGE_URL ?? 'https://follow-along-edge.402.workers.dev'
+).replace(/\/$/, '');
 
 interface ActiveMicPipe {
-  transcriber: OpenAIRealtimeTranscriber;
+  appendPcm16: (pcmBytes: Uint8Array | Buffer) => void;
   matcher: FastLiveMatcher;
   startedAt: number;
   bytesReceived: number;
@@ -64,7 +68,7 @@ interface ActiveLiveSession {
 }
 
 const sessions = new Map<string, ActiveLiveSession>();
-const pcm24kCache = new Map<string, Promise<Buffer>>();
+const pcmCache = new Map<string, Promise<Buffer>>();
 
 function readJsonBody<T>(req: IncomingMessage): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -119,23 +123,36 @@ async function ensureMp3(slug: string): Promise<string> {
   return mp3Path;
 }
 
-/** Decode an MP3 once into 24kHz mono PCM16 in RAM so live streaming has 0ms slicing latency. */
-function ensurePcm24k(slug: string): Promise<Buffer> {
-  const cached = pcm24kCache.get(slug);
+/** Decode an MP3 once into mono PCM16 in RAM so live streaming has 0ms slicing latency. */
+function ensurePcm(slug: string, sampleRate: 16000 | 24000): Promise<Buffer> {
+  const key = `${slug}:${sampleRate}`;
+  const cached = pcmCache.get(key);
   if (cached) return cached;
   const p = (async () => {
     const mp3Path = await ensureMp3(slug);
     const { stdout } = await execFileAsync(
       'ffmpeg',
-      ['-nostdin', '-i', mp3Path, '-vn', '-ac', '1', '-ar', '24000', '-f', 's16le', 'pipe:1'],
+      [
+        '-nostdin',
+        '-i',
+        mp3Path,
+        '-vn',
+        '-ac',
+        '1',
+        '-ar',
+        String(sampleRate),
+        '-f',
+        's16le',
+        'pipe:1',
+      ],
       { maxBuffer: 512 * 1024 * 1024, encoding: 'buffer' },
     );
     return stdout as Buffer;
   })().catch((err) => {
-    pcm24kCache.delete(slug);
+    pcmCache.delete(key);
     throw err;
   });
-  pcm24kCache.set(slug, p);
+  pcmCache.set(key, p);
   return p;
 }
 
@@ -163,6 +180,8 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/live/health') {
       sendJson(res, 200, {
         ok: true,
+        cfEdgeReady: Boolean(defaultEdgeUrl),
+        cfEdgeUrl: defaultEdgeUrl,
         realtimeStreamReady: Boolean(process.env.OPENAI_API_KEY),
         jevReady: Boolean(process.env.TYPESAFE_API_KEY),
         directAudioReady: Boolean(process.env.GEMINI_API_KEY),
@@ -218,8 +237,8 @@ const server = createServer(async (req, res) => {
       }
 
       if (body.preloadSlug) {
-        // Warm MP3 download + RAM PCM decode in background so Play starts instantly!
-        void ensurePcm24k(body.preloadSlug).catch(() => {});
+        // Warm MP3 download + 16kHz RAM PCM decode in background so Play starts instantly!
+        void ensurePcm(body.preloadSlug, 16000).catch(() => {});
       }
 
       const index = buildSourceIndex(docs);
@@ -244,7 +263,7 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    // 4. Sub-500ms SSE Live Simulation Stream (gpt-live-transcribe WS + Tier 0 lexical + Tier 1 Jev)
+    // 4. Sub-500ms SSE Live Simulation Stream (Cloudflare Edge Flux + Clef-2 OR OpenAI + Jev)
     const streamSseMatch = /^\/api\/live\/stream\/([^/]+)$/.exec(pathname);
     if (req.method === 'GET' && streamSseMatch) {
       const active = sessions.get(streamSseMatch[1]);
@@ -252,15 +271,17 @@ const server = createServer(async (req, res) => {
         sendJson(res, 404, { error: 'Live session not found' });
         return;
       }
-      const openaiKey = process.env.OPENAI_API_KEY;
-      if (!openaiKey) {
-        sendJson(res, 503, { error: 'OPENAI_API_KEY is not configured for live streaming' });
-        return;
-      }
 
       const slug = url.searchParams.get('slug') ?? '';
       const startSec = Math.max(0, Number(url.searchParams.get('startSec') ?? '0') || 0);
       const rate = Math.max(0.75, Math.min(2.0, Number(url.searchParams.get('rate') ?? '1') || 1));
+      const engineParam = url.searchParams.get('engine') ?? 'cf-edge';
+      const useCfEdge = engineParam === 'cf-edge' && Boolean(defaultEdgeUrl);
+
+      if (!useCfEdge && !process.env.OPENAI_API_KEY) {
+        sendJson(res, 503, { error: 'OPENAI_API_KEY is not configured for OpenAI live streaming' });
+        return;
+      }
 
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
@@ -269,7 +290,11 @@ const server = createServer(async (req, res) => {
         'X-Accel-Buffering': 'no',
       });
       res.flushHeaders?.();
-      writeSse(res, 'status', { message: 'Decoding audio & connecting live transcriber...' });
+      writeSse(res, 'status', {
+        message: useCfEdge
+          ? 'Connecting Cloudflare Edge (TLV Flux + Clef-2)...'
+          : 'Decoding audio & connecting OpenAI live transcriber...',
+      });
 
       let closed = false;
       let pacer: ReturnType<typeof setInterval> | null = null;
@@ -277,24 +302,34 @@ const server = createServer(async (req, res) => {
 
       const matcher = new FastLiveMatcher(active.index, {
         env: {
+          CLOUDFLARE_EDGE_URL: defaultEdgeUrl,
+          CLOUDFLARE_EDGE_KEY: process.env.CLOUDFLARE_EDGE_KEY,
           TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY,
           GEMINI_API_KEY: process.env.GEMINI_API_KEY,
         },
-        backend: process.env.TYPESAFE_API_KEY ? 'jev' : 'gemini-decision-2',
+        backend: useCfEdge
+          ? 'edge-clef-2'
+          : process.env.TYPESAFE_API_KEY
+            ? 'jev'
+            : 'gemini-decision-2',
+        decisionThrottleMs: useCfEdge ? 450 : 650,
+        minWordsForDecision: 3,
         onMatch: (ev) => {
           writeSse(res, 'match', {
             clause: ev.clause,
             highlight: ev.highlight,
             tier: ev.tier,
+            decisionLabel: useCfEdge ? 'CF Clef-2' : 'Jev',
             latencyMs: ev.latencyMs,
             estimatedCostUsd: ev.estimatedCostUsd,
             spokenWindow: ev.spokenWindow,
           });
-          // Keep OpenAI transcription vocabulary primed as speaker moves down the page!
-          const curIdx = matcher.state.currentGlobalIndex;
-          if (curIdx >= 0 && Math.abs(curIdx - lastPromptCenter) >= 6) {
-            lastPromptCenter = curIdx;
-            transcriber.sendSessionUpdate(buildLiveVocabPrompt(active.index, curIdx));
+          if (!useCfEdge && openaiTranscriber) {
+            const curIdx = matcher.state.currentGlobalIndex;
+            if (curIdx >= 0 && Math.abs(curIdx - lastPromptCenter) >= 6) {
+              lastPromptCenter = curIdx;
+              openaiTranscriber.sendSessionUpdate(buildLiveVocabPrompt(active.index, curIdx));
+            }
           }
         },
         onAnchor: (anchor) => {
@@ -303,20 +338,42 @@ const server = createServer(async (req, res) => {
       });
 
       let currentAudioSec = startSec;
-      const transcriber = new OpenAIRealtimeTranscriber({
-        apiKey: openaiKey,
-        model: 'gpt-live-transcribe',
-        sampleRate: 24000,
-        prompt: buildLiveVocabPrompt(active.index, 0),
-        onDelta: (delta) => {
-          if (closed) return;
-          writeSse(res, 'delta', { delta, audioSec: Number(currentAudioSec.toFixed(2)) });
-          matcher.onDelta(delta, currentAudioSec);
-        },
-        onError: (err) => {
-          if (!closed) writeSse(res, 'error', { message: err.message });
-        },
-      });
+      let fluxTranscriber: CloudflareFluxTranscriber | null = null;
+      let openaiTranscriber: OpenAIRealtimeTranscriber | null = null;
+
+      if (useCfEdge) {
+        fluxTranscriber = new CloudflareFluxTranscriber({
+          edgeUrl: defaultEdgeUrl,
+          edgeKey: process.env.CLOUDFLARE_EDGE_KEY,
+          sampleRate: 16000,
+          onTurn: (turnIdx, fullText) => {
+            if (closed) return;
+            writeSse(res, 'caption', {
+              text: fullText,
+              audioSec: Number(currentAudioSec.toFixed(2)),
+            });
+            matcher.onTurn(turnIdx, fullText, currentAudioSec);
+          },
+          onError: (err) => {
+            if (!closed) writeSse(res, 'error', { message: err.message });
+          },
+        });
+      } else {
+        openaiTranscriber = new OpenAIRealtimeTranscriber({
+          apiKey: process.env.OPENAI_API_KEY ?? '',
+          model: 'gpt-live-transcribe',
+          sampleRate: 24000,
+          prompt: buildLiveVocabPrompt(active.index, 0),
+          onDelta: (delta) => {
+            if (closed) return;
+            writeSse(res, 'delta', { delta, audioSec: Number(currentAudioSec.toFixed(2)) });
+            matcher.onDelta(delta, currentAudioSec);
+          },
+          onError: (err) => {
+            if (!closed) writeSse(res, 'error', { message: err.message });
+          },
+        });
+      }
 
       const cleanup = () => {
         if (closed) return;
@@ -325,7 +382,8 @@ const server = createServer(async (req, res) => {
           clearInterval(pacer);
           pacer = null;
         }
-        transcriber.close();
+        fluxTranscriber?.close();
+        openaiTranscriber?.close();
         matcher.close();
       };
 
@@ -333,26 +391,27 @@ const server = createServer(async (req, res) => {
       res.on('close', cleanup);
 
       try {
-        // Load RAM PCM and connect OpenAI Realtime WS in parallel!
-        const [pcm] = await Promise.all([ensurePcm24k(slug), transcriber.connect()]);
+        const sampleRate: 16000 | 24000 = useCfEdge ? 16000 : 24000;
+        const connectPromise = fluxTranscriber
+          ? fluxTranscriber.connect()
+          : (openaiTranscriber as OpenAIRealtimeTranscriber).connect();
+        const [pcm] = await Promise.all([ensurePcm(slug, sampleRate), connectPromise]);
         if (closed) return;
 
-        const bytesPerSec = 24000 * 2; // 24kHz * 16-bit mono
+        const bytesPerSec = sampleRate * 2;
         const startByte = Math.min(pcm.length, Math.floor(startSec * bytesPerSec) & ~1);
         const totalDurationSec = pcm.length / bytesPerSec;
         let sentByte = startByte;
         const wallStart = Date.now();
 
-        // Notify browser that transcriber is hot -> browser starts audio playback now!
         writeSse(res, 'ready', {
           startSec,
           durationSec: Number(totalDurationSec.toFixed(2)),
-          engine: process.env.TYPESAFE_API_KEY
-            ? 'gpt-live-transcribe + Tier 0 + Jev'
-            : 'gpt-live-transcribe + Tier 0 + Gemini Decision 2',
+          engine: useCfEdge
+            ? 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)'
+            : 'OpenAI gpt-live-transcribe + Tier 0 + Jev',
         });
 
-        // Stream 100ms PCM frames locked to wall clock (zero cumulative timer drift!)
         pacer = setInterval(() => {
           if (closed) return;
           const elapsedAudioSec = ((Date.now() - wallStart) / 1000) * rate;
@@ -364,7 +423,8 @@ const server = createServer(async (req, res) => {
             const slice = pcm.subarray(sentByte, targetByte);
             sentByte = targetByte;
             currentAudioSec = sentByte / bytesPerSec;
-            transcriber.appendPcm16(slice);
+            if (fluxTranscriber) fluxTranscriber.appendPcm16(slice);
+            else openaiTranscriber?.appendPcm16(slice);
           }
           if (sentByte >= pcm.length) {
             if (pacer) {
@@ -390,9 +450,10 @@ const server = createServer(async (req, res) => {
         sendJson(res, 404, { error: 'Live session not found' });
         return;
       }
-      const openaiKey = process.env.OPENAI_API_KEY;
-      if (!openaiKey) {
-        sendJson(res, 503, { error: 'OPENAI_API_KEY is not configured for live microphone' });
+      const engineParam = url.searchParams.get('engine') ?? 'cf-edge';
+      const useCfEdge = engineParam === 'cf-edge' && Boolean(defaultEdgeUrl);
+      if (!useCfEdge && !process.env.OPENAI_API_KEY) {
+        sendJson(res, 503, { error: 'OPENAI_API_KEY is not configured for OpenAI microphone' });
         return;
       }
 
@@ -414,77 +475,119 @@ const server = createServer(async (req, res) => {
       let lastPromptCenter = 0;
       const startedAt = Date.now();
 
+      let fluxTranscriber: CloudflareFluxTranscriber | null = null;
+      let openaiTranscriber: OpenAIRealtimeTranscriber | null = null;
+
       const matcher = new FastLiveMatcher(active.index, {
         env: {
+          CLOUDFLARE_EDGE_URL: defaultEdgeUrl,
+          CLOUDFLARE_EDGE_KEY: process.env.CLOUDFLARE_EDGE_KEY,
           TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY,
           GEMINI_API_KEY: process.env.GEMINI_API_KEY,
         },
-        backend: process.env.TYPESAFE_API_KEY ? 'jev' : 'gemini-decision-2',
+        backend: useCfEdge
+          ? 'edge-clef-2'
+          : process.env.TYPESAFE_API_KEY
+            ? 'jev'
+            : 'gemini-decision-2',
+        decisionThrottleMs: useCfEdge ? 450 : 650,
         onMatch: (ev) => {
           writeSse(res, 'match', {
             clause: ev.clause,
             highlight: ev.highlight,
             tier: ev.tier,
+            decisionLabel: useCfEdge ? 'CF Clef-2' : 'Jev',
             latencyMs: ev.latencyMs,
             estimatedCostUsd: ev.estimatedCostUsd,
             spokenWindow: ev.spokenWindow,
           });
-          const curIdx = matcher.state.currentGlobalIndex;
-          if (curIdx >= 0 && Math.abs(curIdx - lastPromptCenter) >= 6) {
-            lastPromptCenter = curIdx;
-            transcriber.sendSessionUpdate(buildLiveVocabPrompt(active.index, curIdx));
+          if (!useCfEdge && openaiTranscriber) {
+            const curIdx = matcher.state.currentGlobalIndex;
+            if (curIdx >= 0 && Math.abs(curIdx - lastPromptCenter) >= 6) {
+              lastPromptCenter = curIdx;
+              openaiTranscriber.sendSessionUpdate(buildLiveVocabPrompt(active.index, curIdx));
+            }
           }
         },
         onAnchor: (anchor) => writeSse(res, 'anchor', anchor),
       });
 
-      const transcriber = new OpenAIRealtimeTranscriber({
-        apiKey: openaiKey,
-        model: 'gpt-live-transcribe',
-        sampleRate: 24000,
-        prompt: buildLiveVocabPrompt(active.index, 0),
-        onDelta: (delta) => {
-          if (closed) return;
-          const audioSec = (Date.now() - startedAt) / 1000;
-          writeSse(res, 'delta', { delta, audioSec: Number(audioSec.toFixed(2)) });
-          matcher.onDelta(delta, audioSec);
-        },
-        onError: (err) => {
-          if (!closed) writeSse(res, 'error', { message: err.message });
-        },
-      });
+      if (useCfEdge) {
+        fluxTranscriber = new CloudflareFluxTranscriber({
+          edgeUrl: defaultEdgeUrl,
+          edgeKey: process.env.CLOUDFLARE_EDGE_KEY,
+          sampleRate: 16000,
+          onTurn: (turnIdx, fullText) => {
+            if (closed) return;
+            const audioSec = (Date.now() - startedAt) / 1000;
+            writeSse(res, 'caption', { text: fullText, audioSec: Number(audioSec.toFixed(2)) });
+            matcher.onTurn(turnIdx, fullText, audioSec);
+          },
+          onError: (err) => {
+            if (!closed) writeSse(res, 'error', { message: err.message });
+          },
+        });
+      } else {
+        openaiTranscriber = new OpenAIRealtimeTranscriber({
+          apiKey: process.env.OPENAI_API_KEY ?? '',
+          model: 'gpt-live-transcribe',
+          sampleRate: 24000,
+          prompt: buildLiveVocabPrompt(active.index, 0),
+          onDelta: (delta) => {
+            if (closed) return;
+            const audioSec = (Date.now() - startedAt) / 1000;
+            writeSse(res, 'delta', { delta, audioSec: Number(audioSec.toFixed(2)) });
+            matcher.onDelta(delta, audioSec);
+          },
+          onError: (err) => {
+            if (!closed) writeSse(res, 'error', { message: err.message });
+          },
+        });
+      }
 
-      const cleanup = () => {
-        if (closed) return;
-        closed = true;
-        transcriber.close();
-        matcher.close();
-        if (active.micPipe?.transcriber === transcriber) {
-          active.micPipe = null;
-        }
+      const pipeObj: ActiveMicPipe = {
+        appendPcm16: (buf) => {
+          if (fluxTranscriber) fluxTranscriber.appendPcm16(buf);
+          else openaiTranscriber?.appendPcm16(buf);
+        },
+        matcher,
+        startedAt,
+        bytesReceived: 0,
+        cleanup: () => {
+          if (closed) return;
+          closed = true;
+          fluxTranscriber?.close();
+          openaiTranscriber?.close();
+          matcher.close();
+          if (active.micPipe === pipeObj) {
+            active.micPipe = null;
+          }
+        },
       };
 
-      req.on('close', cleanup);
-      res.on('close', cleanup);
+      req.on('close', pipeObj.cleanup);
+      res.on('close', pipeObj.cleanup);
 
       try {
-        await transcriber.connect();
+        if (fluxTranscriber) await fluxTranscriber.connect();
+        else await (openaiTranscriber as OpenAIRealtimeTranscriber).connect();
         if (closed) return;
-        active.micPipe = { transcriber, matcher, startedAt, bytesReceived: 0, cleanup };
+        active.micPipe = pipeObj;
         writeSse(res, 'ready', {
-          engine: process.env.TYPESAFE_API_KEY
-            ? 'gpt-live-transcribe + Tier 0 + Jev'
-            : 'gpt-live-transcribe + Tier 0 + Gemini Decision 2',
+          sampleRate: useCfEdge ? 16000 : 24000,
+          engine: useCfEdge
+            ? 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)'
+            : 'OpenAI gpt-live-transcribe + Tier 0 + Jev',
         });
       } catch (err) {
         writeSse(res, 'error', { message: err instanceof Error ? err.message : String(err) });
-        cleanup();
+        pipeObj.cleanup();
         res.end();
       }
       return;
     }
 
-    // 6. Push 100ms 24kHz PCM16 frame from browser microphone into active micPipe
+    // 6. Push 100ms PCM16 frame from browser microphone into active micPipe
     const pcmMatch = /^\/api\/live\/session\/([^/]+)\/pcm$/.exec(pathname);
     if (req.method === 'POST' && pcmMatch) {
       const active = sessions.get(pcmMatch[1]);
@@ -495,7 +598,7 @@ const server = createServer(async (req, res) => {
       const raw = await readRawBody(req);
       if (raw.length > 0) {
         active.micPipe.bytesReceived += raw.length;
-        active.micPipe.transcriber.appendPcm16(raw);
+        active.micPipe.appendPcm16(raw);
       }
       res.writeHead(204);
       res.end();

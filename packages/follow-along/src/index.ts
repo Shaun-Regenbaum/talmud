@@ -18,6 +18,7 @@ export * from './loaders/sofer.ts';
 export * from './text/chunk.ts';
 export * from './text/clauses.ts';
 export * from './text/normalize.ts';
+export * from './transcribe/cf-flux.ts';
 export * from './transcribe/gemini.ts';
 export * from './transcribe/openai-realtime.ts';
 export * from './types.ts';
