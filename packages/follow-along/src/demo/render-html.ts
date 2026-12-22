@@ -438,6 +438,29 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
 .slice-note { font-size: 11.5px; color: var(--muted); }
 .audio-err { font-size: 11.5px; color: var(--accent); margin-top: 5px; }
 .hidden { display: none !important; }
+
+/* ---- Live Mic & 1x Replay View ---- */
+.live-setup {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.live-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.live-input {
+  height: 32px; padding: 0 11px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--bg); font-size: 13px; color: var(--fg); min-width: 240px;
+}
+.live-textarea {
+  width: 100%; min-height: 110px; padding: 10px 12px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--bg); font-family: var(--font-serif);
+  font-size: 14px; color: var(--fg); resize: vertical;
+}
+.live-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: #c92a2a;
+  display: inline-block; animation: pulse 1.2s infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
+.live-metrics { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+
 @media (max-width: 520px) {
   .dock-inner { padding: 8px 12px 10px; }
   .transport .btn { height: 28px; padding: 0 8px; font-size: 12px; }
@@ -534,7 +557,31 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     lastPaintedKey: null,
     ignoreScrollUntil: 0,
     dismissedNotes: new Set(),
+    // Live direct-audio state (microphone + 1x live MP3 replay)
+    live: {
+      preset: 'kiddushin-11',
+      customRef: 'Berakhot 33a',
+      customRashi: true,
+      customText: '',
+      customTitle: 'English Lecture Sample',
+      sessionId: null,
+      title: '',
+      documents: [],
+      pageGroupIdx: 0,
+      runningMode: null, // 'mic' | 'replay' | null
+      status: 'Pick a source and start your microphone or 1x live replay.',
+      lastClause: null,
+      anchors: [],
+      chunksSent: 0,
+      lastLatencyMs: 0,
+      totalCostUsd: 0,
+      elapsedSec: 0,
+      error: '',
+    },
   };
+  let micCleanup = null;
+  let replayTimer = null;
+  let replayAudio = null;
 
   function fmtTime(sec) {
     const s = Math.max(0, Math.floor(sec || 0));
@@ -599,8 +646,16 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     return found;
   }
 
+  function stopLive() {
+    if (micCleanup) { try { micCleanup(); } catch {} micCleanup = null; }
+    if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+    if (replayAudio) { try { replayAudio.pause(); } catch {} replayAudio = null; }
+    state.live.runningMode = null;
+  }
+
   function openCatalog() {
     audio.pause();
+    stopLive();
     state.view = 'catalog';
     state.slug = null;
     setDrawer(false);
@@ -608,6 +663,21 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     dock.classList.add('hidden');
     if (location.hash) history.replaceState(null, '', '#');
     render();
+  }
+
+  function openLive() {
+    audio.pause();
+    stopLive();
+    state.view = 'live';
+    state.slug = null;
+    setDrawer(false);
+    noteToast.classList.add('hidden');
+    dock.classList.add('hidden');
+    if (location.hash !== '#live') history.replaceState(null, '', '#live');
+    render();
+    if (!state.live.sessionId) {
+      loadLivePreset(state.live.preset);
+    }
   }
 
   function openItem(slug) {
@@ -664,7 +734,10 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
   }
 
   function renderCatalog() {
-    topActions.innerHTML = '<span class="pill pill-mono">' + BUNDLE.items.length + ' shiurim</span>';
+    topActions.innerHTML =
+      '<button class="btn active" id="openLiveBtn">● Live Mic / 1x Replay</button>' +
+      '<span class="pill pill-mono">' + BUNDLE.items.length + ' shiurim</span>';
+    document.getElementById('openLiveBtn')?.addEventListener('click', openLive);
     const counts = {
       all: BUNDLE.items.length,
       'gemara-daf': BUNDLE.items.filter((i) => i.bucket === 'gemara-daf').length,
@@ -1133,8 +1206,383 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     if (state.drawerOpen) renderDrawer();
   }
 
+  // --- Live Mic & 1x Direct-Audio Replay (powered by gemini-decision-2, zero ASR) ---
+  const LIVE_PRESETS = {
+    'kiddushin-11': { label: 'Kiddushin 11a + Rashi', sefariaRefs: ['Kiddushin 11a'], includeRashi: true, replaySlug: 'kiddushin-11-levin' },
+    'berakhot-33a': { label: 'Berakhot 33a + Rashi', sefariaRefs: ['Berakhot 33a'], includeRashi: true, replaySlug: null },
+    'pirkei-avot': { label: 'Pirkei Avot 1:6–7', sefariaRefs: ['Pirkei Avot 1:6-7'], includeRashi: false, replaySlug: 'pirkei-avot-1-6-7' },
+    'shemini-rashi': { label: 'Shemini (Lev 10:16–20) + Rashi', sefariaRefs: ['Leviticus 10:16-20'], includeRashi: true, replaySlug: 'chumash-rashi-shemini-chamishi' },
+    'custom-ref': { label: 'Custom Sefaria Ref', custom: 'ref' },
+    'custom-text': { label: 'Paste Any Text', custom: 'text' },
+  };
+
+  function encodeWav16k(float32Samples, sampleRate) {
+    // Downsample linearly to 16 kHz mono 16-bit PCM WAV for tiny, clean payloads (~128 KB / 4s).
+    const targetRate = 16000;
+    const ratio = sampleRate / targetRate;
+    const outLen = Math.floor(float32Samples.length / ratio);
+    const buf = new ArrayBuffer(44 + outLen * 2);
+    const view = new DataView(buf);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF'); view.setUint32(4, 36 + outLen * 2, true);
+    writeStr(8, 'WAVE'); writeStr(12, 'fmt '); view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, targetRate, true); view.setUint32(28, targetRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    writeStr(36, 'data'); view.setUint32(40, outLen * 2, true);
+    let rmsSum = 0;
+    for (let i = 0; i < outLen; i++) {
+      const s = Math.max(-1, Math.min(1, float32Samples[Math.floor(i * ratio)] || 0));
+      rmsSum += s * s;
+      view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    const rms = Math.sqrt(rmsSum / Math.max(1, outLen));
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return { base64: btoa(bin), rms };
+  }
+
+  async function loadLiveSessionPayload(payload) {
+    stopLive();
+    state.live.error = '';
+    state.live.status = 'Loading source text...';
+    state.live.lastClause = null;
+    state.live.anchors = [];
+    state.live.chunksSent = 0;
+    state.live.totalCostUsd = 0;
+    state.live.elapsedSec = 0;
+    renderLive();
+    try {
+      const r = await fetch('/api/live/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+      state.live.sessionId = data.sessionId;
+      state.live.title = data.title;
+      state.live.documents = data.documents || [];
+      state.live.pageGroupIdx = 0;
+      state.live.status = 'Ready (' + data.segmentCount + ' segments, ' + data.phraseCount + ' phrases). Hit Start Mic or 1x Replay.';
+    } catch (err) {
+      state.live.error = 'Live server unavailable here (' + err.message + '). Open http://localhost:4179/#live to use live audio.';
+      state.live.status = 'Live mode requires the local server (http://localhost:4179).';
+    }
+    renderLive();
+  }
+
+  async function loadLivePreset(key) {
+    state.live.preset = key;
+    const p = LIVE_PRESETS[key];
+    if (!p || p.custom) { renderLive(); return; }
+    await loadLiveSessionPayload({ title: p.label, sefariaRefs: p.sefariaRefs, includeRashi: p.includeRashi });
+  }
+
+  function applyLiveClauseResult(clause, usage) {
+    state.live.lastClause = clause;
+    state.live.chunksSent += 1;
+    state.live.lastLatencyMs = usage?.totalLatencyMs || clause.matcherLatencyMs || 0;
+    state.live.totalCostUsd += usage?.estimatedCostUsd || 0;
+    if (clause.anchorOpportunity) {
+      state.live.anchors.push(clause.anchorOpportunity);
+    }
+    state.live.status = clause.match
+      ? clause.kind + ' → ' + clause.match.ref + ' (' + state.live.lastLatencyMs + 'ms)'
+      : clause.kind + ' (listening · ' + state.live.lastLatencyMs + 'ms)';
+
+    // Paint two-level highlight directly on the live sefer page without re-rendering DOM!
+    const groups = buildPageGroups({ documents: state.live.documents });
+    const hl = clause.highlight || { region: null, focus: null };
+    const targetDoc = hl.focus?.docId || hl.region?.docId;
+    if (targetDoc) {
+      const idx = groups.findIndex((g) => g.main.id === targetDoc || g.commentary?.id === targetDoc);
+      if (idx >= 0 && idx !== state.live.pageGroupIdx) {
+        state.live.pageGroupIdx = idx;
+        renderLive();
+      }
+    }
+    const group = groups[state.live.pageGroupIdx];
+    if (group) {
+      const segMap = new Map();
+      for (const s of group.main.segments) segMap.set(s.id, { seg: s, isRashi: false });
+      if (group.commentary) for (const s of group.commentary.segments) segMap.set(s.id, { seg: s, isRashi: true });
+      let scrollTarget = null;
+      document.querySelectorAll('#liveSefer [data-seg-id]').forEach((el) => {
+        const id = el.dataset.segId;
+        const entry = segMap.get(id);
+        if (!entry) return;
+        const isRegion = Boolean(hl.region && hl.region.segmentId === id);
+        const isFocus = Boolean(hl.focus && hl.focus.segmentId === id);
+        el.classList.toggle('region-active', isRegion && hl.region.state === 'active');
+        el.classList.toggle('region-held', isRegion && hl.region.state === 'held');
+        if (isFocus) {
+          const range = hl.focus.charRange;
+          const heldCls = hl.focus.state === 'held' ? ' held' : '';
+          if (range && range.length === 2 && range[1] > range[0] && range[1] <= entry.seg.text.length) {
+            el.innerHTML = esc(entry.seg.text.slice(0, range[0])) +
+              '<mark class="speech-hl' + heldCls + '">' + esc(entry.seg.text.slice(range[0], range[1])) + '</mark>' +
+              esc(entry.seg.text.slice(range[1]));
+          } else {
+            el.innerHTML = '<mark class="speech-hl' + heldCls + '">' + esc(entry.seg.text) + '</mark>';
+          }
+          el.dataset.hl = '1';
+          scrollTarget = el.querySelector('mark.speech-hl') || el;
+        } else if (el.dataset.hl === '1') {
+          delete el.dataset.hl;
+          el.innerHTML = entry.isRashi ? formatRashiPlain(entry.seg.text) : esc(entry.seg.text);
+        }
+      });
+      if (scrollTarget) scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    const statusEl = document.getElementById('liveStatus');
+    if (statusEl) statusEl.textContent = state.live.status;
+    const metEl = document.getElementById('liveMetrics');
+    if (metEl) {
+      metEl.textContent = 'Chunks: ' + state.live.chunksSent + ' · Lag: ' + state.live.lastLatencyMs + 'ms · Cost: $' + state.live.totalCostUsd.toFixed(4) + ' · Anchors: ' + state.live.anchors.length;
+    }
+    if (clause.anchorOpportunity) {
+      const a = clause.anchorOpportunity;
+      noteToast.className = 'note-toast anchor-only';
+      noteToast.innerHTML = '<div class="note-toast-head"><span class="note-toast-title">+ Live anchor · ' +
+        esc(a.kind.replace('_', ' ')) + ' (' + Math.round(a.score * 100) + '%)</span>' +
+        '<button style="font-size:11px;color:var(--muted)" id="dismissLiveToast">✕</button></div>' +
+        '<div class="note-toast-body">' + esc(a.sourceAnchor ? a.sourceAnchor.ref + ' — ' + a.sourceAnchor.quote.slice(0, 60) : a.triggerText) + '</div>';
+      document.getElementById('dismissLiveToast')?.addEventListener('click', () => noteToast.classList.add('hidden'));
+    }
+  }
+
+  async function startLiveMic() {
+    if (!state.live.sessionId) return;
+    stopLive();
+    state.live.error = '';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      let samples = [];
+      let totalSamples = 0;
+      const chunkSeconds = 4;
+      const needed = ctx.sampleRate * chunkSeconds;
+      let startSec = 0;
+      let inFlight = false;
+
+      proc.onaudioprocess = (ev) => {
+        if (state.live.runningMode !== 'mic') return;
+        const ch = ev.inputBuffer.getChannelData(0);
+        samples.push(new Float32Array(ch));
+        totalSamples += ch.length;
+        if (totalSamples >= needed && !inFlight) {
+          const merged = new Float32Array(totalSamples);
+          let off = 0;
+          for (const s of samples) { merged.set(s, off); off += s.length; }
+          samples = [];
+          totalSamples = 0;
+          const { base64, rms } = encodeWav16k(merged, ctx.sampleRate);
+          const s0 = startSec;
+          startSec += chunkSeconds;
+          if (rms < 0.008) {
+            const st = document.getElementById('liveStatus');
+            if (st) st.textContent = 'Listening (quiet)...';
+            return;
+          }
+          inFlight = true;
+          fetch('/api/live/session/' + state.live.sessionId + '/audio', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ audioBase64: base64, mimeType: 'audio/wav', audioStart: s0, audioEnd: startSec }),
+          })
+            .then((r) => r.json())
+            .then((d) => { if (d.clause) applyLiveClauseResult(d.clause, d.usage); else if (d.error) { state.live.error = d.error; renderLive(); } })
+            .catch((e) => { state.live.error = e.message; renderLive(); })
+            .finally(() => { inFlight = false; });
+        }
+      };
+      source.connect(proc);
+      proc.connect(ctx.destination);
+      micCleanup = () => {
+        proc.disconnect();
+        source.disconnect();
+        stream.getTracks().forEach((t) => t.stop());
+        ctx.close();
+      };
+      state.live.runningMode = 'mic';
+      state.live.status = 'Microphone live — speak in Hebrew, Aramaic, or English (4s rolling windows)...';
+      renderLive();
+    } catch (err) {
+      state.live.error = 'Microphone error: ' + err.message;
+      renderLive();
+    }
+  }
+
+  async function startLiveReplay(slug) {
+    if (!state.live.sessionId) return;
+    stopLive();
+    state.live.error = '';
+    state.live.runningMode = 'replay';
+    state.live.status = 'Starting 1x live direct-audio replay (zero precomputed data)...';
+    renderLive();
+
+    replayAudio = new Audio('/api/live/replay-audio/' + encodeURIComponent(slug));
+    replayAudio.play().catch(() => {});
+
+    let lastSentEnd = 0;
+    let inFlight = false;
+    const stepSec = 4.5;
+
+    replayTimer = setInterval(() => {
+      if (state.live.runningMode !== 'replay' || !replayAudio || replayAudio.paused) return;
+      const cur = replayAudio.currentTime;
+      if (cur - lastSentEnd >= stepSec && !inFlight) {
+        const s0 = lastSentEnd;
+        const s1 = cur;
+        lastSentEnd = cur;
+        inFlight = true;
+        fetch('/api/live/session/' + state.live.sessionId + '/replay-slice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug, startSec: s0, endSec: s1 }),
+        })
+          .then((r) => r.json())
+          .then((d) => { if (d.clause) applyLiveClauseResult(d.clause, d.usage); else if (d.error) { state.live.error = d.error; renderLive(); } })
+          .catch((e) => { state.live.error = e.message; renderLive(); })
+          .finally(() => { inFlight = false; });
+      }
+    }, 350);
+  }
+
+  function renderLive() {
+    topActions.innerHTML =
+      '<button class="btn ' + (state.showEnglish ? 'active' : '') + '" id="liveToggleEn">En</button>' +
+      '<button class="btn" id="liveBackCatalog">← All</button>';
+    document.getElementById('liveToggleEn')?.addEventListener('click', () => { state.showEnglish = !state.showEnglish; renderLive(); });
+    document.getElementById('liveBackCatalog')?.addEventListener('click', openCatalog);
+
+    const preset = LIVE_PRESETS[state.live.preset];
+    const groups = buildPageGroups({ documents: state.live.documents });
+    const group = groups[state.live.pageGroupIdx] || null;
+    const hasRashi = Boolean(group?.commentary);
+    const isRtl = group?.main.language === 'he';
+
+    app.innerHTML = \`
+      <div class="reader-shell" style="padding-bottom:60px">
+        <div class="live-setup">
+          <div class="live-row" style="justify-content:space-between">
+            <div>
+              <strong style="font-family:var(--font-display);font-size:16px">Live Direct-Audio Follow-Along</strong>
+              <div style="font-size:12px;color:var(--muted)">Streams raw 4s audio clips straight to gemini-decision-2 (no transcription step).</div>
+            </div>
+            <div class="live-row">
+              \${state.live.runningMode
+                ? '<button class="btn active" id="stopLiveBtn"><span class="live-dot" style="background:#fff"></span> Stop ' + (state.live.runningMode === 'mic' ? 'Mic' : 'Replay') + '</button>'
+                : \`
+                  <button class="btn active" id="startMicBtn" \${state.live.sessionId ? '' : 'disabled'}>● Start Live Mic</button>
+                  \${preset?.replaySlug ? '<button class="btn" id="startReplayBtn" ' + (state.live.sessionId ? '' : 'disabled') + '>▶ 1x Live Replay (' + esc(preset.label) + ')</button>' : ''}
+                \`
+              }
+            </div>
+          </div>
+
+          <div class="live-row">
+            \${Object.entries(LIVE_PRESETS).map(([k, v]) =>
+              '<button class="btn ' + (state.live.preset === k ? 'active' : '') + '" data-preset="' + k + '">' + esc(v.label) + '</button>'
+            ).join('')}
+          </div>
+
+          \${state.live.preset === 'custom-ref' ? \`
+            <div class="live-row">
+              <input class="live-input" id="customRefInput" placeholder="e.g. Berakhot 33a or Shabbat 21b" value="\${esc(state.live.customRef)}" />
+              <label style="font-size:12.5px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="customRashiChk" \${state.live.customRashi ? 'checked' : ''} /> Include Rashi</label>
+              <button class="btn active" id="loadCustomRefBtn">Load Ref</button>
+            </div>
+          \` : ''}
+
+          \${state.live.preset === 'custom-text' ? \`
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <input class="live-input" id="customTitleInput" placeholder="Document title" value="\${esc(state.live.customTitle)}" />
+              <textarea class="live-textarea" id="customTextInput" placeholder="Paste any English lecture notes, article, book chapter, or Hebrew text here...">\${esc(state.live.customText)}</textarea>
+              <div><button class="btn active" id="loadCustomTextBtn">Load Text</button></div>
+            </div>
+          \` : ''}
+
+          <div class="live-row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:8px">
+            <div style="font-size:12.5px;display:flex;align-items:center;gap:7px">
+              \${state.live.runningMode ? '<span class="live-dot"></span>' : ''}
+              <span id="liveStatus">\${esc(state.live.status)}</span>
+            </div>
+            <div class="live-metrics" id="liveMetrics">Chunks: \${state.live.chunksSent} · Lag: \${state.live.lastLatencyMs}ms · Cost: $\${state.live.totalCostUsd.toFixed(4)} · Anchors: \${state.live.anchors.length}</div>
+          </div>
+          \${state.live.error ? '<div class="audio-err">' + esc(state.live.error) + '</div>' : ''}
+        </div>
+
+        \${group ? \`
+          <article class="sefer-page" id="liveSefer">
+            <div class="sefer-header">
+              <div class="sefer-heading">\${esc(group.label)}</div>
+            </div>
+            <div class="daf-columns \${hasRashi ? '' : 'single-col'}">
+              <div>
+                \${hasRashi ? '<div class="col-label"><span>' + esc(group.main.title) + '</span><span>Main text</span></div>' : ''}
+                <div class="main-flow \${isRtl ? '' : 'ltr-flow'}">
+                  \${group.main.segments.map((seg, idx) => {
+                    const sep = idx > 0 ? '<span class="seg-sep">·</span>' : '';
+                    const enBlock = state.showEnglish && seg.altText ? '<span class="seg-en-block">' + esc(seg.altText) + '</span>' : '';
+                    return sep + '<span class="seg-inline" data-seg-id="' + esc(seg.id) + '">' + esc(seg.text) + '</span>' + enBlock;
+                  }).join('')}
+                </div>
+              </div>
+              \${hasRashi ? \`
+                <div class="rashi-col">
+                  <div class="col-label"><span>רש״י</span><span>Rashi</span></div>
+                  <div class="rashi-flow">
+                    \${group.commentary.segments.map((seg) => {
+                      const enBlock = state.showEnglish && seg.altText ? '<div class="seg-en-block">' + esc(seg.altText) + '</div>' : '';
+                      return '<div class="rashi-entry" data-seg-id="' + esc(seg.id) + '">' + formatRashiPlain(seg.text) + '</div>' + enBlock;
+                    }).join('')}
+                  </div>
+                </div>
+              \` : ''}
+            </div>
+          </article>
+        \` : ''}
+      </div>
+    \`;
+
+    app.querySelectorAll('[data-preset]').forEach((b) =>
+      b.addEventListener('click', () => loadLivePreset(b.dataset.preset)),
+    );
+    document.getElementById('loadCustomRefBtn')?.addEventListener('click', () => {
+      state.live.customRef = document.getElementById('customRefInput').value.trim();
+      state.live.customRashi = document.getElementById('customRashiChk').checked;
+      if (state.live.customRef) {
+        loadLiveSessionPayload({ title: state.live.customRef, sefariaRefs: [state.live.customRef], includeRashi: state.live.customRashi });
+      }
+    });
+    document.getElementById('loadCustomTextBtn')?.addEventListener('click', () => {
+      state.live.customTitle = document.getElementById('customTitleInput').value.trim() || 'Custom Text';
+      state.live.customText = document.getElementById('customTextInput').value;
+      if (state.live.customText.trim()) {
+        loadLiveSessionPayload({ title: state.live.customTitle, plainText: state.live.customText });
+      }
+    });
+    document.getElementById('startMicBtn')?.addEventListener('click', startLiveMic);
+    document.getElementById('startReplayBtn')?.addEventListener('click', () => {
+      if (preset?.replaySlug) startLiveReplay(preset.replaySlug);
+    });
+    document.getElementById('stopLiveBtn')?.addEventListener('click', () => {
+      stopLive();
+      state.live.status = 'Stopped.';
+      renderLive();
+    });
+  }
+
   function render() {
     if (state.view === 'catalog') renderCatalog();
+    else if (state.view === 'live') renderLive();
     else renderPlayer();
   }
 
@@ -1191,7 +1639,8 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
   }, { passive: true });
 
   const initialSlug = location.hash ? location.hash.slice(1) : '';
-  if (initialSlug && BUNDLE.items.some((i) => i.slug === initialSlug)) openItem(initialSlug);
+  if (initialSlug === 'live') openLive();
+  else if (initialSlug && BUNDLE.items.some((i) => i.slug === initialSlug)) openItem(initialSlug);
   else render();
 })();
 </script>

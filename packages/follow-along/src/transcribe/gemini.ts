@@ -10,7 +10,9 @@
 import type { TimedTranscript, TranscriptWord } from '../types.ts';
 
 export const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
-export const GEMINI_TRANSCRIBE_BATCH_MODEL = 'gemini-transcribe-1';
+// Benchmarked on Yeshivish Gemara audio: gemini-3.8-flash gets 0.934 F1 vs Sofer.AI
+// (99/100 Hebrew words preserved), whereas dedicated gemini-transcribe-1 dropped Hebrew words.
+export const GEMINI_TRANSCRIBE_BATCH_MODEL = 'gemini-3.8-flash';
 export const GEMINI_TRANSCRIBE_LIVE_MODEL = 'gemini-transcribe-live-1';
 export const GEMINI_LIVE_MAX_SESSION_SEC = 540; // Rotate cleanly at 9m before the 10m hard cap.
 
