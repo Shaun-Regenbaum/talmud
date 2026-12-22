@@ -1,0 +1,21 @@
+{
+  "name": "@corpus/follow-along",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@corpus/core": "workspace:*",
+    "hono": "^5.0.3",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260914.1",
+    "@types/node": "22",
+    "typescript": "^5.7.0",
+    "vitest": "^5.0.0"
+  }
+}
