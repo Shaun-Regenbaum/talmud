@@ -79,9 +79,9 @@ import { talmudParallelsToLinks, yerushalmiToLinks } from '../lib/context/parall
 import { type SectionExit, sectionExits } from '../lib/context/sectionExits';
 import { dafSpine } from '../lib/context/spine';
 import heAliasData from '../lib/data/rabbi-he-aliases.json';
-import { localizeDafPieces, normalizeFrench } from '../lib/frenchStyle';
 import { buildGeoModel, type GeoEnrichment, type RabbiGeoSource } from '../lib/geographyModel';
 import type { TopicCodifier } from '../lib/halacha/codifiers';
+import { localizeGeography } from '../lib/localizedGeography';
 import {
   mergeRebuiltMoves,
   pickFanOutInstances,
@@ -140,7 +140,6 @@ import { type CuratedYerushalmiParallel, curatedParallelsForDaf } from '../lib/y
 import { resolveAiDown } from './ai-credits';
 import { clearAiDown, isHardAiPause, noteAiDown, readAiDown, transportProvesAiUp } from './ai-down';
 import { runBacklogBackfill } from './backfill-backlog';
-import { registerBilingualRoutes } from './bilingual-route';
 import { keptSpendSummary, spendSummary } from './billing-read';
 import {
   instanceIdOf,
@@ -198,7 +197,6 @@ import {
   pesukimViewUrl,
   RUN_RETRY_AFTER_S,
 } from './follow-up';
-import { registerHebraizeRoutes } from './hebraize-route';
 import { aliasRedirect } from './host-redirect';
 import { stripHtmlServer } from './html-text';
 import { readJsonBody } from './http-helpers';
@@ -2940,7 +2938,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // suspiciously large one is logged at WARN (`[mem] daf-view-large`) for a
   // trivial filter. Pure observability — no behaviour change.
   const pieceCount = Object.keys(pieces).length;
-  const outPieces = lang === 'fr' || lang === 'es' ? localizeDafPieces(pieces, lang) : pieces;
+  const outPieces = lang === 'fr' || lang === 'es' ? localizeGeography(pieces, lang) : pieces;
   const payload = JSON.stringify({
     tractate,
     page,
@@ -3891,20 +3889,6 @@ function artifactStore(env: Bindings): ArtifactStore {
  *  has a Hebrew prompt; otherwise it collapses to the English key). */
 /** The language a mark's cache entry is keyed under. An LLM mark keys by the
  *  requested language; a computed mark has no language and stays on 'en'. */
-/** Apply the French house style to what a producer just generated, before it is
- *  cached. Marks keep their `name` fields: the registry matches sages by them. */
-function withFrenchStyle<R extends { parsed: unknown }>(
-  lang: ContentLang | undefined,
-  kind: 'mark' | 'enrich',
-  res: R,
-): R {
-  if (lang !== 'fr') return res;
-  return {
-    ...res,
-    parsed: normalizeFrench(res.parsed, kind === 'mark' ? { protectKeys: ['name'] } : {}),
-  };
-}
-
 export function markKeyLang(def: { extractor?: unknown }, lang: ContentLang): ContentLang {
   return (def.extractor as { kind?: string } | undefined)?.kind === 'computed' ? 'en' : lang;
 }
@@ -4916,20 +4900,16 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
   runChecks: async (rc, a) => {
     const slice = await getGemaraSlice(rc.env, a.tractate, a.page, false);
     if (a.kind === 'mark') {
-      return withFrenchStyle(
-        rc.lang,
-        a.kind,
-        await runPasses(a.def.passes ?? [], a.parsed, {
-          tractate: a.tractate,
-          page: a.page,
-          segmentsHe: slice.segments_he,
-          defId: a.def.id,
-          lang: rc.lang,
-          // The yerushalmi-floor transform needs the deterministic floor anchors the
-          // resolver stashed; harmless (and absent) for every other mark.
-          yerushalmiFloor: a.inputs.vars.__yerushalmiFloor as YerushalmiFloorGroup[] | undefined,
-        }),
-      );
+      return runPasses(a.def.passes ?? [], a.parsed, {
+        tractate: a.tractate,
+        page: a.page,
+        segmentsHe: slice.segments_he,
+        defId: a.def.id,
+        lang: rc.lang,
+        // The yerushalmi-floor transform needs the deterministic floor anchors the
+        // resolver stashed; harmless (and absent) for every other mark.
+        yerushalmiFloor: a.inputs.vars.__yerushalmiFloor as YerushalmiFloorGroup[] | undefined,
+      });
     }
     // commentary-verbatim needs the daf's real Rashi/Tosafot text to verify
     // cited quotes against — fetch it only when a check actually wants it.
@@ -4940,24 +4920,20 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         .map((c) => stripHtmlServer(c.hebrew))
         .filter(Boolean);
     }
-    return withFrenchStyle(
-      rc.lang,
-      a.kind,
-      await runPasses(a.def.passes ?? [], a.parsed, {
-        tractate: a.tractate,
-        page: a.page,
-        segmentsHe: slice.segments_he,
-        commentaryHe,
-        // halacha-ground drops cited code refs Sefaria does not link to the topic.
-        halachaCodes: a.inputs.vars.__halachaCodes as TopicCodifier[] | undefined,
-        // questions-ground checks every citation against the numbered passages.
-        questionPool: a.inputs.vars.__questionPool as PoolEntry[] | undefined,
-        // aggadata-ground drops parallels Sefaria does not link to the story.
-        parallelCandidates: a.inputs.vars.__parallelCandidates as ParallelCandidate[] | undefined,
-        defId: a.def.id,
-        lang: rc.lang,
-      }),
-    );
+    return runPasses(a.def.passes ?? [], a.parsed, {
+      tractate: a.tractate,
+      page: a.page,
+      segmentsHe: slice.segments_he,
+      commentaryHe,
+      // halacha-ground drops cited code refs Sefaria does not link to the topic.
+      halachaCodes: a.inputs.vars.__halachaCodes as TopicCodifier[] | undefined,
+      // questions-ground checks every citation against the numbered passages.
+      questionPool: a.inputs.vars.__questionPool as PoolEntry[] | undefined,
+      // aggadata-ground drops parallels Sefaria does not link to the story.
+      parallelCandidates: a.inputs.vars.__parallelCandidates as ParallelCandidate[] | undefined,
+      defId: a.def.id,
+      lang: rc.lang,
+    });
   },
   lintGate: (rc, cacheKey, info) =>
     noteLintAttempt(rc.env, rc.ctx, cacheKey, {
@@ -7587,9 +7563,6 @@ app.get('/api/pesukim/:tractate/:page', async (c) => {
   });
 });
 
-registerHebraizeRoutes(app);
-registerBilingualRoutes(app);
-
 app.get('/api/admin/rabbi-enriched/:slug', async (c) => {
   const slug = canonicalSlug(c.req.param('slug'));
   // The card falls back to /api/rabbi when record is null. Do not let an older
@@ -7702,8 +7675,6 @@ function translateFillPorts(env: Bindings): FillPorts {
     },
     exists: async (key) => !!(await env.CACHE?.get(key)),
     write: (key, value) => writeCachedResult(env, key, value as unknown as RunResult),
-    normalizeFrench: (parsed, kind) =>
-      normalizeFrench(parsed, kind === 'mark' ? { protectKeys: ['name'] } : {}),
     translate: async (lang, items, ctx) => {
       const res = await runLLM(env, {
         model: FLASH_LATEST_MODEL,

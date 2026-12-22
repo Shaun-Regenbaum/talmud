@@ -37,6 +37,7 @@ import {
 import { graphLabels } from './graphLabels';
 import { lang, t } from './i18n';
 import { goTo } from './navigate';
+import { proseText } from './prose';
 
 type Kind = FlowConnection['kind'];
 
@@ -427,7 +428,7 @@ export default function SpineFlowGraph(props: {
             id: `section:${i}`,
             from: e.from,
             to: e.to,
-            label: `${t(`link.rel.${e.kind}`)}${e.note ? ` · ${e.note}` : ''}`,
+            label: `${t(`link.rel.${e.kind}`)}${e.note ? ` · ${proseText(e.note)}` : ''}`,
             color: KIND_COLOR[e.kind] ?? '#888',
             dash: KIND_DASH[e.kind],
           })),
@@ -588,7 +589,7 @@ export default function SpineFlowGraph(props: {
                       dash={KIND_DASH[e.kind]}
                       opacity={e.cross ? 0.95 : 0.8}
                       selected={e.cross}
-                      label={`${dafPageLabel(e.fromPage)} §${e.fromSec + 1} ${t(`link.rel.${e.kind}`)} ${dafPageLabel(e.toPage)} §${e.toSec + 1}${e.note ? ` · ${e.note}` : ''}`}
+                      label={`${dafPageLabel(e.fromPage)} §${e.fromSec + 1} ${t(`link.rel.${e.kind}`)} ${dafPageLabel(e.toPage)} §${e.toSec + 1}${e.note ? ` · ${proseText(e.note)}` : ''}`}
                     />
                   )}
                 </For>

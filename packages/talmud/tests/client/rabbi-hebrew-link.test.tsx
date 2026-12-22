@@ -27,4 +27,22 @@ describe('rabbi links on Hebrew names', () => {
     expect(pushed).toEqual(['Rav Acha']);
     expect(resolveRabbi('רב אחא', RAV_ACHA)?.name).toBe('Rav Acha');
   });
+
+  it('opens the listed sage whatever spelling the prose uses', () => {
+    const pushed: string[] = [];
+    const listed = [
+      { name: 'Rabbi Yochanan', nameHe: 'רבי יוחנן', mentions: [] } as unknown as IdentifiedRabbi,
+    ];
+    const { container } = render(() => (
+      <RabbiText
+        text="as Rabbi Yoḥanan holds"
+        rabbis={listed}
+        onPushRabbi={(n) => pushed.push(n)}
+      />
+    ));
+    const link = container.querySelector('[role="link"]') as HTMLElement;
+    expect(link.textContent).toBe('Rabbi Yoḥanan');
+    link.click();
+    expect(pushed).toEqual(['Rabbi Yochanan']);
+  });
 });

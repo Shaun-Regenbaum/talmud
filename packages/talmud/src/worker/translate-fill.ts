@@ -26,9 +26,40 @@
 
 import { instanceIdOf } from '@corpus/core/cache/keys';
 import { isStandIn } from '@corpus/core/store/envelope';
-import { PROTECTED_KEYS } from '../lib/frenchStyle';
 
 export { isStandIn };
+
+/** Object keys whose string values are data, not prose. They are never translated. */
+const PROTECTED_KEYS = new Set([
+  'id',
+  'iid',
+  'slug',
+  'ref',
+  'refs',
+  'sefariaRef',
+  'kind',
+  'type',
+  'status',
+  'lang',
+  'key',
+  'url',
+  'tractate',
+  'page',
+  'generation',
+  'region',
+  'category',
+  'direction',
+  'aliases',
+  'text',
+  'textEn',
+  'textHe',
+  'nameHe',
+  'quote',
+  'excerpt',
+  'hebrew',
+  'cityName',
+  'place',
+]);
 
 export type FillLang = 'fr' | 'he' | 'es';
 
@@ -123,8 +154,6 @@ export interface FillPorts {
     items: string[],
     ctx: { tractate: string; page: string; producerId: string },
   ): Promise<{ items: string[] | null; usd: number; model: string }>;
-  /** French house style, applied to translated French like to written French. */
-  normalizeFrench(parsed: unknown, kind: 'mark' | 'enrichment'): unknown;
 }
 
 /** The key a note has in another language: insert `:fr` / `:he` right after the
@@ -308,8 +337,6 @@ export async function fillDaf(
       }
     }
     const translated = applyProse(bodies, slots, texts) as typeof bodies;
-    const parsed =
-      lang === 'fr' ? ports.normalizeFrench(translated.parsed, ref.kind) : translated.parsed;
     // Re-check right before writing: a reader may have generated the real
     // note while we were translating. Never overwrite it.
     ops += 2;
@@ -320,8 +347,7 @@ export async function fillDaf(
     const out: StoredNote = {
       ...src,
       ...translated,
-      parsed,
-      content: JSON.stringify(parsed),
+      content: JSON.stringify(translated.parsed),
       cache_hit: false,
       translated_from: 'en',
       ...(lang === 'he' ? { stand_in: true } : {}),

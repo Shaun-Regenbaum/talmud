@@ -18,9 +18,9 @@ import { startStudy, watchStudy } from '@corpus/ui/studyMetrics';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { trackAI } from './aiActivity';
-import { finishDisplayText } from './displayText';
 import { isPausedError, isServiceUnavailableError } from './enrichmentQueue';
 import { lang, t } from './i18n';
+import { proseText } from './prose';
 import { runProducer } from './runProducer';
 import type { SpecialBlockProps } from './sidebar/primitives';
 import './questions.css';
@@ -186,7 +186,7 @@ function Claim(props: {
 }): JSX.Element {
   return (
     <li class={['q-claim', { 'q-claim-inference': props.claim.inference }]}>
-      <span dir="auto">{finishDisplayText(props.claim.text)}</span>
+      <span dir="auto">{proseText(props.claim.text)}</span>
       <Show when={props.claim.inference}>
         <span class="q-inference-tag">{t('questions.inference')}</span>
       </Show>
@@ -205,7 +205,7 @@ function Answer(props: {
     <>
       <Show when={props.item.why}>
         <p class="q-why" dir="auto">
-          {finishDisplayText(props.item.why)}
+          {proseText(props.item.why)}
         </p>
       </Show>
       <ul class="q-claims">
@@ -234,7 +234,7 @@ function QuestionRow(props: {
         aria-expanded={props.open ? 'true' : 'false'}
         onClick={props.onToggle}
       >
-        <span dir="auto">{finishDisplayText(props.item.q)}</span>
+        <span dir="auto">{proseText(props.item.q)}</span>
       </button>
       <Show when={props.open}>
         <Answer item={props.item} onShowOnDaf={props.onShowOnDaf} />

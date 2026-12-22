@@ -1,3 +1,6 @@
+import { PROSE_LANGUAGES } from '@corpus/core/text/languages';
+import { indexPhrases, splitPhrases } from '@corpus/core/text/phrases';
+
 /** What KIND of reading a passage is — the one dimension the parsha map
  *  colours by. Five values, not three: a Torah year that only knows narrative /
  *  law / discourse paints Ha'azinu and the Song of the Sea as "discourse" and
@@ -239,26 +242,13 @@ export function tokenizeTermMentions(
   text: string,
   terms: readonly ParshaTerm[],
 ): TermMentionPart[] {
-  if (!text) return [];
-  const usable = terms.filter((t) => t.he && HAS_HEBREW.test(t.he));
-  if (!usable.length) return [{ kind: 'text', value: text }];
-  const bySurface = new Map<string, ParshaTerm>();
-  for (const t of usable) if (!bySurface.has(t.he)) bySurface.set(t.he, t);
-  const surfaces = [...bySurface.keys()]
-    .sort((a, b) => b.length - a.length)
-    .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const re = new RegExp(`(?<![\\u0590-\\u05FF])(${surfaces.join('|')})(?![\\u0590-\\u05FF])`, 'gu');
-  const out: TermMentionPart[] = [];
-  let last = 0;
-  for (let m = re.exec(text); m !== null; m = re.exec(text)) {
-    const term = bySurface.get(m[1]);
-    if (!term) continue;
-    if (m.index > last) out.push({ kind: 'text', value: text.slice(last, m.index) });
-    out.push({ kind: 'term', value: m[1], term });
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) out.push({ kind: 'text', value: text.slice(last) });
-  return out;
+  const index = indexPhrases(
+    terms.filter((t) => t.he && HAS_HEBREW.test(t.he)).map((t) => [t.he, t] as const),
+    PROSE_LANGUAGES.en,
+  );
+  return splitPhrases(text, index, PROSE_LANGUAGES.en).map((p) =>
+    p.match ? { kind: 'term', value: p.text, term: p.match } : { kind: 'text', value: p.text },
+  );
 }
 
 /** How far into the portion a verse sits, counted in verses from its first —

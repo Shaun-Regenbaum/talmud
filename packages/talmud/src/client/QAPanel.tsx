@@ -35,10 +35,10 @@ import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { trackAI } from './aiActivity';
-import { finishDisplayText } from './displayText';
 import { isPausedError, isServiceUnavailableError, type RunResult } from './enrichmentQueue';
 import { Hebraized } from './Hebraized';
 import { lang, t } from './i18n';
+import { proseText } from './prose';
 import { runProducer } from './runProducer';
 import { tutorialPrefetch } from './tutorial';
 
@@ -506,9 +506,7 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
                     onClick={() => handleQuestionClick(item.q)}
                     // Title is an HTML attribute — can't host a JSX component,
                     // so the tooltip uses the synchronous paragraph formatter.
-                    title={
-                      item.why ? finishDisplayText(item.why, { english: lang() === 'en' }) : ''
-                    }
+                    title={item.why ? proseText(item.why) : ''}
                     class="reader-qa-question"
                     active={!!ans()}
                     aria-expanded={!!ans()}

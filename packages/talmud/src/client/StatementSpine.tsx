@@ -4,9 +4,9 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, For, Show } from 'solid-js';
 import type { StatementSpine as Spine } from '../lib/typing/statementSpine';
 import { statementGraphEdges, statementGraphNode } from './ArgumentFlowGraph';
-import { finishDisplayText } from './displayText';
 import { graphLabels } from './graphLabels';
 import { lang, t } from './i18n';
+import { nameText, proseText } from './prose';
 
 export function StatementSpine(props: {
   spine: Spine;
@@ -58,12 +58,12 @@ export function StatementSpine(props: {
                   disabled={!props.onPushRabbi}
                   style={{ 'margin-inline-end': '.4rem' }}
                 >
-                  {name}
+                  {nameText(name)}
                 </button>
               )}
             </For>
             <Show when={s().summary}>
-              <p dir="auto">{finishDisplayText(s().summary ?? '', { english: lang() === 'en' })}</p>
+              <p dir="auto">{proseText(s().summary ?? '')}</p>
             </Show>
             <Show when={s().excerpt}>
               <p dir="rtl" lang="he">
