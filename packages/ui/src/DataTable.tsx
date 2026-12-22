@@ -24,6 +24,9 @@ export interface Column<T> {
   mono?: boolean;
   /** Muted (grey) cell text — for secondary columns. */
   muted?: boolean;
+  /** Put on the column's heading and every cell, e.g. to hide the column on
+   *  a narrow screen. */
+  class?: string;
 }
 
 const HEAD: JSX.CSSProperties = {
@@ -97,6 +100,7 @@ export function DataTable<T>(props: DataTableProps<T>): JSX.Element {
             <For each={props.columns}>
               {(col) => (
                 <th
+                  class={col.class}
                   style={{
                     ...HEAD,
                     'text-align': col.align ?? 'left',
@@ -150,6 +154,7 @@ export function DataTable<T>(props: DataTableProps<T>): JSX.Element {
                   <For each={props.columns}>
                     {(col) => (
                       <td
+                        class={col.class}
                         style={{
                           padding: '0.35rem 0.5rem',
                           'text-align': col.align ?? 'left',
