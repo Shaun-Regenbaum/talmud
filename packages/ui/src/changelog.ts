@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-22',
+    title: 'Audio follow-along demos at sample.talmud.dev and demo.talmud.dev',
+    body: 'Added a new audio-to-text follow-along package and two live demos. Press play on sample.talmud.dev to watch exact Hebrew words light up on a printed Vilna Talmud page, a Chumash and Rashi spread, or an auto-found Sefaria source sheet, in pre-processed mode, under-one-second live mode, or with your own microphone. All 20 sample shiurim and custom text upload live at demo.talmud.dev.',
+  },
+  {
     date: '2026-12-21',
     title: 'A quieter offer of the guided tour',
     body: 'New visitors to talmud.dev and tanach.dev used to see a tinted bar with a filled red button offering the tour. It is now one small line of grey text with a plain link, "New here? Take the one-minute tour", and an × that hides it for good. Nothing pops up and nothing covers the text.',
