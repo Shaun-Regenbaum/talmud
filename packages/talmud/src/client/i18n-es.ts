@@ -1245,10 +1245,10 @@ export const ES: Record<string, string> = {
   'usage.api.tool.execute': 'Ejecución de código que pide datos a la API',
   'usage.api.mcp.toolsHint':
     'Un asistente tiene dos herramientas. Una busca en la lista de rutas de la API. La otra ejecuta un script breve que pide datos a la API.',
-  'usage.api.mcp.routesSub': '{requests} solicitudes en {runs} ejecuciones de código',
+  'usage.api.mcp.routesSub': 'Solicitudes: {requests} · Ejecuciones de código: {runs}',
   'usage.api.mcp.runs': 'Últimas ejecuciones (7 días)',
   'usage.api.mcp.runsHint':
-    'Una fila por llamada a una herramienta, con las rutas que pidió su código. No guardamos el código ni el daf o versículo consultado. Horas en UTC.',
+    'Las últimas llamadas a herramientas, cada una con las rutas que pidió su código. Esta lista solo guarda el tipo de solicitud: ni el código ni el daf o versículo consultado. Horas en UTC.',
   'usage.api.tool.search.short': 'Búsqueda de rutas',
   'usage.api.tool.execute.short': 'Código ejecutado',
   'usage.api.mcp.col.run': 'Ejecución',
@@ -1260,7 +1260,7 @@ export const ES: Record<string, string> = {
   'usage.api.mcp.asked.none': 'nada',
   'usage.api.mcp.asked.search': 'solo la lista de rutas',
   'usage.api.mcp.asked.unknown': 'sin registro para esta ejecución',
-  'usage.api.mcp.asked.failed': '({n} fallidas)',
+  'usage.api.mcp.asked.failed': '(fallidas: {n})',
   'usage.route.dafText': 'Texto de un daf',
   'usage.route.dafAll': 'Todo lo preparado para un daf',
   'usage.route.dafGenerate': 'Empezar a preparar un daf',
@@ -1306,7 +1306,7 @@ export const ES: Record<string, string> = {
   'usage.route.verseTalmud': 'Dónde cita el Talmud un versículo',
   'usage.route.verseMidrash': 'Midrash sobre un versículo',
   'usage.route.verseWhy': 'Por qué una fuente usa un versículo',
-  'usage.route.other': 'Una ruta que no está en la lista',
+  'usage.route.other': 'Otras rutas',
   'usage.api.title.privateSite': 'Páginas privadas',
   'usage.api.what.privateSite':
     'Páginas abiertas en una red privada o en el ordenador de alguien, por ejemplo un sitio en construcción.',

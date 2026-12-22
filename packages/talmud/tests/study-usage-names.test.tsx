@@ -43,9 +43,9 @@ describe('feature names on the study report', () => {
     ));
     for (const name of [
       'Daf opened',
-      'Word tapped for its translation',
-      // Counted once per step of an argument, so the name says so.
-      'Argument explanation (one per step)',
+      'Translation of a word or phrase',
+      // Counted for the argument and again for each step, so the name says so.
+      'Argument explanation (the argument and each step)',
       'Argument overview opened',
       'Tidbit opened',
       // The button is called this on talmud.dev.

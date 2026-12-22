@@ -12,6 +12,7 @@ import {
   mcpOutcome,
   NO_CALLS,
   networkOwner,
+  OTHER_TOOL,
   packMcpCalls,
   publicSiteName,
   recordedFamily,
@@ -113,6 +114,27 @@ describe('data points', () => {
     ]);
   });
 
+  it('keeps a tool name only when it is shaped like one', () => {
+    const tool = (name?: string) =>
+      mcpDataPoint(
+        {
+          method: 'tools/call',
+          ms: 1,
+          status: 200,
+          timedOut: false,
+          ...(name ? { tool: name } : {}),
+        },
+        'curl',
+        'abc',
+      ).blobs?.[2];
+    expect(tool('execute')).toBe('execute');
+    // A tool the server does not have: worth seeing, and only a name.
+    expect(tool('get_daf')).toBe('get_daf');
+    expect(tool('what does rashi say about tzedakah')).toBe(OTHER_TOOL);
+    expect(tool('x'.repeat(41))).toBe(OTHER_TOOL);
+    expect(tool()).toBe('');
+  });
+
   it('tells a run that asked for nothing from a run that was not recorded', () => {
     expect(packMcpCalls([])).toBe(NO_CALLS);
     expect(unpackMcpCalls(NO_CALLS)).toEqual([]);
@@ -212,6 +234,26 @@ describe('surfaceMiddleware', () => {
       '/api/daf-view/:tractate/:page',
       'GET',
       '2xx',
+    ]);
+  });
+
+  it('keeps a wrong route’s first part only when it looks like a route name', async () => {
+    const { app, env, points } = build();
+    for (const path of [
+      '/api/commentary/Genesis/1',
+      '/api/what%20does%20rashi%20say%20about%20tzedakah',
+      `/api/${'x'.repeat(60)}/1`,
+      '/api/',
+    ]) {
+      await app.request(path, {}, env);
+    }
+    expect(points.map((p) => p.blobs?.[2])).toEqual([
+      // Which route the caller was guessing at.
+      '/api/commentary/*',
+      // A caller's own words: not kept.
+      '/api/*',
+      '/api/*',
+      '/api/*',
     ]);
   });
 

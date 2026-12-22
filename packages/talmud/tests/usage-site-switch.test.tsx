@@ -137,6 +137,15 @@ const surfaceFor = (site: 'talmud' | 'tanach') => ({
         calls: [],
       },
       {
+        ts: '2026-12-22 13:38:00',
+        tool: 'get_daf',
+        outcome: 'error',
+        ms: 2,
+        requests: 0,
+        failed: 0,
+        calls: null,
+      },
+      {
         ts: '2026-12-22 13:39:00',
         tool: 'search',
         outcome: 'ok',
@@ -406,7 +415,8 @@ describe('the site switch on the analytics page', () => {
     // What that code asked for: a plain name with the path under it. A route
     // with no name yet is shown by its path.
     const asked = section('What that code asked the API for (30 days)');
-    expect(within(asked).getByText('80 requests from 200 runs of code')).toBeTruthy();
+    // Every request made through the MCP, not only the routes the table lists.
+    expect(within(asked).getByText('Requests: 12 · Runs of code: 200')).toBeTruthy();
     expect(within(asked).getByText('Text of a daf')).toBeTruthy();
     expect(within(asked).getByText('/api/daf/:tractate/:page')).toBeTruthy();
     expect(within(asked).getByText('/api/brand-new/:id')).toBeTruthy();
@@ -415,11 +425,14 @@ describe('the site switch on the analytics page', () => {
     expect(within(runs).getByText('12-22 14:02')).toBeTruthy();
     expect(within(runs).getByText('×40')).toBeTruthy();
     expect(within(runs).getByText('One sage’s record')).toBeTruthy();
-    expect(within(runs).getByText('(1 failed)')).toBeTruthy();
-    expect(within(runs).getByText('nothing')).toBeTruthy();
+    expect(within(runs).getByText('(failed: 1)')).toBeTruthy();
+    // Code that asked for nothing, and a tool that never ran.
+    expect(within(runs).getAllByText('nothing')).toHaveLength(2);
     expect(within(runs).getByText('the list of routes only')).toBeTruthy();
     expect(within(runs).getByText('not recorded for this run')).toBeTruthy();
     expect(within(runs).getByText('timed out')).toBeTruthy();
+    // A tool the MCP does not have is shown by the name the caller used.
+    expect(within(runs).getByText('get_daf')).toBeTruthy();
 
     // The switch shows the other site's numbers on the same screen.
     fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));

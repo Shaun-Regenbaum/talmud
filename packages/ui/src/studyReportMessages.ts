@@ -50,10 +50,10 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
     es: 'resultado desconocido',
   },
   'detail-argument': {
-    en: 'Argument explanation (one per step)',
-    he: 'הסבר סוגיה (אחד לכל שלב)',
-    fr: 'Explication du raisonnement (une par étape)',
-    es: 'Explicación del razonamiento (una por paso)',
+    en: 'Argument explanation (the argument and each step)',
+    he: 'הסבר סוגיה (הסוגיה וכל שלב בה)',
+    fr: 'Explication du raisonnement (l’ensemble et chaque étape)',
+    es: 'Explicación del razonamiento (el conjunto y cada paso)',
   },
   'detail-rabbi': {
     en: 'Sage biography',
@@ -134,10 +134,10 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
     es: 'Detalles de una palabra abiertos',
   },
   'typed-answer': {
-    en: 'Own question asked',
-    he: 'שאלה שהקורא כתב',
-    fr: 'Question posée par le lecteur',
-    es: 'Pregunta escrita por el lector',
+    en: 'Own question opened',
+    he: 'פתיחת שאלה שהקורא כתב',
+    fr: 'Question du lecteur ouverte',
+    es: 'Pregunta del lector abierta',
   },
   'starter-answer': {
     en: 'Suggested question opened',
@@ -412,8 +412,8 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
   'geography.talmud': {
     en: 'Bavel & Israel opened',
     he: 'פתיחת בבל וא״י',
-    fr: 'Babylonie et Israël ouvert',
-    es: 'Babilonia e Israel abierto',
+    fr: '« Babylonie et Israël » ouvert',
+    es: '«Babilonia e Israel» abierto',
   },
   explanation: {
     en: 'Explanation in another card',
@@ -446,10 +446,10 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
     es: 'Nota de la sección abierta',
   },
   translation: {
-    en: 'Word tapped for its translation',
-    he: 'לחיצה על מילה לתרגומה',
-    fr: 'Mot touché pour sa traduction',
-    es: 'Palabra tocada para traducirla',
+    en: 'Translation of a word or phrase',
+    he: 'תרגום של מילה או ביטוי',
+    fr: 'Traduction d’un mot ou d’un passage',
+    es: 'Traducción de una palabra o frase',
   },
   parsha: {
     en: 'Parsha opened',
@@ -556,8 +556,8 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
   selectFeature: {
     en: 'Each bar counts how often it happened. A row ending in “opened” is a reader opening something. A row named “explanation” or “biography” is the written explanation inside being fetched. Choose a row to see how it went.',
     he: 'כל עמודה מונה כמה פעמים זה קרה. שורה שמתחילה ב״פתיחת״ היא קורא שפותח משהו. שורה בשם ״הסבר״ או ״ביוגרפיה״ היא טעינת ההסבר הכתוב שבפנים. בחרו שורה כדי לראות מה קרה.',
-    fr: 'Chaque barre compte combien de fois cela s’est produit. Une ligne en « ouvert » est un lecteur qui ouvre quelque chose. Une ligne « explication » ou « biographie » est le chargement de l’explication écrite à l’intérieur. Choisissez une ligne pour voir le résultat.',
-    es: 'Cada barra cuenta cuántas veces ocurrió. Una fila que termina en «abierto» es un lector que abre algo. Una fila llamada «explicación» o «biografía» es la carga de la explicación escrita que contiene. Elige una fila para ver cómo fue.',
+    fr: 'Chaque barre compte combien de fois cela s’est produit. Une ligne qui finit par « ouvert » ou « ouverte » est un lecteur qui ouvre quelque chose. Une ligne « explication » ou « biographie » est le chargement de l’explication écrite à l’intérieur. Choisissez une ligne pour voir le résultat.',
+    es: 'Cada barra cuenta cuántas veces ocurrió. Una fila que termina en «abierto» o «abierta» es un lector que abre algo. Una fila llamada «explicación» o «biografía» es la carga de la explicación escrita que contiene. Elige una fila para ver cómo fue.',
   },
   selectTool: {
     en: 'Each bar counts calls to one of the MCP’s two tools. Choose one to see how its calls went.',

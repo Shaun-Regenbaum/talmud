@@ -3207,17 +3207,15 @@ function AskedFor(props: { run: McpRunRow }): JSX.Element {
     const key = routeNameKey(route);
     return key ? t(key) : route;
   };
+  // Why a run has no list. Only code can reach the API: a search reads the
+  // route list, and a tool the MCP does not have never runs at all.
+  const noList = () =>
+    props.run.tool === 'search' ? 'search' : props.run.tool === 'execute' ? 'unknown' : 'none';
   return (
     <Show
       when={props.run.calls}
       fallback={
-        <span style={{ color: 'var(--muted)' }}>
-          {t(
-            props.run.tool === 'search'
-              ? 'usage.api.mcp.asked.search'
-              : 'usage.api.mcp.asked.unknown',
-          )}
-        </span>
+        <span style={{ color: 'var(--muted)' }}>{t(`usage.api.mcp.asked.${noList()}`)}</span>
       }
     >
       {(calls) => (
@@ -3398,9 +3396,12 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       cell: (r) => (
         <div>
           <div>
-            {t(
-              r.tool === 'search' ? 'usage.api.tool.search.short' : 'usage.api.tool.execute.short',
-            )}
+            <Show
+              when={r.tool === 'search' || r.tool === 'execute'}
+              fallback={<code>{r.tool || '—'}</code>}
+            >
+              {t(`usage.api.tool.${r.tool}.short`)}
+            </Show>
           </div>
           <div style={{ color: 'var(--muted)', 'font-size': '0.76rem', 'white-space': 'nowrap' }}>
             {fmtMs(r.ms)} ·{' '}
@@ -3421,7 +3422,8 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
     },
   ];
   const codeRuns = () => m().byTool.find((row) => row.tool === 'execute')?.calls ?? 0;
-  const codeRequests = () => m().topRoutes.reduce((sum, row) => sum + row.hits, 0);
+  // Every request made through the MCP, not just the routes the table lists.
+  const codeRequests = () => a().hits.mcp.month;
   type Reported = NonNullable<AppSurfaceUsage['api']>['reported'][number];
   const reportedCols: Column<Reported>[] = [
     { key: 'app', header: t('usage.api.col.app'), cell: (r) => r.app },

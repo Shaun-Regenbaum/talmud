@@ -157,6 +157,9 @@ export interface CodeModeMcpOptions {
 interface JsonRpcPeek {
   method: string;
   tool?: string;
+  /** The request carries more than one message. Only the first is described
+   *  here, and they all share one call log. */
+  batch?: boolean;
 }
 
 /** Read the JSON-RPC envelope without consuming the body: Hono caches
@@ -173,7 +176,11 @@ async function peekJsonRpc(c: Context): Promise<JsonRpcPeek> {
     ) {
       const m = msg as { method: string; params?: { name?: unknown } };
       const tool = typeof m.params?.name === 'string' ? m.params.name : undefined;
-      return { method: m.method, ...(tool ? { tool } : {}) };
+      return {
+        method: m.method,
+        ...(tool ? { tool } : {}),
+        ...(Array.isArray(body) && body.length > 1 ? { batch: true } : {}),
+      };
     }
   } catch {
     /* not JSON: fall through */
@@ -205,7 +212,9 @@ export async function serveCodeModeMcp(c: Context, opts: CodeModeMcpOptions): Pr
         ...(peek.tool ? { tool: peek.tool } : {}),
         ...rest,
         // Only `execute` can reach the API. `search` reads the route list.
-        ...(opts.calls && peek.method === 'tools/call' && peek.tool === 'execute'
+        // Several messages in one request share the log, so nobody can say
+        // which of them asked for what: that request is left unrecorded.
+        ...(opts.calls && peek.method === 'tools/call' && peek.tool === 'execute' && !peek.batch
           ? { calls: opts.calls.calls() }
           : {}),
       });
@@ -374,9 +383,11 @@ export function apiRequestBridge<E extends object>(
         ),
       );
       const res = await pending;
-      ended?.(res.status);
       o.onRequest?.({ method, path: u.pathname, ms: Date.now() - t0, status: res.status });
       const text = await res.text();
+      // Counted once the answer has been read in full: one that breaks off
+      // part-way is a failure, and lands in the catch below.
+      ended?.(res.status);
       try {
         return JSON.parse(text);
       } catch {

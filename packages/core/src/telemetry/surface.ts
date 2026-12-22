@@ -216,8 +216,18 @@ export function routeLabel(c: Context): string {
   } catch {
     /* no match result (e.g. synthetic request): fall through */
   }
-  return `${c.req.path.split('/').slice(0, 3).join('/')}/*`;
+  // No route matched. The first part of the path says which route the caller
+  // was guessing at, and is kept only when it looks like a route name: anything
+  // longer or stranger could be a caller's own words.
+  const [, api, first] = c.req.path.split('/');
+  return api === 'api' && first && ROUTE_NAME.test(first) ? `/api/${first}/*` : '/api/*';
 }
+
+/** What a route name or a tool name looks like. A sentence does not fit it. */
+const ROUTE_NAME = /^[A-Za-z0-9_.-]{1,40}$/;
+
+/** Stands in for a tool name that does not look like one. */
+export const OTHER_TOOL = 'other';
 
 export interface HitRecord {
   surface: Surface;
@@ -317,7 +327,9 @@ export function mcpDataPoint(ev: McpEvent, ua: string, client: string): Analytic
     blobs: [
       'mcp',
       ev.method,
-      ev.tool ?? '',
+      // The name comes from the caller before anything has checked it. A name
+      // that is not shaped like one is not kept.
+      !ev.tool || ROUTE_NAME.test(ev.tool) ? (ev.tool ?? '') : OTHER_TOOL,
       mcpOutcome(ev),
       statusClass(ev.status),
       ua,

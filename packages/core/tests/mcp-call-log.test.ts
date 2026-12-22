@@ -100,6 +100,25 @@ describe('apiRequestBridge with a call log', () => {
     ]);
   });
 
+  it('counts an answer that breaks off part-way as failed', async () => {
+    const broken = new Hono<{ Bindings: object }>();
+    broken.get(
+      '/api/marks',
+      () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new Error('cut off'));
+            },
+          }),
+        ),
+    );
+    const calls = mcpCallLog(spec);
+    const request = apiRequestBridge({ app: broken, env: {}, calls });
+    expect(await request({ method: 'GET', path: '/api/marks' })).toEqual({ error: 'cut off' });
+    expect(calls.calls()).toEqual([{ route: '/api/marks', requests: 1, failed: 1 }]);
+  });
+
   it('logs nothing for a path the bridge refuses', async () => {
     const calls = mcpCallLog(spec);
     const request = apiRequestBridge({ app, env: {}, calls });

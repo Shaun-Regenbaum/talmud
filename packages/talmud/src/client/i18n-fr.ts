@@ -1270,10 +1270,10 @@ export const FR: Record<string, string> = {
   'usage.api.tool.execute': 'Exécution de code qui interroge l’API',
   'usage.api.mcp.toolsHint':
     'Un assistant dispose de deux outils. L’un cherche dans la liste des routes de l’API. L’autre exécute un court script qui interroge l’API.',
-  'usage.api.mcp.routesSub': '{requests} requêtes pour {runs} exécutions de code',
+  'usage.api.mcp.routesSub': 'Requêtes : {requests} · Exécutions de code : {runs}',
   'usage.api.mcp.runs': 'Dernières exécutions (7 jours)',
   'usage.api.mcp.runsHint':
-    'Une ligne par appel d’outil, avec les routes demandées par son code. Nous ne gardons ni le code, ni le daf ou le verset demandé. Heures en UTC.',
+    'Les derniers appels d’outils, chacun avec les routes demandées par son code. Cette liste ne garde que le type de requête : ni le code, ni le daf ou le verset demandé. Heures en UTC.',
   'usage.api.tool.search.short': 'Recherche de routes',
   'usage.api.tool.execute.short': 'Code exécuté',
   'usage.api.mcp.col.run': 'Exécution',
@@ -1285,7 +1285,7 @@ export const FR: Record<string, string> = {
   'usage.api.mcp.asked.none': 'rien',
   'usage.api.mcp.asked.search': 'la liste des routes seulement',
   'usage.api.mcp.asked.unknown': 'non enregistré pour cette exécution',
-  'usage.api.mcp.asked.failed': '({n} en échec)',
+  'usage.api.mcp.asked.failed': '(en échec : {n})',
   'usage.route.dafText': 'Texte d’un daf',
   'usage.route.dafAll': 'Tout ce qui est prêt pour un daf',
   'usage.route.dafGenerate': 'Lancer la préparation d’un daf',
@@ -1331,7 +1331,7 @@ export const FR: Record<string, string> = {
   'usage.route.verseTalmud': 'Où le Talmud cite un verset',
   'usage.route.verseMidrash': 'Midrach sur un verset',
   'usage.route.verseWhy': 'Pourquoi une source cite un verset',
-  'usage.route.other': 'Une route hors liste',
+  'usage.route.other': 'Autres routes',
   'usage.api.title.privateSite': 'Pages privées',
   'usage.api.what.privateSite':
     'Des pages ouvertes sur un réseau privé ou sur l’ordinateur de quelqu’un, par exemple un site en construction.',
