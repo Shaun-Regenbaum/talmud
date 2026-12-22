@@ -221,14 +221,18 @@ export function createGeminiDecisionRunner(
     const data = (await res.json()) as {
       model?: string;
       answers?: Record<string, unknown>;
-      usage?: { input_tokens?: number; inputTokens?: number };
+      usage?: { total_input_tokens?: number; input_tokens?: number; inputTokens?: number };
     };
     const elapsed_ms = Date.now() - t0;
     return {
       answers: normalizeAnswers(data.answers ?? {}, opts.questions),
       model: data.model ?? model,
       usage: {
-        input_tokens: data.usage?.input_tokens ?? data.usage?.inputTokens ?? 0,
+        input_tokens:
+          data.usage?.total_input_tokens ??
+          data.usage?.input_tokens ??
+          data.usage?.inputTokens ??
+          0,
         output_tokens: 0,
       },
       elapsed_ms,
