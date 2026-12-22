@@ -8,6 +8,7 @@ import {
   billingSummary,
   dollarsToNanos,
   recentModelCalls,
+  reconcileBilling,
 } from '../src/telemetry/billing';
 import gateway from './fixtures/billing-cache-responses.json';
 import captured from './fixtures/billing-response.json';
@@ -27,6 +28,7 @@ beforeAll(async () => {
     '0001_billing.sql',
     '0002_billing_reconciliation.sql',
     '0003_spend_reservations.sql',
+    '0008_unrecovered_charges_index.sql',
   ]) {
     const sql = readFileSync(new URL(`../../talmud/migrations/${name}`, import.meta.url), 'utf8');
     for (const statement of sql
@@ -208,6 +210,34 @@ describe('permanent billing records', () => {
 
 // The Analytics page reads these two for a reader that keeps no log of its
 // own: daily spend for the Cost chart, and the newest model calls for Health.
+describe('recovering missing charges', () => {
+  it('finds them through an index instead of reading every call ever made', async () => {
+    const seen: string[] = [];
+    const spy = new Proxy(db, {
+      get(target, prop) {
+        if (prop !== 'prepare') return Reflect.get(target, prop);
+        return (sql: string) => {
+          seen.push(sql);
+          return target.prepare(sql);
+        };
+      },
+    });
+    await reconcileBilling({
+      BILLING_DB: spy,
+      BILLING_APP: 'nothing-to-recover',
+      OPENROUTER_API_KEY: 'unused',
+    });
+    expect(seen).toHaveLength(1);
+    const plan = await db
+      .prepare(`EXPLAIN QUERY PLAN ${seen[0]}`)
+      .bind('talmud', 'key', '2026-12-22', '2026-12-22')
+      .all<{ detail: string }>();
+    expect(plan.results.map((r) => r.detail)).toEqual([
+      expect.stringContaining('USING INDEX billing_attempts_to_recover'),
+    ]);
+  });
+});
+
 describe('reads for the Analytics page', () => {
   /** One paid call, written straight into the ledger. */
   async function record(

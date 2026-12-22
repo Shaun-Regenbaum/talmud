@@ -109,6 +109,24 @@ export function openRouterFailureClass(status: number, body: string): FailureCla
   return classifyStatus(status);
 }
 
+/** The host behind OpenRouter that refused to return an answer because its own
+ *  content filter objected, as a slug for `provider.ignore`; null for any other
+ *  failure. Talmud passages on marriage or purity law trip some hosts' filters,
+ *  while the same model on another host answers normally. */
+export function refusingHost(status: number, body: string): string | null {
+  if (status !== 403) return null;
+  try {
+    const meta = (JSON.parse(body) as { error?: { metadata?: Record<string, unknown> } }).error
+      ?.metadata;
+    return meta?.provider_error_code === 'data_inspection_failed' &&
+      typeof meta.provider_name === 'string'
+      ? meta.provider_name.toLowerCase()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** OpenRouter models share one API key. Workers AI (`@cf/`) does not. */
 export function sameModelProvider(a: string, b: string): boolean {
   const provider = (id: string) =>
