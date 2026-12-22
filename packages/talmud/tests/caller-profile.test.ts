@@ -101,6 +101,20 @@ describe('shortNetwork', () => {
     expect(shortNetwork('Anthropic, PBC')).toBe('Anthropic');
   });
 
+  it('does not credit a big company with a firm that only shares a word', () => {
+    expect(shortNetwork('Apple Inc.')).toBe('Apple');
+    expect(shortNetwork('Apple Bank for Savings')).toBe('Apple Bank for Savings');
+    expect(shortNetwork('Pineapple Networks Ltd')).toBe('Pineapple Networks');
+    expect(shortNetwork('AzureWave Technology Inc.')).toBe('AzureWave Technology');
+    expect(shortNetwork('Not Google Hosting LLC')).toBe('Not Google Hosting');
+    expect(shortNetwork('Amazonas Telecom')).toBe('Amazonas Telecom');
+    expect(shortNetwork('Amazon')).toBe('Amazon');
+    expect(shortNetworks(['Google LLC', 'Not Google Hosting LLC'])).toEqual([
+      'Google',
+      'Not Google Hosting',
+    ]);
+  });
+
   it('drops the legal ending from a company it does not know', () => {
     expect(shortNetwork('Hetzner Online GmbH')).toBe('Hetzner');
     expect(shortNetwork('Example Hosting, Inc.')).toBe('Example Hosting');

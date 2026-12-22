@@ -500,10 +500,10 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
     es: 'Nota o ficha abierta',
   },
   'mark-ready': {
-    en: 'Its explanation shown',
-    he: 'ההסבר שלה הוצג',
-    fr: 'Son explication affichée',
-    es: 'Su explicación mostrada',
+    en: 'Explanation shown',
+    he: 'ההסבר הוצג',
+    fr: 'Explication affichée',
+    es: 'Explicación mostrada',
   },
   'question-open': {
     en: 'Question opened',

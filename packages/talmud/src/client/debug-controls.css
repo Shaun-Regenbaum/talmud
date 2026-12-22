@@ -125,10 +125,58 @@
 .usage-page th.usage-calls {
   width: 11rem;
 }
+/* A day and a time stay together, except on a phone, where the time drops
+   under the day to leave room for the rest of the row. */
+.usage-when {
+  white-space: nowrap;
+}
+/* Shown on a phone only: what a hidden column would have said. */
+.usage-page .usage-narrow-only {
+  display: none;
+}
+.usage-caller-from {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+/* What each kind of caller means, for a reader who cannot hover. */
+.usage-kinds {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.usage-kinds summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.usage-kinds dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+}
+.usage-kinds dt {
+  color: var(--fg);
+}
+.usage-kinds dd {
+  margin: 0;
+}
 /* Columns that a phone has no room for, and names that must wrap there. */
 @media (max-width: 700px) {
   .usage-page .usage-wide-only {
     display: none;
+  }
+  .usage-page .usage-narrow-only {
+    display: block;
+  }
+  .usage-when {
+    white-space: normal;
+  }
+  .usage-kinds dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .usage-kinds dd {
+    margin-bottom: 0.4rem;
   }
   .usage-page th.usage-calls {
     width: 6.5rem;

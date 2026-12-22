@@ -16,7 +16,6 @@ import { callerProfile, logoUrl, shortNetworks } from '../lib/callerProfile';
 import { routeNameKey } from '../lib/routeNames';
 import { pageHref } from '../lib/routes';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
-import { isStagingOrLocalHost } from '../lib/stagingOnly';
 import type { CallerGroup } from '../worker/caller-labels';
 import type { AppSurfaceUsage, McpRunRow, SurfaceUsage } from '../worker/surface-analytics';
 import { LedgerFacts, type LedgerSummary } from './BillingLedger';
@@ -3150,13 +3149,25 @@ function CallerLogo(props: { domain?: string }): JSX.Element {
   );
 }
 
+/** The companies whose networks a caller came from, by their everyday names. */
+const callerNetworks = (caller: CallerGroup): string =>
+  shortNetworks((caller.networks ?? []).map((n) => n.name)).join(', ');
+
 /** One caller on one line: its logo and its name in plain words. */
 function CallerCell(props: { caller: CallerGroup }): JSX.Element {
   const profile = createMemo(() => callerProfile(props.caller));
+  const networks = () => callerNetworks(props.caller);
   return (
     <div class="usage-caller">
       <CallerLogo domain={profile().domain} />
-      <span>{profile().title ?? t(`usage.api.title.${profile().what}`)}</span>
+      <span>
+        {profile().title ?? t(`usage.api.title.${profile().what}`)}
+        {/* A phone has no room for the From column. The networks are often
+            the only clue to who an unnamed caller is, so they go here. */}
+        <Show when={networks()}>
+          <span class="usage-narrow-only usage-caller-from">{networks()}</span>
+        </Show>
+      </span>
     </div>
   );
 }
@@ -3261,7 +3272,10 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
     `${t('usage.activity.today')} ${fmtInt(w.day)} · ${t('usage.activity.week')} ${fmtInt(w.week)}`;
 
   const maxCalls = () => Math.max(...callers().map((c) => c.calls), 1);
-  const from = (r: CallerGroup) => shortNetworks((r.networks ?? []).map((n) => n.name)).join(', ');
+  // The kinds of caller in the table, each once, busiest first.
+  const kinds = createMemo(() => [
+    ...new Set([...callers()].sort((x, y) => y.calls - x.calls).map((c) => callerProfile(c).what)),
+  ]);
   const callerCols: Column<CallerGroup>[] = [
     {
       key: 'label',
@@ -3281,8 +3295,8 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       header: t('usage.api.col.from'),
       muted: true,
       class: 'usage-wide-only',
-      sortValue: from,
-      cell: from,
+      sortValue: callerNetworks,
+      cell: callerNetworks,
     },
     {
       key: 'calls',
@@ -3341,12 +3355,15 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       header: t('usage.api.mcp.col.time'),
       align: 'right',
       class: 'usage-wide-only',
-      sortValue: (r) => r.p95Ms,
+      sortValue: (r) => (r.ok > 0 ? r.p95Ms : -1),
       cell: (r) => (
-        <span style={{ 'white-space': 'nowrap' }}>
-          <span style={{ color: 'var(--muted)' }}>{fmtMs(r.p50Ms)} · </span>
-          <span style={{ color: latColor(r.p95Ms) }}>{fmtMs(r.p95Ms)}</span>
-        </span>
+        // The times come from calls that worked. With none, there is no time.
+        <Show when={r.ok > 0} fallback={<span style={{ color: 'var(--muted)' }}>—</span>}>
+          <span style={{ 'white-space': 'nowrap' }}>
+            <span style={{ color: 'var(--muted)' }}>{fmtMs(r.p50Ms)} · </span>
+            <span style={{ color: latColor(r.p95Ms) }}>{fmtMs(r.p95Ms)}</span>
+          </span>
+        </Show>
       ),
     },
   ];
@@ -3388,7 +3405,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       header: t('usage.api.mcp.col.when'),
       muted: true,
       sortValue: (r) => r.ts,
-      cell: (r) => <span style={{ 'white-space': 'nowrap' }}>{runTime(r.ts)}</span>,
+      cell: (r) => <span class="usage-when">{runTime(r.ts)}</span>,
     },
     {
       // Tool, time taken and result in one cell, so the list of what was
@@ -3549,6 +3566,19 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
           maxRows={15}
           emptyText={t('usage.api.none')}
         />
+        <details class="usage-kinds">
+          <summary>{t('usage.api.kinds')}</summary>
+          <dl>
+            <For each={kinds()}>
+              {(what) => (
+                <>
+                  <dt>{t(`usage.api.kind.${what}`)}</dt>
+                  <dd>{t(`usage.api.what.${what}`)}</dd>
+                </>
+              )}
+            </For>
+          </dl>
+        </details>
 
         <div style={{ 'margin-top': '1rem' }}>
           <Collapsible
@@ -3570,12 +3600,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
                 options={[
                   { value: 'asked', label: t('usage.api.mcp.view.asked') },
                   { value: 'runs', label: t('usage.api.mcp.view.runs') },
-                  {
-                    value: 'failures',
-                    label: t('usage.api.mcp.view.failures', {
-                      n: fmtInt(m().recentErrors.length),
-                    }),
-                  },
+                  { value: 'failures', label: t('usage.api.mcp.view.failures') },
                 ]}
                 onChange={setMcpView}
               />
@@ -3889,6 +3914,8 @@ export function UsagePage(props: {
   reader?: StudyApp;
   /** From the router: everything after /usage/, which names the tab. */
   params?: { rest?: string };
+  /** Whether this is the staging site. Read from the address when left out. */
+  staging?: boolean;
 }): JSX.Element {
   const readers = () => orderedReaders(props.reader);
   // Which site every tab reports on. It starts on the site this page is on.
@@ -3914,7 +3941,10 @@ export function UsagePage(props: {
   );
   // Staging shows the live site's study counts, like its other numbers. Its
   // own are a click away there, for checking a new counter before release.
-  const onStaging = typeof window !== 'undefined' && isStagingOrLocalHost(window.location.hostname);
+  // Only staging has two sets of counts. A local server has one.
+  const onStaging =
+    props.staging ??
+    (typeof window !== 'undefined' && window.location.hostname.startsWith('staging.'));
   const [ownCounts, setOwnCounts] = createSignal(false);
   const study = sectionResource<StudyCount[]>(
     () => (ownCounts() ? '/api/usage/study?own=1' : '/api/usage/study'),

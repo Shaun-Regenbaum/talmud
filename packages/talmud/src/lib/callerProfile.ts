@@ -165,27 +165,29 @@ export function logoUrl(domain: string): string {
 }
 
 /** Companies whose networks go by several registered names. "Cloudflare
- *  London, LLC" and "Cloudflare, Inc." are one company to a reader. */
+ *  London, LLC" and "Cloudflare, Inc." are one company to a reader. A name is
+ *  matched by how it starts, so another firm that only contains the word
+ *  ("Apple Bank", "AzureWave") keeps its own name. */
 const NETWORK_BRANDS: Array<[RegExp, string]> = [
-  [/cloudflare/i, 'Cloudflare'],
-  [/amazon|\baws\b/i, 'Amazon'],
-  [/google/i, 'Google'],
-  [/microsoft|azure/i, 'Microsoft'],
-  [/anthropic/i, 'Anthropic'],
-  [/openai/i, 'OpenAI'],
-  [/perplexity/i, 'Perplexity'],
-  [/hetzner/i, 'Hetzner'],
-  [/digitalocean/i, 'DigitalOcean'],
-  [/\bovh/i, 'OVH'],
-  [/linode|akamai/i, 'Akamai'],
-  [/oracle/i, 'Oracle'],
-  [/verizon/i, 'Verizon'],
-  [/comcast/i, 'Comcast'],
-  [/\bat&t\b/i, 'AT&T'],
-  [/fastly/i, 'Fastly'],
-  [/vercel/i, 'Vercel'],
-  [/github/i, 'GitHub'],
-  [/\bapple\b/i, 'Apple'],
+  [/^cloudflare\b/i, 'Cloudflare'],
+  [/^amazon(?:\.com\b|,| technologies\b| data services\b| web services\b|$)/i, 'Amazon'],
+  [/^google\b/i, 'Google'],
+  [/^microsoft\b/i, 'Microsoft'],
+  [/^anthropic\b/i, 'Anthropic'],
+  [/^openai\b/i, 'OpenAI'],
+  [/^perplexity\b/i, 'Perplexity'],
+  [/^hetzner\b/i, 'Hetzner'],
+  [/^digitalocean\b/i, 'DigitalOcean'],
+  [/^ovh\b/i, 'OVH'],
+  [/^(?:linode|akamai)\b/i, 'Akamai'],
+  [/^oracle\b/i, 'Oracle'],
+  [/^verizon\b/i, 'Verizon'],
+  [/^comcast\b/i, 'Comcast'],
+  [/^at&t\b/i, 'AT&T'],
+  [/^fastly\b/i, 'Fastly'],
+  [/^vercel\b/i, 'Vercel'],
+  [/^github\b/i, 'GitHub'],
+  [/^apple,? inc\b/i, 'Apple'],
 ];
 
 /** What a company calls its legal self: dropped from a network's name. */

@@ -378,10 +378,9 @@ describe('the site switch on the analytics page', () => {
   });
 
   it('on staging, shows the live site’s study counts and keeps staging’s own a click away', async () => {
-    // The test page runs on localhost, which the page treats like staging.
     const { fetch, asked } = dashboard();
     vi.stubGlobal('fetch', fetch);
-    const view = render(() => <UsagePage params={{ rest: 'study' }} />);
+    const view = render(() => <UsagePage staging params={{ rest: 'study' }} />);
     await view.findByText('These are the live site’s counts.');
     expect(asked).toContain('/api/usage/study');
     expect(asked).not.toContain('/api/usage/study?own=1');
@@ -390,6 +389,16 @@ describe('the site switch on the analytics page', () => {
     await vi.waitFor(() => expect(asked).toContain('/api/usage/study?own=1'));
     // The way back stays on the page whatever that read answers.
     expect(view.getByRole('button', { name: 'Show the live site’s' })).toBeTruthy();
+  });
+
+  it('says nothing about staging anywhere else, where there is one set of counts', async () => {
+    const { fetch } = dashboard();
+    vi.stubGlobal('fetch', fetch);
+    // The test page runs on localhost: a local server has only its own counts.
+    const view = render(() => <UsagePage params={{ rest: 'study' }} />);
+    await view.findByText('Study activity');
+    expect(view.queryByText('These are the live site’s counts.')).toBeNull();
+    expect(view.queryByRole('button', { name: 'Show staging’s own' })).toBeNull();
   });
 
   it('puts the API and the MCP on one tab, with callers in plain words', async () => {
@@ -422,11 +431,16 @@ describe('the site switch on the analytics page', () => {
     // A generic tool: what it is, and whose networks it called from, each
     // company by its everyday name.
     expect(within(row('curl')).getByText('Unnamed script')).toBeTruthy();
-    expect(within(row('curl')).getByText('Hetzner, Comcast')).toBeTruthy();
     // A crawler that names itself, in words a visitor knows.
     expect(within(row('Yisou spider (Shenma search)')).getByText('Search engine')).toBeTruthy();
-    // The sentences that used to sit under every name are gone from the page.
-    expect(view.queryByText(/It did not say whose/)).toBeNull();
+    // The sentence that sat under every name is now said once, in a short
+    // list of what each kind means, for a reader who cannot hover.
+    const kinds = view.getByText('What the kinds mean').closest('details') as HTMLElement;
+    expect(within(kinds).getAllByText(/It did not say whose/)).toHaveLength(1);
+    expect(within(kinds).getByText('Search engine')).toBeTruthy();
+    expect(view.getAllByText(/It did not say whose/)).toHaveLength(1);
+    // A phone has no From column, so the networks are also under the name.
+    expect(within(row('curl')).getAllByText('Hetzner, Comcast')).toHaveLength(2);
 
     // Everything about the MCP is in one box.
     const box = view
@@ -459,9 +473,11 @@ describe('the site switch on the analytics page', () => {
     // A tool the MCP does not have is shown by the name the caller used.
     expect(within(box).getByText('get_daf')).toBeTruthy();
     // The failures are the third view of the same box.
-    fireEvent.click(within(box).getByRole('button', { name: 'Failures (0)' }));
+    fireEvent.click(within(box).getByRole('button', { name: 'Latest failures' }));
     expect(within(box).queryByText('12-22 14:02')).toBeNull();
-    expect(within(box).getByText('The last 7 days. Times are UTC.')).toBeTruthy();
+    expect(
+      within(box).getByText('The last 7 days, the newest 20 at most. Times are UTC.'),
+    ).toBeTruthy();
 
     // The switch shows the other site's numbers on the same screen.
     fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));
