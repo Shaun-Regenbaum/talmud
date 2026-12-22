@@ -810,7 +810,7 @@ export function FollowAlongHub() {
                       }}
                     >
                       <option value="soniox-v4">
-                        Soniox v4 Hebrew + CF Clef-2 (~1.1s · Default)
+                        Soniox EU v4 Hebrew + CF Clef-2 (~0.96s · Default)
                       </option>
                       <option value="dual-dg-eu">
                         Dual-Stream (CF Flux + Deepgram EU He · ~488ms)

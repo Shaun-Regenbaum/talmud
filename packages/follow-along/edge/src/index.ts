@@ -153,12 +153,14 @@ export default {
       });
     }
 
-    // 4. Live WebSocket proxy to Soniox (`stt-rt.soniox.com` or EU via env.SONIOX_WS_URL)
+    // 4. Live WebSocket proxy to Soniox (EU default `stt-rt.eu.soniox.com`, or override via env.SONIOX_WS_URL)
     if (url.pathname === '/ws/soniox') {
       if (!env.SONIOX_API_KEY) {
         return json({ error: 'SONIOX_API_KEY not configured on edge worker' }, 503);
       }
-      const target = (env.SONIOX_WS_URL?.trim() || 'https://stt-rt.soniox.com/transcribe-websocket')
+      const target = (
+        env.SONIOX_WS_URL?.trim() || 'https://stt-rt.eu.soniox.com/transcribe-websocket'
+      )
         .replace(/^wss:/, 'https:')
         .replace(/^ws:/, 'http:');
       return fetch(target, {
@@ -170,7 +172,10 @@ export default {
     }
 
     // 5. Allowlisted CORS audio proxy for live browser AudioContext streaming
-    if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/api/audio-proxy') {
+    if (
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      url.pathname === '/api/audio-proxy'
+    ) {
       const targetRaw = url.searchParams.get('url') ?? '';
       let targetUrl: URL;
       try {
