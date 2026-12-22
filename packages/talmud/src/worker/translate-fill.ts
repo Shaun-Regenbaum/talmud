@@ -147,6 +147,8 @@ export interface FillPorts {
   /** Whether anything is stored at this key (any language, any author). */
   exists(key: string): Promise<boolean>;
   write(key: string, value: StoredNote): Promise<void>;
+  /** Last pass over a translated note's wording before it is saved. */
+  finishText?<T>(value: T, lang: FillLang): Promise<T>;
   /** Translate a list of strings. Returns null if the model did not return a
    *  list of the same length. */
   translate(
@@ -336,7 +338,8 @@ export async function fillDaf(
         texts = texts.concat(r.items);
       }
     }
-    const translated = applyProse(bodies, slots, texts) as typeof bodies;
+    const plain = applyProse(bodies, slots, texts) as typeof bodies;
+    const translated = ports.finishText ? await ports.finishText(plain, lang) : plain;
     // Re-check right before writing: a reader may have generated the real
     // note while we were translating. Never overwrite it.
     ops += 2;

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    title: 'New notes put the Hebrew first more often',
+    body: 'Some notes on talmud.dev still read "permanent knots (קשר של קיימא)" instead of "קשר של קיימא (permanent knots)". New notes are now checked for this once, before they are saved, in English, French and Spanish.',
+  },
+  {
+    date: '2026-12-22',
     title: 'Notes no longer change wording while you read',
     body: 'About a third of the paragraphs in a page’s notes used to be reworded a moment after they appeared, as Hebrew names were swapped in. Every note is now final when it appears. talmud.dev and tanach.dev follow one style in English, French and Spanish: the Hebrew first with your language in parentheses, then the Hebrew alone. Names keep one spelling, and Tanach’s word cards and commentators follow the same style.',
     pr: 1031,

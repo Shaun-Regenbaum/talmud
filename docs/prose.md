@@ -15,6 +15,14 @@ One function does this: `formatProse` in `packages/core/src/text/prose.ts`. Save
 
 When no rule is sure which words a Hebrew parenthesis belongs to, the text stays as the model wrote it.
 
+## Getting the order right before a note is saved
+
+The rules above cannot always tell where a phrase starts. In "ate the unleavened bread (מצה)", is it "bread" or "unleavened bread"? That takes a judgment, so it is made once, on the server, before a new note is saved (`packages/talmud/src/worker/word-order.ts`). A small model picks the phrase from a list, or says the Hebrew is not a translation. It never writes text. When it is not sure, or cannot be reached, the note is saved as it was written.
+
+Only sentences are changed. Titles, suggested questions and other short labels are left out, because the site finds other notes by their exact words.
+
+`packages/talmud/scripts/word-order` runs the same step over notes saved before it existed.
+
 ## Why text never changes after it is drawn
 
 Earlier versions drew a paragraph, then asked the server about it, then drew it again. A third of the paragraphs on a page changed wording while people were reading them.
@@ -41,6 +49,7 @@ All in `packages/core/src/text/`:
 | `mentions.ts` | The rule for first and later mentions. |
 | `pairs.ts` | Which words a Hebrew parenthesis belongs to, and what one paragraph teaches the rest of the page. |
 | `glosses.ts` | Dropping a meaning that was already given. |
+| `wordOrder.ts` | Finding a mention that is still backwards, and turning it round. Used when a note is saved. |
 | `hebraize.ts` | Known spellings of terms, works and commentators, and small repairs. |
 | `knownPairs.ts` | Phrases and their Hebrew, collected from our own saved notes. |
 
