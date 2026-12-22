@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    title: 'A simpler API tab on the Analytics page',
+    body: '"Who calls the API" is now one line a caller: its name, what kind of caller it is in two or three words, and whose network it came from. Everything about the MCP is in one box, with a switch between what assistants asked for, their latest runs, and failures. On the Study journeys tab the steps of a journey are named like the features: "Daf shown", "Next pressed".',
+    pr: 1032,
+  },
+  {
+    date: '2026-12-22',
     title: 'Analytics says what readers and assistants actually did',
     body: 'On the Study journeys tab each row is now named for what happened, in the words on the page: "Daf opened", "Tidbit opened", "Word tapped for its translation". On the API tab, the MCP section lists what assistants asked for in plain words, such as "Every daf where a sage appears", and shows the latest runs one by one. It keeps the kind of request only, never the code or which daf or verse was asked about.',
     pr: 1030,
