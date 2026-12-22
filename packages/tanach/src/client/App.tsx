@@ -40,7 +40,12 @@ import {
 } from 'solid-js';
 import { BOOKS, isBook, SECTIONS, type Section } from '../lib/books.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
-import type { ParshaFlowSection, ParshaStudy, WeeklyParsha } from '../lib/parsha.ts';
+import {
+  type ParshaFlowSection,
+  type ParshaStudy,
+  parshaQuery,
+  type WeeklyParsha,
+} from '../lib/parsha.ts';
 import { proseIn, proseText } from '../lib/prose';
 import { alignHref, changelogHref, chapterHref, pageHref } from '../lib/routes.ts';
 import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts';
@@ -475,6 +480,21 @@ export function App(props: AppProps = {}): JSX.Element {
   // stands in for the selected move's highlight; leaving restores the selection.
   const [parshaHover, setParshaHover] = createSignal<ParshaFlowSection | null>(null);
 
+  // A verse to bring into view and highlight for a few seconds, once its
+  // chapter is on screen: where the week's portion starts, or a place named in
+  // a word card.
+  const [jumpTo, setJumpTo] = createSignal<{ book: string; chapter: number; verse: number } | null>(
+    null,
+  );
+  // A portion often starts partway through a chapter, below the end of last
+  // week's. One that starts at verse 1 needs no scrolling.
+  const jumpToPortion = (weekly: WeeklyParsha) =>
+    setJumpTo(
+      weekly.startVerse > 1
+        ? { book: weekly.book, chapter: weekly.chapter, verse: weekly.startVerse }
+        : null,
+    );
+
   // A bare visit (no chapter in the address) waits for this week's portion
   // unless the reader chooses a passage.
   const [awaitingDefault, setAwaitingDefault] = createSignal(!routeBook);
@@ -549,6 +569,7 @@ export function App(props: AppProps = {}): JSX.Element {
         setLoc(next);
         // Replace, not push: Back should leave the site, not return to a blank default.
         syncUrl(next, { replace: true });
+        jumpToPortion(weekly);
       }
       // If the calendar is unreachable we fall back to Genesis 1, and the
       // address stays bare so a reload tries the week's portion again.
@@ -1159,6 +1180,7 @@ export function App(props: AppProps = {}): JSX.Element {
     setInspectOpen(false);
     const alreadyThere = loc().book === weekly.book && loc().chapter === weekly.chapter;
     goto(weekly.book, weekly.chapter);
+    jumpToPortion(weekly);
     if (alreadyThere) setPerekPill('parsha');
     else queueMicrotask(() => setPerekPill('parsha'));
   };
@@ -1183,7 +1205,10 @@ export function App(props: AppProps = {}): JSX.Element {
   };
   const [parshaStudy] = createResource(
     () => (perekPill() === 'parsha' && parsha() ? parsha()?.ref : undefined),
-    () => fetchPill<ParshaStudy>(`/api/parsha-study?loc=${inIsrael() ? 'israel' : 'diaspora'}`),
+    (ref) =>
+      fetchPill<ParshaStudy>(
+        `/api/parsha-study?${parshaQuery(inIsrael() ? 'israel' : 'diaspora', ref)}`,
+      ),
   );
   const [geography, { refetch: retryGeography }] = createResource(
     () => (perekPill() === 'geography' ? chapterKey() : undefined),
@@ -1227,23 +1252,39 @@ export function App(props: AppProps = {}): JSX.Element {
   };
   // A place named in a word card ("Isaiah 34:11") opens that verse: switch to
   // its chapter, scroll to it and keep it highlighted for a few seconds.
-  const [jumpTo, setJumpTo] = createSignal<{ book: string; chapter: number; verse: number } | null>(
-    null,
-  );
-  let jumpTimer: ReturnType<typeof setTimeout> | undefined;
   const openPlace = (ref: string) => {
     const m = /^(.+) (\d+):(\d+)$/.exec(ref);
     if (!m || !BOOKS.some((b) => b.name === m[1])) return;
     const target = { book: m[1], chapter: Number(m[2]), verse: Number(m[3]) };
     setLens(null);
     setJumpTo(target);
-    clearTimeout(jumpTimer);
-    jumpTimer = setTimeout(() => setJumpTo(null), 6000);
     if (target.book !== loc().book || target.chapter !== loc().chapter) {
       update({ book: target.book, chapter: target.chapter });
     }
   };
-  // Once the target chapter is on screen, scroll to the verse.
+  // Once the target chapter is on screen, scroll to the verse. The highlight's
+  // few seconds start then, so a slow chapter still gets them. The text is laid
+  // out again as labels and word notes arrive, so the scroll repeats until the
+  // reader moves the page themselves.
+  let landed: object | null = null;
+  let jumpTimer: ReturnType<typeof setTimeout> | undefined;
+  let readerMoved = false;
+  onSettled(() => {
+    const moved = () => {
+      readerMoved = true;
+    };
+    const signs = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+    for (const sign of signs) window.addEventListener(sign, moved, { passive: true });
+    return () => {
+      clearTimeout(jumpTimer);
+      for (const sign of signs) window.removeEventListener(sign, moved);
+    };
+  });
+  // Leaving for another chapter drops a jump that has not happened yet.
+  createEffect(chapterKey, (key) => {
+    const j = untrack(jumpTo);
+    if (key && j && (key.book !== j.book || key.chapter !== j.chapter)) setJumpTo(null);
+  });
   createEffect(
     () => {
       const j = jumpTo();
@@ -1253,12 +1294,20 @@ export function App(props: AppProps = {}): JSX.Element {
     },
     ({ j, chapter }) => {
       if (!j || !chapter || chapter.book !== j.book || chapter.chapter !== j.chapter) return;
+      if (landed !== j) {
+        landed = j;
+        readerMoved = false;
+        clearTimeout(jumpTimer);
+        // Only this jump: a newer one may be waiting for its chapter by then.
+        jumpTimer = setTimeout(() => setJumpTo((cur) => (cur === j ? null : cur)), 6000);
+      }
       requestAnimationFrame(() =>
-        requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (readerMoved || jumpTo() !== j) return;
           scrollBand
             ?.querySelector(`.vtext[data-vn="${j.verse}"]`)
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-        ),
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }),
       );
     },
   );

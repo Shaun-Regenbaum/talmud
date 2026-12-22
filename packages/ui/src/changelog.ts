@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    title: 'Tanach opens where this week’s parsha starts',
+    body: 'tanach.dev used to open at the top of the chapter, even when the parsha starts partway through it. It now scrolls to the first verse of the parsha and highlights it for a few seconds. The new parsha also appears as soon as it is Sunday where you are. Before, it could be hours late.',
+  },
+  {
+    date: '2026-12-22',
     title: 'Notes no longer change wording while you read',
     body: 'About a third of the paragraphs in a page’s notes used to be reworded a moment after they appeared, as Hebrew names were swapped in. Every note is now final when it appears. talmud.dev and tanach.dev follow one style in English, French and Spanish: the Hebrew first with your language in parentheses, then the Hebrew alone. Names keep one spelling, and Tanach’s word cards and commentators follow the same style.',
     pr: 1031,

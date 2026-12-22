@@ -26,6 +26,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { aiUnavailableMessage, classifyAiUnavailable } from '@corpus/core/llm/ai-status';
 import { costSplitUsd } from '@corpus/core/llm/pricing';
 import { flattenPieces } from '@corpus/core/sefaria/client';
+import { visitorTimeZone } from '@corpus/core/sefaria/local-day';
 import type { StoredArtifact } from '@corpus/core/store/envelope';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
@@ -446,16 +447,23 @@ app.get('/api/tidbit/:book/:chapter', async (c) => {
   });
 });
 
+/** This week's portion for the visitor: their own calendar day, and Israel's or
+ *  the Diaspora's reading (?loc=israel). */
+function visitorParsha(c: Context<{ Bindings: Env }>): Promise<WeeklyParsha | null> {
+  return currentParsha(c.env.CACHE, {
+    israel: c.req.query('loc') === 'israel',
+    timeZone: visitorTimeZone(c.req.raw),
+    waitUntil: (promise) => c.executionCtx.waitUntil(promise),
+  });
+}
+
 // This week's Torah portion (parashat hashavua), from Sefaria's calendar.
-// Returns the parsha name + the book/chapter it starts at, so the reader can
-// jump straight there. Cached ~6h (it only changes on Shabbat).
+// Returns the parsha name + the verse it starts at, so the reader can jump
+// straight there. It changes when the visitor's Sunday begins.
 app.get('/api/parsha', async (c) => {
-  const israel = c.req.query('loc') === 'israel';
   let parsha: WeeklyParsha | null;
   try {
-    parsha = await currentParsha(c.env.CACHE, israel, (promise) =>
-      c.executionCtx.waitUntil(promise),
-    );
+    parsha = await visitorParsha(c);
   } catch (e) {
     return c.json({ error: `Calendar fetch failed: ${(e as Error).message}` }, 502);
   }
@@ -467,12 +475,9 @@ app.get('/api/parsha', async (c) => {
 // reading, spanning chapter boundaries. The route injects the calendar
 // identity and deterministic display refs around the producer's semantic map.
 app.get('/api/parsha-study', async (c) => {
-  const israel = c.req.query('loc') === 'israel';
   let parsha: WeeklyParsha | null;
   try {
-    parsha = await currentParsha(c.env.CACHE, israel, (promise) =>
-      c.executionCtx.waitUntil(promise),
-    );
+    parsha = await visitorParsha(c);
   } catch (e) {
     return c.json({ error: `Calendar fetch failed: ${(e as Error).message}` }, 502);
   }
@@ -568,12 +573,9 @@ async function resolveParshaSection(
 > {
   if (!/^\d+$/.test(rawSection)) return c.json({ error: 'Bad parsha section' }, 400);
   const sectionIndex = Number(rawSection);
-  const israel = c.req.query('loc') === 'israel';
   let parsha: WeeklyParsha | null;
   try {
-    parsha = await currentParsha(c.env.CACHE, israel, (promise) =>
-      c.executionCtx.waitUntil(promise),
-    );
+    parsha = await visitorParsha(c);
   } catch (e) {
     return c.json({ error: `Calendar fetch failed: ${(e as Error).message}` }, 502);
   }

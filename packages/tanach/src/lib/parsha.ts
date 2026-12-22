@@ -145,6 +145,13 @@ export interface ParshaThread {
 
 const PARSHA_REF_RE = /^(.+?)\s+(\d+):(\d+)\s*[-–—]\s*(?:(\d+):)?(\d+)$/;
 
+/** The options for a request about the weekly portion. The server works out the
+ *  portion itself. Naming it here keeps the browser from answering with the
+ *  copy it saved for last week's. */
+export function parshaQuery(location: 'israel' | 'diaspora', ref: string): string {
+  return new URLSearchParams({ loc: location, portion: ref }).toString();
+}
+
 /** Parse the single-book range shape Sefaria uses for the weekly Torah portion. */
 export function parseParshaRef(ref: string): ParshaRange | null {
   const match = ref.trim().match(PARSHA_REF_RE);
