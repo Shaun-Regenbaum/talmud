@@ -72,7 +72,9 @@ const alignRequestSchema = z.object({
         .default('custom'),
     })
     .optional(),
-  matcher: z.enum(['jev', 'gemini-flash-lite', 'frontier']).default('jev'),
+  matcher: z
+    .enum(['jev', 'clef-2', 'clef-flash', 'gemini-decision-2', 'gemini-flash-lite', 'frontier'])
+    .default('jev'),
   cleanTranscript: z.boolean().optional(),
   smartNotes: z.boolean().optional(),
   geminiMode: z.enum(['batch', 'per-clause']).optional(),

@@ -166,7 +166,13 @@ export interface SmartNote {
   quote?: string;
 }
 
-export type MatcherBackend = 'jev' | 'gemini-flash-lite' | 'frontier';
+export type MatcherBackend =
+  | 'jev'
+  | 'clef-2'
+  | 'clef-flash'
+  | 'gemini-decision-2'
+  | 'gemini-flash-lite'
+  | 'frontier';
 
 export interface PipelineUsage {
   calls: number;

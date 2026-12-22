@@ -22,7 +22,6 @@ import {
   type JevResult,
   runJev,
 } from '@corpus/core/llm/jev';
-import type { LLMEnv } from '@corpus/core/llm/llm';
 import type {
   ClauseKind,
   PipelineUsage,
@@ -32,6 +31,12 @@ import type {
   TrackClause,
 } from '../types.ts';
 import {
+  type DecisionEnv,
+  type DecisionRunner,
+  decisionInputUsdPer1M,
+  resolveDecisionRunner,
+} from './decision-models.ts';
+import {
   advanceTrackerState,
   compactPreview,
   computeTrackAction,
@@ -40,24 +45,26 @@ import {
   type TrackerState,
 } from './state.ts';
 
+export type DecisionProvider = 'jev' | 'clef-2' | 'clef-flash' | 'gemini-decision-2';
+
 export interface JevMatcherOptions {
+  /** Which System One decision model to call (default: 'jev'). */
+  provider?: DecisionProvider;
   /** Minimum probability on the chosen segment to emit a match (default: 0.35). */
   minSegmentProb?: number;
   /** Minimum probability on a phrase to narrow below segment level (default: 0.25). */
   minPhraseProb?: number;
-  /** Maximum candidate segments offered in Call 1 (default: 80; hard Jev cap is 254). */
+  /** Maximum candidate segments offered in Call 1 (default: 50; hard cap 250). */
   maxSegments?: number;
-  /** Jev model override (default: 'jev-latest'). */
+  /** Model override (e.g. 'jev-latest'). */
   model?: string;
-  /** Optional runner injection for unit tests. */
+  /** Optional runner injection for unit tests or custom System One endpoints. */
   jevRunner?: <Q extends Record<string, JevQuestion>>(
-    env: LLMEnv,
+    env: DecisionEnv,
     opts: JevCallOptions<Q>,
   ) => Promise<JevResult<Q>>;
+  fetchImpl?: typeof fetch;
 }
-
-// TypeSafe Jev published rate: $0.042 per 1M input tokens, output free.
-const JEV_INPUT_USD_PER_1M = 0.042;
 
 const KIND_CRITERIA: Record<Exclude<ClauseKind, 'uncertain'>, string> = {
   reading:
@@ -79,13 +86,17 @@ export interface ClauseMatchResult {
 }
 
 export async function matchClauseWithJev(
-  env: LLMEnv,
+  env: DecisionEnv,
   index: SourceIndex,
   state: TrackerState,
   spoken: SpokenClause,
   options?: JevMatcherOptions,
 ): Promise<ClauseMatchResult> {
-  const runner = options?.jevRunner ?? runJev;
+  const provider: DecisionProvider = options?.provider ?? 'jev';
+  const runner: DecisionRunner =
+    options?.jevRunner ??
+    (provider === 'jev' ? runJev : resolveDecisionRunner(provider, options?.fetchImpl));
+  const usdPer1M = decisionInputUsdPer1M(provider);
   const minSegmentProb = options?.minSegmentProb ?? 0.35;
   const minPhraseProb = options?.minPhraseProb ?? 0.25;
   const maxSegments = Math.min(options?.maxSegments ?? 50, 250);
@@ -169,6 +180,9 @@ export async function matchClauseWithJev(
     }
   }
 
+  const currentSeg = state.currentSegmentId
+    ? index.segmentById.get(state.currentSegmentId)
+    : undefined;
   const baseState = {
     current_segment_id: state.currentSegmentId,
     recent_clauses: state.recent.slice(-4),
@@ -176,6 +190,9 @@ export async function matchClauseWithJev(
     segments: stateSegments,
     ...(canPackPhrase
       ? {
+          ...(currentSeg?.altText
+            ? { current_segment_translation: compactPreview(currentSeg.altText, 1200) }
+            : {}),
           current_segment_phrases: currentPhrases.map((p) => ({
             id: p.id,
             text: p.text,
@@ -219,7 +236,7 @@ export async function matchClauseWithJev(
   usage.inputTokens += res1.usage.input_tokens;
   usage.outputTokens += res1.usage.output_tokens;
   usage.totalLatencyMs += res1.elapsed_ms;
-  usage.estimatedCostUsd += (res1.usage.input_tokens / 1_000_000) * JEV_INPUT_USD_PER_1M;
+  usage.estimatedCostUsd += (res1.usage.input_tokens / 1_000_000) * usdPer1M;
 
   const kindAns = res1.answers.kind;
   const segAns = res1.answers.segment;
@@ -322,7 +339,7 @@ export async function matchClauseWithJev(
       usage.inputTokens += res2.usage.input_tokens;
       usage.outputTokens += res2.usage.output_tokens;
       usage.totalLatencyMs += res2.elapsed_ms;
-      usage.estimatedCostUsd += (res2.usage.input_tokens / 1_000_000) * JEV_INPUT_USD_PER_1M;
+      usage.estimatedCostUsd += (res2.usage.input_tokens / 1_000_000) * usdPer1M;
 
       const phAns = res2.answers.phrase;
       if (phAns.type === 'choice') {
@@ -370,7 +387,7 @@ export async function matchClauseWithJev(
           wordRange: pickedPhrase.wordRange,
           charRange: pickedPhrase.charRange,
           confidence,
-          reason: `jev ${kind} (${seg.ref}, p_seg=${segProb.toFixed(2)}, p_phr=${phraseProb.toFixed(2)})`,
+          reason: `${provider} ${kind} (${seg.ref}, p_seg=${segProb.toFixed(2)}, p_phr=${phraseProb.toFixed(2)})`,
         }
       : {
           docId: seg.docId,
@@ -381,7 +398,7 @@ export async function matchClauseWithJev(
           wordRange: null,
           charRange: [0, seg.text.length],
           confidence: Number(segProb.toFixed(3)),
-          reason: `jev ${kind} segment-level (${seg.ref}, p_seg=${segProb.toFixed(2)})`,
+          reason: `${provider} ${kind} segment-level (${seg.ref}, p_seg=${segProb.toFixed(2)})`,
         },
     validation: pickedPhrase ? 'verified_exact' : 'segment_only',
     matcherLatencyMs: usage.totalLatencyMs,

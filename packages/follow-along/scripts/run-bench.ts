@@ -78,6 +78,7 @@ async function main() {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
     CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID,
+    CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN,
     AI_GATEWAY_ID: process.env.AI_GATEWAY_ID,
     AI_GATEWAY_DISABLE: process.env.AI_GATEWAY_DISABLE,
   };

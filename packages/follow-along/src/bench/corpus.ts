@@ -174,7 +174,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     bucket: 'structured-text',
     soferId: '57937034-1290-4a01-bcea-6fa3f4b21a2a',
     audioUrl: 'https://media.ou.org/torah/4147/119454/119454.mp3',
-    knownRefs: ['Leviticus 11:1-32'],
+    knownRefs: ['Leviticus 10:16-20'],
     includeRashi: true,
     speaker: 'Rabbi Shaul Aryeh Rosenberg',
   },

@@ -1,3 +1,4 @@
+export * from './align/decision-models.ts';
 export * from './align/frontier-matcher.ts';
 export * from './align/gemini-matcher.ts';
 export * from './align/jev-matcher.ts';

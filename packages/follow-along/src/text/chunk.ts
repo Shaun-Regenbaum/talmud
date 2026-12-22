@@ -11,25 +11,26 @@ import type { SourceDocument, SourceIndex, SourcePhrase, SourceSegment } from '.
 import { stripHebrewMarks, tokenizeWords } from './normalize.ts';
 
 export interface PhraseChunkOptions {
-  /** Minimum words before breaking on strong punctuation (default: 4). */
+  /** Minimum words before breaking on punctuation or conjunctions (default: 3). */
   minWords?: number;
-  /** Target phrase length when breaking on commas/soft pauses (default: 9). */
+  /** Target phrase length for tight word-level highlighting (default: 6). */
   targetWords?: number;
-  /** Hard upper bound per phrase (default: 15). */
+  /** Hard upper bound per phrase (default: 10). */
   maxWords?: number;
 }
 
 const STRONG_BREAK = /[.!?:;׃]$/;
 const SOFT_BREAK = /[,—–-]$/;
+const HEBREW_SUBCLAUSE_STARTER = /^(אומר|אומרים|אמר|והוי|ואל|שֶׁהָיָה|וְנִתַּאי|וּקְנֵה|מַאי|תָּא|אֶלָּא|וְאִם|כִּי)$/;
 
 export function splitSegmentIntoPhrases(
   docId: string,
   segment: SourceSegment,
   options?: PhraseChunkOptions,
 ): SourcePhrase[] {
-  const minWords = options?.minWords ?? 4;
-  const targetWords = options?.targetWords ?? 9;
-  const maxWords = options?.maxWords ?? 15;
+  const minWords = options?.minWords ?? 3;
+  const targetWords = options?.targetWords ?? 6;
+  const maxWords = options?.maxWords ?? 10;
 
   const words = tokenizeWords(segment.text);
   if (words.length === 0) return [];
@@ -40,11 +41,11 @@ export function splitSegmentIntoPhrases(
   while (start < words.length) {
     const remaining = words.length - start;
     if (remaining <= maxWords) {
-      // Check if there is a clean strong break near the middle of a longer tail.
+      // Split a medium tail if there is a clean strong break or soft break near the middle.
       let cut = words.length;
-      if (remaining > targetWords + 2) {
+      if (remaining > targetWords) {
         for (let i = start + minWords - 1; i < words.length - minWords; i++) {
-          if (STRONG_BREAK.test(words[i].text)) {
+          if (STRONG_BREAK.test(words[i].text) || SOFT_BREAK.test(words[i].text)) {
             cut = i + 1;
             break;
           }
@@ -55,7 +56,7 @@ export function splitSegmentIntoPhrases(
       continue;
     }
 
-    // Look for a strong break in [minWords, maxWords], else a soft break near targetWords.
+    // Prefer strong punctuation, then soft punctuation, then Hebrew sub-clause starters.
     let cut = -1;
     for (let i = start + minWords - 1; i < Math.min(start + maxWords, words.length); i++) {
       if (STRONG_BREAK.test(words[i].text)) {
@@ -64,9 +65,18 @@ export function splitSegmentIntoPhrases(
       }
     }
     if (cut < 0) {
-      for (let i = start + targetWords - 2; i < Math.min(start + maxWords, words.length); i++) {
+      for (let i = start + minWords - 1; i < Math.min(start + maxWords, words.length); i++) {
         if (SOFT_BREAK.test(words[i].text)) {
           cut = i + 1;
+          if (cut - start >= targetWords - 2) break;
+        }
+      }
+    }
+    if (cut < 0) {
+      for (let i = start + minWords; i < Math.min(start + maxWords, words.length); i++) {
+        const plain = stripHebrewMarks(words[i].text).replace(/[.,:;!?]/g, '');
+        if (HEBREW_SUBCLAUSE_STARTER.test(plain) || HEBREW_SUBCLAUSE_STARTER.test(words[i].text)) {
+          cut = i;
           break;
         }
       }

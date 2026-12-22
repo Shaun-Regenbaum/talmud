@@ -11,7 +11,7 @@
  * 5. Post-processing (quote verification, flicker smoothing, chapters) + optional smart notes.
  */
 
-import type { LLMEnv, LLMModelId } from '@corpus/core/llm/llm';
+import type { LLMModelId } from '@corpus/core/llm/llm';
 import { loadPlainText, type PlainTextInput } from '../loaders/plain.ts';
 import { loadSefariaRefs, loadSefariaSheet } from '../loaders/sefaria.ts';
 import { discoverSefariaSources } from '../loaders/sefaria-search.ts';
@@ -28,19 +28,23 @@ import type {
   TrackClause,
   TrackOutput,
 } from '../types.ts';
+import type { DecisionEnv } from './decision-models.ts';
 import { alignBatchWithFrontier, cleanClausesWithSources } from './frontier-matcher.ts';
 import {
   DEFAULT_GEMINI_FAST_MODEL,
   matchBatchWithGemini,
   matchClauseWithGemini,
 } from './gemini-matcher.ts';
-import { type JevMatcherOptions, matchClauseWithJev } from './jev-matcher.ts';
+import {
+  type DecisionProvider,
+  type JevMatcherOptions,
+  matchClauseWithJev,
+} from './jev-matcher.ts';
 import { generateSmartNotes } from './notes.ts';
 import { extractChapters, postprocessTrack } from './postprocess.ts';
 import { createTrackerState } from './state.ts';
 
-export interface AsyncPipelineEnv extends LLMEnv {
-  GEMINI_API_KEY?: string;
+export interface AsyncPipelineEnv extends DecisionEnv {
   SOFER_API_KEY?: string;
 }
 
@@ -193,9 +197,19 @@ export async function runAsyncAlignment(
   const rawTrack: TrackClause[] = [];
   const batchSize = req.batchSize ?? 25;
 
-  if (matcher === 'jev') {
+  const isDecisionModel =
+    matcher === 'jev' ||
+    matcher === 'clef-2' ||
+    matcher === 'clef-flash' ||
+    matcher === 'gemini-decision-2';
+
+  if (isDecisionModel) {
     for (const clause of spokenClauses) {
-      const r = await matchClauseWithJev(env, index, state, clause, req.jevOptions);
+      const r = await matchClauseWithJev(env, index, state, clause, {
+        ...req.jevOptions,
+        provider: matcher as DecisionProvider,
+        fetchImpl,
+      });
       rawTrack.push(r.clause);
       addUsage(usage, r.usage);
     }
