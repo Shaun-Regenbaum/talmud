@@ -373,6 +373,8 @@ export function scaleSpacers(
 
 /** One column's printed lines, as saved: where they end, and which are set smaller to fit. */
 export interface PrintedColumn {
+  /** How many words (.daf-word) the column had when fitted. */
+  words: number;
   /** Indices of our words (.daf-word, in order) after which a printed line ends. */
   breaks: number[];
   /** Line index (0 = first) to font scale, for lines squeezed to fit. */
@@ -382,11 +384,13 @@ export interface PrintedColumn {
 /**
  * Our column's HTML with the printed lines applied: a <br class="daf-pl">
  * after each word that ends a printed line, each word tagged data-line with
- * its line, and squeezed lines' words set smaller. Needs DOMParser.
+ * its line, and squeezed lines' words set smaller. Null when the column no
+ * longer has the words it was fitted with. Needs DOMParser.
  */
-export function applyPrintedLines(html: string, column: PrintedColumn): string {
+export function applyPrintedLines(html: string, column: PrintedColumn): string | null {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   const words = doc.body.querySelectorAll<HTMLElement>('.daf-word');
+  if (words.length !== column.words) return null;
   const breaks = new Set(column.breaks);
   let line = 0;
   words.forEach((word, i) => {
@@ -441,4 +445,23 @@ export function printedOptions(plan: PrintedPlan, contentWidth: number): Partial
     fontSize: { main: o.fontSize.main * f, side: o.fontSize.side * f },
     lineHeight: { main: px64(o.lineHeight.main * f), side: px64(o.lineHeight.side * f) },
   };
+}
+
+/**
+ * All three columns with their printed lines applied, or null when any column
+ * no longer has the words the plan was fitted with (the text changed since).
+ */
+export function applyPrintedPlan(
+  columns: PrintedPlan['columns'],
+  texts: { main: string; inner: string; outer: string },
+): { main: string; inner: string; outer: string } | null {
+  const out = { ...texts };
+  for (const col of COLUMNS) {
+    const column = columns[col];
+    if (!column) continue;
+    const html = applyPrintedLines(texts[col], column);
+    if (html === null) return null;
+    out[col] = html;
+  }
+  return out;
 }

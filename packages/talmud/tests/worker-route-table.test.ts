@@ -127,6 +127,7 @@ const EXPECTED_ROUTES = [
   'GET /api/dafyomi/:tractate/:page',
   'GET /api/context/:tractate/:page',
   'POST /api/context/match',
+  'GET /api/daf-layout/:tractate/:page',
   'GET /api/daf/:tractate/:page',
   'POST /api/translate',
   'POST /api/word-info',

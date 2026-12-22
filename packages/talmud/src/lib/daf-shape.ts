@@ -1,4 +1,5 @@
 import type { DafShape } from './daf-render/core/markup';
+import type { PrintedPlan } from './daf-render/core/printed';
 
 /**
  * A page's saved shape: what a server needs to send the daf already drawn.
@@ -10,7 +11,7 @@ import type { DafShape } from './daf-render/core/markup';
  * measure again: until then the server keeps drawing the old shape, and the
  * reader replaces it with its own a second later.
  */
-export const DAF_SHAPE_VERSION = 1;
+export const DAF_SHAPE_VERSION = 2;
 
 /** The layout width shapes are measured at: phones always, wide windows too. */
 export const DAF_SHAPE_WIDTH = 520;
@@ -26,7 +27,25 @@ export interface SavedDafShape {
   fingerprint: string;
   measuredAt: string;
   shape: DafShape;
+  /**
+   * The page's layout from the printed Vilna page, when TorahLM publishes the
+   * page and our text matches it (src/lib/daf-render/core/printed.ts). The
+   * shape above is then this plan, drawn.
+   */
+  printed?: PrintedPlan;
 }
+
+/** What /api/daf-layout answers: a page's print plan and the text it was fitted to. */
+export interface DafLayoutAnswer {
+  tractate: string;
+  page: string;
+  fingerprint: string;
+  printed: PrintedPlan;
+}
+
+/** The reader's request for a page's print plan. */
+export const dafLayoutApiPath = (tractate: string, page: string) =>
+  `/api/daf-layout/${encodeURIComponent(tractate)}/${page}`;
 
 export const dafShapeKey = (tractate: string, page: string) =>
   `daf-shape:v${DAF_SHAPE_VERSION}:${tractate}:${page}`;

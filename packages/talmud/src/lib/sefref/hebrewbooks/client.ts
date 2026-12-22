@@ -105,8 +105,10 @@ async function fetchHebrewBooksDafOnce(
   const html = await res.text();
   return {
     main: extractShastext(html, 2),
-    rashi: extractShastext(html, 3),
-    tosafot: extractShastext(html, 4),
+    // Shekalim (the Yerushalmi tractate printed in the Vilna Shas) has its two
+    // commentaries in blocks 9 and 10, in Rashi's and Tosafot's places.
+    rashi: extractShastext(html, 3) || extractShastext(html, 9),
+    tosafot: extractShastext(html, 4) || extractShastext(html, 10),
   };
 }
 
@@ -161,7 +163,7 @@ export async function fetchHebrewBooksDaf(
  * </div>, and — if the block's own closing </div> is missing — fall back to
  * everything up to that </fieldset>. Returns '' if the block isn't found.
  */
-export function extractShastext(html: string, n: 2 | 3 | 4): string {
+export function extractShastext(html: string, n: 2 | 3 | 4 | 9 | 10): string {
   const className = `shastext${n}`;
   const startRe = new RegExp(`<div\\s+class="${className}"[^>]*>`, 'i');
   const startMatch = startRe.exec(html);

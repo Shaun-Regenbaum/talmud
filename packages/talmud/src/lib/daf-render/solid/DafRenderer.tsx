@@ -11,7 +11,7 @@ import {
   sideColumnClass,
 } from '../core/markup';
 import { type PartialDafOptions, resolveOptions } from '../core/options';
-import { applyPrintedLines, type PrintedPlan, printedOptions, scaleSpacers } from '../core/printed';
+import { applyPrintedPlan, type PrintedPlan, printedOptions, scaleSpacers } from '../core/printed';
 import type { Amud } from '../core/types';
 
 import '../styles.css';
@@ -59,8 +59,22 @@ if (typeof document !== 'undefined') {
 }
 
 export function DafRenderer(props: DafRendererProps): JSX.Element {
-  const options = createMemo(() => {
+  // The print plan, with its line breaks applied to this text. Null when there
+  // is no plan, or the text no longer has the words the plan was fitted to:
+  // the page is then measured as usual.
+  const planned = createMemo(() => {
     const plan = props.printed;
+    if (!plan) return null;
+    const texts = applyPrintedPlan(plan.columns, {
+      main: props.main,
+      inner: props.inner,
+      outer: props.outer,
+    });
+    return texts ? { plan, texts } : null;
+  });
+
+  const options = createMemo(() => {
+    const plan = planned()?.plan;
     if (!plan) return resolveOptions(props.options);
     const width = props.options?.contentWidth ?? plan.width;
     return resolveOptions({ ...props.options, ...printedOptions(plan, width) });
@@ -69,20 +83,13 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
   // A page laid out from the print: its own line breaks and spacers.
   const printedLayout = createMemo<{ texts: DafShape['texts']; layout: LayoutResult } | null>(
     () => {
-      const plan = props.printed;
-      if (!plan) return null;
+      const p = planned();
+      if (!p) return null;
+      const { plan, texts } = p;
       const o = options();
       const f = o.contentWidth / plan.width;
-      const column = (html: string, which: 'main' | 'inner' | 'outer') => {
-        const lines = plan.columns[which];
-        return lines ? applyPrintedLines(html, lines) : html;
-      };
       return {
-        texts: {
-          main: column(props.main, 'main'),
-          inner: column(props.inner, 'inner'),
-          outer: column(props.outer, 'outer'),
-        },
+        texts,
         layout: {
           spacers: scaleSpacers(plan.spacers, f, plan.options.lineHeight.side),
           totalHeight: plan.totalHeight * f,
@@ -185,7 +192,7 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
 
   return (
     <div class={dafRootClass(shape()?.spacers)} style={rootStyle()} ref={rootRef}>
-      <Show when={!fontsReady() && !props.savedShape && !props.printed}>
+      <Show when={!fontsReady() && !props.savedShape && !planned()}>
         <div style={{ padding: '1rem', color: '#888', 'font-style': 'italic' }}>Loading fonts…</div>
       </Show>
 

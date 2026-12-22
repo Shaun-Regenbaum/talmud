@@ -54,6 +54,7 @@ describe('source-cache keys — byte-exact contract', () => {
     p = '2a';
   it('reproduces every key exactly, raw tractate:page (no slug)', () => {
     expect(keyForHebrewBooks(t, p)).toBe('hb:v2:Berakhot:2a');
+    expect(keyForHebrewBooks('Shekalim', '22b')).toBe('hb:v3:Shekalim:22b');
     expect(keyForSefariaBundle(t, p)).toBe('sefaria-bundle:v5:Berakhot:2a');
     expect(keyForSefariaSegments(t, p)).toBe('sefaria-seg:v1:Berakhot:2a');
     expect(keyForRishonim(t, p)).toBe('rishonim:v4:Berakhot:2a');

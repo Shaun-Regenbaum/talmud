@@ -791,6 +791,22 @@ body.dev-panel-open .daf-page {
   right: 0;
   visibility: hidden;
 }
+/* The credit under a daf laid out from the printed page (TorahLM's terms).
+   Its height is fixed so the server's drawing reserves the same room
+   (LAYOUT_CREDIT_HEIGHT in src/worker/daf-shell.ts). */
+.daf-credit {
+  box-sizing: border-box;
+  height: 24px;
+  margin: 0;
+  padding-top: 8px;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.daf-credit-link {
+  color: inherit;
+}
 .ssr-daf-header {
   height: 72px;
   margin-bottom: 16px;

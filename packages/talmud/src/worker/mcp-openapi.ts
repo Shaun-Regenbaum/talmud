@@ -132,6 +132,22 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
       get: { summary: 'Liveness check.', responses: { '200': { description: '{ ok: true }' } } },
     },
 
+    '/api/daf-layout/{tractate}/{page}': {
+      get: {
+        summary: "A daf's layout from the printed Vilna page, when one is saved.",
+        description:
+          'Returns { tractate, page, fingerprint, printed }: the print plan the reader draws the daf from ' +
+          '(line breaks by word, spacer heights, type sizes) and the fingerprint of the daf ' +
+          'text it was fitted to. Line layout made by TorahApp (credit and link in printed.credit). ' +
+          '404 when the page has no printed layout.',
+        parameters: [tractate, page],
+        responses: {
+          '200': { description: '{ tractate, page, fingerprint, printed }' },
+          '404': { description: 'No printed layout for this page.' },
+        },
+      },
+    },
+
     '/api/daf/{tractate}/{page}': {
       get: {
         summary: 'Full daf text: Gemara + Rashi + Tosafot, segmented (he/en).',

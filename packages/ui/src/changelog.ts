@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-22',
+    title: 'The daf follows the printed page, line by line',
+    body: 'On most pages each line of the Gemara, Rashi and Tosafot now ends on the same word as in the printed Vilna Shas, and the columns step in and out where the print does. Rashi and Tosafot are a little smaller next to the Gemara, as in print. The line layout comes from TorahApp and is credited under the daf. Shekalim shows its two commentaries again.',
+  },
+  {
     date: '2026-12-21',
     title: 'A quieter offer of the guided tour',
     body: 'New visitors to talmud.dev and tanach.dev used to see a tinted bar with a filled red button offering the tour. It is now one small line of grey text with a plain link, "New here? Take the one-minute tour", and an × that hides it for good. Nothing pops up and nothing covers the text.',

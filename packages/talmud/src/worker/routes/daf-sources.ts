@@ -18,6 +18,7 @@ import { notesRefusal } from '../../lib/yerushalmi-trial';
 import { keyForCtxMatch, keyForReferences } from '../cache-keys';
 import { aiMatchToSegments } from '../context-match';
 import { collectContext, type SourceTiming } from '../context-providers';
+import { dafLayoutFor } from '../daf-shell';
 import { readJsonBody } from '../http-helpers';
 import { kvGetJSONAs } from '../kv-json';
 import {
@@ -213,6 +214,15 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
     } catch (err) {
       return c.json({ error: String(err) }, 502);
     }
+  });
+
+  // A page's layout from the printed Vilna page, when there is one (the
+  // shape tool saves it: scripts/daf-shape). The reader draws the daf from it.
+  app.get('/api/daf-layout/:tractate/:page', async (c) => {
+    const answer = await dafLayoutFor(c.env, c.req.param('tractate'), c.req.param('page'));
+    if (!answer) return c.json({ error: 'no printed layout for this page' }, 404);
+    c.header('cache-control', 'public, max-age=3600');
+    return c.json(answer);
   });
 
   app.get('/api/daf/:tractate/:page', async (c) => {

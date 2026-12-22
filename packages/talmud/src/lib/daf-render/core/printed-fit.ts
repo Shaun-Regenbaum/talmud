@@ -7,7 +7,7 @@
 import { dafHtml } from './markup';
 import { resolveOptions } from './options';
 import {
-  applyPrintedLines,
+  applyPrintedPlan,
   blockWords,
   COLUMNS,
   type Column,
@@ -74,7 +74,7 @@ export function fitPrinted(
     // Our text must be the print's text, give or take a few words: the print's
     // line breaks cannot place words it does not have.
     if (m.oursFound < MIN_FOUND || m.printFound < MIN_FOUND) return null;
-    columns[col] = { breaks: m.breaks };
+    columns[col] = { words: ours[col].length, breaks: m.breaks };
   }
   const printedBlocks = {
     main: page.blocks[match.main],
@@ -100,11 +100,7 @@ export function fitPrinted(
         side: settings.fontSize.side * scale.side,
       },
     });
-    const drawn = {
-      main: columns.main ? applyPrintedLines(texts.main, columns.main) : texts.main,
-      inner: columns.inner ? applyPrintedLines(texts.inner, columns.inner) : texts.inner,
-      outer: columns.outer ? applyPrintedLines(texts.outer, columns.outer) : texts.outer,
-    };
+    const drawn = applyPrintedPlan(columns, texts) ?? texts;
     host.innerHTML = dafHtml({ texts: drawn, spacers, totalHeight }, options, amud);
     return host.querySelector('.daf-root') as HTMLElement;
   };

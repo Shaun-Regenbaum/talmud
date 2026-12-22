@@ -17,7 +17,7 @@ import { layoutWithImages } from '../../src/lib/daf-render/core/layout-images';
 import { dafHtml } from '../../src/lib/daf-render/core/markup';
 import { type PartialDafOptions, resolveOptions } from '../../src/lib/daf-render/core/options';
 import {
-  applyPrintedLines,
+  applyPrintedPlan,
   COLUMNS,
   type Column,
   type PrintedPage,
@@ -90,15 +90,8 @@ window.layoutLines = async (pages, settings) => {
         if (!report) throw new Error('no print plan');
         // Draw from the saved plan alone, as the reader does.
         const plan = JSON.parse(JSON.stringify(report.plan)) as typeof report.plan;
-        const drawn = {
-          main: texts.main,
-          inner: texts.inner,
-          outer: texts.outer,
-        };
-        for (const col of COLUMNS) {
-          const column = plan.columns[col];
-          if (column) drawn[col] = applyPrintedLines(drawn[col], column);
-        }
+        const drawn = applyPrintedPlan(plan.columns, texts);
+        if (!drawn) throw new Error('plan does not fit the text');
         host.innerHTML = dafHtml(
           { texts: drawn, spacers: plan.spacers, totalHeight: plan.totalHeight },
           resolveOptions(printedOptions(plan, s.width)),

@@ -3,6 +3,11 @@
  * the way DafViewer does before drawing. measure.mjs loads this page in a
  * headless browser and calls window.measureDafShapes with a list of pages.
  * It only reads /api/daf, the daf text, so it cannot start note writing.
+ *
+ * When the printed page's layout is on hand (/print/, from fetch-print.mjs),
+ * the page is fitted to it (core/printed-fit.ts) and the plan is saved with
+ * the shape; the reader then draws the daf from the plan. Otherwise the shape
+ * is measured as before.
  */
 import '@corpus/ui/tokens.css';
 import '@corpus/ui/themes/talmud.css';
@@ -12,6 +17,8 @@ import type { ReaderDaf } from '../../src/client/dafCommentary';
 import { prepareDafTexts } from '../../src/client/prepareDaf';
 import { layoutWithImages } from '../../src/lib/daf-render/core/layout-images';
 import { resolveOptions } from '../../src/lib/daf-render/core/options';
+import { applyPrintedPlan, type PrintedPage } from '../../src/lib/daf-render/core/printed';
+import { fitPrinted } from '../../src/lib/daf-render/core/printed-fit';
 import {
   DAF_SHAPE_MAIN_WIDTH,
   DAF_SHAPE_VERSION,
@@ -29,6 +36,43 @@ const fonts = [
   '10.5px "Mekorot Vilna"',
 ];
 
+/**
+ * The largest type a printed page is tried at, in px at DAF_SHAPE_WIDTH. The
+ * fit shrinks it until the printed lines fit (scripts/daf-bench measured the
+ * Gemara fitting at about 14px and Rashi and Tosafot at about 9px).
+ */
+const PRINT_FONT = { main: 14, side: 10.5 };
+
+/** TorahLM's name for a tractate: "Bava Kamma" is bava_kamma. */
+const printId = (tractate: string) => tractate.toLowerCase().replace(/ /g, '_');
+
+interface PrintedAnswer {
+  data: PrintedPage;
+  attribution: { names?: string[]; link: string };
+}
+
+async function printedPage(tractate: string, page: string): Promise<PrintedAnswer | null> {
+  const res = await fetch(`/print/${printId(tractate)}/${page}.json`);
+  if (!res.ok) return null;
+  try {
+    return (await res.json()) as PrintedAnswer;
+  } catch {
+    return null;
+  }
+}
+
+/** A box the size of the daf, off screen, for fitting pages in. */
+function fitHost(): HTMLElement {
+  let host = document.getElementById('fit-host');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'fit-host';
+    host.style.cssText = `position:absolute;left:-10000px;top:0;width:${DAF_SHAPE_WIDTH}px`;
+    document.body.append(host);
+  }
+  return host;
+}
+
 async function measureOne(
   tractate: string,
   page: string,
@@ -43,18 +87,38 @@ async function measureOne(
     mainWidth: DAF_SHAPE_MAIN_WIDTH,
   });
   const amud = page.endsWith('b') ? 'b' : 'a';
-  const { texts, layout } = layoutWithImages(
-    { main: prepared.main, inner: prepared.inner, outer: prepared.outer },
-    options,
-    amud,
-  );
-  return {
+  const base = {
     version: DAF_SHAPE_VERSION,
     tractate,
     page,
     width: DAF_SHAPE_WIDTH,
     fingerprint: await dafTextFingerprint(d),
     measuredAt: new Date().toISOString(),
+  };
+  const print = await printedPage(tractate, page);
+  if (print) {
+    const report = fitPrinted(fitHost(), print.data, prepared, amud, {
+      width: DAF_SHAPE_WIDTH,
+      fontSize: PRINT_FONT,
+      credit: { name: print.attribution.names?.[0] ?? 'TorahApp', link: print.attribution.link },
+    });
+    const texts = report && applyPrintedPlan(report.plan.columns, prepared);
+    if (report && texts) {
+      const { plan } = report;
+      return {
+        ...base,
+        shape: { texts, spacers: plan.spacers, totalHeight: plan.totalHeight },
+        printed: plan,
+      };
+    }
+  }
+  const { texts, layout } = layoutWithImages(
+    { main: prepared.main, inner: prepared.inner, outer: prepared.outer },
+    options,
+    amud,
+  );
+  return {
+    ...base,
     shape: { texts, spacers: layout.spacers, totalHeight: layout.totalHeight },
   };
 }
