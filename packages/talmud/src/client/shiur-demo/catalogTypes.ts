@@ -60,6 +60,13 @@ export interface DemoClause {
   } | null;
 }
 
+export interface AnchorSourceExcerpt {
+  ref: string;
+  he?: string;
+  en?: string;
+  url: string;
+}
+
 export interface DemoContextualAnchor {
   id: string;
   clauseId: number;
@@ -70,6 +77,9 @@ export interface DemoContextualAnchor {
   term: string;
   title: string;
   body: string;
+  whyHere?: string;
+  deeperContext?: string;
+  sourceExcerpt?: AnchorSourceExcerpt;
   docId?: string;
   segmentId?: string;
   ref?: string;

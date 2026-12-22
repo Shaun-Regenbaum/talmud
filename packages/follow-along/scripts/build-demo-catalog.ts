@@ -16,6 +16,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {
+  flattenPieces,
+  pickV3Version,
+  SEFARIA_API_BASE,
+  type SefariaV3Response,
+} from '@corpus/core/sefaria/client';
 import { runAsyncAlignment } from '../src/align/pipeline.ts';
 import { applyHighlightLayers } from '../src/align/postprocess.ts';
 import { BENCHMARK_CORPUS, type BenchmarkShiur, type CorpusBucket } from '../src/bench/corpus.ts';
@@ -23,6 +29,7 @@ import { scoreTrack } from '../src/bench/metrics.ts';
 import { loadSefariaRefs } from '../src/loaders/sefaria.ts';
 import { discoverSefariaSources } from '../src/loaders/sefaria-search.ts';
 import { buildSourceIndex } from '../src/text/chunk.ts';
+import { stripHtml } from '../src/text/normalize.ts';
 import type {
   AnchorOpportunityKind,
   SourceDocument,
@@ -41,6 +48,13 @@ const EDGE_URL = (
 ).replace(/\/$/, '');
 const GEMINI_KEY = process.env.GEMINI_API_KEY ?? '';
 
+export interface AnchorSourceExcerpt {
+  ref: string;
+  he?: string;
+  en?: string;
+  url: string;
+}
+
 export interface DemoContextualAnchor {
   id: string;
   clauseId: number;
@@ -52,6 +66,9 @@ export interface DemoContextualAnchor {
   term: string;
   title: string;
   body: string;
+  whyHere?: string;
+  deeperContext?: string;
+  sourceExcerpt?: AnchorSourceExcerpt;
   docId?: string;
   segmentId?: string;
   ref?: string;
@@ -129,10 +146,59 @@ function extractJson(raw: string): string {
   return s >= 0 && e > s ? raw.slice(s, e + 1) : raw.trim();
 }
 
+/** Fetch a real, verified primary-source excerpt from Sefaria's live v3 API. Never invents text. */
+const sefariaExcerptCache = new Map<string, AnchorSourceExcerpt | null>();
+
+async function fetchVerifiedSefariaExcerpt(ref: string): Promise<AnchorSourceExcerpt | null> {
+  const clean = ref.trim();
+  if (!clean) return null;
+  if (sefariaExcerptCache.has(clean)) return sefariaExcerptCache.get(clean) ?? null;
+  try {
+    const url = `${SEFARIA_API_BASE}/v3/texts/${encodeURIComponent(clean)}?version=hebrew&version=english&return_format=text_only`;
+    const resp = await fetch(url);
+    if (!resp.ok) {
+      sefariaExcerptCache.set(clean, null);
+      return null;
+    }
+    const data = (await resp.json()) as SefariaV3Response & { ref?: string; error?: string };
+    if (data.error) {
+      sefariaExcerptCache.set(clean, null);
+      return null;
+    }
+    const hePieces = flattenPieces(pickV3Version(data.versions ?? [], 'he'))
+      .map(stripHtml)
+      .filter(Boolean);
+    const enPieces = flattenPieces(pickV3Version(data.versions ?? [], 'en'))
+      .map(stripHtml)
+      .filter(Boolean);
+    if (hePieces.length === 0 && enPieces.length === 0) {
+      sefariaExcerptCache.set(clean, null);
+      return null;
+    }
+    const canonical = data.ref || clean;
+    const heRaw = hePieces[0] ?? '';
+    const enRaw = enPieces[0] ?? '';
+    const clipText = (t: string, max: number) =>
+      t.length <= max ? t : `${t.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+    const excerpt: AnchorSourceExcerpt = {
+      ref: canonical,
+      he: heRaw ? clipText(heRaw, 220) : undefined,
+      en: enRaw ? clipText(enRaw, 280) : undefined,
+      url: `https://www.sefaria.org/${encodeURIComponent(canonical.replace(/\s+/g, '_'))}`,
+    };
+    sefariaExcerptCache.set(clean, excerpt);
+    return excerpt;
+  } catch {
+    sefariaExcerptCache.set(clean, null);
+    return null;
+  }
+}
+
 /**
- * Generate 10–14 tiered contextual anchors across a shiur's tracked clauses using
- * Gemini 2.5 Flash so Quiet / Balanced / Aggressive sensitivity levels each reveal
- * distinct, accurate, non-fabricated contextual anchors on every single recording!
+ * Generate 10–14 deeply researched, tiered contextual study notes across a shiur's tracked
+ * clauses using Gemini + live Sefaria verification so Async mode brings in real, helpful
+ * extra context (why it matters here, the underlying dispute/background, and verified Sefaria
+ * primary text excerpts whenever an outside source is cited).
  */
 async function generateTieredAnchors(
   shiur: BenchmarkShiur,
@@ -144,22 +210,46 @@ async function generateTieredAnchors(
   const compact = clauses.map((c) => ({
     id: c.id,
     t: Math.round(c.audioStart),
-    spoken: (c.cleaned ?? c.raw).slice(0, 220),
+    spoken: (c.cleaned ?? c.raw).slice(0, 260),
     ref: c.match?.ref ?? null,
-    quote: c.match?.quote?.slice(0, 70) ?? null,
+    quote: c.match?.quote?.slice(0, 80) ?? null,
   }));
 
+  const sourceDigest = docs
+    .slice(0, 6)
+    .map((d) => {
+      const sample = d.segments
+        .slice(0, 6)
+        .map(
+          (s) =>
+            `${s.ref}: ${s.text.slice(0, 80)}${s.altText ? ` (${s.altText.slice(0, 100)})` : ''}`,
+        )
+        .join(' | ');
+      return `${d.title}: ${sample}`;
+    })
+    .join('\n');
+
   const prompt = [
-    'You are building contextual study anchors for a live audio-to-text Torah study reader.',
-    'Given the timed clauses of a shiur and its source texts, return 10 to 14 genuine anchor spots spread across the recording.',
-    'Every anchor MUST be directly grounded in the spoken words or quoted source text — never invent facts, citations, or historical claims.',
-    'Assign each anchor an importance `score` from 0.36 to 0.96 so the reader can adjust anchor aggressiveness:',
-    '  - 3–4 anchors with score 0.82–0.96 (essential: core legal dispute, key unfamiliar Aramaic/Hebrew term, or major outside source)',
-    '  - 4–5 anchors with score 0.60–0.79 (balanced: helpful conceptual distinction, named sage/commentator, or clarifying nuance)',
-    '  - 3–5 anchors with score 0.36–0.57 (aggressive: secondary terminology, minor callback, or background detail)',
-    'Allowed kinds: "concept", "term", "person", "outside_source", "legal_rule", "story_background".',
-    'Keep `title` <= 6 words and `body` <= 30 words in crisp, plain English. Write Hebrew terms in Hebrew letters when natural.',
-    'Return ONLY JSON: {"anchors":[{"clauseId":number,"kind":string,"score":number,"term":string,"title":string,"body":string}]}.',
+    'You are a Talmud and Jewish studies researcher writing rich, well-researched contextual study notes for an Async Torah audio reader.',
+    'Given the timed clauses of a shiur and its source texts, return 10 to 13 genuinely insightful study notes spread across the recording.',
+    'Every note MUST be historically and textually accurate — NEVER invent a citation, verse, biography, or halachic ruling.',
+    'Write in crisp, plain English that a smart reader outside yeshiva understands on the first read (use Hebrew letters for Hebrew terms when natural).',
+    '',
+    'For EACH note, provide:',
+    '  - `clauseId`: the clause ID where this topic comes up',
+    '  - `kind`: one of "concept", "term", "person", "outside_source", "legal_rule", "story_background"',
+    '  - `score`: importance from 0.36 to 0.96 so the reader can tune note density:',
+    '      * 3–4 essential notes (0.82–0.96): core legal dispute, key unfamiliar Aramaic/Hebrew term, or major outside source',
+    '      * 4–5 balanced notes (0.60–0.79): helpful conceptual distinction, key sage/commentator, or clarifying nuance',
+    '      * 3–4 deeper notes (0.36–0.57): secondary terminology, subtle callback, or extra historical context',
+    '  - `term`: the specific Hebrew/Aramaic term, name, or concept being anchored',
+    '  - `title`: clear, descriptive title (<= 7 words)',
+    '  - `body`: 2–3 substantive plain-English sentences (~35–60 words) that truly teach the concept, rule, or figure. For a sage/commentator, explain what they are known for and their actual approach — not just birth/death dates!',
+    '  - `whyHere`: 1–2 crisp sentences explaining specifically WHY the speaker brings this up right at this point in the shiur and how it connects to the passage on screen.',
+    '  - `deeperContext`: 1–2 crisp sentences bringing in genuinely useful EXTRA context — who argues with whom and why, the practical halachic difference, historical/textual background, or how the parallel Gemara resolves the issue.',
+    '  - `lookupRef`: optional canonical English Sefaria reference (e.g. "Berakhot 61b:1", "Bava Batra 10a:5", "Song of Songs 1:4", "Shulchan Arukh, Orach Chayim 52:1", "Mishneh Torah, Gifts to the Poor 10:7", "Rashi on Genesis 18:1:1", "Tosafot on Shabbat 2a:1", "Kitzur Shulchan Arukh 34:1") ONLY when a specific classical text on Sefaria directly illustrates this note. Omit or leave null if unsure of the exact ref.',
+    '',
+    'Return ONLY JSON: {"anchors":[{"clauseId":number,"kind":string,"score":number,"term":string,"title":string,"body":string,"whyHere":string,"deeperContext":string,"lookupRef":string|null}]}.',
   ].join('\n');
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_KEY}`;
@@ -176,7 +266,7 @@ async function generateTieredAnchors(
           role: 'user',
           parts: [
             {
-              text: `${prompt}\n\nTitle: ${shiur.title}\nSources: ${docs.map((d) => d.title).join(', ')}\nClauses:\n${JSON.stringify(compact)}`,
+              text: `${prompt}\n\nTitle: ${shiur.title}\nSpeaker: ${shiur.speaker ?? 'Unknown'}\nLoaded Sources:\n${sourceDigest}\n\nTimed Clauses:\n${JSON.stringify(compact)}`,
             },
           ],
         },
@@ -202,6 +292,9 @@ async function generateTieredAnchors(
       term: string;
       title: string;
       body: string;
+      whyHere?: string;
+      deeperContext?: string;
+      lookupRef?: string | null;
     }>;
   };
   try {
@@ -220,38 +313,52 @@ async function generateTieredAnchors(
   ]);
   const byId = new Map<number, TrackClause>(clauses.map((c) => [c.id, c]));
   const seenClause = new Set<number>();
-  const out: DemoContextualAnchor[] = [];
-
-  for (const a of parsed.anchors ?? []) {
+  const rawList = (parsed.anchors ?? []).filter((a) => {
     const cl = byId.get(a.clauseId);
-    if (!cl || seenClause.has(cl.id)) continue;
+    if (!cl || seenClause.has(cl.id)) return false;
     seenClause.add(cl.id);
-    const kind: AnchorOpportunityKind = validKinds.has(a.kind as AnchorOpportunityKind)
-      ? (a.kind as AnchorOpportunityKind)
-      : 'concept';
-    const score = Number(Math.max(0.36, Math.min(0.98, Number(a.score) || 0.65)).toFixed(2));
-    const title = String(a.title ?? '').trim();
-    const body = String(a.body ?? '').trim();
-    const term = String(a.term ?? title).trim();
-    if (!title || !body) continue;
+    return Boolean(String(a.title ?? '').trim() && String(a.body ?? '').trim());
+  });
 
-    out.push({
-      id: `anc-${shiur.slug}-${cl.id}`,
-      clauseId: cl.id,
-      audioStart: Number(cl.audioStart.toFixed(2)),
-      audioEnd: Number(cl.audioEnd.toFixed(2)),
-      kind,
-      score,
-      term,
-      title,
-      body,
-      docId: cl.match?.docId,
-      segmentId: cl.match?.segmentId,
-      ref: cl.match?.ref,
-      quote: cl.match?.quote?.slice(0, 90),
-      charRange: cl.match?.charRange ?? null,
-    });
-  }
+  // Verify every suggested Sefaria lookupRef in parallel so attached excerpts are 100% real text
+  const out = await Promise.all(
+    rawList.map(async (a): Promise<DemoContextualAnchor> => {
+      const cl = byId.get(a.clauseId)!;
+      const kind: AnchorOpportunityKind = validKinds.has(a.kind as AnchorOpportunityKind)
+        ? (a.kind as AnchorOpportunityKind)
+        : 'concept';
+      const score = Number(Math.max(0.36, Math.min(0.98, Number(a.score) || 0.65)).toFixed(2));
+      const title = String(a.title ?? '').trim();
+      const body = String(a.body ?? '').trim();
+      const term = String(a.term ?? title).trim();
+      const whyHere = String(a.whyHere ?? '').trim() || undefined;
+      const deeperContext = String(a.deeperContext ?? '').trim() || undefined;
+      const lookupRef = typeof a.lookupRef === 'string' ? a.lookupRef.trim() : '';
+      const sourceExcerpt = lookupRef
+        ? ((await fetchVerifiedSefariaExcerpt(lookupRef)) ?? undefined)
+        : undefined;
+
+      return {
+        id: `anc-${shiur.slug}-${cl.id}`,
+        clauseId: cl.id,
+        audioStart: Number(cl.audioStart.toFixed(2)),
+        audioEnd: Number(cl.audioEnd.toFixed(2)),
+        kind,
+        score,
+        term,
+        title,
+        body,
+        whyHere,
+        deeperContext,
+        sourceExcerpt,
+        docId: cl.match?.docId,
+        segmentId: cl.match?.segmentId,
+        ref: cl.match?.ref,
+        quote: cl.match?.quote?.slice(0, 90),
+        charRange: cl.match?.charRange ?? null,
+      };
+    }),
+  );
 
   out.sort((a, b) => a.audioStart - b.audioStart);
   return out;
@@ -386,11 +493,8 @@ async function buildOneShiur(
 
   const layeredClauses = applyHighlightLayers(clauses);
 
-  // 3. Load or generate tiered contextual anchors for ALL 20 shiurim!
-  const anchorsCachePath = path.join(
-    cacheDir,
-    `${shiur.slug}${upgraded ? '.anchors-v3' : '.anchors-v2'}.json`,
-  );
+  // 3. Load or generate deeply researched tiered contextual notes for ALL 20 shiurim!
+  const anchorsCachePath = path.join(cacheDir, `${shiur.slug}.anchors-v4-researched.json`);
   let anchors: DemoContextualAnchor[];
   if (existsSync(anchorsCachePath)) {
     anchors = JSON.parse(readFileSync(anchorsCachePath, 'utf8')) as DemoContextualAnchor[];

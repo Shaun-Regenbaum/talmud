@@ -11,6 +11,7 @@
 
 import { createSignal, Show } from 'solid-js';
 import type { DemoDocument, DemoItemPayload, DemoSegment } from './catalogTypes';
+import { IconArrowLeft, IconMic, IconPlay } from './icons';
 
 const HE_RE = /[\u0590-\u05ff]/;
 
@@ -218,7 +219,8 @@ export function CustomUploadView(props: {
             </p>
           </div>
           <button type="button" class="fa-btn" onClick={props.onBack}>
-            ← Back to 20 Shiurim
+            <IconArrowLeft size={13} />
+            <span>Back to 20 Shiurim</span>
           </button>
         </div>
 
@@ -318,7 +320,8 @@ export function CustomUploadView(props: {
             disabled={loading()}
             onClick={() => void launch('mic')}
           >
-            {loading() ? 'Loading...' : '● Open & Follow My Voice (Mic)'}
+            <IconMic size={13} />
+            <span>{loading() ? 'Loading...' : 'Open & Follow My Voice (Mic)'}</span>
           </button>
           <Show when={audioFileUrl()}>
             <button
@@ -327,7 +330,8 @@ export function CustomUploadView(props: {
               disabled={loading()}
               onClick={() => void launch('realtime')}
             >
-              ▶ Play Uploaded Audio Live
+              <IconPlay size={12} />
+              <span>Play Uploaded Audio Live</span>
             </button>
           </Show>
         </div>

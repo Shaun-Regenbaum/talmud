@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T17:01:39.836Z",
+  "generatedAt": "2026-12-22T17:34:05.935Z",
   "edgeUrl": "https://follow-along-edge.402.workers.dev",
   "totalItems": 20,
   "items": [
@@ -25,8 +25,8 @@
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
-        "balanced": 7,
-        "aggressive": 10
+        "balanced": 8,
+        "aggressive": 12
       },
       "refs": [
         "Bava Batra 173b",
@@ -55,8 +55,8 @@
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
-        "balanced": 7,
-        "aggressive": 11
+        "balanced": 9,
+        "aggressive": 12
       },
       "refs": [
         "Berakhot 2a",
@@ -116,7 +116,7 @@
       "clauseCount": 60,
       "anchorCounts": {
         "quiet": 3,
-        "balanced": 7,
+        "balanced": 8,
         "aggressive": 11
       },
       "refs": [
@@ -146,9 +146,9 @@
       "matchedRate": 0.95,
       "clauseCount": 60,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 7,
-        "aggressive": 10
+        "quiet": 4,
+        "balanced": 9,
+        "aggressive": 12
       },
       "refs": [
         "Kiddushin 4a",
@@ -177,8 +177,8 @@
       "matchedRate": 0.98,
       "clauseCount": 50,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 7,
+        "quiet": 4,
+        "balanced": 8,
         "aggressive": 11
       },
       "refs": [
@@ -207,8 +207,8 @@
       "matchedRate": 0.723,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 8,
+        "quiet": 4,
+        "balanced": 9,
         "aggressive": 11
       },
       "refs": [
@@ -267,8 +267,8 @@
       "matchedRate": 0.492,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 8,
+        "quiet": 4,
+        "balanced": 10,
         "aggressive": 12
       },
       "refs": [
@@ -297,9 +297,9 @@
       "matchedRate": 0.877,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 9,
-        "aggressive": 12
+        "quiet": 4,
+        "balanced": 8,
+        "aggressive": 11
       },
       "refs": [
         "Yoma 75b",
@@ -323,8 +323,8 @@
       "clauseCount": 90,
       "anchorCounts": {
         "quiet": 4,
-        "balanced": 9,
-        "aggressive": 11
+        "balanced": 8,
+        "aggressive": 12
       },
       "refs": [
         "Pirkei Avot 1:6-7"
@@ -346,7 +346,7 @@
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 4,
-        "balanced": 8,
+        "balanced": 9,
         "aggressive": 12
       },
       "refs": [
@@ -369,7 +369,7 @@
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 4,
-        "balanced": 9,
+        "balanced": 10,
         "aggressive": 12
       },
       "refs": [
@@ -393,7 +393,7 @@
       "anchorCounts": {
         "quiet": 4,
         "balanced": 8,
-        "aggressive": 11
+        "aggressive": 12
       },
       "refs": [
         "Mishnah Kiddushin 1:6-7"
@@ -437,9 +437,9 @@
       "matchedRate": 0.914,
       "clauseCount": 58,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 8,
-        "aggressive": 12
+        "quiet": 5,
+        "balanced": 10,
+        "aggressive": 11
       },
       "refs": [
         "Shulchan Arukh, Orach Chayim 52:1",
@@ -464,9 +464,9 @@
       "matchedRate": 0.585,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 7,
-        "aggressive": 11
+        "quiet": 4,
+        "balanced": 9,
+        "aggressive": 12
       },
       "refs": [
         "Shabbat 21b",
@@ -491,8 +491,8 @@
       "matchedRate": 0.908,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 7,
+        "quiet": 4,
+        "balanced": 8,
         "aggressive": 11
       },
       "refs": [
@@ -546,7 +546,7 @@
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
-        "balanced": 8,
+        "balanced": 7,
         "aggressive": 11
       },
       "refs": [

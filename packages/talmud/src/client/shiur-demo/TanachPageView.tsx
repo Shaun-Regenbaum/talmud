@@ -8,7 +8,7 @@
  *     inline contextual anchor underlines + quiet margin badges.
  */
 
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, For, onCleanup, Show } from 'solid-js';
 import { DafRenderer } from '../../lib/daf-render/solid/DafRenderer';
 import {
   anchorKindLabel,
@@ -18,6 +18,7 @@ import {
   type HighlightState,
   type LayoutStyle,
 } from './catalogTypes';
+import { IconNote } from './icons';
 
 const HE_NUMS = [
   '',
@@ -97,9 +98,7 @@ export function TanachPageView(props: {
   onClickAnchor: (anchor: DemoContextualAnchor) => void;
   onClickSegment?: (segId: string) => void;
 }) {
-  const [activeDocIdx, setActiveDocIdx] = createSignal(0);
-
-  // Pair main docs with matching commentary (Rashi)
+  // Pair main docs with matching commentary (Rashi / Bartenura)
   const docGroups = createMemo(() => {
     const groups: Array<{ title: string; main: DemoDocument; commentary: DemoDocument | null }> =
       [];
@@ -126,19 +125,11 @@ export function TanachPageView(props: {
     return groups;
   });
 
-  // Auto-switch document tab when highlight moves to another discovered source
-  createEffect(
-    () => props.highlight?.focus?.docId ?? props.highlight?.region?.docId,
-    (targetDocId) => {
-      if (!targetDocId) return;
-      const idx = docGroups().findIndex(
-        (g) => g.main.id === targetDocId || g.commentary?.id === targetDocId,
-      );
-      if (idx >= 0 && idx !== activeDocIdx()) setActiveDocIdx(idx);
-    },
+  const activeDocId = createMemo(
+    () => props.highlight?.focus?.docId ?? props.highlight?.region?.docId ?? null,
   );
 
-  const currentGroup = createMemo(() => docGroups()[activeDocIdx()] ?? docGroups()[0] ?? null);
+  const firstGroup = createMemo(() => docGroups()[0] ?? null);
 
   // Index anchors by segmentId so every anchored verse shows a crisp clickable pill + underline
   const anchorsBySeg = createMemo(() => {
@@ -186,7 +177,7 @@ export function TanachPageView(props: {
 
   // Mikraot Gedolot spread strings for Chumash + Rashi
   const mgMainHtml = createMemo(() => {
-    const g = currentGroup();
+    const g = firstGroup();
     if (!g) return ' ';
     const hl = props.highlight;
     return g.main.segments
@@ -209,7 +200,7 @@ export function TanachPageView(props: {
   });
 
   const mgRashiHtml = createMemo(() => {
-    const g = currentGroup();
+    const g = firstGroup();
     if (!g?.commentary) return ' ';
     const hl = props.highlight;
     return (
@@ -229,150 +220,184 @@ export function TanachPageView(props: {
     );
   });
 
+  const scrollToSource = (docId: string) => {
+    const sec = containerRef?.querySelector<HTMLElement>(`[data-source-id="${CSS.escape(docId)}"]`);
+    sec?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div class="fa-tanach-wrap" ref={containerRef}>
-      <Show when={docGroups().length > 1}>
-        <div class="fa-doc-tabs">
-          <For each={docGroups()}>
-            {(g, i) => (
-              <button
-                type="button"
-                class={{ 'fa-amud-tab': true, active: i() === activeDocIdx() }}
-                onClick={() => setActiveDocIdx(i())}
-              >
-                {g.title}
-              </button>
-            )}
-          </For>
-        </div>
-      </Show>
-
-      <Show when={currentGroup()}>
-        {(g) => (
-          <Show
-            when={props.layoutStyle === 'mikraot-gedolot' && g().commentary}
-            fallback={
-              <article class="fa-tanach-scroll-card">
-                <header class="fa-tanach-head">
-                  <h2>{g().title}</h2>
-                  <span>
-                    {g().main.language === 'he' ? 'Tanach Style · Hebrew' : 'Source Sheet'}
-                  </span>
-                </header>
-
-                <div class={{ 'fa-tanach-columns': Boolean(g().commentary) }}>
-                  <div
-                    class={{
-                      'fa-tanach-flow': true,
-                      'is-ltr': g().main.language !== 'he',
+      <Show
+        when={props.layoutStyle === 'mikraot-gedolot' && firstGroup()?.commentary}
+        fallback={
+          <article class="fa-tanach-scroll-card">
+            <Show when={docGroups().length > 1}>
+              <nav class="fa-sheet-toc" aria-label="Sources on this sheet">
+                <span class="fa-sheet-toc-lbl">Source Sheet ({docGroups().length} sources)</span>
+                <div class="fa-sheet-toc-pills">
+                  <For each={docGroups()}>
+                    {(g, idx) => {
+                      const isActive = () =>
+                        activeDocId() === g.main.id || activeDocId() === g.commentary?.id;
+                      return (
+                        <button
+                          type="button"
+                          class={{ 'fa-amud-tab': true, active: isActive() }}
+                          onClick={() => scrollToSource(g.main.id)}
+                        >
+                          <span class="fa-sheet-num">{idx() + 1}.</span> {g.title}
+                        </button>
+                      );
                     }}
-                    dir={g().main.language === 'he' ? 'rtl' : 'ltr'}
+                  </For>
+                </div>
+              </nav>
+            </Show>
+
+            <For each={docGroups()}>
+              {(g, groupIdx) => {
+                const isGroupActive = () =>
+                  activeDocId() === g.main.id || activeDocId() === g.commentary?.id;
+                return (
+                  <section
+                    class={{
+                      'fa-source-section': true,
+                      'is-active-source': isGroupActive(),
+                    }}
+                    data-source-id={g.main.id}
                   >
-                    <For each={g().main.segments}>
-                      {(seg, idx) => {
-                        const isReg = () => props.highlight?.region?.segmentId === seg.id;
-                        const regHeld = () => props.highlight?.region?.state === 'held';
-                        const isFoc = () => props.highlight?.focus?.segmentId === seg.id;
-                        const focRange = () =>
-                          isFoc()
-                            ? (props.highlight?.focus?.charRange ?? [0, seg.text.length])
-                            : null;
-                        const segAnchors = () => anchorsBySeg().get(seg.id) ?? [];
+                    <header class="fa-tanach-head">
+                      <h2>
+                        <Show when={docGroups().length > 1}>
+                          <span class="fa-source-idx">{groupIdx() + 1}</span>
+                        </Show>
+                        {g.title}
+                      </h2>
+                      <span>
+                        {g.main.language === 'he' ? 'Tanach Style · Hebrew' : 'Source Sheet'}
+                      </span>
+                    </header>
 
-                        return (
-                          <div
-                            class={{
-                              'fa-verse-row': true,
-                              'is-region': isReg(),
-                              'is-held': isReg() && regHeld(),
-                              'has-anchor': segAnchors().length > 0,
-                            }}
-                            data-seg-id={seg.id}
-                          >
-                            <span class="fa-vnum">
-                              {g().main.language === 'he' ? heNum(idx() + 1) : `${idx() + 1}.`}
-                            </span>
-                            <span
-                              class="fa-verse-text"
-                              innerHTML={renderHighlightedSegment(
-                                seg,
-                                focRange(),
-                                props.highlight?.focus?.state === 'held',
-                                false,
-                              )}
-                            />
-                            <Show when={segAnchors().length > 0}>
-                              <span class="fa-inline-anchors" dir="ltr">
-                                <For each={segAnchors()}>
-                                  {(anc) => (
-                                    <button
-                                      type="button"
-                                      class={{
-                                        'fa-anchor-chip': true,
-                                        active: anc.id === props.activeAnchorId,
-                                      }}
-                                      title={`${anchorKindLabel(anc.kind)}: ${anc.title}`}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        props.onClickAnchor(anc);
-                                      }}
-                                    >
-                                      ✦ {anc.title}
-                                    </button>
-                                  )}
-                                </For>
-                              </span>
-                            </Show>
-                            <Show when={props.showEnglish && seg.altText}>
-                              <div class="fa-en-sub" dir="ltr">
-                                {seg.altText}
-                              </div>
-                            </Show>
-                          </div>
-                        );
-                      }}
-                    </For>
-                  </div>
-
-                  <Show when={g().commentary}>
-                    {(comm) => (
-                      <aside class="fa-tanach-rashi" dir="rtl">
-                        <div class="fa-rashi-label">
-                          {comm().title.toLowerCase().includes('bartenura')
-                            ? 'ברטנורא · Bartenura'
-                            : comm().title.toLowerCase().includes('rashi')
-                              ? 'רש״י · Rashi'
-                              : comm().title}
-                        </div>
-                        <For each={comm().segments}>
-                          {(seg) => {
+                    <div class={{ 'fa-tanach-columns': Boolean(g.commentary) }}>
+                      <div
+                        class={{
+                          'fa-tanach-flow': true,
+                          'is-ltr': g.main.language !== 'he',
+                        }}
+                        dir={g.main.language === 'he' ? 'rtl' : 'ltr'}
+                      >
+                        <For each={g.main.segments}>
+                          {(seg, idx) => {
                             const isReg = () => props.highlight?.region?.segmentId === seg.id;
+                            const regHeld = () => props.highlight?.region?.state === 'held';
                             const isFoc = () => props.highlight?.focus?.segmentId === seg.id;
                             const focRange = () =>
                               isFoc()
                                 ? (props.highlight?.focus?.charRange ?? [0, seg.text.length])
                                 : null;
+                            const segAnchors = () => anchorsBySeg().get(seg.id) ?? [];
+
                             return (
                               <div
-                                class={{ 'fa-rashi-item': true, 'is-region': isReg() }}
+                                class={{
+                                  'fa-verse-row': true,
+                                  'is-region': isReg(),
+                                  'is-held': isReg() && regHeld(),
+                                  'has-anchor': segAnchors().length > 0,
+                                }}
                                 data-seg-id={seg.id}
-                                innerHTML={renderHighlightedSegment(
-                                  seg,
-                                  focRange(),
-                                  props.highlight?.focus?.state === 'held',
-                                  true,
-                                )}
-                              />
+                              >
+                                <span class="fa-vnum">
+                                  {g.main.language === 'he' ? heNum(idx() + 1) : `${idx() + 1}.`}
+                                </span>
+                                <span
+                                  class="fa-verse-text"
+                                  innerHTML={renderHighlightedSegment(
+                                    seg,
+                                    focRange(),
+                                    props.highlight?.focus?.state === 'held',
+                                    false,
+                                  )}
+                                />
+                                <Show when={segAnchors().length > 0}>
+                                  <span class="fa-inline-anchors" dir="ltr">
+                                    <For each={segAnchors()}>
+                                      {(anc) => (
+                                        <button
+                                          type="button"
+                                          class={{
+                                            'fa-anchor-chip': true,
+                                            active: anc.id === props.activeAnchorId,
+                                          }}
+                                          title={`${anchorKindLabel(anc.kind)}: ${anc.title}`}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            props.onClickAnchor(anc);
+                                          }}
+                                        >
+                                          <IconNote size={11} />
+                                          <span>{anc.title}</span>
+                                        </button>
+                                      )}
+                                    </For>
+                                  </span>
+                                </Show>
+                                <Show when={props.showEnglish && seg.altText}>
+                                  <div class="fa-en-sub" dir="ltr">
+                                    {seg.altText}
+                                  </div>
+                                </Show>
+                              </div>
                             );
                           }}
                         </For>
-                      </aside>
-                    )}
-                  </Show>
-                </div>
-              </article>
-            }
-          >
+                      </div>
+
+                      <Show when={g.commentary}>
+                        {(comm) => (
+                          <aside class="fa-tanach-rashi" dir="rtl">
+                            <div class="fa-rashi-label">
+                              {comm().title.toLowerCase().includes('bartenura')
+                                ? 'ברטנורא · Bartenura'
+                                : comm().title.toLowerCase().includes('rashi')
+                                  ? 'רש״י · Rashi'
+                                  : comm().title}
+                            </div>
+                            <For each={comm().segments}>
+                              {(seg) => {
+                                const isReg = () => props.highlight?.region?.segmentId === seg.id;
+                                const isFoc = () => props.highlight?.focus?.segmentId === seg.id;
+                                const focRange = () =>
+                                  isFoc()
+                                    ? (props.highlight?.focus?.charRange ?? [0, seg.text.length])
+                                    : null;
+                                return (
+                                  <div
+                                    class={{ 'fa-rashi-item': true, 'is-region': isReg() }}
+                                    data-seg-id={seg.id}
+                                    innerHTML={renderHighlightedSegment(
+                                      seg,
+                                      focRange(),
+                                      props.highlight?.focus?.state === 'held',
+                                      true,
+                                    )}
+                                  />
+                                );
+                              }}
+                            </For>
+                          </aside>
+                        )}
+                      </Show>
+                    </div>
+                  </section>
+                );
+              }}
+            </For>
+          </article>
+        }
+      >
+        <Show when={firstGroup()}>
+          {(g) => (
             <article class="fa-daf-paper fa-mg-paper">
               <div class="fa-daf-header" style={{ 'margin-bottom': '16px' }}>
                 <div class="fa-daf-title">
@@ -408,15 +433,16 @@ export function TanachPageView(props: {
                         }}
                         onClick={() => props.onClickAnchor(anc)}
                       >
-                        ✦ {anc.title}
+                        <IconNote size={11} />
+                        <span>{anc.title}</span>
                       </button>
                     )}
                   </For>
                 </div>
               </Show>
             </article>
-          </Show>
-        )}
+          )}
+        </Show>
       </Show>
     </div>
   );

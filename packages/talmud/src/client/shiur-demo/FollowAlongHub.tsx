@@ -30,10 +30,28 @@ import {
   layoutStyleLabel,
   type PlayMode,
 } from './catalogTypes';
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconBookOpen,
+  IconClose,
+  IconExternalLink,
+  IconMic,
+  IconNote,
+  IconPause,
+  IconPlay,
+  IconRadio,
+  IconStop,
+  IconUpload,
+} from './icons';
 import { BrowserLiveEngine, edgeAudioProxyUrl } from './liveEngine';
 import { ShiurDemo } from './ShiurDemo';
 import { TanachPageView } from './TanachPageView';
 import { TzuratHaDafView } from './TzuratHaDafView';
+
+function cleanNoteText(text: string): string {
+  return text.replace(/\*+([^*]+)\*+/g, '$1');
+}
 
 const BASELINE_BERAKHOT: DemoCatalogSummary = {
   slug: 'berakhot-33a-silber',
@@ -471,7 +489,8 @@ export function FollowAlongHub() {
               <div class="fa-top-right">
                 <Show when={view() !== 'catalog'}>
                   <button type="button" class="fa-btn" onClick={backToCatalog}>
-                    ← All Shiurim
+                    <IconArrowLeft size={13} />
+                    <span>All Shiurim</span>
                   </button>
                 </Show>
                 <button
@@ -482,7 +501,8 @@ export function FollowAlongHub() {
                     setView('custom');
                   }}
                 >
-                  + Custom Text / Upload
+                  <IconUpload size={13} />
+                  <span>Custom Text / Upload</span>
                 </button>
               </div>
             }
@@ -490,7 +510,8 @@ export function FollowAlongHub() {
             {(it) => (
               <div class="fa-item-controls">
                 <button type="button" class="fa-btn" onClick={backToCatalog}>
-                  ← All 20
+                  <IconArrowLeft size={13} />
+                  <span>All 20</span>
                 </button>
 
                 {/* Async / Realtime / My Voice Switcher */}
@@ -501,7 +522,8 @@ export function FollowAlongHub() {
                       class={{ active: playMode() === 'async' }}
                       onClick={() => switchMode('async')}
                     >
-                      Async
+                      <IconPlay size={11} />
+                      <span>Async</span>
                     </button>
                   </Show>
                   <Show when={Boolean(it().audioUrl)}>
@@ -510,7 +532,8 @@ export function FollowAlongHub() {
                       class={{ active: playMode() === 'realtime' }}
                       onClick={() => switchMode('realtime')}
                     >
-                      Realtime
+                      <IconRadio size={13} />
+                      <span>Realtime</span>
                     </button>
                   </Show>
                   <button
@@ -518,7 +541,8 @@ export function FollowAlongHub() {
                     class={{ active: playMode() === 'mic' }}
                     onClick={() => switchMode('mic')}
                   >
-                    ● My Voice
+                    <IconMic size={13} />
+                    <span>My Voice</span>
                   </button>
                 </fieldset>
 
@@ -555,7 +579,8 @@ export function FollowAlongHub() {
                     class={{ 'fa-btn': true, active: anchorDrawerOpen() }}
                     onClick={() => setAnchorDrawerOpen(!anchorDrawerOpen())}
                   >
-                    ✦ {visibleAnchors().length}
+                    <IconNote size={13} />
+                    <span>{visibleAnchors().length}</span>
                   </button>
                 </div>
 
@@ -600,7 +625,8 @@ export function FollowAlongHub() {
               </p>
             </div>
             <button type="button" class="fa-btn primary lg" onClick={() => setView('custom')}>
-              + Upload Source Sheet / Text
+              <IconUpload size={14} />
+              <span>Upload Source Sheet / Text</span>
             </button>
           </div>
 
@@ -679,8 +705,13 @@ export function FollowAlongHub() {
                           </span>
                         </td>
                         <td class="fa-mono">
-                          ✦ {item.anchorCounts.quiet} / {item.anchorCounts.balanced} /{' '}
-                          {item.anchorCounts.aggressive}
+                          <span class="fa-anchor-count-cell">
+                            <IconNote size={12} />
+                            <span>
+                              {item.anchorCounts.quiet} / {item.anchorCounts.balanced} /{' '}
+                              {item.anchorCounts.aggressive}
+                            </span>
+                          </span>
                         </td>
                         <td>
                           <div class="fa-row-actions">
@@ -692,7 +723,8 @@ export function FollowAlongHub() {
                                 openItem(item, 'async');
                               }}
                             >
-                              ▶ Async
+                              <IconPlay size={11} />
+                              <span>Async</span>
                             </button>
                             <button
                               type="button"
@@ -702,7 +734,8 @@ export function FollowAlongHub() {
                                 openItem(item, 'realtime');
                               }}
                             >
-                              ⚡ Live
+                              <IconRadio size={13} />
+                              <span>Live</span>
                             </button>
                             <button
                               type="button"
@@ -712,7 +745,8 @@ export function FollowAlongHub() {
                                 openItem(item, 'mic');
                               }}
                             >
-                              ● Mic
+                              <IconMic size={13} />
+                              <span>Mic</span>
                             </button>
                           </div>
                         </td>
@@ -792,7 +826,18 @@ export function FollowAlongHub() {
                           else void startLiveSession('mic');
                         }}
                       >
-                        {liveRunning() ? '■ Stop Mic' : '● Start Live Mic'}
+                        <Show
+                          when={liveRunning()}
+                          fallback={
+                            <>
+                              <IconMic size={13} />
+                              <span>Start Live Mic</span>
+                            </>
+                          }
+                        >
+                          <IconStop size={12} />
+                          <span>Stop Mic</span>
+                        </Show>
                       </button>
                     </Show>
                   </div>
@@ -864,32 +909,78 @@ export function FollowAlongHub() {
                 />
               </Show>
 
-              {/* Floating Contextual Anchor Card */}
+              {/* Floating Researched Contextual Note Card */}
               <Show when={activeAnchor()}>
                 {(anc) => (
-                  <aside class="fa-anchor-toast" role="dialog" aria-label="Contextual anchor">
+                  <aside class="fa-anchor-toast" role="dialog" aria-label="Contextual note">
                     <div class="fa-anchor-toast-head">
                       <span class="fa-anchor-kind">{anchorKindLabel(anc().kind)}</span>
                       <span class="fa-mono">{Math.round(anc().score * 100)}%</span>
                       <button
                         type="button"
                         class="fa-toast-close"
-                        aria-label="Dismiss anchor"
+                        aria-label="Dismiss note"
                         onClick={() => {
                           setDismissedAnchorIds((prev) => new Set([...prev, anc().id]));
                           setActiveAnchor(null);
                         }}
                       >
-                        ×
+                        <IconClose size={15} />
                       </button>
                     </div>
-                    <h3>{anc().title}</h3>
-                    <p>{anc().body}</p>
-                    <Show when={anc().quote}>
+                    <h3>{cleanNoteText(anc().title)}</h3>
+                    <p class="fa-anchor-body">{cleanNoteText(anc().body)}</p>
+
+                    <Show when={anc().whyHere}>
+                      <div class="fa-anchor-section">
+                        <span class="fa-anchor-sec-lbl">In this shiur</span>
+                        <p>{cleanNoteText(anc().whyHere!)}</p>
+                      </div>
+                    </Show>
+
+                    <Show when={anc().deeperContext}>
+                      <div class="fa-anchor-section">
+                        <span class="fa-anchor-sec-lbl">Extra context</span>
+                        <p>{cleanNoteText(anc().deeperContext!)}</p>
+                      </div>
+                    </Show>
+
+                    <Show when={anc().sourceExcerpt}>
+                      {(src) => (
+                        <div class="fa-anchor-source-box">
+                          <div class="fa-anchor-source-head">
+                            <span class="fa-anchor-source-ref">
+                              <IconBookOpen size={12} />
+                              <span>{src().ref}</span>
+                            </span>
+                            <a
+                              href={src().url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="fa-anchor-source-link"
+                            >
+                              <span>Sefaria</span>
+                              <IconExternalLink size={11} />
+                            </a>
+                          </div>
+                          <Show when={src().he}>
+                            <div class="fa-anchor-source-he" dir="rtl">
+                              {src().he}
+                            </div>
+                          </Show>
+                          <Show when={src().en}>
+                            <div class="fa-anchor-source-en">{src().en}</div>
+                          </Show>
+                        </div>
+                      )}
+                    </Show>
+
+                    <Show when={anc().quote && !anc().sourceExcerpt}>
                       <div class="fa-anchor-quote" dir="auto">
                         {anc().quote}
                       </div>
                     </Show>
+
                     <div class="fa-anchor-foot">
                       <span>{anc().ref ?? anc().term}</span>
                       <Show when={playMode() === 'async' && !anc().liveDetected}>
@@ -911,13 +1002,13 @@ export function FollowAlongHub() {
                 <button
                   type="button"
                   class="fa-drawer-backdrop"
-                  aria-label="Close contextual anchors"
+                  aria-label="Close contextual notes"
                   onClick={() => setAnchorDrawerOpen(false)}
                 />
                 <aside class="fa-drawer">
                   <div class="fa-drawer-head">
                     <div>
-                      <strong>Contextual Anchors ({visibleAnchors().length})</strong>
+                      <strong>Contextual Notes ({visibleAnchors().length})</strong>
                       <span>
                         Sensitivity: <b>{sensitivity()}</b> · Change above to see fewer or more
                       </span>
@@ -925,9 +1016,10 @@ export function FollowAlongHub() {
                     <button
                       type="button"
                       class="fa-btn sm"
+                      aria-label="Close drawer"
                       onClick={() => setAnchorDrawerOpen(false)}
                     >
-                      ×
+                      <IconClose size={14} />
                     </button>
                   </div>
                   <div class="fa-drawer-list">
@@ -963,11 +1055,24 @@ export function FollowAlongHub() {
                                 {Math.round(anc.score * 100)}%
                               </span>
                             </div>
-                            <strong>{anc.title}</strong>
-                            <p>{anc.body}</p>
-                            <Show when={anc.ref}>
-                              <span class="fa-drawer-ref">{anc.ref}</span>
+                            <strong>{cleanNoteText(anc.title)}</strong>
+                            <p>{cleanNoteText(anc.body)}</p>
+                            <Show when={anc.whyHere}>
+                              <p class="fa-drawer-sub">{cleanNoteText(anc.whyHere!)}</p>
                             </Show>
+                            <div class="fa-drawer-meta-row">
+                              <Show when={anc.ref}>
+                                <span class="fa-drawer-ref">{anc.ref}</span>
+                              </Show>
+                              <Show when={anc.sourceExcerpt}>
+                                {(src) => (
+                                  <span class="fa-drawer-src-pill">
+                                    <IconBookOpen size={11} />
+                                    <span>{src().ref}</span>
+                                  </span>
+                                )}
+                              </Show>
+                            </div>
                           </button>
                         )}
                       </For>
@@ -1021,7 +1126,9 @@ export function FollowAlongHub() {
                       aria-label={playing() ? 'Pause' : 'Play'}
                       onClick={() => void toggleAudioPlay()}
                     >
-                      {playing() ? '❚❚' : '▶'}
+                      <Show when={playing()} fallback={<IconPlay size={15} />}>
+                        <IconPause size={15} />
+                      </Show>
                     </button>
 
                     <Show when={playMode() === 'async'}>
@@ -1123,8 +1230,11 @@ export function FollowAlongHub() {
                                         class="fa-btn sm"
                                         onClick={() => seekTo(nxt().audioStart + 0.1)}
                                       >
-                                        Next match{' '}
-                                        {fmtSec(Math.max(0, nxt().audioStart - clipStart()))} →
+                                        <span>
+                                          Next match{' '}
+                                          {fmtSec(Math.max(0, nxt().audioStart - clipStart()))}
+                                        </span>
+                                        <IconArrowRight size={12} />
                                       </button>
                                     </>
                                   )}
@@ -1140,7 +1250,8 @@ export function FollowAlongHub() {
                                 class="fa-btn sm primary"
                                 onClick={() => seekTo(firstMatchClause()!.audioStart + 0.1)}
                               >
-                                Skip intro →
+                                <span>Skip intro</span>
+                                <IconArrowRight size={12} />
                               </button>
                             </Show>
                           </div>
