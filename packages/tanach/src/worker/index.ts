@@ -1,6 +1,6 @@
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
 import { securityHeaders } from '@corpus/core/http/security-headers';
-import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
+import { apiRequestBridge, mcpCallLog, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
 import {
   recordStudyRequest,
@@ -1025,10 +1025,12 @@ app.all('/mcp', async (c) => {
   if (!c.env.LOADER) {
     return c.json({ error: 'MCP unavailable: worker_loaders LOADER binding not configured' }, 503);
   }
+  const calls = mcpCallLog(TANACH_OPENAPI);
   return serveCodeModeMcp(c, {
     loader: c.env.LOADER,
     spec: TANACH_OPENAPI,
     name: 'tanach',
+    calls,
     onEvent: (ev) => {
       c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev));
       c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'tanach', ev));
@@ -1036,6 +1038,7 @@ app.all('/mcp', async (c) => {
     request: apiRequestBridge({
       app,
       env: c.env,
+      calls,
       waitUntil: (p) => c.executionCtx.waitUntil(p),
     }),
   });

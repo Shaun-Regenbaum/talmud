@@ -9,7 +9,7 @@ import {
   studyReport,
   type View,
 } from './studyReport';
-import { type ReportLanguage, studyText } from './studyReportMessages';
+import { hasStudyText, type ReportLanguage, studyText } from './studyReportMessages';
 import './studyReport.css';
 
 export { orderedReaders } from './studyReport';
@@ -29,6 +29,12 @@ export function StudyUsage(props: {
   const report = createMemo(() => studyReport(props.rows, site(), view(), props.reader));
   const t = (key: string, values?: Record<string, string | number>) =>
     studyText(props.lang, key, values);
+  // A feature is named in the site's own words when one site is shown: a
+  // "daf" on talmud.dev, a "chapter" on tanach.dev.
+  const name = (feature: string) => {
+    const own = `${feature}.${site()}`;
+    return t(hasStudyText(own) ? own : feature);
+  };
   const number = (n: number) => n.toLocaleString(props.lang);
   let resultCard: HTMLDivElement | undefined;
   const [chosen, setChosen] = createSignal<FeatureKey>();
@@ -82,8 +88,8 @@ export function StudyUsage(props: {
       <Show when={report().hasData} fallback={<p>{t('noData')}</p>}>
         <div class="study-chart-grid">
           <div class="study-card">
-            <h3>{t('features')}</h3>
-            <p>{t('selectFeature')}</p>
+            <h3>{t(view() === 'mcp' ? 'tools' : 'features')}</h3>
+            <p>{t(view() === 'mcp' ? 'selectTool' : 'selectFeature')}</p>
             <Show when={report().active.length > 1}>
               <label class="study-order" for="study-order">
                 {t('order')}
@@ -114,7 +120,7 @@ export function StudyUsage(props: {
                     >
                       <span class="study-line">
                         <span>
-                          {t(feature)}{' '}
+                          {name(feature)}{' '}
                           <Show when={mostLeft()?.feature === feature}>
                             <small class="study-early">{t('early')}</small>
                           </Show>
@@ -157,7 +163,7 @@ export function StudyUsage(props: {
               const recorded = () => parts().reduce((sum, k) => sum + item().total[k], 0);
               return (
                 <div ref={resultCard} class="study-card study-result" aria-live="polite">
-                  <h3>{t(item().feature)}</h3>
+                  <h3>{name(item().feature)}</h3>
                   <div class="study-metric">
                     <strong>{number(item().total.attempts)}</strong> {t('count')}
                   </div>
@@ -220,7 +226,7 @@ export function StudyUsage(props: {
               <For each={report().unused}>
                 {(row) => (
                   <li>
-                    {t(row.feature)}
+                    {name(row.feature)}
                     <Show when={site() === 'both'}>
                       {' '}
                       · {row.apps.map((app) => app + '.dev').join(' / ')}
@@ -281,7 +287,7 @@ export function StudyUsage(props: {
                   <li>
                     <span class="study-line">
                       <span>
-                        {t(path.from)} → {t(path.to)}
+                        {name(path.from)} → {name(path.to)}
                       </span>
                       <b>{number(path.count)}</b>
                     </span>
