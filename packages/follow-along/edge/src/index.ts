@@ -170,7 +170,7 @@ export default {
     }
 
     // 5. Allowlisted CORS audio proxy for live browser AudioContext streaming
-    if (request.method === 'GET' && url.pathname === '/api/audio-proxy') {
+    if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/api/audio-proxy') {
       const targetRaw = url.searchParams.get('url') ?? '';
       let targetUrl: URL;
       try {
