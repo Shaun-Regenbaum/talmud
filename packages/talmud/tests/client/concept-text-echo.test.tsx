@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { formatProse } from '@corpus/core/text/prose';
 import { render } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
@@ -8,10 +9,8 @@ import {
   buildConceptMatcher,
   ConceptLinkProvider,
   ConceptText,
-  firstMentionGloss,
 } from '../../src/client/conceptLinks';
 import type { IdentifiedRabbi } from '../../src/client/dafContext';
-import { finishDisplayText } from '../../src/client/displayText';
 import { Hebraized } from '../../src/client/Hebraized';
 import { HebraizedWithRabbis, RabbiLinkProvider, RabbiText } from '../../src/client/rabbiLinks';
 import { globalTerms } from '../../src/lib/terms/registry';
@@ -21,8 +20,7 @@ import { globalTerms } from '../../src/lib/terms/registry';
 // visible prose.
 
 const matcher = buildConceptMatcher(globalTerms());
-const prepare = (text: string) =>
-  finishDisplayText(text, { cleanGlosses: (s) => firstMentionGloss(s, matcher) });
+const prepare = (text: string) => formatProse(text, { lang: 'en' });
 
 const RAV_ACHA: IdentifiedRabbi[] = [
   { name: 'Rav Acha', nameHe: 'רב אחא', mentions: [] } as unknown as IdentifiedRabbi,
@@ -51,11 +49,11 @@ describe('ConceptText — collapses double-Hebrew gloss in the rendered DOM', ()
     expect(container.textContent).toBe('the מלא צואר (מלא צואר וחוץ לצואר) case');
   });
 
-  it('keeps a Form B English→Hebrew gloss', () => {
+  it('puts the Hebrew of a known term first', () => {
     const { container } = render(() => (
       <ConceptText text={prepare('the court (בית דין) ruled.')} matcher={matcher} />
     ));
-    expect(container.textContent).toBe('the court (בית דין) ruled.');
+    expect(container.textContent).toBe('the בית דין (court) ruled.');
   });
 });
 

@@ -13,7 +13,7 @@ Start with the question you have. Each row points at the one document that answe
 | See how rare words and their meanings are checked in Tanach | [rare-words.md](rare-words.md) |
 | Connect an AI assistant to the corpus, or extend the MCP server and API | [mcp.md](mcp.md) |
 | Contribute with an AI coding assistant | [contributing-with-ai.md](contributing-with-ai.md) |
-| Change how English prose shows Hebrew names and terms | [english-text.md](english-text.md) |
+| Change how notes show Hebrew names and terms, in any language | [prose.md](prose.md) |
 | Match the house code style | [code-style.md](code-style.md) |
 | Pick something to work on | [roadmap.md](roadmap.md) |
 | Understand how request costs are recorded | [cost-accounting.md](cost-accounting.md) |

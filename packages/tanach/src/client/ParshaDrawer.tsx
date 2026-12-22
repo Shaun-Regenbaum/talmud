@@ -7,7 +7,6 @@ import { StudyOverview } from '@corpus/ui/StudyOverview';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, For, Show } from 'solid-js';
 import { localizeRef } from '../lib/books.ts';
-import { generatedTextFor } from '../lib/displayText';
 import {
   type ParshaFlowSection,
   type ParshaSectionStudy,
@@ -15,6 +14,7 @@ import {
   type ParshaThread,
   sanitizeParshaTerms,
 } from '../lib/parsha.ts';
+import { proseIn } from '../lib/prose';
 import { PARSHA_KIND_LABEL, ParshaMap } from './ParshaMap.tsx';
 import { TermedProse } from './TermedProse.tsx';
 
@@ -37,7 +37,7 @@ function sourceUrl(ref: string): string {
 
 export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
   const textFor = (language: 'en' | 'he', en: string, he: string) =>
-    generatedTextFor(language, en, he, props.study.terms ?? []);
+    proseIn(language, en, he, props.study.terms ?? []);
   const [selected, setSelected] = createSignal<number | null>(null);
   const [threadRequest, setThreadRequest] = createSignal<{ index: number } | null>(null);
   const [copied, setCopied] = createSignal(false);

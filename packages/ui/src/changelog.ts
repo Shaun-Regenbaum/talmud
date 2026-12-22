@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    title: 'Notes no longer change wording while you read',
+    body: 'About a third of the paragraphs in a page’s notes used to be reworded a moment after they appeared, as Hebrew names were swapped in. Every note is now final when it appears. talmud.dev and tanach.dev follow one style in English, French and Spanish: the Hebrew first with your language in parentheses, then the Hebrew alone. Names keep one spelling, and Tanach’s word cards and commentators follow the same style.',
+    pr: 1031,
+  },
+  {
+    date: '2026-12-22',
     title: 'Analytics says what readers and assistants actually did',
     body: 'On the Study journeys tab each row is now named for what happened, in the words on the page: "Daf opened", "Tidbit opened", "Word tapped for its translation". On the API tab, the MCP section lists what assistants asked for in plain words, such as "Every daf where a sage appears", and shows the latest runs one by one. It keeps the kind of request only, never the code or which daf or verse was asked about.',
     pr: 1030,

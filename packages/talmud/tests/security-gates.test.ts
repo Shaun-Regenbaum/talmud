@@ -922,8 +922,6 @@ describe('which requests count as starting paid AI work', () => {
     ['POST', '/api/translate'],
     ['POST', '/api/word-info'],
     ['POST', '/api/commentary-translate'],
-    ['POST', '/api/hebraize'],
-    ['POST', '/api/bilingual'],
     ['POST', '/api/qa/ask'],
     ['POST', '/api/context/match'],
     ['GET', '/api/daf-view/Berakhot/2a?generate=1'],
@@ -934,7 +932,6 @@ describe('which requests count as starting paid AI work', () => {
     ['POST', '/api/log'],
     ['POST', '/api/qa/click'],
     ['POST', '/api/run-sources'],
-    ['GET', '/api/bilingual/glossary/Berakhot/2a'],
     ['POST', '/api/translated'],
   ];
   for (const [method, path] of yes) {

@@ -1,9 +1,8 @@
 import { ReadingMap } from '@corpus/ui/ReadingMap';
 import type { JSX } from '@solidjs/web';
-
-import { formatGeneratedText } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew';
 import { layoutParshaColumn, type ParshaStudy } from '../lib/parsha';
+import { proseText } from '../lib/prose';
 
 export { PARSHA_KIND_LABEL } from '@corpus/ui/ReadingMap';
 export interface ParshaMapProps {
@@ -22,11 +21,11 @@ export function ParshaMap(props: ParshaMapProps): JSX.Element {
         ...props.study,
         landmarks: props.study.landmarks.map((landmark) => ({
           ...landmark,
-          labelEn: formatGeneratedText(landmark.labelEn, 'en', props.study.terms ?? []),
+          labelEn: proseText(landmark.labelEn, 'en', props.study.terms ?? []),
         })),
         flow: props.study.flow.map((section) => ({
           ...section,
-          titleEn: formatGeneratedText(section.titleEn, 'en', props.study.terms ?? []),
+          titleEn: proseText(section.titleEn, 'en', props.study.terms ?? []),
         })),
       }}
       height={430}

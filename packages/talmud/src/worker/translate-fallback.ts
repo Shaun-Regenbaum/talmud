@@ -11,7 +11,7 @@
  * dropped from the default chain over concurrency limits. While the OpenRouter
  * key sat at its weekly cap, that hop failed too, and every word click 502'd.
  * Gemma is the local model the rest of the app already uses when OpenRouter
- * is down (hebraize). It is a worse gloss than DeepSeek — the dict still
+ * is down. It is a worse gloss than DeepSeek — the dict still
  * covers the words it botches — so a Gemma answer is cached for an hour, not
  * the month a DeepSeek answer is.
  */

@@ -4,8 +4,8 @@ import { createResource } from '@corpus/ui/resource';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { DafRenderer } from '../lib/daf-render/index.ts';
-import { generatedTextFor } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew.ts';
+import { proseIn } from '../lib/prose';
 import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts';
 import { type BiblicalChapter, biblicalSpread, currentChapter } from './currentContent';
 import { t } from './i18n.ts';
@@ -203,7 +203,7 @@ export function MikraotGedolot(props: {
       if (t == null) continue;
       an.push({
         verse: s.verse,
-        label: generatedTextFor(props.lang, s.en, s.he),
+        label: proseIn(props.lang, s.en, s.he),
         top: t,
       });
     }

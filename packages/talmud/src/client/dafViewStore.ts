@@ -16,7 +16,8 @@
  */
 
 import { instanceIdOf } from '@corpus/core/cache/keys';
-import type { ContentLang } from '@corpus/core/cache/lang';
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
+import { buildProseList, type GlossedTerm, type ProseList } from '@corpus/core/text/prose';
 import { type AiUnavailableReason, noteAiResponse } from '@corpus/ui/aiStatus';
 import { createSignal } from 'solid-js';
 import type { RunResult } from './enrichmentQueue';
@@ -69,6 +70,69 @@ const [viewVersion, setViewVersion] = createSignal(0);
 function setView(v: { key: string; pieces: Record<string, DafViewPiece> } | null): void {
   setViewRaw(v);
   setViewVersion((n) => n + 1);
+}
+
+type Loaded = NonNullable<ReturnType<typeof view>>;
+
+/** Keys whose strings are data or source text, not prose we wrote. */
+const NOT_PROSE = new Set([
+  'excerpt',
+  'nameHe',
+  'hebrew',
+  'quote',
+  'text',
+  'textHe',
+  'ref',
+  'refs',
+]);
+
+function* proseIn(value: unknown): Generator<string> {
+  if (typeof value === 'string') yield value;
+  else if (Array.isArray(value)) for (const v of value) yield* proseIn(v);
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) if (!NOT_PROSE.has(k)) yield* proseIn(v);
+  }
+}
+
+/** The names and terms of one loaded view: what its notes pair with Hebrew, its
+ *  sages, and the meanings in its background glossary. */
+function proseListOf(v: Loaded): ProseList {
+  const lang = parseLang(v.key.slice(v.key.lastIndexOf(':') + 1));
+  const rabbi = v.pieces.rabbi?.parsed as {
+    instances?: { fields?: { name?: string; nameHe?: string } }[];
+  } | null;
+  const background = v.pieces['daf-background.synthesis']?.deps_resolved?.[
+    'daf-background.concepts'
+  ] as { groups?: { terms?: { term?: string; termHe?: string; gloss?: string }[] }[] } | undefined;
+  const glosses: GlossedTerm[] = [];
+  for (const group of background?.groups ?? []) {
+    for (const t of group.terms ?? []) {
+      if (t.termHe && t.gloss)
+        glosses.push({ surfaces: t.term ? [t.termHe, t.term] : [t.termHe], gloss: t.gloss });
+    }
+  }
+  return buildProseList(lang, {
+    texts: new Set(proseIn(Object.values(v.pieces).map((p) => p.parsed))),
+    sages: (rabbi?.instances ?? []).map((i) => ({
+      name: i.fields?.name ?? '',
+      nameHe: i.fields?.nameHe ?? '',
+    })),
+    glosses,
+  });
+}
+
+let prose: { of: Loaded; list: ProseList } | null = null;
+
+/** The loaded page and its list, for formatting its prose (prose.ts). The list
+ *  comes from the same response as the notes, so it is always there before they
+ *  are drawn. Built when first asked for: many pages are read with no card open. */
+export function pageProse(): { key: string; list: ProseList | null } {
+  const v = view();
+  // Between two pages the view is still the last page's. The new page has no
+  // list yet, and must not borrow one.
+  if (!v || v.key !== latestKey) return { key: latestKey, list: null };
+  if (prose?.of !== v) prose = { of: v, list: proseListOf(v) };
+  return { key: v.key, list: prose.list };
 }
 
 /** Reactive view-write counter — read it in a card effect to re-render as the

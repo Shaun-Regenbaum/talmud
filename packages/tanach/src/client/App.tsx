@@ -39,9 +39,9 @@ import {
   untrack,
 } from 'solid-js';
 import { BOOKS, isBook, SECTIONS, type Section } from '../lib/books.ts';
-import { formatGeneratedText, generatedTextFor } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import type { ParshaFlowSection, ParshaStudy, WeeklyParsha } from '../lib/parsha.ts';
+import { proseIn, proseText } from '../lib/prose';
 import { alignHref, changelogHref, chapterHref, pageHref } from '../lib/routes.ts';
 import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts';
 import {
@@ -173,7 +173,7 @@ function WordSources(props: {
                 {src.ref}
               </div>
               <div class="lens-src-says" dir="ltr" lang="en">
-                <BidiText text={src.says} />
+                <BidiText text={proseText(src.says, 'en')} />
               </div>
               <div class="lens-src-quote" dir="rtl">
                 {src.quote}
@@ -631,7 +631,7 @@ export function App(props: AppProps = {}): JSX.Element {
     const ch = data();
     if (!ch) return [];
     const labels = new Map(
-      (events() ?? []).map((s) => [s.verse, generatedTextFor(loc().lang, s.en, s.he)] as const),
+      (events() ?? []).map((s) => [s.verse, proseIn(loc().lang, s.en, s.he)] as const),
     );
     return buildParagraphs(ch.verses, loc().nikud, labels, {
       data: bookWords(),
@@ -1637,7 +1637,7 @@ export function App(props: AppProps = {}): JSX.Element {
                   <Show when={note()}>
                     {(n) => (
                       <p class="note-pop-body" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                        <BidiText text={generatedTextFor(loc().lang, n().en, n().he)} />
+                        <BidiText text={proseIn(loc().lang, n().en, n().he)} />
                       </p>
                     )}
                   </Show>
@@ -1713,8 +1713,12 @@ export function App(props: AppProps = {}): JSX.Element {
               <Show when={note()}>
                 {(n) => (
                   <div class="lens-note">
-                    <div class="lens-headline">{n().headline}</div>
-                    <p class="lens-body">{n().body}</p>
+                    <div class="lens-headline">
+                      <BidiText text={proseText(n().headline, 'en')} />
+                    </div>
+                    <p class="lens-body">
+                      <BidiText text={proseText(n().body, 'en')} />
+                    </p>
                     <WordSources
                       sources={n().sources}
                       part="note"
@@ -1821,12 +1825,12 @@ export function App(props: AppProps = {}): JSX.Element {
                 {(detail) => (
                   <div class="lens-note" dir="ltr" lang="en">
                     <p class="lens-body">
-                      <BidiText text={detail().summary} />
+                      <BidiText text={proseText(detail().summary, 'en')} />
                     </p>
                     <Show when={detail().dispute}>
                       {(dispute) => (
                         <p class="lens-body">
-                          <BidiText text={dispute()} />
+                          <BidiText text={proseText(dispute(), 'en')} />
                         </p>
                       )}
                     </Show>
@@ -1974,7 +1978,7 @@ export function App(props: AppProps = {}): JSX.Element {
                   <Show when={!synthesis.error && synthesis()}>
                     {(sy) => (
                       <p class="comm-synth-text" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                        <BidiText text={generatedTextFor(loc().lang, sy().en, sy().he)} />
+                        <BidiText text={proseIn(loc().lang, sy().en, sy().he)} />
                       </p>
                     )}
                   </Show>
@@ -2053,7 +2057,7 @@ export function App(props: AppProps = {}): JSX.Element {
                         >
                           {(paragraph) => (
                             <p class="comm-synth-text" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                              <BidiText text={formatGeneratedText(paragraph, loc().lang)} />
+                              <BidiText text={proseText(paragraph, loc().lang)} />
                             </p>
                           )}
                         </For>
