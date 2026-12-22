@@ -112,7 +112,7 @@ export function FollowAlongHub() {
   // Mode & anchor controls
   const [playMode, setPlayMode] = createSignal<PlayMode>('async');
   const [sensitivity, setSensitivity] = createSignal<AnchorSensitivity>('balanced');
-  const [liveEngineId, setLiveEngineId] = createSignal<LiveEngineId>('dual-dg-eu');
+  const [liveEngineId, setLiveEngineId] = createSignal<LiveEngineId>('soniox-v4');
   const [showEnglish, setShowEnglish] = createSignal(false);
   const [anchorDrawerOpen, setAnchorDrawerOpen] = createSignal(false);
   const [activeAnchor, setActiveAnchor] = createSignal<DemoContextualAnchor | null>(null);
@@ -338,11 +338,16 @@ export function FollowAlongHub() {
     setLiveRunning(true);
 
     const edgeUrl = catalog()?.edgeUrl ?? 'https://follow-along-edge.402.workers.dev';
+    const initialPageHint =
+      it.layoutStyle === 'tzurat-hadaf' && it.tractate
+        ? `${it.tractate} ${activeDafPage()}`
+        : undefined;
     const ctrl = new BrowserLiveEngine({
       edgeUrl,
       engine: liveEngineId(),
       documents: it.documents,
       title: it.title,
+      initialPageHint,
       getSensitivity: () => sensitivity(),
       getAudioSec: () => (source === 'audio' ? (audioEl?.currentTime ?? 0) : curTime()),
       onStatus: (s) => setLiveStatus(s),
@@ -740,10 +745,12 @@ export function FollowAlongHub() {
                         }
                       }}
                     >
+                      <option value="soniox-v4">
+                        Soniox v4 Hebrew + CF Clef-2 (~1.1s · Default)
+                      </option>
                       <option value="dual-dg-eu">
                         Dual-Stream (CF Flux + Deepgram EU He · ~488ms)
                       </option>
-                      <option value="soniox-v4">Soniox v4 Hebrew + CF Clef-2 (~1.1s)</option>
                       <option value="cf-flux">CF Edge Flux + Clef-2 (~487ms · English)</option>
                     </select>
                     <Show when={playMode() === 'mic'}>
@@ -814,7 +821,12 @@ export function FollowAlongHub() {
                   tractate={item().tractate!}
                   pages={item().pages!}
                   activePage={activeDafPage()}
-                  onSelectPage={setActiveDafPage}
+                  onSelectPage={(pg) => {
+                    setActiveDafPage(pg);
+                    if (liveController && item().tractate) {
+                      liveController.setActivePage(`${item().tractate} ${pg}`);
+                    }
+                  }}
                   highlight={activeHighlight()}
                   anchors={visibleAnchors()}
                   activeAnchorId={activeAnchor()?.id ?? null}

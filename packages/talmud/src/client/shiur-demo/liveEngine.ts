@@ -220,6 +220,7 @@ function looseMatch(a: string, b: string): boolean {
 interface FlatPhrase {
   id: string;
   docId: string;
+  pageId: string;
   seg: DemoSegment;
   globalIdx: number;
   text: string;
@@ -230,7 +231,21 @@ interface FlatPhrase {
   hint: string;
 }
 
-function splitSegmentPhrases(docId: string, seg: DemoSegment, globalIdx: number): FlatPhrase[] {
+interface PageSummary {
+  pageId: string;
+  title: string;
+  firstGlobalIdx: number;
+  lastGlobalIdx: number;
+  shortTopic: string;
+  preview: string;
+}
+
+function splitSegmentPhrases(
+  docId: string,
+  pageId: string,
+  seg: DemoSegment,
+  globalIdx: number,
+): FlatPhrase[] {
   const raw = seg.text;
   if (!raw.trim()) return [];
   const out: FlatPhrase[] = [];
@@ -261,6 +276,7 @@ function splitSegmentPhrases(docId: string, seg: DemoSegment, globalIdx: number)
     out.push({
       id: `${seg.id}#${pIdx++}`,
       docId,
+      pageId,
       seg,
       globalIdx,
       text: trimmed,
@@ -276,6 +292,7 @@ function splitSegmentPhrases(docId: string, seg: DemoSegment, globalIdx: number)
     out.push({
       id: `${seg.id}#0`,
       docId,
+      pageId,
       seg,
       globalIdx,
       text: raw,
@@ -295,6 +312,7 @@ export interface LiveUpdateEvent {
   latencyMs: number;
   ref: string;
   quote: string;
+  flippedPage?: string;
 }
 
 export interface LiveControllerOptions {
@@ -302,6 +320,7 @@ export interface LiveControllerOptions {
   engine: LiveEngineId;
   documents: DemoDocument[];
   title: string;
+  initialPageHint?: string;
   getSensitivity: () => AnchorSensitivity;
   getAudioSec: () => number;
   onStatus: (status: string) => void;
@@ -346,8 +365,15 @@ export function edgeAudioProxyUrl(edgeUrl: string, rawAudioUrl: string): string 
 export class BrowserLiveEngine {
   private readonly opts: LiveControllerOptions;
   private readonly edgeUrl: string;
-  private readonly segs: Array<{ docId: string; seg: DemoSegment; globalIdx: number }> = [];
+  private readonly segs: Array<{
+    docId: string;
+    pageId: string;
+    seg: DemoSegment;
+    globalIdx: number;
+  }> = [];
   private readonly phrases: FlatPhrase[] = [];
+  private readonly pages: PageSummary[] = [];
+  private readonly segTokens = new Map<string, string[]>();
   private readonly docFreq = new Map<string, number>();
 
   private sockets: WebSocket[] = [];
@@ -356,6 +382,7 @@ export class BrowserLiveEngine {
 
   private curSegId: string | null = null;
   private curDocId: string | null = null;
+  private curPageId: string | null = null;
   private curPhraseId: string | null = null;
   private curGlobalIdx = -1;
   private curRef = '';
@@ -381,11 +408,44 @@ export class BrowserLiveEngine {
     this.opts = opts;
     this.edgeUrl = (opts.edgeUrl ?? DEFAULT_EDGE_URL).replace(/\/$/, '');
 
+    // Identify main pages first so commentaries (like Rashi on Kiddushin 11a) attach to their page
+    const mainDocs = opts.documents.filter(
+      (d) => d.sourceKind !== 'commentary' && d.segments.some((s) => s.role !== 'commentary'),
+    );
+    const fallbackDocs = mainDocs.length > 0 ? mainDocs : opts.documents;
+    const pageMeta = new Map<
+      string,
+      { title: string; firstIdx: number; lastIdx: number; mainSegs: DemoSegment[] }
+    >();
+    for (const d of fallbackDocs) {
+      pageMeta.set(d.id, { title: d.title, firstIdx: -1, lastIdx: -1, mainSegs: [] });
+    }
+
+    const resolvePageId = (doc: DemoDocument, prevMainPageId: string | null): string => {
+      if (pageMeta.has(doc.id)) return doc.id;
+      for (const pid of pageMeta.keys()) {
+        if (doc.id.endsWith(pid) || doc.title.endsWith(pid)) return pid;
+      }
+      if (prevMainPageId && pageMeta.has(prevMainPageId)) return prevMainPageId;
+      const firstPid = pageMeta.keys().next().value;
+      return firstPid ?? doc.id;
+    };
+
     let gIdx = 0;
+    let lastMainPageId: string | null = null;
     for (const doc of opts.documents) {
+      const pageId = resolvePageId(doc, lastMainPageId);
+      if (pageMeta.has(doc.id)) lastMainPageId = doc.id;
+      const meta = pageMeta.get(pageId);
       for (const seg of doc.segments) {
-        this.segs.push({ docId: doc.id, seg, globalIdx: gIdx });
-        const ps = splitSegmentPhrases(doc.id, seg, gIdx);
+        this.segs.push({ docId: doc.id, pageId, seg, globalIdx: gIdx });
+        this.segTokens.set(seg.id, normTokens(seg.text));
+        if (meta) {
+          if (meta.firstIdx < 0) meta.firstIdx = gIdx;
+          meta.lastIdx = gIdx;
+          if (seg.role !== 'commentary') meta.mainSegs.push(seg);
+        }
+        const ps = splitSegmentPhrases(doc.id, pageId, seg, gIdx);
         for (const p of ps) {
           this.phrases.push(p);
           for (const st of new Set(p.tokens.map(stripPrefix))) {
@@ -395,6 +455,89 @@ export class BrowserLiveEngine {
         gIdx += 1;
       }
     }
+
+    const activePageCount = [...pageMeta.values()].filter((m) => m.firstIdx >= 0).length;
+    const budgetPerPage = Math.max(
+      360,
+      Math.min(720, Math.floor(2400 / Math.max(1, activePageCount))),
+    );
+
+    for (const [pageId, meta] of pageMeta.entries()) {
+      if (meta.firstIdx < 0) continue;
+      const ms = meta.mainSegs;
+      const perSeg = Math.max(40, Math.floor(budgetPerPage / Math.max(1, Math.min(ms.length, 10))));
+      const step = ms.length > 10 ? Math.ceil(ms.length / 10) : 1;
+      const digestParts: string[] = [];
+      for (let i = 0; i < ms.length; i += step) {
+        const s = ms[i];
+        const he = stripNikud(s.text).slice(0, 32).trim();
+        const enClean = (s.altText ?? '')
+          .replace(/^§\s*/, '')
+          .replace(
+            /^The Gemara (asks|answers|explains|raises an objection|discusses|states|cites|relates)[^:]*:\s*/i,
+            '',
+          )
+          .trim()
+          .slice(0, Math.max(28, perSeg));
+        const piece = enClean ? `${he} (${enClean})` : he;
+        if (piece) digestParts.push(piece);
+      }
+      const preview = digestParts.join(' · ').slice(0, budgetPerPage);
+      const shortTopic = digestParts.slice(0, 2).join(' · ').slice(0, 130);
+      this.pages.push({
+        pageId,
+        title: meta.title,
+        firstGlobalIdx: meta.firstIdx,
+        lastGlobalIdx: meta.lastIdx,
+        shortTopic,
+        preview,
+      });
+    }
+
+    if (opts.initialPageHint) {
+      this.setActivePage(opts.initialPageHint);
+    }
+    if (!this.curPageId && this.pages.length > 0) {
+      this.curPageId = this.pages[0].pageId;
+    }
+  }
+
+  /** Sync the engine's active page when the reader manually clicks a page/source tab. */
+  setActivePage(pageHint: string): void {
+    const clean = pageHint.trim().toLowerCase();
+    if (!clean) return;
+    const hit = this.pages.find(
+      (pg) =>
+        pg.pageId.toLowerCase() === clean ||
+        pg.title.toLowerCase() === clean ||
+        pg.pageId.toLowerCase().endsWith(clean) ||
+        clean.endsWith(pg.pageId.toLowerCase()),
+    );
+    if (hit && hit.pageId !== this.curPageId) {
+      this.curPageId = hit.pageId;
+      this.curGlobalIdx = hit.firstGlobalIdx;
+    }
+  }
+
+  private collectMultiPageContextText(maxChars: number): string {
+    if (this.pages.length <= 1) {
+      return this.segs
+        .slice(0, 18)
+        .map((s) => s.seg.text)
+        .join(' ')
+        .slice(0, maxChars);
+    }
+    const perPage = Math.max(300, Math.floor(maxChars / this.pages.length));
+    const chunks: string[] = [];
+    for (const pg of this.pages) {
+      const text = this.segs
+        .filter((s) => s.pageId === pg.pageId && s.seg.role !== 'commentary')
+        .map((s) => s.seg.text)
+        .join(' ')
+        .slice(0, perPage);
+      if (text) chunks.push(text);
+    }
+    return chunks.join(' ').slice(0, maxChars);
   }
 
   private collectHebrewTerms(limit: number): string[] {
@@ -502,12 +645,8 @@ export class BrowserLiveEngine {
     }
 
     if (engine === 'soniox-v4') {
-      const heText = this.segs
-        .slice(0, 14)
-        .map((s) => s.seg.text)
-        .join(' ')
-        .slice(0, 2400);
-      const terms = this.collectHebrewTerms(150);
+      const heText = this.collectMultiPageContextText(2600);
+      const terms = this.collectHebrewTerms(180);
       tasks.push(
         new Promise<void>((resolve, reject) => {
           const ws = new WebSocket(`${wsBase}/ws/soniox`);
@@ -657,15 +796,18 @@ export class BrowserLiveEngine {
     this.opts.onStatus('Live microphone active — read or explain any passage');
   }
 
-  private matchTier0(text: string): FlatPhrase | null {
+  private matchTier0(text: string, restrictPageId?: string): FlatPhrase | null {
     const tokens = normTokens(text.slice(-150)).slice(-10);
     if (!tokens.length) return null;
     const heToks = tokens.filter((t) => HEBREW_RE.test(t) && !STOP_WORDS.has(t));
     const center = this.curGlobalIdx;
+    const pool = restrictPageId
+      ? this.phrases.filter((p) => p.pageId === restrictPageId)
+      : this.phrases;
 
     if (heToks.length > 0) {
-      let best: { phrase: FlatPhrase; score: number; matched: number } | null = null;
-      for (const p of this.phrases) {
+      let best: { phrase: FlatPhrase; score: number; matched: number; rare: number } | null = null;
+      for (const p of pool) {
         let matched = 0;
         let rare = 0;
         let recency = 0;
@@ -679,22 +821,53 @@ export class BrowserLiveEngine {
           }
         }
         if (matched < 2 && rare === 0) continue;
+        const isCrossPage = Boolean(
+          !restrictPageId && this.curPageId && p.pageId !== this.curPageId,
+        );
         // Never allow a single stray Hebrew word to jump out of the current segment or into Rashi
-        if (matched < 2 && center >= 0 && (p.seg.role === 'commentary' || p.globalIdx !== center)) {
+        if (
+          matched < 2 &&
+          center >= 0 &&
+          (isCrossPage || p.seg.role === 'commentary' || p.globalIdx !== center)
+        ) {
           continue;
         }
+        // Require stronger evidence to flip to another page on Tier 0 alone.
+        // Count matches across the whole segment too so phrases split at ":" still trigger.
+        if (isCrossPage) {
+          const wholeSegToks = this.segTokens.get(p.seg.id) ?? p.tokens;
+          let segMatched = matched;
+          if (segMatched < 3) {
+            segMatched = 0;
+            for (const sp of heToks) {
+              if (wholeSegToks.some((src) => looseMatch(sp, src))) segMatched += 1;
+            }
+          }
+          if (segMatched < 3 && !(matched >= 2 && rare >= 1)) {
+            continue;
+          }
+        }
         let loc = 0;
-        if (center >= 0) {
+        if (!restrictPageId && center >= 0 && !isCrossPage) {
           const d = p.globalIdx - center;
           if (d === 0) loc = 1.4;
           else if (d > 0 && d <= 3) loc = 1.1;
           else if (d < 0 && d >= -2) loc = 0.5;
         }
         const score = matched * 1.2 + rare * 1.6 + recency + loc;
-        if (!best || score > best.score) best = { phrase: p, score, matched };
+        if (!best || score > best.score) best = { phrase: p, score, matched, rare };
       }
       if (!best) return null;
-      if (center >= 0 && Math.abs(best.phrase.globalIdx - center) > 6 && best.matched < 3) {
+      const isCrossPage = Boolean(
+        !restrictPageId && this.curPageId && best.phrase.pageId !== this.curPageId,
+      );
+      if (
+        !restrictPageId &&
+        !isCrossPage &&
+        center >= 0 &&
+        Math.abs(best.phrase.globalIdx - center) > 6 &&
+        best.matched < 3
+      ) {
         return null;
       }
       return best.phrase;
@@ -709,7 +882,7 @@ export class BrowserLiveEngine {
     if (skels.length < 2) return null;
 
     let best: { phrase: FlatPhrase; score: number; matched: number } | null = null;
-    for (const p of this.phrases) {
+    for (const p of pool) {
       if (p.phoneticJoined.length < 3) continue;
       let matched = 0;
       for (const sk of skels) {
@@ -723,25 +896,44 @@ export class BrowserLiveEngine {
         }
       }
       if (matched < 2) continue;
-      const loc = center >= 0 && Math.abs(p.globalIdx - center) <= 3 ? 1.2 : 0;
+      const isCrossPage = Boolean(!restrictPageId && this.curPageId && p.pageId !== this.curPageId);
+      if (isCrossPage && matched < 3) continue;
+      const loc =
+        !restrictPageId && !isCrossPage && center >= 0 && Math.abs(p.globalIdx - center) <= 3
+          ? 1.2
+          : 0;
       const score = matched * 1.5 + loc;
       if (!best || score > best.score) best = { phrase: p, score, matched };
     }
     if (!best) return null;
-    if (center >= 0 && Math.abs(best.phrase.globalIdx - center) > 6 && best.matched < 3) {
+    if (
+      !restrictPageId &&
+      center >= 0 &&
+      Math.abs(best.phrase.globalIdx - center) > 6 &&
+      best.matched < 3
+    ) {
       return null;
     }
     return best.phrase;
   }
 
   private emitHighlight(p: FlatPhrase, tier: 'tier0' | 'clef-2', latencyMs: number): void {
+    const prevPageId = this.curPageId;
+    const flipped = Boolean(prevPageId && prevPageId !== p.pageId);
+    const pageTitle = this.pages.find((pg) => pg.pageId === p.pageId)?.title ?? p.pageId;
+
     this.curDocId = p.docId;
+    this.curPageId = p.pageId;
     this.curSegId = p.seg.id;
     this.curPhraseId = p.id;
     this.curGlobalIdx = p.globalIdx;
     this.curRef = p.seg.ref;
     this.curQuote = p.text;
     this.curCharRange = p.charRange;
+
+    if (flipped) {
+      this.opts.onStatus(`Switched page → ${pageTitle}`);
+    }
 
     const highlight: HighlightState = {
       region: {
@@ -761,7 +953,14 @@ export class BrowserLiveEngine {
         state: 'active',
       },
     };
-    this.opts.onMatch({ highlight, tier, latencyMs, ref: p.seg.ref, quote: p.text });
+    this.opts.onMatch({
+      highlight,
+      tier,
+      latencyMs,
+      ref: p.seg.ref,
+      quote: p.text,
+      flippedPage: flipped ? pageTitle : undefined,
+    });
   }
 
   private handleLiveUpdate(buf: string, isSecondary: boolean): void {
@@ -802,39 +1001,70 @@ export class BrowserLiveEngine {
     }
   }
 
-  private selectWindowPhrases(): {
-    localSegs: Array<{ docId: string; seg: DemoSegment; globalIdx: number }>;
+  private selectWindowPhrases(overridePageId?: string): {
+    localSegs: Array<{ docId: string; pageId: string; seg: DemoSegment; globalIdx: number }>;
     winPhrases: FlatPhrase[];
   } {
-    const center = this.curGlobalIdx;
+    const activePageId = overridePageId ?? this.curPageId ?? this.pages[0]?.pageId ?? null;
+    const pageSegs = activePageId ? this.segs.filter((s) => s.pageId === activePageId) : this.segs;
+    const mains = pageSegs.filter((s) => s.seg.role !== 'commentary');
+    const comms = pageSegs.filter((s) => s.seg.role === 'commentary');
+
+    const curInPage =
+      !overridePageId && this.curGlobalIdx >= 0
+        ? pageSegs.find((s) => s.globalIdx === this.curGlobalIdx)
+        : undefined;
+
     let localSegs: typeof this.segs;
-    if (center < 0 || this.segs.length <= 16) {
-      const m = this.segs.filter((s) => s.seg.role !== 'commentary').slice(0, 12);
-      const r = this.segs.filter((s) => s.seg.role === 'commentary').slice(0, 6);
-      localSegs = [...m, ...r];
-    } else {
-      const picked = new Set<string>();
+    if (overridePageId && pageSegs.length > 14) {
+      // When landing on a newly flipped page, rank segments by quick English+Hebrew word overlap
+      // with `spoken` (passed via primaryTail/secondaryTail) so any part of the page is reachable.
+      const qToks = new Set(
+        normTokens(`${this.secondaryTail} ${this.primaryTail}`.slice(-260)).filter(
+          (t) => t.length >= 3 && !STOP_WORDS.has(t),
+        ),
+      );
+      const scored = mains.map((s, idx) => {
+        const hay = `${s.seg.text} ${s.seg.altText ?? ''}`.toLowerCase();
+        let hits = 0;
+        for (const t of qToks) {
+          if (hay.includes(t)) hits += 1;
+        }
+        return { s, hits, idx };
+      });
+      scored.sort((a, b) => b.hits - a.hits || a.idx - b.idx);
+      const chosen = new Set<string>();
       localSegs = [];
-      for (const s of this.segs) {
-        if (s.globalIdx >= center - 2 && s.globalIdx <= center + 4) {
-          picked.add(s.seg.id);
+      for (const x of scored.slice(0, 12)) {
+        chosen.add(x.s.seg.id);
+        localSegs.push(x.s);
+      }
+      for (const s of mains.slice(0, 4)) {
+        if (!chosen.has(s.seg.id)) {
+          chosen.add(s.seg.id);
           localSegs.push(s);
         }
       }
-      const mains = this.segs.filter((s) => s.seg.role !== 'commentary');
-      const comms = this.segs.filter((s) => s.seg.role === 'commentary');
+      localSegs.sort((a, b) => a.globalIdx - b.globalIdx);
+    } else if (!curInPage || pageSegs.length <= 18) {
+      localSegs = [...mains.slice(0, 14), ...comms.slice(0, 6)];
+    } else {
+      const picked = new Set<string>();
+      localSegs = [];
+      const mPos = Math.max(
+        0,
+        mains.findIndex((x) => x.seg.id === curInPage.seg.id),
+      );
+      const startM = Math.max(0, mPos - 3);
+      for (const s of mains.slice(startM, startM + 10)) {
+        picked.add(s.seg.id);
+        localSegs.push(s);
+      }
       if (comms.length > 0) {
-        const cur = this.segs[center];
-        const mPos = cur
-          ? Math.max(
-              0,
-              mains.findIndex((x) => x.seg.id === cur.seg.id),
-            )
-          : 0;
         const frac = mains.length > 1 ? mPos / (mains.length - 1) : 0;
         const cMid = Math.round(frac * (comms.length - 1));
         for (const c of comms.slice(Math.max(0, cMid - 3), cMid + 5)) {
-          if (!picked.has(c.seg.id) && localSegs.length < 16) {
+          if (!picked.has(c.seg.id) && localSegs.length < 18) {
             picked.add(c.seg.id);
             localSegs.push(c);
           }
@@ -846,17 +1076,111 @@ export class BrowserLiveEngine {
     return { localSegs, winPhrases };
   }
 
-  private async runTier1Clef2(spoken: string): Promise<void> {
-    this.decisionInFlight = true;
-    this.lastDecisionAt = Date.now();
-    this.wordsSinceDecision = 0;
+  private buildDynamicPageDigest(pg: PageSummary, spoken: string): string {
+    const qToks = new Set(
+      normTokens(spoken.slice(-260)).filter((t) => t.length >= 3 && !STOP_WORDS.has(t)),
+    );
+    if (qToks.size === 0) return `${pg.pageId} | ${pg.preview}`;
+
+    const pageSegs = this.segs.filter((s) => s.pageId === pg.pageId && s.seg.role !== 'commentary');
+    const scored: Array<{ seg: DemoSegment; score: number }> = [];
+    for (const s of pageSegs) {
+      const hay = `${stripNikud(s.seg.text)} ${s.seg.altText ?? ''}`.toLowerCase();
+      let score = 0;
+      for (const t of qToks) {
+        if (hay.includes(t)) score += t.length >= 5 ? 2 : 1;
+      }
+      if (score > 0) scored.push({ seg: s.seg, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const topSnips = scored
+      .slice(0, 2)
+      .map((x) => {
+        const he = stripNikud(x.seg.text).slice(0, 95).trim();
+        const en = (x.seg.altText ?? '').slice(0, 150).trim();
+        return `${x.seg.id}: ${he}${en ? ` (${en})` : ''}`;
+      })
+      .join(' ; ');
+
+    return topSnips
+      ? `${pg.pageId} | TOP CANDIDATES: ${topSnips} | OVERVIEW: ${pg.preview.slice(0, 280)}`
+      : `${pg.pageId} | ${pg.preview.slice(0, 360)}`;
+  }
+
+  /** Run a single live decision turn (Tier 0 + Clef-2 with page-flipping). Useful for tests. */
+  async decideSpokenOnce(spoken: string): Promise<void> {
+    this.primaryTail = spoken.slice(-380);
+    const t0 = performance.now();
+    const hit = this.matchTier0(spoken);
+    if (hit) {
+      this.emitHighlight(hit, 'tier0', Math.max(1, Math.round(performance.now() - t0)));
+      return;
+    }
+    await this.runTier1Clef2(spoken);
+  }
+
+  private async runTier1Clef2(spoken: string, forcedPageId?: string): Promise<boolean> {
+    const isOuter = !forcedPageId;
+    if (isOuter) {
+      this.decisionInFlight = true;
+      this.lastDecisionAt = Date.now();
+      this.wordsSinceDecision = 0;
+    }
 
     try {
-      const { localSegs, winPhrases } = this.selectWindowPhrases();
-      const criteria: Record<string, string | null> = {
+      const activePageId = forcedPageId ?? this.curPageId ?? this.pages[0]?.pageId ?? null;
+      const multiPage = isOuter && this.pages.length > 1;
+      const { localSegs, winPhrases } = this.selectWindowPhrases(activePageId ?? undefined);
+
+      const phraseCriteria: Record<string, string | null> = {
         NONE: 'Silence, off-topic banter, or unrelated speech.',
       };
-      for (const p of winPhrases) criteria[p.id] = null;
+      if (multiPage) {
+        phraseCriteria.OTHER_PAGE =
+          'Speaker is reading, quoting, or explaining a passage from a different loaded page in `pages`, not `cur_page`.';
+      }
+      for (const p of winPhrases) phraseCriteria[p.id] = null;
+
+      const questions: Record<string, unknown> = {
+        phrase: {
+          type: 'choice',
+          instructions: multiPage
+            ? 'Match the end of `spoken` (live class mixing English with Hebrew/Aramaic) to the single phrase ID in `phrases` on `cur_page` being read, translated, or explained right now. Use `en` for English explanations. Pick OTHER_PAGE if the speaker moved to one of the other pages in `pages`. Pick NONE only if silence or unrelated.'
+            : 'Match the end of `spoken` (live class mixing English with Hebrew/Aramaic) to the single phrase ID in `phrases` being read, translated, or explained right now. Use `en` for English explanations. Prefer staying near `cur_seg`/`cur_phrase` or advancing smoothly. Pick NONE only if completely unrelated.',
+          criteria: phraseCriteria,
+        },
+      };
+
+      const statePayload: Record<string, unknown> = {
+        cur_page: activePageId,
+        cur_seg: this.curSegId,
+        cur_phrase: this.curPhraseId,
+        spoken,
+        en: localSegs
+          .filter((s) => s.seg.altText)
+          .map((s) => `${s.seg.id}: ${(s.seg.altText ?? '').slice(0, 180)}`),
+        phrases: winPhrases.map((p) => `${p.id}|${p.text}|${p.hint}`),
+      };
+
+      if (multiPage) {
+        const curTitle =
+          this.pages.find((pg) => pg.pageId === activePageId)?.title ?? activePageId ?? '';
+        const pageCriteria: Record<string, string | null> = {
+          STAY: `Still on current page (${curTitle}), or silence / general intro.`,
+        };
+        for (const pg of this.pages) {
+          if (pg.pageId !== activePageId) {
+            pageCriteria[pg.pageId] = `Moved to ${pg.title}: ${pg.shortTopic}`;
+          }
+        }
+        statePayload.pages = this.pages.map((pg) => this.buildDynamicPageDigest(pg, spoken));
+        questions.page = {
+          type: 'choice',
+          instructions:
+            'Decide whether `spoken` is still on `cur_page` (STAY) or has moved to / is quoting a different page in `pages`. Pick STAY for silence, general intro, or continuing on `cur_page`. Pick another page ID when the speaker clearly reads, quotes, or teaches content from that other page.',
+          criteria: pageCriteria,
+        };
+      }
 
       const t0 = performance.now();
       const resp = await fetch(`${this.edgeUrl}/api/clef`, {
@@ -864,45 +1188,87 @@ export class BrowserLiveEngine {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           model: '@cf/cloudflare/clef-2',
-          state: {
-            cur_seg: this.curSegId,
-            cur_phrase: this.curPhraseId,
-            spoken,
-            en: localSegs
-              .filter((s) => s.seg.altText)
-              .map((s) => `${s.seg.id}: ${(s.seg.altText ?? '').slice(0, 180)}`),
-            phrases: winPhrases.map((p) => `${p.id}|${p.text}|${p.hint}`),
-          },
-          questions: {
-            phrase: {
-              type: 'choice',
-              instructions:
-                'Match the end of `spoken` (live class mixing English with Hebrew/Aramaic) to the single phrase ID in `phrases` being read, translated, or explained right now. Use `en` for English explanations. Prefer staying near `cur_seg`/`cur_phrase` or advancing smoothly. Pick NONE only if completely unrelated.',
-              criteria,
-            },
-          },
+          state: statePayload,
+          questions,
         }),
       });
-      if (!resp.ok || this.closed) return;
+      if (!resp.ok || this.closed) return false;
       const data = (await resp.json()) as {
         result?: {
           answers?: {
             phrase?: { choice?: string; probabilities?: Record<string, number> };
+            page?: { choice?: string; probabilities?: Record<string, number> };
           };
         };
       };
       const dt = Math.round(performance.now() - t0);
-      const ans = data.result?.answers?.phrase;
-      const ch = ans?.choice ?? 'NONE';
-      const prob = ans?.probabilities?.[ch] ?? 0;
-      if (ch !== 'NONE' && prob >= 0.24) {
-        const hit = winPhrases.find((p) => p.id === ch);
-        if (hit) this.emitHighlight(hit, 'clef-2', dt);
+      const phraseAns = data.result?.answers?.phrase;
+      const ch = phraseAns?.choice ?? 'NONE';
+      const prob = phraseAns?.probabilities?.[ch] ?? 0;
+
+      // Check single-pass page-flip decision when multiple pages/sources are loaded
+      if (multiPage) {
+        const pageAns = data.result?.answers?.page;
+        const pageChoice = pageAns?.choice ?? 'STAY';
+        const pageProbs = pageAns?.probabilities ?? {};
+        let targetPageId: string | null = null;
+        let targetPageProb = 0;
+
+        if (pageChoice !== 'STAY' && pageChoice !== activePageId) {
+          const pp = pageProbs[pageChoice] ?? 0;
+          if (pp >= 0.45 || (ch === 'OTHER_PAGE' && pp >= 0.28)) {
+            targetPageId = pageChoice;
+            targetPageProb = pp;
+          }
+        } else if (ch === 'OTHER_PAGE') {
+          let bestAlt: { pid: string; p: number } | null = null;
+          for (const [pid, pv] of Object.entries(pageProbs)) {
+            if (pid === 'STAY' || pid === activePageId) continue;
+            if (!bestAlt || pv > bestAlt.p) bestAlt = { pid, p: pv };
+          }
+          if (bestAlt && bestAlt.p >= 0.25) {
+            targetPageId = bestAlt.pid;
+            targetPageProb = bestAlt.p;
+          }
+        }
+
+        if (targetPageId) {
+          const targetPage = this.pages.find((pg) => pg.pageId === targetPageId);
+          if (targetPage) {
+            // Fast path: check Tier 0 on the new page before doing a second network hop
+            const t0OnNew = this.matchTier0(spoken, targetPageId);
+            if (t0OnNew) {
+              this.emitHighlight(t0OnNew, 'clef-2', dt);
+              return true;
+            }
+            this.opts.onStatus(`Flipping page → ${targetPage.title}...`);
+            const locked = await this.runTier1Clef2(spoken, targetPageId);
+            if (locked) return true;
+            if (targetPageProb >= 0.62) {
+              const firstPhrase = this.phrases.find((p) => p.pageId === targetPageId);
+              if (firstPhrase) {
+                this.emitHighlight(firstPhrase, 'clef-2', dt);
+                return true;
+              }
+            }
+          }
+        }
       }
+
+      const minProb = forcedPageId ? 0.2 : 0.24;
+      if (ch !== 'NONE' && ch !== 'OTHER_PAGE' && prob >= minProb) {
+        const hit = winPhrases.find((p) => p.id === ch);
+        if (hit) {
+          this.emitHighlight(hit, 'clef-2', dt);
+          return true;
+        }
+      }
+      return false;
     } catch {
       // swallow transient network error during live stream
+      return false;
     } finally {
-      this.decisionInFlight = false;
+      if (isOuter) this.decisionInFlight = false;
     }
   }
 
