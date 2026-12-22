@@ -20,6 +20,8 @@ export interface SefariaLoadOptions {
   includeRashi?: boolean;
   /** Also fetch `Tosafot on <ref>` as a commentary document. */
   includeTosafot?: boolean;
+  /** Also fetch `Bartenura on <ref>` as a commentary document (for Mishnah). */
+  includeBartenura?: boolean;
   /** Optional fetch override for tests. */
   fetchImpl?: typeof fetch;
 }
@@ -126,6 +128,7 @@ export async function loadSefariaRef(
   const commentaries: string[] = [];
   if (options?.includeRashi) commentaries.push(`Rashi on ${ref}`);
   if (options?.includeTosafot) commentaries.push(`Tosafot on ${ref}`);
+  if (options?.includeBartenura) commentaries.push(`Bartenura on ${ref}`);
 
   for (const commRef of commentaries) {
     try {

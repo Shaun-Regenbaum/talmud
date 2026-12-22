@@ -154,13 +154,21 @@ export function TzuratHaDafView(props: {
     const mainTexts = mainWords.map((w) => w.textContent ?? '');
     const rashiWords = [...hostRef.querySelectorAll<HTMLElement>('.daf-inner .daf-word')];
     const rashiTexts = rashiWords.map((w) => w.textContent ?? '');
+    const tosafotWords = [...hostRef.querySelectorAll<HTMLElement>('.daf-outer .daf-word')];
+    const tosafotTexts = tosafotWords.map((w) => w.textContent ?? '');
+
+    const pickColumn = (ref: string | undefined) => {
+      const lower = (ref ?? '').toLowerCase();
+      if (lower.includes('tosafot'))
+        return { pool: tosafotWords, texts: tosafotTexts, isSide: true };
+      if (lower.includes('rashi')) return { pool: rashiWords, texts: rashiTexts, isSide: true };
+      return { pool: mainWords, texts: mainTexts, isSide: false };
+    };
 
     for (const anc of props.anchors) {
       const ancPage = pageFromRef(anc.ref);
       if (ancPage && ancPage !== props.activePage) continue;
-      const isRashi = Boolean(anc.ref?.toLowerCase().includes('rashi'));
-      const pool = isRashi ? rashiWords : mainWords;
-      const texts = isRashi ? rashiTexts : mainTexts;
+      const { pool, texts } = pickColumn(anc.ref);
       const range = anc.quote ? findVilnaWordRange(texts, anc.quote) : null;
       if (range) {
         const end = Math.min(range[1], range[0] + 6);
@@ -183,8 +191,8 @@ export function TzuratHaDafView(props: {
     if (reg) {
       const regPage = pageFromRef(reg.ref);
       if (!regPage || regPage === props.activePage) {
-        const isRashi = reg.ref.toLowerCase().includes('rashi');
-        if (!isRashi) {
+        const { isSide } = pickColumn(reg.ref);
+        if (!isSide) {
           const segIdx = segmentIndexFromRef(reg.ref);
           if (segIdx !== null) {
             const segWords = hostRef.querySelectorAll<HTMLElement>(
@@ -203,9 +211,7 @@ export function TzuratHaDafView(props: {
     if (foc?.quote) {
       const focPage = pageFromRef(foc.ref);
       if (!focPage || focPage === props.activePage) {
-        const isRashi = foc.ref.toLowerCase().includes('rashi');
-        const pool = isRashi ? rashiWords : mainWords;
-        const texts = isRashi ? rashiTexts : mainTexts;
+        const { pool, texts } = pickColumn(foc.ref);
         const range = findVilnaWordRange(texts, foc.quote);
         if (range) {
           for (let i = range[0]; i < range[1]; i++) {

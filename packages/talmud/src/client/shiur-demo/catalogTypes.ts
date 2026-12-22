@@ -89,6 +89,8 @@ export interface DemoCatalogSummary {
   sourceMode: 'given' | 'search-first';
   audioUrl: string;
   fullDurationSec: number;
+  clipStartSec?: number;
+  clipEndSec?: number;
   trackedDurationSec: number;
   matchedRate: number;
   clauseCount: number;

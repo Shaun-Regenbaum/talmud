@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T16:21:55.891Z",
+  "generatedAt": "2026-12-22T17:01:39.836Z",
   "edgeUrl": "https://follow-along-edge.402.workers.dev",
   "totalItems": 20,
   "items": [
@@ -18,6 +18,8 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/3996/57543/57543.mp3",
       "fullDurationSec": 2027,
+      "clipStartSec": 0,
+      "clipEndSec": 245,
       "trackedDurationSec": 245,
       "matchedRate": 0.969,
       "clauseCount": 65,
@@ -46,11 +48,13 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/2925/12256/12256.mp3",
       "fullDurationSec": 3330,
-      "trackedDurationSec": 147,
-      "matchedRate": 0.289,
-      "clauseCount": 45,
+      "clipStartSec": 915,
+      "clipEndSec": 1128,
+      "trackedDurationSec": 213,
+      "matchedRate": 0.462,
+      "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
+        "quiet": 3,
         "balanced": 7,
         "aggressive": 11
       },
@@ -74,6 +78,8 @@
       "sourceMode": "given",
       "audioUrl": "https://lakewoodafyomi.appspot.com/m4/CAIQ0LiUVhogYMpouF7l4wXzjgfLImDEDVSuDi4BcIpuzbWPvya5F5siIOHLI-htXrQYm1k5em807CiCgAC1RdByYmxBKIVygiCjKh9hdWQvby9DaGFnaWdhaCAxNmJfNjQyMDY5MTQubXAz/Chagigah%2016b_64206914.mp3",
       "fullDurationSec": 372,
+      "clipStartSec": 0,
+      "clipEndSec": 247,
       "trackedDurationSec": 247,
       "matchedRate": 0.492,
       "clauseCount": 65,
@@ -103,6 +109,8 @@
       "sourceMode": "given",
       "audioUrl": "https://download.yutorah.org/2016/4909/854186/Rabbi%20Yoni%20Levin%20-%20Daf%20Yomi%20-%20Kidushin%2011.mp3?v=1693173",
       "fullDurationSec": 1690,
+      "clipStartSec": 0,
+      "clipEndSec": 207,
       "trackedDurationSec": 207,
       "matchedRate": 0.9,
       "clauseCount": 60,
@@ -132,6 +140,8 @@
       "sourceMode": "given",
       "audioUrl": "https://download.yutorah.org/2015/1109/841922/Rabbi%20Aryeh%20Lebowitz%20-%20DRS%20Bekius%20-%20Kidushin%20Daf%204b.mp3?v=830233",
       "fullDurationSec": 829,
+      "clipStartSec": 0,
+      "clipEndSec": 236,
       "trackedDurationSec": 236,
       "matchedRate": 0.95,
       "clauseCount": 60,
@@ -161,6 +171,8 @@
       "sourceMode": "given",
       "audioUrl": "https://download.yutorah.org/2016/14945/854181/Rabbi%20Simon%20Wolf%20-%20Kiddushin%20Daf%2011.mp3?v=3307537",
       "fullDurationSec": 3307,
+      "clipStartSec": 0,
+      "clipEndSec": 215,
       "trackedDurationSec": 215,
       "matchedRate": 0.98,
       "clauseCount": 50,
@@ -189,12 +201,14 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/3996/58105/58105.mp3",
       "fullDurationSec": 2456,
+      "clipStartSec": 0,
+      "clipEndSec": 275,
       "trackedDurationSec": 275,
-      "matchedRate": 0.754,
+      "matchedRate": 0.723,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
-        "balanced": 7,
+        "balanced": 8,
         "aggressive": 11
       },
       "refs": [
@@ -217,13 +231,15 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/2925/11932/11932.mp3",
       "fullDurationSec": 3161,
-      "trackedDurationSec": 261,
-      "matchedRate": 0.692,
+      "clipStartSec": 52,
+      "clipEndSec": 306,
+      "trackedDurationSec": 254,
+      "matchedRate": 0.785,
       "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
+        "quiet": 3,
         "balanced": 8,
-        "aggressive": 12
+        "aggressive": 11
       },
       "refs": [
         "Pesachim 9b",
@@ -245,8 +261,10 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/2925/12201/12201.mp3",
       "fullDurationSec": 3126,
+      "clipStartSec": 910,
+      "clipEndSec": 1145,
       "trackedDurationSec": 235,
-      "matchedRate": 0.323,
+      "matchedRate": 0.492,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
@@ -273,12 +291,14 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/2933/12409/12409.mp3",
       "fullDurationSec": 2812,
-      "trackedDurationSec": 357,
-      "matchedRate": 0.815,
+      "clipStartSec": 13,
+      "clipEndSec": 380,
+      "trackedDurationSec": 367,
+      "matchedRate": 0.877,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
-        "balanced": 8,
+        "balanced": 9,
         "aggressive": 12
       },
       "refs": [
@@ -296,6 +316,8 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/2923/11445/11445.mp3",
       "fullDurationSec": 702,
+      "clipStartSec": 0,
+      "clipEndSec": 444,
       "trackedDurationSec": 444,
       "matchedRate": 0.867,
       "clauseCount": 90,
@@ -317,13 +339,15 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/2923/13563/13563.mp3",
       "fullDurationSec": 695,
-      "trackedDurationSec": 379,
-      "matchedRate": 0.908,
+      "clipStartSec": 158,
+      "clipEndSec": 496,
+      "trackedDurationSec": 338,
+      "matchedRate": 0.985,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 4,
         "balanced": 8,
-        "aggressive": 11
+        "aggressive": 12
       },
       "refs": [
         "Mishnah Bikkurim 1:1-2"
@@ -338,13 +362,15 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/2923/13827/13827.mp3",
       "fullDurationSec": 882,
-      "trackedDurationSec": 250,
-      "matchedRate": 0.683,
-      "clauseCount": 60,
+      "clipStartSec": 51,
+      "clipEndSec": 324,
+      "trackedDurationSec": 273,
+      "matchedRate": 0.969,
+      "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 3,
-        "balanced": 7,
-        "aggressive": 11
+        "quiet": 4,
+        "balanced": 9,
+        "aggressive": 12
       },
       "refs": [
         "Mishnah Berakhot 1:1-2"
@@ -359,6 +385,8 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/2923/12935/12935.mp3",
       "fullDurationSec": 843,
+      "clipStartSec": 0,
+      "clipEndSec": 355,
       "trackedDurationSec": 355,
       "matchedRate": 0.985,
       "clauseCount": 65,
@@ -380,6 +408,8 @@
       "sourceMode": "given",
       "audioUrl": "https://media.ou.org/torah/4147/119454/119454.mp3",
       "fullDurationSec": 1364,
+      "clipStartSec": 0,
+      "clipEndSec": 250,
       "trackedDurationSec": 250,
       "matchedRate": 0.909,
       "clauseCount": 55,
@@ -401,8 +431,10 @@
       "sourceMode": "search-first",
       "audioUrl": "https://download.yutorah.org/2026/210249/1184786/Rabbi%20Hershel%20Schachter%20-%20Dvar%20Halacha%20-%20Coming%20Late%20to%20Shul.mp3?v=246697",
       "fullDurationSec": 241,
+      "clipStartSec": 0,
+      "clipEndSec": 241,
       "trackedDurationSec": 241,
-      "matchedRate": 0.741,
+      "matchedRate": 0.914,
       "clauseCount": 58,
       "anchorCounts": {
         "quiet": 3,
@@ -410,10 +442,11 @@
         "aggressive": 12
       },
       "refs": [
-        "Reshimot Shiurim on Berakhot 2a",
-        "HaRefuah KaHalakhah, Part IV; Laws of the Sick Person, Gate II; Matters of Orach Chaim, Siman 1; Prayers 4",
-        "Likkutei HaPardes, Interpretation of the Kaddish 35",
-        "Shibbolei HaLeket 7"
+        "Shulchan Arukh, Orach Chayim 52:1",
+        "Berakhot 8a",
+        "Mishneh Torah, Prayer and the Priestly Blessing 7:13",
+        "Pesachim 118a",
+        "Reshimot Shiurim on Berakhot 2a"
       ]
     },
     {
@@ -425,15 +458,18 @@
       "sourceMode": "search-first",
       "audioUrl": "https://download.yutorah.org/2024/4505/1119927/Rabbi%20Moshe%20Taragin%20-%20Four%20Cornerstones%20of%20Chanukah%20Breaking%20Your%20Routine%20%28Sefat%20Emet%29%3B%20Beginning%20a%20Project%20With%20Energy%20%28Pnei%20Yehoshua%29%3B%20Defending%20Hum.mp3?v=928810",
       "fullDurationSec": 927,
-      "trackedDurationSec": 244,
-      "matchedRate": 0.231,
+      "clipStartSec": 148,
+      "clipEndSec": 387,
+      "trackedDurationSec": 239,
+      "matchedRate": 0.585,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
         "balanced": 7,
-        "aggressive": 10
+        "aggressive": 11
       },
       "refs": [
+        "Shabbat 21b",
         "Likutei Moharan 14:12:9",
         "Notes by Rabbi Yehoshua Hartman on Ner Mitzvah, Volume II 229",
         "Arukh HaShulchan, Orach Chaim 672",
@@ -449,19 +485,22 @@
       "sourceMode": "search-first",
       "audioUrl": "https://download.yutorah.org/2025/10882/1159833/Rabbi%20Dani%20Schreiber%20-%20Quick%20Halacha%20Tzedaka%20and%20Challa.mp3?v=283063",
       "fullDurationSec": 280,
-      "trackedDurationSec": 280,
-      "matchedRate": 0.803,
-      "clauseCount": 71,
+      "clipStartSec": 0,
+      "clipEndSec": 260,
+      "trackedDurationSec": 260,
+      "matchedRate": 0.908,
+      "clauseCount": 65,
       "anchorCounts": {
-        "quiet": 4,
-        "balanced": 8,
-        "aggressive": 12
+        "quiet": 3,
+        "balanced": 7,
+        "aggressive": 11
       },
       "refs": [
-        "Siddur Edot HaMizrach, Assorted Blessings and Prayers, Separating Hallah 8",
-        "Seder Birkat HaNehenin 13",
-        "Beit Yosef, Orach Chayim 242:4:1",
-        "Toldot Yaakov Yosef, Tzav 63"
+        "Kitzur Shulchan Arukh 34",
+        "Kitzur Shulchan Arukh 35",
+        "Shabbat 118a",
+        "Jeremiah 17:7",
+        "Siddur Edot HaMizrach, Assorted Blessings and Prayers, Separating Hallah 8"
       ]
     },
     {
@@ -473,19 +512,22 @@
       "sourceMode": "search-first",
       "audioUrl": "https://download.yutorah.org/2022/1109/1024852/Rabbi%20Aryeh%20Lebowitz%20-%20Ten%20Minute%20Halacha%20-%20Firing%20Employees.mp3?v=626797",
       "fullDurationSec": 626,
-      "trackedDurationSec": 214,
-      "matchedRate": 0.708,
+      "clipStartSec": 45,
+      "clipEndSec": 270,
+      "trackedDurationSec": 225,
+      "matchedRate": 0.785,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 4,
         "balanced": 8,
-        "aggressive": 12
+        "aggressive": 11
       },
       "refs": [
-        "Bava Metzia 10a",
-        "Bava Batra 21a",
-        "Shulchan Arukh, Yoreh De'ah 245",
-        "Rosh on Bava Batra 2:8:1"
+        "Mishneh Torah, Gifts to the Poor 10:7",
+        "Bava Metzia 77a",
+        "Mishnah Bava Metzia 7:1",
+        "Bava Metzia 109a",
+        "Bava Metzia 10a"
       ]
     },
     {
@@ -497,19 +539,22 @@
       "sourceMode": "search-first",
       "audioUrl": "https://download.yutorah.org/2008/1109/728804/Rabbi%20Aryeh%20Lebowitz%20-%20Vayeira%20Derasha%20-%20Giving%20is%20Receiving.mp3?v=722953",
       "fullDurationSec": 721,
+      "clipStartSec": 0,
+      "clipEndSec": 251,
       "trackedDurationSec": 251,
-      "matchedRate": 0.692,
+      "matchedRate": 0.892,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
         "balanced": 8,
-        "aggressive": 12
+        "aggressive": 11
       },
       "refs": [
-        "Bava Metzia 86b",
-        "Genesis 18",
-        "Ohr Yisrael, Kokhavei Ohr 8",
-        "Sanhedrin 65b"
+        "Genesis 18:1",
+        "Rashi on Genesis 18:1",
+        "Bava Batra 10a",
+        "Shabbat 127a",
+        "Bava Metzia 86b"
       ]
     }
   ]

@@ -107,9 +107,16 @@ export function TanachPageView(props: {
     for (const d of props.documents) {
       if (used.has(d.id) || d.sourceKind === 'commentary') continue;
       used.add(d.id);
-      const rashi = props.documents.find(
-        (c) => !used.has(c.id) && (c.sourceKind === 'commentary' || c.title.includes('Rashi')),
-      );
+      const rashi =
+        props.documents.find(
+          (c) =>
+            !used.has(c.id) &&
+            c.sourceKind === 'commentary' &&
+            (c.title.endsWith(d.title) || c.id.endsWith(d.id)),
+        ) ??
+        props.documents.find(
+          (c) => !used.has(c.id) && (c.sourceKind === 'commentary' || c.title.includes('Rashi')),
+        );
       if (rashi) used.add(rashi.id);
       groups.push({ title: d.title, main: d, commentary: rashi ?? null });
     }
@@ -330,7 +337,13 @@ export function TanachPageView(props: {
                   <Show when={g().commentary}>
                     {(comm) => (
                       <aside class="fa-tanach-rashi" dir="rtl">
-                        <div class="fa-rashi-label">רש״י · Rashi</div>
+                        <div class="fa-rashi-label">
+                          {comm().title.toLowerCase().includes('bartenura')
+                            ? 'ברטנורא · Bartenura'
+                            : comm().title.toLowerCase().includes('rashi')
+                              ? 'רש״י · Rashi'
+                              : comm().title}
+                        </div>
                         <For each={comm().segments}>
                           {(seg) => {
                             const isReg = () => props.highlight?.region?.segmentId === seg.id;

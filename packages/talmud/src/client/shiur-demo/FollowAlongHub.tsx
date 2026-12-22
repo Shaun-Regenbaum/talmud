@@ -222,12 +222,28 @@ export function FollowAlongHub() {
     setView('catalog');
   };
 
-  // When item loads, pick the first matched daf page automatically
+  const clipStart = createMemo(() => activeItem()?.clipStartSec ?? 0);
+  const clipEnd = createMemo(() => {
+    const it = activeItem();
+    const start = clipStart();
+    if (it?.clipEndSec && it.clipEndSec > start) return it.clipEndSec;
+    const d = duration();
+    if (d > start) return d;
+    return start + Math.max(1, it?.trackedDurationSec ?? it?.fullDurationSec ?? 1);
+  });
+
+  // When item loads, pick the first matched daf page automatically and jump to trimmed shiur start
   createEffect(
     () => activeItem(),
     (it) => {
       if (!it) return;
-      setDuration(it.trackedDurationSec || it.fullDurationSec || 0);
+      const start = it.clipStartSec ?? 0;
+      const end = it.clipEndSec ?? (it.trackedDurationSec || it.fullDurationSec || 0);
+      setDuration(end);
+      setCurTime(start);
+      if (audioEl && audioEl.readyState >= 1) {
+        audioEl.currentTime = start;
+      }
       if (it.layoutStyle === 'tzurat-hadaf') {
         const firstMatchRef = it.clauses.find((c) => c.match)?.match?.ref;
         const pg = pageFromRef(firstMatchRef) ?? it.pages?.[0];
@@ -372,6 +388,10 @@ export function FollowAlongHub() {
       if (source === 'mic') {
         await ctrl.startFromMicrophone();
       } else if (audioEl) {
+        if (audioEl.currentTime < clipStart() - 0.5 || audioEl.currentTime >= clipEnd() - 0.5) {
+          audioEl.currentTime = clipStart();
+          setCurTime(clipStart());
+        }
         if (!realtimeAudioBound) {
           realtimeAudioBound = true;
           await ctrl.startFromAudioElement(audioEl);
@@ -403,6 +423,10 @@ export function FollowAlongHub() {
     }
     try {
       setAudioErr('');
+      if (audioEl.currentTime < clipStart() - 0.5 || audioEl.currentTime >= clipEnd() - 0.5) {
+        audioEl.currentTime = clipStart();
+        setCurTime(clipStart());
+      }
       await audioEl.play();
     } catch {
       setAudioErr('Audio playback blocked — click Play again or check connection.');
@@ -411,8 +435,9 @@ export function FollowAlongHub() {
 
   const seekTo = (sec: number) => {
     if (!audioEl) return;
-    const maxD = duration() || audioEl.duration || 3600;
-    const clamped = Math.max(0, Math.min(maxD, sec));
+    const minT = clipStart();
+    const maxT = Math.max(minT + 1, clipEnd());
+    const clamped = Math.max(minT, Math.min(maxT, sec));
     audioEl.currentTime = clamped;
     setCurTime(clamped);
   };
@@ -730,6 +755,11 @@ export function FollowAlongHub() {
                             : 'Live Microphone (Your Voice)'}
                       </strong>
                     </span>
+                    <Show when={(item().clipStartSec ?? 0) > 0}>
+                      <span class="fa-pill muted">
+                        Trimmed to shiur · starts {fmtSec(item().clipStartSec!)}
+                      </span>
+                    </Show>
                   </div>
                 </div>
 
@@ -868,7 +898,7 @@ export function FollowAlongHub() {
                           class="fa-btn sm"
                           onClick={() => seekTo(anc().audioStart)}
                         >
-                          Jump to {fmtSec(anc().audioStart)}
+                          Jump to {fmtSec(Math.max(0, anc().audioStart - clipStart()))}
                         </button>
                       </Show>
                     </div>
@@ -929,7 +959,8 @@ export function FollowAlongHub() {
                             <div class="fa-drawer-item-top">
                               <span class="fa-anchor-kind">{anchorKindLabel(anc.kind)}</span>
                               <span class="fa-mono">
-                                {fmtSec(anc.audioStart)} · {Math.round(anc.score * 100)}%
+                                {fmtSec(Math.max(0, anc.audioStart - clipStart()))} ·{' '}
+                                {Math.round(anc.score * 100)}%
                               </span>
                             </div>
                             <strong>{anc.title}</strong>
@@ -955,14 +986,27 @@ export function FollowAlongHub() {
                     preload="metadata"
                     onLoadedMetadata={() => {
                       if (audioEl?.duration && Number.isFinite(audioEl.duration)) {
-                        setDuration(
-                          playMode() === 'async' && item().trackedDurationSec
-                            ? Math.min(audioEl.duration, item().trackedDurationSec)
-                            : audioEl.duration,
-                        );
+                        const end =
+                          item().clipEndSec && item().clipEndSec! > clipStart()
+                            ? Math.min(audioEl.duration, item().clipEndSec!)
+                            : playMode() === 'async' && item().trackedDurationSec
+                              ? Math.min(audioEl.duration, clipStart() + item().trackedDurationSec)
+                              : audioEl.duration;
+                        setDuration(end);
+                        if (clipStart() > 0 && audioEl.currentTime < clipStart() - 0.5) {
+                          audioEl.currentTime = clipStart();
+                          setCurTime(clipStart());
+                        }
                       }
                     }}
-                    onTimeUpdate={() => setCurTime(audioEl?.currentTime ?? 0)}
+                    onTimeUpdate={() => {
+                      const t = audioEl?.currentTime ?? 0;
+                      setCurTime(t);
+                      if (audioEl && !audioEl.paused && clipEnd() > clipStart() && t >= clipEnd()) {
+                        audioEl.pause();
+                        if (playMode() === 'realtime') stopLiveEngine();
+                      }
+                    }}
                     onPlay={() => setPlaying(true)}
                     onPause={() => setPlaying(false)}
                     onError={() => setAudioErr('Audio stream could not load in this browser.')}
@@ -1000,30 +1044,36 @@ export function FollowAlongHub() {
                     <div class="fa-scrubber-wrap">
                       <div class="fa-anchor-ticks">
                         <For each={visibleAnchors()}>
-                          {(anc) => (
-                            <span
-                              class="fa-anchor-tick"
-                              style={{
-                                left: `${Math.min(100, (anc.audioStart / Math.max(1, duration())) * 100)}%`,
-                              }}
-                              title={`${fmtSec(anc.audioStart)} · ${anc.title}`}
-                            />
-                          )}
+                          {(anc) => {
+                            const span = Math.max(1, clipEnd() - clipStart());
+                            const pct = Math.max(
+                              0,
+                              Math.min(100, ((anc.audioStart - clipStart()) / span) * 100),
+                            );
+                            return (
+                              <span
+                                class="fa-anchor-tick"
+                                style={{ left: `${pct}%` }}
+                                title={`${fmtSec(Math.max(0, anc.audioStart - clipStart()))} · ${anc.title}`}
+                              />
+                            );
+                          }}
                         </For>
                       </div>
                       <input
                         type="range"
                         class="fa-scrubber"
-                        min="0"
-                        max={Math.max(1, Math.floor(duration()))}
+                        min={Math.floor(clipStart())}
+                        max={Math.max(Math.floor(clipStart()) + 1, Math.floor(clipEnd()))}
                         step="0.2"
-                        value={curTime()}
+                        value={Math.max(clipStart(), curTime())}
                         onInput={(e) => seekTo(Number(e.currentTarget.value))}
                       />
                     </div>
 
                     <span class="fa-mono">
-                      {fmtSec(curTime())} / {fmtSec(duration())}
+                      {fmtSec(Math.max(0, curTime() - clipStart()))} /{' '}
+                      {fmtSec(Math.max(1, clipEnd() - clipStart()))}
                     </span>
 
                     <select
@@ -1056,7 +1106,7 @@ export function FollowAlongHub() {
                             <Show
                               when={
                                 firstMatchClause() &&
-                                curTime() < (firstMatchClause()?.audioStart ?? 0)
+                                (firstMatchClause()?.audioStart ?? 0) - curTime() > 3
                               }
                               fallback={
                                 <Show
@@ -1073,7 +1123,8 @@ export function FollowAlongHub() {
                                         class="fa-btn sm"
                                         onClick={() => seekTo(nxt().audioStart + 0.1)}
                                       >
-                                        Next match {fmtSec(nxt().audioStart)} →
+                                        Next match{' '}
+                                        {fmtSec(Math.max(0, nxt().audioStart - clipStart()))} →
                                       </button>
                                     </>
                                   )}
@@ -1081,7 +1132,8 @@ export function FollowAlongHub() {
                               }
                             >
                               <span class="fa-pill muted">
-                                Intro · Text begins at {fmtSec(firstMatchClause()!.audioStart)}
+                                Intro · Text begins at{' '}
+                                {fmtSec(Math.max(0, firstMatchClause()!.audioStart - clipStart()))}
                               </span>
                               <button
                                 type="button"

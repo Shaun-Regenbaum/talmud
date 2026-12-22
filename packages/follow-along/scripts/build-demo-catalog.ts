@@ -70,6 +70,8 @@ export interface DemoCatalogSummary {
   sourceMode: 'given' | 'search-first';
   audioUrl: string;
   fullDurationSec: number;
+  clipStartSec: number;
+  clipEndSec: number;
   trackedDurationSec: number;
   matchedRate: number;
   clauseCount: number;
@@ -270,10 +272,29 @@ async function buildOneShiur(
   const saved = JSON.parse(readFileSync(transcriptPath, 'utf8')) as {
     transcript: TimedTranscript;
   };
+  const clipStartSec = shiur.clipStartSec ?? 0;
+  const activeTranscript: TimedTranscript =
+    clipStartSec > 0
+      ? (() => {
+          const slicedWords = (saved.transcript.words ?? []).filter(
+            (w) => w.start >= clipStartSec - 0.2,
+          );
+          return {
+            ...saved.transcript,
+            words: slicedWords,
+            text: slicedWords.map((w) => w.text).join(' '),
+          };
+        })()
+      : saved.transcript;
+
   const useSearch = shiur.knownRefs.length === 0;
+  const upgraded = Boolean(
+    clipStartSec > 0 || shiur.includeTosafot || shiur.includeBartenura || useSearch,
+  );
+  const cacheTag = upgraded ? '.v3' : '';
 
   // 1. Load or discover source documents (cached in ~/data/follow-along/demo/cache)
-  const docsCachePath = path.join(cacheDir, `${shiur.slug}.docs.json`);
+  const docsCachePath = path.join(cacheDir, `${shiur.slug}${cacheTag}.docs.json`);
   let docs: SourceDocument[];
   let discoveredRefs: string[] = [];
   if (existsSync(docsCachePath)) {
@@ -284,18 +305,24 @@ async function buildOneShiur(
     docs = c.documents;
     discoveredRefs = c.discoveredRefs ?? [];
   } else if (useSearch) {
-    console.log(`  [${shiur.slug}] Discovering Sefaria sources...`);
-    const disc = await discoverSefariaSources(saved.transcript.text, {
-      maxDocs: 4,
+    console.log(`  [${shiur.slug}] Discovering primary Sefaria sources...`);
+    const disc = await discoverSefariaSources(activeTranscript.text, {
+      titleHint: shiur.title,
+      geminiApiKey: GEMINI_KEY || undefined,
+      maxDocs: 5,
       maxSegmentsPerDoc: 25,
       includeRashi: false,
     });
     docs = disc.documents;
-    discoveredRefs = disc.candidates.slice(0, 4).map((x) => x.sectionRef);
+    discoveredRefs = disc.documents.map((d) => d.title);
     writeFileSync(docsCachePath, JSON.stringify({ documents: docs, discoveredRefs }, null, 2));
   } else {
     console.log(`  [${shiur.slug}] Loading Sefaria refs: ${shiur.knownRefs.join(', ')}`);
-    docs = await loadSefariaRefs(shiur.knownRefs, { includeRashi: Boolean(shiur.includeRashi) });
+    docs = await loadSefariaRefs(shiur.knownRefs, {
+      includeRashi: Boolean(shiur.includeRashi),
+      includeTosafot: Boolean(shiur.includeTosafot),
+      includeBartenura: Boolean(shiur.includeBartenura),
+    });
     writeFileSync(docsCachePath, JSON.stringify({ documents: docs }, null, 2));
   }
 
@@ -307,12 +334,14 @@ async function buildOneShiur(
   const index = buildSourceIndex(docs);
 
   // 2. Reuse best existing cached track (prefer jev / frontier / clef-2), or run fast Edge Clef-2
-  const cachedTrackCandidates = [
-    path.join(cacheDir, `${shiur.slug}.jev.json`),
-    path.join(cacheDir, `${shiur.slug}.clef-2.json`),
-    path.join(cacheDir, `${shiur.slug}.edge-clef-2.json`),
-    path.join(cacheDir, `${shiur.slug}.frontier.json`),
-  ];
+  const cachedTrackCandidates = upgraded
+    ? [path.join(cacheDir, `${shiur.slug}.v3.edge-clef-2.json`)]
+    : [
+        path.join(cacheDir, `${shiur.slug}.jev.json`),
+        path.join(cacheDir, `${shiur.slug}.clef-2.json`),
+        path.join(cacheDir, `${shiur.slug}.edge-clef-2.json`),
+        path.join(cacheDir, `${shiur.slug}.frontier.json`),
+      ];
   let clauses: TrackClause[] | null = null;
   for (const p of cachedTrackCandidates) {
     if (existsSync(p)) {
@@ -330,12 +359,14 @@ async function buildOneShiur(
   }
 
   if (!clauses) {
-    console.log(`  [${shiur.slug}] Aligning with Cloudflare Edge Clef-2...`);
+    console.log(
+      `  [${shiur.slug}] Aligning with Cloudflare Edge Clef-2${clipStartSec > 0 ? ` (from ${clipStartSec}s)` : ''}...`,
+    );
     const output = await runAsyncAlignment(
       { CLOUDFLARE_EDGE_URL: EDGE_URL },
       {
         documents: docs,
-        transcript: saved.transcript,
+        transcript: activeTranscript,
         audioUrl: shiur.audioUrl,
         matcher: 'edge-clef-2',
         maxClauses: 65,
@@ -345,7 +376,7 @@ async function buildOneShiur(
     clauses = output.clauses;
     const metrics = scoreTrack(output, index);
     writeFileSync(
-      path.join(cacheDir, `${shiur.slug}.edge-clef-2.json`),
+      path.join(cacheDir, `${shiur.slug}${cacheTag}.edge-clef-2.json`),
       JSON.stringify({ id: 'edge-clef-2', output, metrics }, null, 2),
     );
     console.log(
@@ -356,7 +387,10 @@ async function buildOneShiur(
   const layeredClauses = applyHighlightLayers(clauses);
 
   // 3. Load or generate tiered contextual anchors for ALL 20 shiurim!
-  const anchorsCachePath = path.join(cacheDir, `${shiur.slug}.anchors-v2.json`);
+  const anchorsCachePath = path.join(
+    cacheDir,
+    `${shiur.slug}${upgraded ? '.anchors-v3' : '.anchors-v2'}.json`,
+  );
   let anchors: DemoContextualAnchor[];
   if (existsSync(anchorsCachePath)) {
     anchors = JSON.parse(readFileSync(anchorsCachePath, 'utf8')) as DemoContextualAnchor[];
@@ -374,10 +408,11 @@ async function buildOneShiur(
 
   const matchedCount = layeredClauses.filter((c) => Boolean(c.match)).length;
   const matchedRate = Number((matchedCount / Math.max(1, layeredClauses.length)).toFixed(3));
-  const trackedDurationSec = layeredClauses.length
+  const clipEndSec = layeredClauses.length
     ? Math.round(layeredClauses[layeredClauses.length - 1].audioEnd)
-    : 0;
-  const fullDurationSec = Math.round(saved.transcript.duration ?? trackedDurationSec);
+    : clipStartSec;
+  const trackedDurationSec = Math.max(0, clipEndSec - clipStartSec);
+  const fullDurationSec = Math.round(saved.transcript.duration ?? clipEndSec);
   const { tractate, pages } = parseTractatePages(shiur);
 
   const summary: DemoCatalogSummary = {
@@ -391,6 +426,8 @@ async function buildOneShiur(
     sourceMode: useSearch ? 'search-first' : 'given',
     audioUrl: shiur.audioUrl,
     fullDurationSec,
+    clipStartSec,
+    clipEndSec,
     trackedDurationSec,
     matchedRate,
     clauseCount: layeredClauses.length,

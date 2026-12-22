@@ -145,13 +145,77 @@ export async function searchSefaria(
 }
 
 /**
+ * Ask Gemini Flash to identify the primary classical Sefaria refs actually taught
+ * in a topical transcript (e.g. "Shulchan Arukh, Orach Chayim 52", "Kitzur Shulchan Arukh 34",
+ * "Genesis 18:1-8", "Bava Batra 10a"). Every suggested ref is verified against the live
+ * Sefaria API before use — never trusted without fetching the real text.
+ */
+async function suggestPrimarySefariaRefs(
+  transcriptText: string,
+  titleHint: string,
+  geminiApiKey: string,
+  fetchImpl: typeof fetch,
+): Promise<Array<{ ref: string; includeRashi?: boolean }>> {
+  const prompt = [
+    'You are a Torah scholar identifying the exact primary Sefaria references taught in a shiur transcript.',
+    'Return 3 to 5 canonical English Sefaria refs for the ACTUAL primary texts the speaker quotes, reads, or bases the shiur on.',
+    'Prefer primary classical works (Tanach chapters/verses, Bavli dafim like "Shabbat 21b" or "Bava Batra 10a", Mishnah, Shulchan Arukh like "Shulchan Arukh, Orach Chayim 52" or "Shulchan Arukh, Choshen Mishpat 333", Kitzur Shulchan Arukh like "Kitzur Shulchan Arukh 34", Mishneh Torah like "Mishneh Torah, Gifts to the Poor 10", Mishnah Berurah, Sefat Emet, Ner Mitzvah, Pnei Yehoshua).',
+    'Avoid obscure modern secondary footnotes or unrelated books.',
+    'Set includeRashi=true ONLY when the speaker explicitly quotes or discusses Rashi on that passage.',
+    'Return ONLY JSON: {"refs":[{"ref":"string","includeRashi":false}]}',
+  ].join('\n');
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${geminiApiKey}`;
+  try {
+    const resp = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `${prompt}\n\nTitle: ${titleHint}\nTranscript excerpt:\n${transcriptText.slice(0, 6500)}`,
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    if (!resp.ok) return [];
+    const data = (await resp.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    const s = raw.indexOf('{');
+    const e = raw.lastIndexOf('}');
+    if (s < 0 || e <= s) return [];
+    const parsed = JSON.parse(raw.slice(s, e + 1)) as {
+      refs?: Array<{ ref?: string; includeRashi?: boolean }>;
+    };
+    return (parsed.refs ?? [])
+      .filter((r): r is { ref: string; includeRashi?: boolean } =>
+        Boolean(r.ref && typeof r.ref === 'string'),
+      )
+      .slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+/**
  * End-to-end search-first source discovery:
- * transcript -> extracted queries -> Sefaria search -> ranked section refs -> SourceDocument[].
+ * transcript -> optional LLM primary-source identification (verified via Sefaria) +
+ * Sefaria full-text search -> ranked section refs -> SourceDocument[].
  */
 export async function discoverSefariaSources(
   transcriptText: string,
   options?: {
     queries?: string[];
+    titleHint?: string;
+    geminiApiKey?: string;
     maxQueries?: number;
     maxDocs?: number;
     /** Cap segments kept per discovered doc so huge commentary chapters stay compact (default: 25). */
@@ -166,6 +230,49 @@ export async function discoverSefariaSources(
   const maxDocs = options?.maxDocs ?? 5;
   const maxSegmentsPerDoc = options?.maxSegmentsPerDoc ?? 25;
 
+  const documents: SourceDocument[] = [];
+  const loadedRefs = new Set<string>();
+  const verifiedCandidates: DiscoveryResult['candidates'] = [];
+
+  // 1. Optional LLM primary-source proposals, strictly verified against live Sefaria API
+  if (options?.geminiApiKey) {
+    const suggested = await suggestPrimarySefariaRefs(
+      transcriptText,
+      options.titleHint ?? '',
+      options.geminiApiKey,
+      fetchImpl,
+    );
+    for (const item of suggested) {
+      if (documents.length >= maxDocs) break;
+      try {
+        const loaded = await loadSefariaRef(item.ref, {
+          includeRashi: Boolean(item.includeRashi || options.includeRashi),
+          fetchImpl,
+        });
+        if (loaded.length > 0) {
+          for (const doc of loaded) {
+            if (loadedRefs.has(doc.id)) continue;
+            loadedRefs.add(doc.id);
+            const sliced =
+              doc.segments.length > maxSegmentsPerDoc
+                ? doc.segments.slice(0, maxSegmentsPerDoc).map((s, order) => ({ ...s, order }))
+                : doc.segments;
+            documents.push({ ...doc, segments: sliced });
+          }
+          verifiedCandidates.push({
+            sectionRef: item.ref,
+            hits: 10,
+            score: 100,
+            sampleRefs: [item.ref],
+          });
+        }
+      } catch {
+        // Sefaria could not load the suggested ref — skip quietly
+      }
+    }
+  }
+
+  // 2. Sefaria full-text search fallback / supplement
   const bySection = new Map<string, { hits: number; score: number; sampleRefs: Set<string> }>();
 
   for (const q of queries) {
@@ -187,7 +294,7 @@ export async function discoverSefariaSources(
     }
   }
 
-  const candidates = [...bySection.entries()]
+  const searchCandidates = [...bySection.entries()]
     .map(([sectionRef, v]) => ({
       sectionRef,
       hits: v.hits,
@@ -196,19 +303,21 @@ export async function discoverSefariaSources(
     }))
     .sort((a, b) => b.hits - a.hits || b.score - a.score);
 
-  const documents: SourceDocument[] = [];
-  for (const cand of candidates.slice(0, maxDocs)) {
+  for (const cand of searchCandidates) {
+    if (documents.length >= maxDocs) break;
+    if (loadedRefs.has(cand.sectionRef)) continue;
     try {
       const loaded = await loadSefariaRef(cand.sectionRef, {
         includeRashi: options?.includeRashi,
         fetchImpl,
       });
       for (const doc of loaded) {
+        if (loadedRefs.has(doc.id)) continue;
+        loadedRefs.add(doc.id);
         if (doc.segments.length <= maxSegmentsPerDoc) {
           documents.push(doc);
           continue;
         }
-        // Keep a focused window around the specific hit refs inside oversized sections.
         const hitIndices = doc.segments
           .map((s, idx) => (cand.sampleRefs.includes(s.ref) ? idx : -1))
           .filter((idx) => idx >= 0);
@@ -225,5 +334,6 @@ export async function discoverSefariaSources(
     }
   }
 
-  return { queries, candidates: candidates.slice(0, 15), documents };
+  const candidates = [...verifiedCandidates, ...searchCandidates].slice(0, 15);
+  return { queries, candidates, documents };
 }

@@ -19,6 +19,12 @@ export interface BenchmarkShiur {
   knownRefs: string[];
   /** Include Rashi commentary alongside main text when loading knownRefs. */
   includeRashi?: boolean;
+  /** Include Tosafot commentary alongside main text when loading Gemara refs. */
+  includeTosafot?: boolean;
+  /** Include Bartenura commentary alongside Mishnah text. */
+  includeBartenura?: boolean;
+  /** Trim off opening sponsors/intros/announcements so playback starts on the actual shiur. */
+  clipStartSec?: number;
   speaker?: string;
   notes?: string;
 }
@@ -52,6 +58,9 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     audioUrl: 'https://media.ou.org/torah/2925/12256/12256.mp3',
     knownRefs: ['Berakhot 2a', 'Berakhot 2b'],
     includeRashi: true,
+    includeTosafot: true,
+    clipStartSec: 915,
+    notes: 'Trimmed 15:15 Siyum HaShas intro so tracking starts on the Mishnah and Gemara.',
   },
   {
     slug: 'chagigah-16b-lakewood',
@@ -106,6 +115,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     audioUrl: 'https://media.ou.org/torah/3996/58105/58105.mp3',
     knownRefs: ['Makkot 2a', 'Makkot 2b'],
     includeRashi: true,
+    includeTosafot: true,
   },
   {
     slug: 'pesachim-10-ou',
@@ -115,6 +125,9 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     audioUrl: 'https://media.ou.org/torah/2925/11932/11932.mp3',
     knownRefs: ['Pesachim 9b', 'Pesachim 10a', 'Pesachim 10b'],
     includeRashi: true,
+    includeTosafot: true,
+    clipStartSec: 52,
+    notes: 'Trimmed 0:52 overview so playback opens on Pesachim 9b.',
   },
   {
     slug: 'shabbat-2-ou',
@@ -124,6 +137,9 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     audioUrl: 'https://media.ou.org/torah/2925/12201/12201.mp3',
     knownRefs: ['Shabbat 2a', 'Shabbat 2b'],
     includeRashi: true,
+    includeTosafot: true,
+    clipStartSec: 910,
+    notes: 'Trimmed 15:10 Seder Moed intro so playback opens on Yetziot HaShabbat.',
   },
   {
     slug: 'yoma-76-shas-illuminated',
@@ -133,6 +149,9 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     audioUrl: 'https://media.ou.org/torah/2933/12409/12409.mp3',
     knownRefs: ['Yoma 75b', 'Yoma 76a', 'Yoma 76b'],
     includeRashi: true,
+    includeTosafot: true,
+    clipStartSec: 13,
+    notes: 'Trimmed 0:13 sponsor dedication.',
   },
 
   // --- Bucket 2: Mishnah & Chumash + Rashi (5 Sofer.AI shiurim) ---
@@ -151,6 +170,8 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     soferId: '365b34f6-23a8-4603-a6cc-b8aef3940489',
     audioUrl: 'https://media.ou.org/torah/2923/13563/13563.mp3',
     knownRefs: ['Mishnah Bikkurim 1:1-2'],
+    clipStartSec: 158,
+    notes: 'Trimmed 2:38 OU intro so playback opens right on Mishnah 1.',
   },
   {
     slug: 'mishnah-berakhot-1-1-2',
@@ -159,6 +180,9 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     soferId: '9f51de28-76d4-4218-b739-ac8c4429a314',
     audioUrl: 'https://media.ou.org/torah/2923/13827/13827.mp3',
     knownRefs: ['Mishnah Berakhot 1:1-2'],
+    includeBartenura: true,
+    clipStartSec: 51,
+    notes: 'Trimmed 0:51 OU welcome and included Bartenura commentary.',
   },
   {
     slug: 'mishnah-kiddushin-1-6-7',
@@ -199,7 +223,9 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     audioUrl:
       'https://download.yutorah.org/2024/4505/1119927/Rabbi%20Moshe%20Taragin%20-%20Four%20Cornerstones%20of%20Chanukah%20Breaking%20Your%20Routine%20%28Sefat%20Emet%29%3B%20Beginning%20a%20Project%20With%20Energy%20%28Pnei%20Yehoshua%29%3B%20Defending%20Hum.mp3?v=928810',
     knownRefs: [],
+    clipStartSec: 148,
     speaker: 'Rabbi Moshe Taragin',
+    notes: 'Trimmed 2:28 personal announcements so shiur starts at Cornerstone #1.',
   },
   {
     slug: 'tzedaka-and-challa-schreiber',
@@ -219,7 +245,9 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     audioUrl:
       'https://download.yutorah.org/2022/1109/1024852/Rabbi%20Aryeh%20Lebowitz%20-%20Ten%20Minute%20Halacha%20-%20Firing%20Employees.mp3?v=626797',
     knownRefs: [],
+    clipStartSec: 45,
     speaker: 'Rabbi Aryeh Lebowitz',
+    notes: 'Trimmed 0:45 mic check and opening anecdote.',
   },
   {
     slug: 'vayeira-derasha-lebowitz',
