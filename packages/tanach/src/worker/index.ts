@@ -136,7 +136,20 @@ app.post('/api/study-event', async (c) => {
   return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'tanach');
 });
 
-app.get('/api/usage/study', (c) => studyReportResponse(c.env.BILLING_DB));
+// On staging the report shows the live site's counts, like the rest of the
+// Analytics page. Staging's own are mostly automated test visits and read as
+// wrong. `?own=1` reads them, to check a new counter before release.
+app.get('/api/usage/study', async (c) => {
+  if (c.env.APP_ENV !== 'staging' || c.req.query('own') === '1')
+    return studyReportResponse(c.env.BILLING_DB);
+  const live = await fetch('https://tanach.dev/api/usage/study', {
+    headers: { accept: 'application/json' },
+  });
+  return new Response(live.body, {
+    status: live.status,
+    headers: { 'content-type': live.headers.get('content-type') ?? 'application/json' },
+  });
+});
 
 // Use the Talmud Worker bound to this environment for the shared dashboard.
 const dashboardReads = [

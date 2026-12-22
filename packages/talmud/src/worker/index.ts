@@ -503,8 +503,14 @@ app.post('/api/study-event', async (c) => {
     return c.body(null, 429);
   return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'talmud');
 });
-// Staging reads its own counters so the report can be checked before release.
-app.get('/api/usage/study', (c) => studyReportResponse(c.env.BILLING_DB));
+// On staging the report shows the live site's counts, like every other number
+// on the Analytics page. Staging's own are mostly automated test visits and
+// read as wrong. `?own=1` reads them, to check a new counter before release.
+app.get('/api/usage/study', (c) =>
+  c.env.APP_ENV === 'staging' && c.req.query('own') !== '1'
+    ? readFromProduction(c.req.url)
+    : studyReportResponse(c.env.BILLING_DB),
+);
 
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client), written to Analytics Engine

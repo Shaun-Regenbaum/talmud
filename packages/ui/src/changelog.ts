@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    title: 'A simpler API tab on the Analytics page',
+    body: '"Who calls the API" is now one line a caller: its name, what kind of caller it is in two or three words, and whose network it came from. Everything about the MCP is in one box, with a switch between what assistants asked for, their latest runs, and failures. On the Study journeys tab the steps of a journey are named like the features: "Daf shown", "Next pressed".',
+    pr: 1032,
+  },
+  {
+    date: '2026-12-22',
     title: 'Notes no longer change wording while you read',
     body: 'About a third of the paragraphs in a page’s notes used to be reworded a moment after they appeared, as Hebrew names were swapped in. Every note is now final when it appears. talmud.dev and tanach.dev follow one style in English, French and Spanish: the Hebrew first with your language in parentheses, then the Hebrew alone. Names keep one spelling, and Tanach’s word cards and commentators follow the same style.',
     pr: 1031,

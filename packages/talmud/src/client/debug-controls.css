@@ -80,3 +80,131 @@
   list-style: none;
   line-height: 1.4;
 }
+
+/* An API route on one line: its plain name, then its path in small type. On a
+   narrow screen the path drops under the name. */
+.usage-route {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+}
+.usage-route code {
+  color: var(--muted);
+  font-size: 0.72rem;
+  /* A path has no spaces. Let it break, or it pushes columns off a phone. */
+  overflow-wrap: anywhere;
+}
+/* The MCP box's choice of detail, with one line saying what is showing. */
+.usage-mcp-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  margin: 1rem 0 0.4rem;
+}
+.usage-mcp-view p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  flex: 1 1 16rem;
+}
+/* A caller on one line: logo, then name. The name and its kind stay on one
+   line where there is room, so every row is the same height. */
+.usage-caller {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.usage-caller,
+.usage-caller-kind {
+  white-space: nowrap;
+}
+/* The calls column holds a bar and a number. */
+.usage-page th.usage-calls {
+  width: 11rem;
+}
+/* A day and a time stay together, except on a phone, where the time drops
+   under the day to leave room for the rest of the row. */
+.usage-when {
+  white-space: nowrap;
+}
+/* Shown on a phone only: what a hidden column would have said. */
+.usage-page .usage-narrow-only {
+  display: none;
+}
+.usage-caller-from {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+/* What each kind of caller means, for a reader who cannot hover. */
+.usage-kinds {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.usage-kinds summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.usage-kinds dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+}
+.usage-kinds dt {
+  color: var(--fg);
+}
+.usage-kinds dd {
+  margin: 0;
+}
+/* Columns that a phone has no room for, and names that must wrap there. */
+@media (max-width: 700px) {
+  .usage-page .usage-wide-only {
+    display: none;
+  }
+  .usage-page .usage-narrow-only {
+    display: block;
+  }
+  .usage-when {
+    white-space: normal;
+  }
+  .usage-kinds dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .usage-kinds dd {
+    margin-bottom: 0.4rem;
+  }
+  .usage-page th.usage-calls {
+    width: 6.5rem;
+  }
+  .usage-caller,
+  .usage-caller-kind {
+    white-space: normal;
+  }
+  .usage-mcp-view .ui-segmented {
+    max-width: 100%;
+    flex-wrap: wrap;
+    border-radius: 12px;
+  }
+}
+
+/* Staging only: which study counts are showing, and the way to the other set. */
+.usage-own-counts {
+  margin: 0 0 0.9rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.usage-own-counts button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
