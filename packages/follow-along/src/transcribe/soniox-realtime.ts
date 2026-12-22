@@ -11,7 +11,7 @@
 
 export interface SonioxRealtimeOptions {
   apiKey: string;
-  /** Default: `wss://stt-rt.soniox.com/transcribe-websocket` (or EU `wss://stt-rt.eu.soniox.com/transcribe-websocket`). */
+  /** Default: `wss://stt-rt.eu.soniox.com/transcribe-websocket` (override with US `wss://stt-rt.soniox.com/transcribe-websocket` if needed). */
   wsUrl?: string;
   /** Default: `stt-rt-v4` (measured ~350ms faster than `stt-rt-v6` on mixed English/Aramaic). */
   model?: 'stt-rt-v4' | 'stt-rt-v6' | (string & {});
@@ -47,7 +47,7 @@ export class SonioxRealtimeTranscriber {
         reject(new Error('Soniox transcriber already closed'));
         return;
       }
-      const wsUrl = this.opts.wsUrl?.trim() || 'wss://stt-rt.soniox.com/transcribe-websocket';
+      const wsUrl = this.opts.wsUrl?.trim() || 'wss://stt-rt.eu.soniox.com/transcribe-websocket';
 
       let settled = false;
       const timer = setTimeout(() => {
