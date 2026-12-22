@@ -113,6 +113,7 @@ const surfaceFor = (site: 'talmud' | 'tanach') => ({
       { route: '/api/daf/:tractate/:page', hits: 77, errors: 0, p95Ms: 400 },
       { route: '/api/brand-new/:id', hits: 3, errors: 1, p95Ms: 90 },
     ],
+    routeRequests: 95,
     recentErrors: [],
     recentRuns: [
       {
@@ -416,7 +417,7 @@ describe('the site switch on the analytics page', () => {
     // with no name yet is shown by its path.
     const asked = section('What that code asked the API for (30 days)');
     // Every request made through the MCP, not only the routes the table lists.
-    expect(within(asked).getByText('Requests: 12 · Runs of code: 200')).toBeTruthy();
+    expect(within(asked).getByText('Requests: 95 · Runs of code: 200')).toBeTruthy();
     expect(within(asked).getByText('Text of a daf')).toBeTruthy();
     expect(within(asked).getByText('/api/daf/:tractate/:page')).toBeTruthy();
     expect(within(asked).getByText('/api/brand-new/:id')).toBeTruthy();

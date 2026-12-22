@@ -13,9 +13,12 @@ import {
   NO_CALLS,
   networkOwner,
   OTHER_TOOL,
+  OTHER_TOOL_ERROR,
   packMcpCalls,
   publicSiteName,
   recordedFamily,
+  shownToolError,
+  shownToolName,
   statusClass,
   surfaceMiddleware,
   uaFamily,
@@ -133,6 +136,33 @@ describe('data points', () => {
     expect(tool('what does rashi say about tzedakah')).toBe(OTHER_TOOL);
     expect(tool('x'.repeat(41))).toBe(OTHER_TOOL);
     expect(tool()).toBe('');
+  });
+
+  it('drops the error that quotes a tool name it did not keep', () => {
+    const row = (name: string, error: string) =>
+      mcpDataPoint(
+        { method: 'tools/call', tool: name, ms: 1, status: 200, timedOut: false, error },
+        'curl',
+        'abc',
+      ).blobs;
+    // The MCP library names the tool it was asked for in its error.
+    const odd = row('what does rashi say', 'MCP error -32602: Tool what does rashi say not found');
+    expect(odd?.[2]).toBe(OTHER_TOOL);
+    expect(odd?.[7]).toBe(OTHER_TOOL_ERROR);
+    expect(JSON.stringify(odd)).not.toContain('rashi');
+    // A name shaped like a name keeps its error: it says what went wrong.
+    expect(row('get_daf', 'MCP error -32602: Tool get_daf not found')?.[7]).toBe(
+      'MCP error -32602: Tool get_daf not found',
+    );
+    expect(row('execute', 's.filter is not a function')?.[7]).toBe('s.filter is not a function');
+    // The same rule reads back rows written before it existed.
+    expect(shownToolName('tell me about tzedakah')).toBe(OTHER_TOOL);
+    expect(shownToolError('tell me about tzedakah', 'Tool tell me about tzedakah not found')).toBe(
+      OTHER_TOOL_ERROR,
+    );
+    expect(shownToolError('tell me about tzedakah', '')).toBe('');
+    expect(shownToolError('execute', 'boom')).toBe('boom');
+    expect(shownToolError(undefined, 'Method not allowed.')).toBe('Method not allowed.');
   });
 
   it('tells a run that asked for nothing from a run that was not recorded', () => {

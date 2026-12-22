@@ -2529,7 +2529,7 @@ const CATALOG = {
   'usage.api.mcp.runs': { en: 'Latest runs (7 days)', he: 'ההרצות האחרונות (7 ימים)' },
   'usage.api.mcp.runsHint': {
     en: 'The latest tool calls, each with the routes its code asked for. This list keeps the kind of request only: not the code, and not which daf or verse was asked about. Times are UTC.',
-    he: 'הקריאות האחרונות לכלים, כל אחת עם הנתיבים שהקוד שלה ביקש. הרשימה שומרת את סוג הבקשה בלבד: לא את הקוד, ולא את הדף או הפסוק שנשאלו. השעות לפי UTC.',
+    he: 'הקריאות האחרונות לכלים, כל אחת עם הנתיבים שהקוד שלה ביקש. הרשימה שומרת את סוג הבקשה בלבד: לא את הקוד, ולא על איזה דף או פסוק שאלו. השעות לפי UTC.',
   },
   'usage.api.tool.search.short': { en: 'Searched routes', he: 'חיפוש נתיבים' },
   'usage.api.tool.execute.short': { en: 'Ran code', he: 'הרצת קוד' },

@@ -228,6 +228,22 @@ const ROUTE_NAME = /^[A-Za-z0-9_.-]{1,40}$/;
 
 /** Stands in for a tool name that does not look like one. */
 export const OTHER_TOOL = 'other';
+/** Stands in for the error of a call whose tool name was not kept: the MCP
+ *  library quotes the name it was given in that error. */
+export const OTHER_TOOL_ERROR = 'no such tool (name not kept)';
+
+/** A tool name as it may be stored and shown. The name comes from the caller
+ *  before anything has checked it, so one that is not shaped like a name is
+ *  replaced. Used when a row is written and again when it is read, because
+ *  rows written before this rule are still there. */
+export function shownToolName(name: string | undefined): string {
+  return !name || ROUTE_NAME.test(name) ? (name ?? '') : OTHER_TOOL;
+}
+
+/** The error text that goes with a tool name: replaced when the name was. */
+export function shownToolError(name: string | undefined, error: string | undefined): string {
+  return shownToolName(name) === (name ?? '') ? (error ?? '') : error ? OTHER_TOOL_ERROR : '';
+}
 
 export interface HitRecord {
   surface: Surface;
@@ -327,14 +343,12 @@ export function mcpDataPoint(ev: McpEvent, ua: string, client: string): Analytic
     blobs: [
       'mcp',
       ev.method,
-      // The name comes from the caller before anything has checked it. A name
-      // that is not shaped like one is not kept.
-      !ev.tool || ROUTE_NAME.test(ev.tool) ? (ev.tool ?? '') : OTHER_TOOL,
+      shownToolName(ev.tool),
       mcpOutcome(ev),
       statusClass(ev.status),
       ua,
       client,
-      (ev.error ?? '').slice(0, 120),
+      shownToolError(ev.tool, ev.error).slice(0, 120),
       calls ? packMcpCalls(calls) : '',
     ],
     doubles: [

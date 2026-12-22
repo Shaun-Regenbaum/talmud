@@ -18,7 +18,12 @@
  */
 
 import type { McpCall } from '@corpus/core/mcp/code-mode';
-import { type Surface, unpackMcpCalls } from '@corpus/core/telemetry/surface';
+import {
+  type Surface,
+  shownToolError,
+  shownToolName,
+  unpackMcpCalls,
+} from '@corpus/core/telemetry/surface';
 import {
   assistantHashMap,
   type CallerGroup,
@@ -122,6 +127,9 @@ export interface AppSurfaceUsage {
     byDay: McpDayRow[];
     byTool: McpToolRow[];
     topRoutes: McpRouteRow[];
+    /** API requests made through the MCP over the same days as `topRoutes`,
+     *  counting the routes that list leaves out. Absent on an older answer. */
+    routeRequests?: number;
     recentErrors: McpErrorRow[];
     /** The latest tool calls, newest first. Absent on an answer kept from
      *  before runs were listed. */
@@ -294,7 +302,7 @@ export function aggregateMcpByDay(rows: Row[]): {
 export function aggregateTools(rows: Row[]): McpToolRow[] {
   const byTool = new Map<string, McpToolRow>();
   for (const r of rows) {
-    const tool = str(r.tool) || '(none)';
+    const tool = shownToolName(str(r.tool)) || '(none)';
     const row = byTool.get(tool) ?? {
       tool,
       calls: 0,
@@ -357,9 +365,9 @@ export function recentErrors(rows: Row[]): McpErrorRow[] {
     ts: str(r.timestamp),
     method: str(r.method),
     status: num(r.status),
-    tool: str(r.tool),
+    tool: shownToolName(str(r.tool)),
     outcome: str(r.outcome),
-    error: str(r.error),
+    error: shownToolError(str(r.tool), str(r.error)),
   }));
 }
 
@@ -368,7 +376,7 @@ export function recentRuns(rows: Row[]): McpRunRow[] {
     const calls = unpackMcpCalls(str(r.calls));
     return {
       ts: str(r.timestamp),
-      tool: str(r.tool),
+      tool: shownToolName(str(r.tool)),
       outcome: str(r.outcome),
       ms: num(r.ms),
       // The list is cut off after its busiest routes, so the totals come from
@@ -456,6 +464,7 @@ export function assembleApp(
       byDay: mcpByDay,
       byTool: aggregateTools(q.tools),
       topRoutes: aggregateRoutes(q.routes),
+      routeRequests: q.routes.reduce((sum, r) => sum + num(r.hits), 0),
       recentErrors: recentErrors(q.errors),
       recentRuns: recentRuns(q.runs ?? []),
     },
@@ -496,6 +505,7 @@ const EMPTY_APP = (error: string): AppSurfaceUsage => ({
     byDay: [],
     byTool: [],
     topRoutes: [],
+    routeRequests: 0,
     recentErrors: [],
     recentRuns: [],
   },

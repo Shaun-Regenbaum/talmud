@@ -3422,8 +3422,11 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
     },
   ];
   const codeRuns = () => m().byTool.find((row) => row.tool === 'execute')?.calls ?? 0;
-  // Every request made through the MCP, not just the routes the table lists.
-  const codeRequests = () => a().hits.mcp.month;
+  // Every request made through the MCP over the table's own days, not just
+  // the routes it lists. An answer from before the server counted them adds
+  // up the rows it has.
+  const codeRequests = () =>
+    m().routeRequests ?? m().topRoutes.reduce((sum, row) => sum + row.hits, 0);
   type Reported = NonNullable<AppSurfaceUsage['api']>['reported'][number];
   const reportedCols: Column<Reported>[] = [
     { key: 'app', header: t('usage.api.col.app'), cell: (r) => r.app },

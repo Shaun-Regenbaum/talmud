@@ -183,6 +183,63 @@ describe('recentRuns', () => {
     expect(a.mcp.recentRuns).toEqual([]);
   });
 
+  it('does not show a caller’s own words kept as a tool name by older rows', () => {
+    const odd = 'what does rashi say about tzedakah';
+    const a = assembleApp({
+      hits: [],
+      mcp: [],
+      tools: [
+        { tool: odd, outcome: 'error', calls: 2, p50: 1, p95: 2 },
+        { tool: 'another odd name!', outcome: 'error', calls: 1, p50: 1, p95: 2 },
+        { tool: 'get_daf', outcome: 'error', calls: 1, p50: 1, p95: 2 },
+      ],
+      clients: [],
+      routes: [],
+      errors: [
+        {
+          timestamp: 't',
+          method: 'tools/call',
+          status: 200,
+          tool: odd,
+          outcome: 'error',
+          error: `MCP error -32602: Tool ${odd} not found`,
+        },
+        {
+          timestamp: 't',
+          method: 'tools/call',
+          status: 200,
+          tool: 'execute',
+          outcome: 'error',
+          error: 's.filter is not a function',
+        },
+      ],
+      runs: [{ timestamp: 't', tool: odd, outcome: 'error', ms: 1, calls: '' }],
+    });
+    expect(JSON.stringify(a)).not.toContain('rashi');
+    // Both odd names fall under one row, and a real-looking name stays.
+    expect(a.mcp.byTool.map((t) => [t.tool, t.calls])).toEqual([
+      ['other', 3],
+      ['get_daf', 1],
+    ]);
+    expect(a.mcp.recentErrors.map((e) => e.error)).toEqual([
+      'no such tool (name not kept)',
+      's.filter is not a function',
+    ]);
+    expect(a.mcp.recentRuns?.[0].tool).toBe('other');
+  });
+
+  it('totals the requests over every route, not only the ones it lists', () => {
+    const routes = Array.from({ length: 30 }, (_, i) => ({
+      route: `/api/r${i}`,
+      status: i % 2 ? '2xx' : '4xx',
+      hits: 10,
+      p95: 1,
+    }));
+    const a = assembleApp({ hits: [], mcp: [], tools: [], clients: [], routes, errors: [] });
+    expect(a.mcp.topRoutes).toHaveLength(25);
+    expect(a.mcp.routeRequests).toBe(300);
+  });
+
   it('asks for the newest tool calls only', () => {
     const q = SQL.mcpRuns('talmud_surface');
     expect(q).toContain("index1 = 'mcp'");
