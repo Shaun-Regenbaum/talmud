@@ -23,6 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-22',
     title: 'Tanach opens where this week’s parsha starts',
     body: 'tanach.dev used to open at the top of the chapter, even when the parsha starts partway through it. It now scrolls to the first verse of the parsha and highlights it for a few seconds. The new parsha also appears as soon as it is Sunday where you are. Before, it could be hours late.',
+    pr: 1033,
   },
   {
     date: '2026-12-22',
