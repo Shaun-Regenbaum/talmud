@@ -24,7 +24,12 @@ import {
 } from '@corpus/core/llm/llm';
 import { costSplitUsd, normalizeUsage, costUsd as priceCostUsd } from '@corpus/core/llm/pricing';
 import { isLLMModelId } from '@corpus/core/llm/settings';
-import { apiRequestBridge, type McpEvent, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
+import {
+  apiRequestBridge,
+  type McpEvent,
+  mcpCallLog,
+  serveCodeModeMcp,
+} from '@corpus/core/mcp/code-mode';
 import { rawDependenciesOf } from '@corpus/core/model/compat';
 import type { Authority } from '@corpus/core/model/provenance';
 import {
@@ -624,11 +629,13 @@ app.all('/mcp', async (c) => {
   }
   const studioSecret = c.req.header('x-studio-secret');
   const ownerConnection = isTrustedRequest(c);
+  const calls = mcpCallLog(TALMUD_OPENAPI);
   return serveCodeModeMcp(c, {
     loader: c.env.LOADER,
     spec: TALMUD_OPENAPI,
     name: 'talmud',
     timeoutMs: MCP_EXECUTE_TIMEOUT_MS,
+    calls,
     onEvent: (ev) => {
       c.executionCtx.waitUntil(
         recordMcpEvent(c.env.SURFACE, c.req.raw, publicMcpEvent(ev, ownerConnection)),
@@ -639,6 +646,7 @@ app.all('/mcp', async (c) => {
       app,
       // Marks these requests as coming through the MCP (see isOwnerViaMcp).
       env: mcpBridgeEnv(c.env),
+      calls,
       waitUntil: (p) => c.executionCtx.waitUntil(p),
       ...(studioSecret ? { headers: { 'x-studio-secret': studioSecret } } : {}),
     }),

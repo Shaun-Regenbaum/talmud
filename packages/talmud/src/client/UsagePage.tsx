@@ -13,10 +13,11 @@ import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { callerProfile, logoUrl } from '../lib/callerProfile';
+import { routeNameKey } from '../lib/routeNames';
 import { pageHref } from '../lib/routes';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
 import type { CallerGroup } from '../worker/caller-labels';
-import type { AppSurfaceUsage, SurfaceUsage } from '../worker/surface-analytics';
+import type { AppSurfaceUsage, McpRunRow, SurfaceUsage } from '../worker/surface-analytics';
 import { LedgerFacts, type LedgerSummary } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
 import { useDashboardRequest } from './dashboardRequest';
@@ -3118,6 +3119,8 @@ function ErrorsSection(props: {
 // ---------------------------------------------------------------------------
 
 const dayOnly = (ts: string): string => ts.slice(0, 10);
+/** A stored time (UTC, "2026-12-22 14:02:09") as day and minute. */
+const runTime = (ts: string): string => `${ts.slice(5, 10)} ${ts.slice(11, 16)}`;
 
 /** A caller's logo, or an empty slot of the same size so the names line up.
  *  The image is its home site's own icon; a missing one just leaves the slot. */
@@ -3164,6 +3167,81 @@ function CallerCell(props: { caller: CallerGroup }): JSX.Element {
         </div>
       </div>
     </div>
+  );
+}
+
+/** An API route by its plain name, with the path under it. A route that has
+ *  no name is shown by its path alone. */
+function RouteCell(props: { route: string }): JSX.Element {
+  const name = () => routeNameKey(props.route);
+  return (
+    <Show when={name()} fallback={<code>{props.route}</code>}>
+      {(key) => (
+        <div style={{ 'min-width': 0 }}>
+          <div>{t(key())}</div>
+          <Show when={props.route.startsWith('/')}>
+            <code style={{ color: 'var(--muted)', 'font-size': '0.72rem' }}>{props.route}</code>
+          </Show>
+        </div>
+      )}
+    </Show>
+  );
+}
+
+/** One of the MCP's two tools, in plain words, with its own name under it. */
+function ToolCell(props: { tool: string }): JSX.Element {
+  const known = () => props.tool === 'search' || props.tool === 'execute';
+  return (
+    <Show when={known()} fallback={<code>{props.tool || '—'}</code>}>
+      <div>
+        <div>{t(`usage.api.tool.${props.tool}`)}</div>
+        <code style={{ color: 'var(--muted)', 'font-size': '0.72rem' }}>{props.tool}</code>
+      </div>
+    </Show>
+  );
+}
+
+/** What one run's code asked the API for, busiest route first. */
+function AskedFor(props: { run: McpRunRow }): JSX.Element {
+  const name = (route: string) => {
+    const key = routeNameKey(route);
+    return key ? t(key) : route;
+  };
+  // Why a run has no list. Only code can reach the API: a search reads the
+  // route list, and a tool the MCP does not have never runs at all.
+  const noList = () =>
+    props.run.tool === 'search' ? 'search' : props.run.tool === 'execute' ? 'unknown' : 'none';
+  return (
+    <Show
+      when={props.run.calls}
+      fallback={
+        <span style={{ color: 'var(--muted)' }}>{t(`usage.api.mcp.asked.${noList()}`)}</span>
+      }
+    >
+      {(calls) => (
+        <Show
+          when={calls().length > 0}
+          fallback={<span style={{ color: 'var(--muted)' }}>{t('usage.api.mcp.asked.none')}</span>}
+        >
+          <ul class="usage-asked">
+            <For each={calls()}>
+              {(call) => (
+                <li>
+                  {name(call.route)}{' '}
+                  <span style={{ color: 'var(--muted)' }}>×{fmtInt(call.requests)}</span>
+                  <Show when={call.failed > 0}>
+                    {' '}
+                    <span style={{ color: '#c33' }}>
+                      {t('usage.api.mcp.asked.failed', { n: fmtInt(call.failed) })}
+                    </span>
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+      )}
+    </Show>
   );
 }
 
@@ -3216,7 +3294,11 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
     },
   ];
   const toolCols: Column<AppSurfaceUsage['mcp']['byTool'][number]>[] = [
-    { key: 'tool', header: t('usage.surfaces.col.tool'), mono: true, cell: (r) => r.tool },
+    {
+      key: 'tool',
+      header: t('usage.surfaces.col.tool'),
+      cell: (r) => <ToolCell tool={r.tool} />,
+    },
     {
       key: 'calls',
       header: t('usage.col.calls'),
@@ -3267,7 +3349,11 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
     },
   ];
   const routeCols: Column<AppSurfaceUsage['mcp']['topRoutes'][number]>[] = [
-    { key: 'route', header: t('usage.surfaces.col.route'), mono: true, cell: (r) => r.route },
+    {
+      key: 'route',
+      header: t('usage.surfaces.col.route'),
+      cell: (r) => <RouteCell route={r.route} />,
+    },
     {
       key: 'hits',
       header: t('usage.surfaces.col.hits'),
@@ -3292,6 +3378,55 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       cell: (r) => <span style={{ color: latColor(r.p95Ms) }}>{fmtMs(r.p95Ms)}</span>,
     },
   ];
+  const runs = () => m().recentRuns ?? [];
+  const runCols: Column<McpRunRow>[] = [
+    {
+      key: 'when',
+      header: t('usage.api.mcp.col.when'),
+      muted: true,
+      sortValue: (r) => r.ts,
+      cell: (r) => <span style={{ 'white-space': 'nowrap' }}>{runTime(r.ts)}</span>,
+    },
+    {
+      // Tool, time taken and result in one cell, so the list of what was
+      // asked for still fits beside it on a phone.
+      key: 'run',
+      header: t('usage.api.mcp.col.run'),
+      sortValue: (r) => r.ms,
+      cell: (r) => (
+        <div>
+          <div>
+            <Show
+              when={r.tool === 'search' || r.tool === 'execute'}
+              fallback={<code>{r.tool || '—'}</code>}
+            >
+              {t(`usage.api.tool.${r.tool}.short`)}
+            </Show>
+          </div>
+          <div style={{ color: 'var(--muted)', 'font-size': '0.76rem', 'white-space': 'nowrap' }}>
+            {fmtMs(r.ms)} ·{' '}
+            <span style={{ color: r.outcome === 'ok' ? 'inherit' : '#c33' }}>
+              {t(
+                `usage.api.mcp.result.${r.outcome === 'ok' || r.outcome === 'timeout' ? r.outcome : 'error'}`,
+              )}
+            </span>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'asked',
+      header: t('usage.api.mcp.col.asked'),
+      sortValue: (r) => r.requests,
+      cell: (r) => <AskedFor run={r} />,
+    },
+  ];
+  const codeRuns = () => m().byTool.find((row) => row.tool === 'execute')?.calls ?? 0;
+  // Every request made through the MCP over the table's own days, not just
+  // the routes it lists. An answer from before the server counted them adds
+  // up the rows it has.
+  const codeRequests = () =>
+    m().routeRequests ?? m().topRoutes.reduce((sum, row) => sum + row.hits, 0);
   type Reported = NonNullable<AppSurfaceUsage['api']>['reported'][number];
   const reportedCols: Column<Reported>[] = [
     { key: 'app', header: t('usage.api.col.app'), cell: (r) => r.app },
@@ -3416,7 +3551,8 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
           <Collapsible
             id="api.mcpTools"
             title={t('usage.surfaces.tools')}
-            sub={t('usage.api.rows', { count: fmtInt(m().byTool.length) })}
+            sub={t('usage.api.mcp.toolsHint')}
+            defaultOpen
           >
             <DataTable
               columns={toolCols}
@@ -3428,12 +3564,30 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
           <Collapsible
             id="api.mcpRoutes"
             title={t('usage.surfaces.routes')}
-            sub={t('usage.api.rows', { count: fmtInt(m().topRoutes.length) })}
+            sub={t('usage.api.mcp.routesSub', {
+              requests: fmtInt(codeRequests()),
+              runs: fmtInt(codeRuns()),
+            })}
+            defaultOpen
           >
             <DataTable
               columns={routeCols}
               rows={m().topRoutes}
               initialSort={{ key: 'hits', dir: 'desc' }}
+              maxRows={10}
+              emptyText={t('usage.surfaces.none')}
+            />
+          </Collapsible>
+          <Collapsible
+            id="api.mcpRuns"
+            title={t('usage.api.mcp.runs')}
+            sub={t('usage.api.mcp.runsHint')}
+            defaultOpen
+          >
+            <DataTable
+              columns={runCols}
+              rows={runs()}
+              initialSort={{ key: 'when', dir: 'desc' }}
               maxRows={10}
               emptyText={t('usage.surfaces.none')}
             />

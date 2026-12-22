@@ -45,10 +45,12 @@
   height: 100%;
   box-sizing: border-box;
 }
-/* Leave room for the app's fixed Help and language controls. */
-@media (min-width: 701px) and (max-width: 1200px) {
+/* Leave room for the app's fixed Help and language controls. They sit in the
+   window's top corner, so the room needed shrinks as the window grows wider
+   than the page, and is nothing once they are clear of it. */
+@media (min-width: 701px) {
   .usage-page > header {
-    padding-inline-end: 9rem;
+    padding-inline-end: clamp(0px, calc(15rem - (100vw - 900px) / 2), 15rem);
   }
 }
 @media (max-width: 700px) {
@@ -69,4 +71,12 @@
   padding-block: 0.6rem;
   margin-bottom: 1.2rem;
   border-bottom: 1px solid var(--line);
+}
+
+/* What one MCP run asked the API for: a short list inside a table cell. */
+.usage-asked {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.4;
 }
