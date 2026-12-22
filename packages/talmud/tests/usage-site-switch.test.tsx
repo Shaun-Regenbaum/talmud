@@ -109,8 +109,52 @@ const surfaceFor = (site: 'talmud' | 'tanach') => ({
     byTool: [
       { tool: 'execute', calls: 200, ok: 190, errors: 8, timeouts: 2, p50Ms: 200, p95Ms: 900 },
     ],
-    topRoutes: [{ route: '/api/daf/:tractate/:page', hits: 77, errors: 0, p95Ms: 400 }],
+    topRoutes: [
+      { route: '/api/daf/:tractate/:page', hits: 77, errors: 0, p95Ms: 400 },
+      { route: '/api/brand-new/:id', hits: 3, errors: 1, p95Ms: 90 },
+    ],
     recentErrors: [],
+    recentRuns: [
+      {
+        ts: '2026-12-22 14:02:09',
+        tool: 'execute',
+        outcome: 'ok',
+        ms: 812,
+        requests: 42,
+        failed: 1,
+        calls: [
+          { route: '/api/daf/:tractate/:page', requests: 40, failed: 0 },
+          { route: '/api/rabbi/:slug', requests: 2, failed: 1 },
+        ],
+      },
+      {
+        ts: '2026-12-22 13:40:00',
+        tool: 'execute',
+        outcome: 'error',
+        ms: 9,
+        requests: 0,
+        failed: 0,
+        calls: [],
+      },
+      {
+        ts: '2026-12-22 13:39:00',
+        tool: 'search',
+        outcome: 'ok',
+        ms: 30,
+        requests: 0,
+        failed: 0,
+        calls: null,
+      },
+      {
+        ts: '2026-12-20 08:00:00',
+        tool: 'execute',
+        outcome: 'timeout',
+        ms: 90_000,
+        requests: 0,
+        failed: 0,
+        calls: null,
+      },
+    ],
   },
   api: {
     callers: [
@@ -354,9 +398,28 @@ describe('the site switch on the analytics page', () => {
     // A crawler that names itself, in words a visitor knows.
     expect(view.getByText('Yisou spider (Shenma search)')).toBeTruthy();
     expect(view.getByText('A search engine reading the site for its index.')).toBeTruthy();
-    // The MCP's own tables are on the same tab, folded away.
-    expect(view.getByText('MCP tools (30 days)')).toBeTruthy();
-    expect(view.getByText('Routes called from MCP code (30 days)')).toBeTruthy();
+    // The MCP's two tools, in words that say what each does.
+    const section = (title: string) =>
+      view.getByText(title).closest('details, section, .ui-detail-section') as HTMLElement;
+    expect(view.getByText('What assistants did through the MCP (30 days)')).toBeTruthy();
+    expect(view.getAllByText('Ran code that asks the API for data').length).toBeGreaterThan(0);
+    // What that code asked for: a plain name with the path under it. A route
+    // with no name yet is shown by its path.
+    const asked = section('What that code asked the API for (30 days)');
+    expect(within(asked).getByText('80 requests from 200 runs of code')).toBeTruthy();
+    expect(within(asked).getByText('Text of a daf')).toBeTruthy();
+    expect(within(asked).getByText('/api/daf/:tractate/:page')).toBeTruthy();
+    expect(within(asked).getByText('/api/brand-new/:id')).toBeTruthy();
+    // Run by run: what each one asked for.
+    const runs = section('Latest runs (7 days)');
+    expect(within(runs).getByText('12-22 14:02')).toBeTruthy();
+    expect(within(runs).getByText('×40')).toBeTruthy();
+    expect(within(runs).getByText('One sage’s record')).toBeTruthy();
+    expect(within(runs).getByText('(1 failed)')).toBeTruthy();
+    expect(within(runs).getByText('nothing')).toBeTruthy();
+    expect(within(runs).getByText('the list of routes only')).toBeTruthy();
+    expect(within(runs).getByText('not recorded for this run')).toBeTruthy();
+    expect(within(runs).getByText('timed out')).toBeTruthy();
 
     // The switch shows the other site's numbers on the same screen.
     fireEvent.click(view.getByRole('button', { name: 'tanach.dev' }));
