@@ -12,10 +12,11 @@ import { orderedReaders, StudyUsage } from '@corpus/ui/StudyUsage';
 import { WorldBubbleMap } from '@corpus/ui/WorldBubbleMap';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
-import { callerProfile, logoUrl } from '../lib/callerProfile';
+import { callerProfile, logoUrl, shortNetworks } from '../lib/callerProfile';
 import { routeNameKey } from '../lib/routeNames';
 import { pageHref } from '../lib/routes';
 import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
+import { isStagingOrLocalHost } from '../lib/stagingOnly';
 import type { CallerGroup } from '../worker/caller-labels';
 import type { AppSurfaceUsage, McpRunRow, SurfaceUsage } from '../worker/surface-analytics';
 import { LedgerFacts, type LedgerSummary } from './BillingLedger';
@@ -3149,54 +3150,53 @@ function CallerLogo(props: { domain?: string }): JSX.Element {
   );
 }
 
-/** One caller: its logo, its name in plain words, and under that a line saying
- *  what kind of caller it is and, when known, whose network it called from. */
+/** One caller on one line: its logo and its name in plain words. */
 function CallerCell(props: { caller: CallerGroup }): JSX.Element {
   const profile = createMemo(() => callerProfile(props.caller));
-  const networks = () => (props.caller.networks ?? []).map((n) => n.name).join(', ');
   return (
-    <div style={{ display: 'flex', gap: '0.55rem', 'align-items': 'flex-start' }}>
-      <span style={{ 'margin-top': '0.15rem' }}>
-        <CallerLogo domain={profile().domain} />
-      </span>
-      <div style={{ 'min-width': 0 }}>
-        <div>{profile().title ?? t(`usage.api.title.${profile().what}`)}</div>
-        <div style={{ color: 'var(--muted)', 'font-size': '0.76rem', 'line-height': 1.35 }}>
-          {t(`usage.api.what.${profile().what}`)}
-          <Show when={networks()}> · {t('usage.api.from', { networks: networks() })}</Show>
-        </div>
-      </div>
+    <div class="usage-caller">
+      <CallerLogo domain={profile().domain} />
+      <span>{profile().title ?? t(`usage.api.title.${profile().what}`)}</span>
     </div>
   );
 }
 
-/** An API route by its plain name, with the path under it. A route that has
- *  no name is shown by its path alone. */
+/** What kind of caller it is, in two or three words. The full sentence is the
+ *  tooltip, for anyone who wants it. */
+function CallerKind(props: { caller: CallerGroup }): JSX.Element {
+  const what = () => callerProfile(props.caller).what;
+  return (
+    <span class="usage-caller-kind" title={t(`usage.api.what.${what()}`)}>
+      {t(`usage.api.kind.${what()}`)}
+    </span>
+  );
+}
+
+/** An API route on one line: its plain name, then its path in small type. A
+ *  route that has no name is shown by its path alone. */
 function RouteCell(props: { route: string }): JSX.Element {
   const name = () => routeNameKey(props.route);
   return (
     <Show when={name()} fallback={<code>{props.route}</code>}>
       {(key) => (
-        <div style={{ 'min-width': 0 }}>
-          <div>{t(key())}</div>
+        <span class="usage-route">
+          {t(key())}
           <Show when={props.route.startsWith('/')}>
-            <code style={{ color: 'var(--muted)', 'font-size': '0.72rem' }}>{props.route}</code>
+            <code>{props.route}</code>
           </Show>
-        </div>
+        </span>
       )}
     </Show>
   );
 }
 
-/** One of the MCP's two tools, in plain words, with its own name under it. */
+/** One of the MCP's two tools, in plain words. A name the MCP does not have
+ *  is shown as the caller wrote it. */
 function ToolCell(props: { tool: string }): JSX.Element {
   const known = () => props.tool === 'search' || props.tool === 'execute';
   return (
     <Show when={known()} fallback={<code>{props.tool || '—'}</code>}>
-      <div>
-        <div>{t(`usage.api.tool.${props.tool}`)}</div>
-        <code style={{ color: 'var(--muted)', 'font-size': '0.72rem' }}>{props.tool}</code>
-      </div>
+      <span title={props.tool}>{t(`usage.api.tool.${props.tool}`)}</span>
     </Show>
   );
 }
@@ -3261,6 +3261,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
     `${t('usage.activity.today')} ${fmtInt(w.day)} · ${t('usage.activity.week')} ${fmtInt(w.week)}`;
 
   const maxCalls = () => Math.max(...callers().map((c) => c.calls), 1);
+  const from = (r: CallerGroup) => shortNetworks((r.networks ?? []).map((n) => n.name)).join(', ');
   const callerCols: Column<CallerGroup>[] = [
     {
       key: 'label',
@@ -3269,10 +3270,25 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       cell: (r) => <CallerCell caller={r} />,
     },
     {
+      key: 'kind',
+      header: t('usage.api.col.kind'),
+      muted: true,
+      sortValue: (r) => t(`usage.api.kind.${callerProfile(r).what}`),
+      cell: (r) => <CallerKind caller={r} />,
+    },
+    {
+      key: 'from',
+      header: t('usage.api.col.from'),
+      muted: true,
+      class: 'usage-wide-only',
+      sortValue: from,
+      cell: from,
+    },
+    {
       key: 'calls',
       header: t('usage.api.col.calls'),
       align: 'right',
-      width: '11rem',
+      class: 'usage-calls',
       sortValue: (r) => r.calls,
       cell: (r) => <Meter value={r.calls} max={maxCalls()} text={fmtInt(r.calls)} />,
     },
@@ -3281,6 +3297,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       header: t('usage.api.col.addresses'),
       align: 'right',
       muted: true,
+      class: 'usage-wide-only',
       sortValue: (r) => r.clients,
       cell: (r) => fmtInt(r.clients),
     },
@@ -3289,8 +3306,9 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       header: t('usage.api.col.last'),
       align: 'right',
       muted: true,
+      class: 'usage-wide-only',
       sortValue: (r) => r.last,
-      cell: (r) => dayOnly(r.last),
+      cell: (r) => <span style={{ 'white-space': 'nowrap' }}>{fmtDay(dayOnly(r.last))}</span>,
     },
   ];
   const toolCols: Column<AppSurfaceUsage['mcp']['byTool'][number]>[] = [
@@ -3307,45 +3325,29 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       cell: (r) => fmtInt(r.calls),
     },
     {
-      key: 'ok',
-      header: t('usage.surfaces.col.ok'),
-      align: 'right',
-      muted: true,
-      sortValue: (r) => r.ok,
-      cell: (r) => fmtInt(r.ok),
-    },
-    {
-      key: 'errors',
+      // A call that ran out of time failed too: one number, not two columns.
+      key: 'failed',
       header: t('usage.surfaces.col.errors'),
       align: 'right',
-      sortValue: (r) => r.errors,
+      sortValue: (r) => r.errors + r.timeouts,
       cell: (r) => (
-        <span style={{ color: r.errors ? '#c33' : 'var(--muted)' }}>{fmtInt(r.errors)}</span>
+        <span style={{ color: r.errors + r.timeouts ? '#c33' : 'var(--muted)' }}>
+          {fmtInt(r.errors + r.timeouts)}
+        </span>
       ),
     },
     {
-      key: 'timeouts',
-      header: t('usage.surfaces.col.timeouts'),
+      key: 'time',
+      header: t('usage.api.mcp.col.time'),
       align: 'right',
-      sortValue: (r) => r.timeouts,
-      cell: (r) => (
-        <span style={{ color: r.timeouts ? '#c33' : 'var(--muted)' }}>{fmtInt(r.timeouts)}</span>
-      ),
-    },
-    {
-      key: 'p50',
-      header: t('usage.surfaces.col.p50'),
-      align: 'right',
-      muted: true,
-      sortValue: (r) => r.p50Ms,
-      cell: (r) => fmtMs(r.p50Ms),
-    },
-    {
-      key: 'p95',
-      header: t('usage.surfaces.col.p95'),
-      align: 'right',
+      class: 'usage-wide-only',
       sortValue: (r) => r.p95Ms,
-      cell: (r) => <span style={{ color: latColor(r.p95Ms) }}>{fmtMs(r.p95Ms)}</span>,
+      cell: (r) => (
+        <span style={{ 'white-space': 'nowrap' }}>
+          <span style={{ color: 'var(--muted)' }}>{fmtMs(r.p50Ms)} · </span>
+          <span style={{ color: latColor(r.p95Ms) }}>{fmtMs(r.p95Ms)}</span>
+        </span>
+      ),
     },
   ];
   const routeCols: Column<AppSurfaceUsage['mcp']['topRoutes'][number]>[] = [
@@ -3374,6 +3376,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       key: 'p95',
       header: t('usage.surfaces.col.p95'),
       align: 'right',
+      class: 'usage-wide-only',
       sortValue: (r) => r.p95Ms,
       cell: (r) => <span style={{ color: latColor(r.p95Ms) }}>{fmtMs(r.p95Ms)}</span>,
     },
@@ -3421,7 +3424,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
       cell: (r) => <AskedFor run={r} />,
     },
   ];
-  const codeRuns = () => m().byTool.find((row) => row.tool === 'execute')?.calls ?? 0;
+  const [mcpView, setMcpView] = createSignal<'asked' | 'runs' | 'failures'>('asked');
   // Every request made through the MCP over the table's own days, not just
   // the routes it lists. An answer from before the server counted them adds
   // up the rows it has.
@@ -3549,7 +3552,7 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
 
         <div style={{ 'margin-top': '1rem' }}>
           <Collapsible
-            id="api.mcpTools"
+            id="api.mcp"
             title={t('usage.surfaces.tools')}
             sub={t('usage.api.mcp.toolsHint')}
             defaultOpen
@@ -3560,64 +3563,69 @@ function ApiTab(props: { usage: SurfaceUsage; site: StudyApp }): JSX.Element {
               initialSort={{ key: 'calls', dir: 'desc' }}
               emptyText={t('usage.surfaces.none')}
             />
-          </Collapsible>
-          <Collapsible
-            id="api.mcpRoutes"
-            title={t('usage.surfaces.routes')}
-            sub={t('usage.api.mcp.routesSub', {
-              requests: fmtInt(codeRequests()),
-              runs: fmtInt(codeRuns()),
-            })}
-            defaultOpen
-          >
-            <DataTable
-              columns={routeCols}
-              rows={m().topRoutes}
-              initialSort={{ key: 'hits', dir: 'desc' }}
-              maxRows={10}
-              emptyText={t('usage.surfaces.none')}
-            />
-          </Collapsible>
-          <Collapsible
-            id="api.mcpRuns"
-            title={t('usage.api.mcp.runs')}
-            sub={t('usage.api.mcp.runsHint')}
-            defaultOpen
-          >
-            <DataTable
-              columns={runCols}
-              rows={runs()}
-              initialSort={{ key: 'when', dir: 'desc' }}
-              maxRows={10}
-              emptyText={t('usage.surfaces.none')}
-            />
-          </Collapsible>
-          <Collapsible
-            id="api.mcpErrors"
-            title={t('usage.surfaces.errors')}
-            sub={t('usage.api.rows', { count: fmtInt(m().recentErrors.length) })}
-          >
-            <Show
-              when={m().recentErrors.length > 0}
-              fallback={<p style={muted}>{t('usage.surfaces.none')}</p>}
-            >
-              <ul style={{ margin: 0, 'padding-left': '1rem', 'font-size': '0.8rem' }}>
-                <For each={m().recentErrors}>
-                  {(e) => (
-                    <li style={{ 'margin-bottom': '0.2rem' }}>
-                      <span style={{ color: 'var(--muted)', 'font-family': 'monospace' }}>
-                        {e.ts.slice(0, 16)}
-                      </span>{' '}
-                      <code>{e.tool || e.method || '—'}</code>{' '}
-                      <Show when={e.status > 0}>
-                        <code>HTTP {e.status}</code>{' '}
-                      </Show>
-                      <span style={{ color: '#c33' }}>{e.outcome}</span>{' '}
-                      <span style={{ color: 'var(--muted)' }}>{e.error}</span>
-                    </li>
-                  )}
-                </For>
-              </ul>
+            <div class="usage-mcp-view">
+              <SegmentedSwitch
+                label={t('usage.api.mcp.view')}
+                value={mcpView()}
+                options={[
+                  { value: 'asked', label: t('usage.api.mcp.view.asked') },
+                  { value: 'runs', label: t('usage.api.mcp.view.runs') },
+                  {
+                    value: 'failures',
+                    label: t('usage.api.mcp.view.failures', {
+                      n: fmtInt(m().recentErrors.length),
+                    }),
+                  },
+                ]}
+                onChange={setMcpView}
+              />
+              <p>
+                {mcpView() === 'asked'
+                  ? t('usage.api.mcp.sub.asked', { requests: fmtInt(codeRequests()) })
+                  : t(`usage.api.mcp.sub.${mcpView()}`)}
+              </p>
+            </div>
+            <Show when={mcpView() === 'asked'}>
+              <DataTable
+                columns={routeCols}
+                rows={m().topRoutes}
+                initialSort={{ key: 'hits', dir: 'desc' }}
+                maxRows={10}
+                emptyText={t('usage.surfaces.none')}
+              />
+            </Show>
+            <Show when={mcpView() === 'runs'}>
+              <DataTable
+                columns={runCols}
+                rows={runs()}
+                initialSort={{ key: 'when', dir: 'desc' }}
+                maxRows={10}
+                emptyText={t('usage.surfaces.none')}
+              />
+            </Show>
+            <Show when={mcpView() === 'failures'}>
+              <Show
+                when={m().recentErrors.length > 0}
+                fallback={<p style={muted}>{t('usage.surfaces.none')}</p>}
+              >
+                <ul style={{ margin: 0, 'padding-left': '1rem', 'font-size': '0.8rem' }}>
+                  <For each={m().recentErrors}>
+                    {(e) => (
+                      <li style={{ 'margin-bottom': '0.2rem' }}>
+                        <span style={{ color: 'var(--muted)', 'font-family': 'monospace' }}>
+                          {e.ts.slice(0, 16)}
+                        </span>{' '}
+                        <code>{e.tool || e.method || '—'}</code>{' '}
+                        <Show when={e.status > 0}>
+                          <code>HTTP {e.status}</code>{' '}
+                        </Show>
+                        <span style={{ color: '#c33' }}>{e.outcome}</span>{' '}
+                        <span style={{ color: 'var(--muted)' }}>{e.error}</span>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
             </Show>
           </Collapsible>
           <Collapsible
@@ -3904,7 +3912,14 @@ export function UsagePage(props: {
     // production is a release behind. Never show that as Tanach's.
     { accept: answeredFor },
   );
-  const study = sectionResource<StudyCount[]>('/api/usage/study', null);
+  // Staging shows the live site's study counts, like its other numbers. Its
+  // own are a click away there, for checking a new counter before release.
+  const onStaging = typeof window !== 'undefined' && isStagingOrLocalHost(window.location.hostname);
+  const [ownCounts, setOwnCounts] = createSignal(false);
+  const study = sectionResource<StudyCount[]>(
+    () => (ownCounts() ? '/api/usage/study?own=1' : '/api/usage/study'),
+    null,
+  );
   const surfaces = sectionResource<SurfaceUsage>('/api/usage/surfaces', 'usage.snap.surfaces');
   const telemetry = sectionResource<TelemetrySection>(
     () => (site() === 'tanach' ? '/api/usage/telemetry?site=tanach' : '/api/usage/telemetry'),
@@ -4025,6 +4040,16 @@ export function UsagePage(props: {
       </Show>
 
       <Show when={tab() === 'study'}>
+        {/* Outside the report: if staging's own counts fail to load, the way
+            back to the live ones must still be on the page. */}
+        <Show when={onStaging}>
+          <p class="usage-own-counts">
+            {t(ownCounts() ? 'usage.study.ownCounts' : 'usage.study.liveCounts')}{' '}
+            <button type="button" onClick={() => setOwnCounts((own) => !own)}>
+              {t(ownCounts() ? 'usage.study.showLive' : 'usage.study.showOwn')}
+            </button>
+          </p>
+        </Show>
         <SectionShell section={study}>
           {(rows) => (
             <StudyUsage

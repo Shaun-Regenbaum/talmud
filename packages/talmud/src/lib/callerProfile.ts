@@ -163,3 +163,51 @@ export function callerProfile(caller: { label: string; kind: string }): CallerPr
 export function logoUrl(domain: string): string {
   return `https://icons.duckduckgo.com/ip3/${encodeURIComponent(domain)}.ico`;
 }
+
+/** Companies whose networks go by several registered names. "Cloudflare
+ *  London, LLC" and "Cloudflare, Inc." are one company to a reader. */
+const NETWORK_BRANDS: Array<[RegExp, string]> = [
+  [/cloudflare/i, 'Cloudflare'],
+  [/amazon|\baws\b/i, 'Amazon'],
+  [/google/i, 'Google'],
+  [/microsoft|azure/i, 'Microsoft'],
+  [/anthropic/i, 'Anthropic'],
+  [/openai/i, 'OpenAI'],
+  [/perplexity/i, 'Perplexity'],
+  [/hetzner/i, 'Hetzner'],
+  [/digitalocean/i, 'DigitalOcean'],
+  [/\bovh/i, 'OVH'],
+  [/linode|akamai/i, 'Akamai'],
+  [/oracle/i, 'Oracle'],
+  [/verizon/i, 'Verizon'],
+  [/comcast/i, 'Comcast'],
+  [/\bat&t\b/i, 'AT&T'],
+  [/fastly/i, 'Fastly'],
+  [/vercel/i, 'Vercel'],
+  [/github/i, 'GitHub'],
+  [/\bapple\b/i, 'Apple'],
+];
+
+/** What a company calls its legal self: dropped from a network's name. */
+const LEGAL_ENDING =
+  /[,.]?\s+(?:llc|l\.l\.c\.|inc|incorporated|ltd|limited|gmbh|pbc|corp|corporation|co|s\.a\.|sas|b\.v\.|ag|plc)\.?$/i;
+
+/** A network owner's name as a reader would say it. A company the list
+ *  above does not know keeps its own name without the legal ending. */
+export function shortNetwork(name: string): string {
+  const brand = NETWORK_BRANDS.find(([pattern]) => pattern.test(name));
+  if (brand) return brand[1];
+  const plain = name.replace(LEGAL_ENDING, '').trim() || name;
+  // A registry handle in capitals ("BROADBAND-CABLES") reads as shouting.
+  // Short ones are left alone: they are usually initials.
+  return /^[A-Z0-9][A-Z0-9 _-]{5,}$/.test(plain)
+    ? plain
+        .toLowerCase()
+        .replace(/(^|[ _-])([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase())
+    : plain;
+}
+
+/** The networks a caller came from, each company once, in the order given. */
+export function shortNetworks(names: readonly string[]): string[] {
+  return [...new Set(names.map(shortNetwork))];
+}

@@ -1,4 +1,4 @@
-import { readerFeatures, type StudyCount } from '@corpus/core/telemetry/study';
+import { journeySteps, readerFeatures, type StudyCount } from '@corpus/core/telemetry/study';
 import { StudyUsage } from '@corpus/ui/StudyUsage';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -82,6 +82,46 @@ describe('feature names on the study report', () => {
     expect(view.getAllByText('Searched the list of routes').length).toBeGreaterThan(0);
     expect(view.getByText('See what that code asked the API for')).toBeTruthy();
     expect(view.queryByText('Which features did people use?')).toBeNull();
+  });
+
+  it('names the steps of a journey the same way as the features', () => {
+    const steps = [
+      { ...row('talmud', 'page-shown', 40), outcome: 'ready' as const },
+      { ...row('talmud', 'mark-open', 9), outcome: 'ready' as const },
+      { ...row('talmud', 'next-ready', 5), outcome: 'ready' as const },
+      { ...row('tanach', 'page-shown', 20), outcome: 'ready' as const },
+    ];
+    const talmud = render(() => (
+      <StudyUsage rows={[...rows, ...steps]} site="talmud" lang="en" openMcp={() => {}} />
+    ));
+    for (const name of [
+      'Talmud · From a note to an answer',
+      'On to the next daf',
+      'Note or card opened',
+      'Next daf shown',
+    ]) {
+      expect(talmud.getAllByText(name).length, name).toBeGreaterThan(0);
+    }
+    // The same step under both journeys.
+    expect(talmud.getAllByText('Daf shown')).toHaveLength(2);
+    for (const old of ['Text available', 'Chose Next', 'Continue to the next page']) {
+      expect(talmud.queryByText(old), old).toBeNull();
+    }
+    cleanup();
+    const tanach = render(() => (
+      <StudyUsage rows={[...rows, ...steps]} site="tanach" lang="en" openMcp={() => {}} />
+    ));
+    expect(tanach.getAllByText('Chapter shown').length).toBeGreaterThan(0);
+    expect(tanach.getByText('On to the next chapter')).toBeTruthy();
+  });
+
+  it('has a name for every step in every language', () => {
+    const steps = [...new Set([...journeySteps.talmud, ...journeySteps.tanach])];
+    for (const lang of ['en', 'he', 'fr', 'es'] as ReportLanguage[]) {
+      for (const step of [...steps, 'talmudPath', 'tanachPath', 'nextPath']) {
+        expect(studyText(lang, step), `${lang} ${step}`).not.toBe(step);
+      }
+    }
   });
 
   it('has a name for every feature in every language', () => {
