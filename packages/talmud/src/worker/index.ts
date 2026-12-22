@@ -40,6 +40,7 @@ import {
   prependPreamble,
 } from '@corpus/core/run/daf-preamble';
 import { outputMatchesShallow } from '@corpus/core/run/output-validation';
+import { parseModelJson } from '@corpus/core/run/parse-model-json';
 import {
   type ResolvedInputs,
   type ResolveInputsPorts,
@@ -224,7 +225,6 @@ import {
   voiceGraphBlobShape,
 } from './kv-shapes';
 import { noteLintAttempt } from './lint-failures';
-import { stripJsonFence } from './llm-helpers';
 import { ALIGN_MARKS } from './mark-categories';
 import { MCP_EXECUTE_TIMEOUT_MS } from './mcp-limits';
 import { TALMUD_OPENAPI } from './mcp-openapi';
@@ -999,7 +999,7 @@ async function computeDafBridge(env: Bindings, tractate: string, page: string): 
           });
           let verdict: { continues?: unknown; note?: unknown } = {};
           try {
-            verdict = JSON.parse(res.content);
+            verdict = parseModelJson(res.content) as typeof verdict;
           } catch {
             /* fall through */
           }
@@ -1477,7 +1477,7 @@ async function computeCrossFlow(env: Bindings, tractate: string, page: string): 
     });
     let parsed: unknown = {};
     try {
-      parsed = JSON.parse(res.content);
+      parsed = parseModelJson(res.content);
     } catch {
       /* leave empty */
     }
@@ -4431,6 +4431,7 @@ async function runExtractorFannedOut(
     anchorsOverride: Record<string, unknown>,
     maxTokens: number,
     segRange?: { start: number; end: number },
+    skipGatewayCache = false,
   ) => {
     const callVars: Record<string, unknown> = { ...pointeredBase, anchors: anchorsOverride };
     // Fan-out scoping: when this call covers a single section, send that
@@ -4455,6 +4456,7 @@ async function runExtractorFannedOut(
         { role: 'user', content: userPrompt },
       ]),
       max_tokens: maxTokens,
+      ...(skipGatewayCache ? { bypass_cache: true } : {}),
     } as Parameters<typeof runLLM>[1]);
     return { r, systemPrompt, userPrompt };
   };
@@ -4475,11 +4477,30 @@ async function runExtractorFannedOut(
   let reasoning = '';
   let sysSample = '';
   let userSample = '';
+  const addUsage = (u: LLMResult['usage']) => {
+    if (!u) return;
+    usage.prompt_tokens = (usage.prompt_tokens ?? 0) + (u.prompt_tokens ?? 0);
+    usage.completion_tokens = (usage.completion_tokens ?? 0) + (u.completion_tokens ?? 0);
+    usage.total_tokens = (usage.total_tokens ?? 0) + (u.total_tokens ?? 0);
+    // Sum the billed cost too, so the synthesized result (and the cache
+    // entry's cost stamp built from it) reflects what the fanned-out
+    // subcalls actually cost — not null, which would force a list-price
+    // fallback and drop the prompt-cache discount. (Budget + per-call ledger
+    // already saw each subcall's cost inside runLLM; this is for the stamp.)
+    // NOTE: the synthesized `model` is the LAST subcall's, so the stamp's
+    // list-price *estimate* assumes one model. That estimate is only a
+    // fallback used when billed cost is absent — and the only fanned-out
+    // models (OpenRouter deepseek) DO report billed cost (summed here, and
+    // preferred over the estimate), while Workers AI models have no list
+    // price at all. So a mixed-model fan-out never produces a wrong dollar
+    // figure in practice; billed wins.
+    if (typeof u.cost === 'number') usage.cost = (usage.cost ?? 0) + u.cost;
+  };
 
   for (let i = 0; i < instances.length; i += FAN_OUT_CONCURRENCY) {
     const wave = instances.slice(i, i + FAN_OUT_CONCURRENCY);
     const settled = await Promise.all(
-      wave.map((inst) => {
+      wave.map(async (inst) => {
         // Type-check BEFORE any coercion: Number(null) / Number('') === 0, which
         // would turn a malformed section into a bogus 0-0 range and silently
         // send only segment 0. A non-number index falls back to full-daf text.
@@ -4494,7 +4515,18 @@ async function runExtractorFannedOut(
           rawEnd >= rawStart
             ? { start: rawStart, end: rawEnd }
             : undefined;
-        return renderAndCall({ ...anchors, [fanOutMarkId]: [inst] }, 8000, segRange);
+        const ask = (skipGatewayCache: boolean) =>
+          renderAndCall({ ...anchors, [fanOutMarkId]: [inst] }, 8000, segRange, skipGatewayCache);
+        const first = await ask(false);
+        try {
+          parseModelJson(first.r.content);
+          return first;
+        } catch {
+          // One fresh try, past the gateway's cache: it keeps a broken answer
+          // for seven days and would hand it back on every later attempt.
+          addUsage(first.r.usage);
+          return ask(true);
+        }
       }),
     );
     for (const { r, systemPrompt, userPrompt } of settled) {
@@ -4506,7 +4538,7 @@ async function runExtractorFannedOut(
       // isn't cached with a section's moves silently missing.
       let p: { instances?: unknown[] };
       try {
-        p = JSON.parse(stripJsonFence(r.content)) as { instances?: unknown[] };
+        p = parseModelJson(r.content) as { instances?: unknown[] };
       } catch (err) {
         // finish_reason distinguishes a max_tokens truncation ('length' — the
         // section's moves outgrew the per-section cap) from model garbage.
@@ -4520,24 +4552,7 @@ async function runExtractorFannedOut(
       model = r.model;
       transport = r.transport;
       if (r.reasoning_content) reasoning = r.reasoning_content;
-      if (r.usage) {
-        usage.prompt_tokens = (usage.prompt_tokens ?? 0) + (r.usage.prompt_tokens ?? 0);
-        usage.completion_tokens = (usage.completion_tokens ?? 0) + (r.usage.completion_tokens ?? 0);
-        usage.total_tokens = (usage.total_tokens ?? 0) + (r.usage.total_tokens ?? 0);
-        // Sum the billed cost too, so the synthesized result (and the cache
-        // entry's cost stamp built from it) reflects what the fanned-out
-        // subcalls actually cost — not null, which would force a list-price
-        // fallback and drop the prompt-cache discount. (Budget + per-call ledger
-        // already saw each subcall's cost inside runLLM; this is for the stamp.)
-        // NOTE: the synthesized `model` is the LAST subcall's, so the stamp's
-        // list-price *estimate* assumes one model. That estimate is only a
-        // fallback used when billed cost is absent — and the only fanned-out
-        // models (OpenRouter deepseek) DO report billed cost (summed here, and
-        // preferred over the estimate), while Workers AI models have no list
-        // price at all. So a mixed-model fan-out never produces a wrong dollar
-        // figure in practice; billed wins.
-        if (typeof r.usage.cost === 'number') usage.cost = (usage.cost ?? 0) + r.usage.cost;
-      }
+      addUsage(r.usage);
     }
   }
 
@@ -7280,7 +7295,11 @@ export async function computeRabbiPin(
         tag: 'rabbi.identity.pin',
         attribution,
       });
-      pick = JSON.parse(res.content);
+      pick = parseModelJson(res.content) as {
+        slug?: unknown;
+        confidence?: unknown;
+        reason?: unknown;
+      } | null;
     } catch {
       return declined; // budget-gated / parse failure → stay honest
     }
@@ -7696,7 +7715,7 @@ function translateFillPorts(env: Bindings): FillPorts {
       });
       const usd = Number((res.usage as { cost?: unknown } | null)?.cost ?? 0) || 0;
       try {
-        const parsed = JSON.parse(res.content) as { items?: unknown };
+        const parsed = parseModelJson(res.content) as { items?: unknown };
         const got = parsed.items;
         if (
           Array.isArray(got) &&
@@ -7907,7 +7926,10 @@ async function deepWarmDaf(
   let marks = 0,
     enqueued = 0,
     skipped = 0;
-  const wanted = (eid: string): boolean => !only || only.has(eid);
+  // A note kept off this environment (see staging-only.ts) would only be queued
+  // to be refused: that was nine in ten of production's recorded job failures.
+  const wanted = (eid: string): boolean =>
+    (!only || only.has(eid)) && !(isStagingOnlyId(eid) && stagingOnlyBlockedInRun(rc.env));
 
   for (const [markId, enrichmentIds] of Object.entries(DEEP_WARM_PLAN)) {
     if (!enrichmentIds.some(wanted)) continue; // no cascade enrichment uses this mark

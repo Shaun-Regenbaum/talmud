@@ -331,6 +331,9 @@ export async function reconcileBilling(env: BillingEnv): Promise<void> {
   const hash = await credentialHash(env.OPENROUTER_API_KEY);
   const now = new Date().toISOString();
   const cutoff = new Date(Date.now() - 300_000).toISOString();
+  // The billing_attempts_to_recover index answers this. It covers only rows
+  // matching these exact conditions on charge_id, gateway_hit and provider_id,
+  // so changing one of them brings back a read of the whole table.
   const rows = await db
     .prepare(`SELECT * FROM billing_attempts WHERE app = ? AND key_hash = ?
     AND charge_id IS NULL AND gateway_hit = 0 AND provider_id IS NOT NULL

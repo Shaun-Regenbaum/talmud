@@ -20,6 +20,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-22',
+    title: 'Fewer notes that never appear',
+    body: 'Some notes, mostly on verses, stayed missing for days: the answer was written but had a small punctuation slip, so it was thrown away, and the same bad copy came back on every visit. Those are now read correctly, and an answer that is really broken is asked for again. A job that made the sites stall for about two seconds every five minutes is now quick.',
+    pr: 1029,
+  },
+  {
     date: '2026-12-21',
     title: 'A quieter offer of the guided tour',
     body: 'New visitors to talmud.dev and tanach.dev used to see a tinted bar with a filled red button offering the tour. It is now one small line of grey text with a plain link, "New here? Take the one-minute tour", and an × that hides it for good. Nothing pops up and nothing covers the text.',
