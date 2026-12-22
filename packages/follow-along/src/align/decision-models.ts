@@ -193,10 +193,27 @@ export function createGeminiDecisionRunner(
   ): Promise<JevResult<Q>> => {
     const t0 = Date.now();
     const input = typeof opts.state === 'string' ? opts.state : JSON.stringify(opts.state);
+    // Gemini Decisions API noul questions do not accept a `criteria` object; fold into instructions.
+    const geminiQuestions: Record<string, unknown> = {};
+    for (const [k, q] of Object.entries(opts.questions)) {
+      if (q.type === 'noul') {
+        const extra = q.criteria
+          ? ` (true: ${String(q.criteria.true ?? '')}; false: ${String(q.criteria.false ?? '')})`
+          : '';
+        geminiQuestions[k] = {
+          type: 'noul',
+          instructions:
+            (typeof q.instructions === 'string' ? q.instructions : JSON.stringify(q.instructions)) +
+            extra,
+        };
+      } else {
+        geminiQuestions[k] = q;
+      }
+    }
     const body = JSON.stringify({
       model,
       input,
-      questions: opts.questions,
+      questions: geminiQuestions,
     });
 
     let url: string;

@@ -20,9 +20,12 @@ import {
   type JevCallOptions,
   type JevQuestion,
   type JevResult,
+  noul,
   runJev,
 } from '@corpus/core/llm/jev';
 import type {
+  AnchorOpportunity,
+  AnchorOpportunityKind,
   ClauseKind,
   PipelineUsage,
   SourceIndex,
@@ -56,6 +59,13 @@ export interface JevMatcherOptions {
   minPhraseProb?: number;
   /** Maximum candidate segments offered in Call 1 (default: 50; hard cap 250). */
   maxSegments?: number;
+  /**
+   * Pack parallel anchor-opportunity questions (`needs_context` + `context_kind`)
+   * into Call 1 at zero extra round-trip cost (default: true).
+   */
+  detectAnchors?: boolean;
+  /** Minimum calibrated `noul` probability to emit an AnchorOpportunity (default: 0.62). */
+  minAnchorProb?: number;
   /** Model override (e.g. 'jev-latest'). */
   model?: string;
   /** Optional runner injection for unit tests or custom System One endpoints. */
@@ -80,9 +90,62 @@ const KIND_CRITERIA: Record<Exclude<ClauseKind, 'uncertain'>, string> = {
     'Off-topic banter, announcements, greetings, filler words, or digressions unrelated to the supplied source texts.',
 };
 
+const ANCHOR_KIND_CRITERIA: Record<AnchorOpportunityKind | 'none', string> = {
+  concept:
+    'Introduces a novel conceptual idea, distinction, or key framework worth a short explanatory note.',
+  term: 'Introduces a technical, legal, or foreign term/measure (e.g. perutah, simfon, makpedet) a listener may want defined.',
+  person:
+    'Introduces a named sage, commentator, or historical figure worth a brief bio or timeline link.',
+  outside_source:
+    'Cites a verse, Mishnah, Gemara, halachic code, or book from outside the supplied text.',
+  legal_rule:
+    'States a legal/halachic rule, dispute pivot, or logical principle worth highlighting.',
+  story_background:
+    'Mentions historical setting, geography, or narrative context that adds clarity.',
+  none: 'Ordinary narration, continuation of a point already explained, or filler — no anchor needed.',
+};
+
 export interface ClauseMatchResult {
   clause: TrackClause;
   usage: PipelineUsage;
+}
+
+function buildAnchorOpportunity(
+  spoken: SpokenClause,
+  answers: Record<string, { type: string; noul?: number; choice?: string }>,
+  minAnchorProb: number,
+  match: TrackClause['match'],
+): AnchorOpportunity | null {
+  const needs = answers.needs_context;
+  const kindAns = answers.context_kind;
+  if (!needs || needs.type !== 'noul' || typeof needs.noul !== 'number') return null;
+  if (needs.noul < minAnchorProb) return null;
+
+  const chosenKind =
+    kindAns && kindAns.type === 'choice' && typeof kindAns.choice === 'string'
+      ? kindAns.choice
+      : 'concept';
+  if (chosenKind === 'none') return null;
+
+  return {
+    id: `anchor-${spoken.id}`,
+    clauseId: spoken.id,
+    audioStart: spoken.start,
+    audioEnd: spoken.end,
+    score: Number(needs.noul.toFixed(3)),
+    kind: chosenKind as AnchorOpportunityKind,
+    triggerText: spoken.cleanedText ?? spoken.text,
+    sourceAnchor: match
+      ? {
+          docId: match.docId,
+          segmentId: match.segmentId,
+          ref: match.ref,
+          quote: match.quote,
+          charRange: match.charRange,
+        }
+      : null,
+    attachedNoteId: null,
+  };
 }
 
 export async function matchClauseWithJev(
@@ -100,6 +163,8 @@ export async function matchClauseWithJev(
   const minSegmentProb = options?.minSegmentProb ?? 0.35;
   const minPhraseProb = options?.minPhraseProb ?? 0.25;
   const maxSegments = Math.min(options?.maxSegments ?? 50, 250);
+  const detectAnchors = options?.detectAnchors ?? true;
+  const minAnchorProb = options?.minAnchorProb ?? 0.62;
 
   const clauseText = spoken.cleanedText ?? spoken.text;
   const candidates = selectCandidateSegments(index, state, clauseText, maxSegments);
@@ -225,6 +290,21 @@ export async function matchClauseWithJev(
     );
   }
 
+  if (detectAnchors) {
+    questions.needs_context = noul(
+      'Does `spoken_clause` introduce a novel concept, technical/foreign term, named person, legal rule, or outside citation that would benefit from an attachable context card or note? Answer true ONLY at the moment the concept/term/citation is first introduced or pivoted to — answer false for ordinary narration, filler, or repeating a point already in `recent_clauses`.',
+      {
+        true: 'First mention or clear pivot to a novel concept, technical term, sage/person, legal rule, or external source worth offering an anchor for.',
+        false:
+          'Routine narration, continuation of an already-introduced idea, navigation, or filler.',
+      },
+    );
+    questions.context_kind = choice(
+      'If `spoken_clause` warrants an attachable context anchor, what kind of anchor is it? Pick `none` if nothing needs attaching.',
+      ANCHOR_KIND_CRITERIA,
+    );
+  }
+
   const res1 = await runner(env, {
     state: baseState,
     questions,
@@ -251,6 +331,9 @@ export async function matchClauseWithJev(
     (kind === 'navigation' && segProb < 0.7);
 
   if (isCleared) {
+    const anchorOpportunity = detectAnchors
+      ? buildAnchorOpportunity(spoken, res1.answers, minAnchorProb, null)
+      : null;
     const cleared: TrackClause = {
       id: spoken.id,
       raw: spoken.text,
@@ -261,6 +344,7 @@ export async function matchClauseWithJev(
       audioEnd: spoken.end,
       match: null,
       validation: 'no_source',
+      anchorOpportunity,
       matcherLatencyMs: usage.totalLatencyMs,
     };
     advanceTrackerState(state, cleared, index);
@@ -369,6 +453,32 @@ export async function matchClauseWithJev(
   const confidence = Number(
     Math.min(segProb, pickedPhrase ? Math.max(phraseProb, 0.5 * segProb) : segProb).toFixed(3),
   );
+  const match = pickedPhrase
+    ? {
+        docId: seg.docId,
+        segmentId: seg.id,
+        ref: seg.ref,
+        role: seg.role,
+        quote: pickedPhrase.text,
+        wordRange: pickedPhrase.wordRange,
+        charRange: pickedPhrase.charRange,
+        confidence,
+        reason: `${provider} ${kind} (${seg.ref}, p_seg=${segProb.toFixed(2)}, p_phr=${phraseProb.toFixed(2)})`,
+      }
+    : {
+        docId: seg.docId,
+        segmentId: seg.id,
+        ref: seg.ref,
+        role: seg.role,
+        quote: seg.text,
+        wordRange: null,
+        charRange: [0, seg.text.length] as [number, number],
+        confidence: Number(segProb.toFixed(3)),
+        reason: `${provider} ${kind} segment-level (${seg.ref}, p_seg=${segProb.toFixed(2)})`,
+      };
+  const anchorOpportunity = detectAnchors
+    ? buildAnchorOpportunity(spoken, res1.answers, minAnchorProb, match)
+    : null;
   const clause: TrackClause = {
     id: spoken.id,
     raw: spoken.text,
@@ -377,30 +487,9 @@ export async function matchClauseWithJev(
     action,
     audioStart: spoken.start,
     audioEnd: spoken.end,
-    match: pickedPhrase
-      ? {
-          docId: seg.docId,
-          segmentId: seg.id,
-          ref: seg.ref,
-          role: seg.role,
-          quote: pickedPhrase.text,
-          wordRange: pickedPhrase.wordRange,
-          charRange: pickedPhrase.charRange,
-          confidence,
-          reason: `${provider} ${kind} (${seg.ref}, p_seg=${segProb.toFixed(2)}, p_phr=${phraseProb.toFixed(2)})`,
-        }
-      : {
-          docId: seg.docId,
-          segmentId: seg.id,
-          ref: seg.ref,
-          role: seg.role,
-          quote: seg.text,
-          wordRange: null,
-          charRange: [0, seg.text.length],
-          confidence: Number(segProb.toFixed(3)),
-          reason: `${provider} ${kind} segment-level (${seg.ref}, p_seg=${segProb.toFixed(2)})`,
-        },
+    match,
     validation: pickedPhrase ? 'verified_exact' : 'segment_only',
+    anchorOpportunity,
     matcherLatencyMs: usage.totalLatencyMs,
   };
 

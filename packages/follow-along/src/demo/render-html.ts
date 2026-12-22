@@ -14,6 +14,7 @@
  *      - Minimal bottom-docked player scoped to the tracked audio span.
  */
 
+import { applyHighlightLayers } from '../align/postprocess.ts';
 import type { CorpusBucket } from '../bench/corpus.ts';
 import type { AgreementMetrics, TrackMetrics } from '../bench/metrics.ts';
 import type { SourceDocument, TrackOutput } from '../types.ts';
@@ -77,7 +78,7 @@ export function renderDemoHtml(bundle: ShowcaseBundle): string {
         output: {
           ...tr.output,
           sources: [],
-          clauses: tr.output.clauses.map((c) => ({
+          clauses: applyHighlightLayers(tr.output.clauses).map((c) => ({
             id: c.id,
             raw: c.raw.replace(/\\"/g, '"'),
             kind: c.kind,
@@ -86,6 +87,7 @@ export function renderDemoHtml(bundle: ShowcaseBundle): string {
             audioEnd: Number(c.audioEnd.toFixed(2)),
             validation: c.validation,
             matcherLatencyMs: c.matcherLatencyMs,
+            highlight: c.highlight,
             match: c.match
               ? {
                   docId: c.match.docId,
@@ -321,24 +323,53 @@ table.catalog tbody tr:last-child td { border-bottom: none; }
   color: #5b564c; margin: 6px 0 12px; padding-left: 10px; border-left: 2px solid var(--line);
 }
 
-/* THE single highlight your eye follows */
+/* Two-level highlight: subtle general-area wash + crisp active phrase focus */
+.region-active {
+  background: rgba(138, 42, 43, 0.068);
+  border-radius: 5px;
+  padding: 2px 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.region-held {
+  background: rgba(138, 42, 43, 0.045);
+  border-radius: 5px;
+  padding: 2px 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 mark.speech-hl {
   background: var(--hl-bg); color: inherit;
   padding: 2px 4px; border-radius: 4px;
   border-bottom: 2.5px solid var(--hl-border);
   box-shadow: 0 0 0 3px var(--hl-glow);
 }
-
-/* Subtle floating Smart Note toast (only appears at the exact timestamp) */
-.note-toast {
-  position: fixed; right: 20px; bottom: 132px; z-index: 45;
-  max-width: 340px; background: var(--surface); border: 1px solid #d9cfbd;
-  border-left: 3px solid var(--accent); border-radius: 9px;
-  padding: 11px 14px; box-shadow: 0 8px 28px rgba(35, 25, 10, 0.13);
+mark.speech-hl.held {
+  background: rgba(248, 226, 164, 0.62);
+  border-bottom: 2px solid rgba(186, 120, 18, 0.55);
+  box-shadow: 0 0 0 2px rgba(248, 226, 164, 0.25);
 }
+
+/* Subtle floating Smart Note / Potential Anchor toast (docked cleanly off the Hebrew text) */
+.note-toast {
+  position: fixed; left: 20px; bottom: 120px; z-index: 45;
+  max-width: 310px; background: var(--surface); border: 1px solid #d9cfbd;
+  border-left: 3px solid var(--accent); border-radius: 9px;
+  padding: 10px 13px; box-shadow: 0 8px 24px rgba(35, 25, 10, 0.12);
+}
+.note-toast.anchor-only { border-left-color: var(--teal); cursor: pointer; }
 .note-toast-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; }
-.note-toast-title { font-weight: 600; font-size: 13px; color: var(--accent); }
-.note-toast-body { font-size: 12.5px; color: #3d3933; line-height: 1.45; }
+.note-toast-title { font-weight: 600; font-size: 12.5px; color: var(--accent); }
+.note-toast.anchor-only .note-toast-title { color: var(--teal); }
+.note-toast-body { font-size: 12px; color: #3d3933; line-height: 1.42; }
+.scrubber-wrap { position: relative; margin: 0 0 7px; }
+.anchor-pins { position: relative; height: 8px; margin-bottom: 2px; }
+.anchor-pin {
+  position: absolute; top: 1px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--teal); border: 1.5px solid #fff; transform: translateX(-50%);
+  cursor: pointer; box-shadow: 0 0 0 1px rgba(45, 102, 88, 0.35);
+}
+.anchor-pin.has-note { background: var(--accent); box-shadow: 0 0 0 1px rgba(138, 42, 43, 0.35); }
 
 /* Slide-over Inspect Drawer (closed by default so the page stays calm) */
 .drawer-backdrop {
@@ -444,7 +475,10 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       <div class="caption-text" id="captionText">Press play or click any passage to start.</div>
       <div class="caption-ref cleared" id="captionRef">Ready</div>
     </div>
-    <input type="range" id="scrubber" class="scrubber" min="0" max="100" step="0.1" value="0" />
+    <div class="scrubber-wrap">
+      <div class="anchor-pins" id="anchorPins"></div>
+      <input type="range" id="scrubber" class="scrubber" style="margin:0" min="0" max="100" step="0.1" value="0" />
+    </div>
     <div class="dock-controls">
       <div class="transport">
         <button class="play-btn" id="playBtn" title="Play / Pause (Space)">▶</button>
@@ -472,6 +506,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
   const audio = document.getElementById('audioEl');
   const playBtn = document.getElementById('playBtn');
   const scrubber = document.getElementById('scrubber');
+  const anchorPins = document.getElementById('anchorPins');
   const timeReadout = document.getElementById('timeReadout');
   const sliceNote = document.getElementById('sliceNote');
   const captionText = document.getElementById('captionText');
@@ -547,6 +582,10 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
   function getItemNotes(item, track) {
     if (track?.output.smartNotes?.length) return track.output.smartNotes;
     return item.tracks.find((t) => t.output.smartNotes?.length)?.output.smartNotes || [];
+  }
+  function getItemAnchors(item, track) {
+    if (track?.output.anchorOpportunities?.length) return track.output.anchorOpportunities;
+    return item.tracks.find((t) => t.output.anchorOpportunities?.length)?.output.anchorOpportunities || [];
   }
 
   function findClauseAt(clauses, t) {
@@ -744,6 +783,8 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     }
 
     const notesCount = getItemNotes(item, track).length;
+    const anchorsCount = getItemAnchors(item, track).length;
+    const inspectBadge = notesCount + anchorsCount;
     topActions.innerHTML = \`
       <select class="model-select" id="modelSelect" title="Switch alignment model">
         \${item.tracks.map((tr) => {
@@ -753,7 +794,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
         }).join('')}
       </select>
       <button class="btn \${state.showEnglish ? 'active' : ''}" id="toggleEn">En</button>
-      <button class="btn" id="openDrawer">Inspect\${notesCount ? ' (' + notesCount + ')' : ''}</button>
+      <button class="btn" id="openDrawer">Inspect\${inspectBadge ? ' (' + inspectBadge + ')' : ''}</button>
       <button class="btn" id="backCatalog">← All</button>
     \`;
 
@@ -845,9 +886,29 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       el.addEventListener('click', () => seekTo(Number(el.dataset.seek), true));
     });
 
-    // Scope scrubber cleanly to the tracked clip duration so the bar is intuitive.
+    // Scope scrubber cleanly to the tracked clip duration and pin potential anchors + notes.
     const maxSec = Math.max(10, item.trackedDurationSec || item.fullDurationSec || 60);
     scrubber.max = String(maxSec);
+    const pinsHtml = [];
+    for (const a of getItemAnchors(item, track)) {
+      const pct = Math.max(0, Math.min(100, (a.audioStart / maxSec) * 100));
+      pinsHtml.push(
+        '<span class="anchor-pin ' + (a.attachedNoteId ? 'has-note' : '') +
+        '" style="left:' + pct.toFixed(2) + '%" data-pin="' + a.audioStart +
+        '" title="' + esc(fmtTime(a.audioStart) + ' · Potential anchor (' + a.kind + ', ' + Math.round(a.score * 100) + '%)') + '"></span>',
+      );
+    }
+    for (const n of getItemNotes(item, track)) {
+      const pct = Math.max(0, Math.min(100, (n.audioStart / maxSec) * 100));
+      pinsHtml.push(
+        '<span class="anchor-pin has-note" style="left:' + pct.toFixed(2) + '%" data-pin="' + n.audioStart +
+        '" title="' + esc(fmtTime(n.audioStart) + ' · Note: ' + n.title) + '"></span>',
+      );
+    }
+    anchorPins.innerHTML = pinsHtml.join('');
+    anchorPins.querySelectorAll('[data-pin]').forEach((p) => {
+      p.addEventListener('click', () => seekTo(Number(p.dataset.pin), true));
+    });
     sliceNote.textContent =
       item.fullDurationSec > maxSec + 15
         ? 'Tracked opening ' + fmtTime(maxSec) + ' of ' + fmtTime(item.fullDurationSec) + ' recording'
@@ -860,6 +921,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     const track = getCurrentTrack(item);
     if (!item || !track) return;
     const notes = getItemNotes(item, track);
+    const anchors = getItemAnchors(item, track);
     const clauses = track.output.clauses || [];
     const cur = findClauseAt(clauses, state.time);
 
@@ -877,9 +939,25 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
         }).join('')}
       </div>
 
+      \${anchors.length ? \`
+        <div>
+          <div class="drawer-sec-title">Potential Anchors (\${anchors.length})</div>
+          \${anchors.map((a) => \`
+            <div class="note-card" data-dseek="\${a.audioStart}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px">
+                <span class="pill pill-search">\${esc(a.kind.replace('_', ' '))} · \${Math.round(a.score * 100)}%</span>
+                <span class="num" style="color:var(--teal)">\${fmtTime(a.audioStart)}</span>
+              </div>
+              <div style="font-size:12px;color:#3d3933;line-height:1.4">\${esc(a.triggerText)}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:3px">\${esc(a.sourceAnchor ? a.sourceAnchor.ref : 'Audio-only anchor (external/concept)')} · \${a.attachedNoteId ? 'Note attached' : 'Open anchor slot'}</div>
+            </div>
+          \`).join('')}
+        </div>
+      \` : ''}
+
       \${notes.length ? \`
         <div>
-          <div class="drawer-sec-title">Smart Notes (\${notes.length})</div>
+          <div class="drawer-sec-title">Attached Smart Notes (\${notes.length})</div>
           \${notes.map((n) => \`
             <div class="note-card" data-dseek="\${n.audioStart}">
               <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:2px">
@@ -916,10 +994,16 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     if (!item) return;
     const groups = buildPageGroups(item);
 
+    const hl = clause?.highlight || {
+      region: clause?.match ? { docId: clause.match.docId, segmentId: clause.match.segmentId, ref: clause.match.ref, state: 'active' } : null,
+      focus: clause?.match ? { docId: clause.match.docId, segmentId: clause.match.segmentId, ref: clause.match.ref, quote: clause.match.quote, charRange: clause.match.charRange, state: 'active' } : null,
+    };
+    const activeDocTarget = hl.focus?.docId || hl.region?.docId || null;
+
     // Auto-switch amud/source page if follow is on and the highlight moved to another page group.
-    if (clause?.match && state.follow) {
+    if (activeDocTarget && state.follow) {
       const targetIdx = groups.findIndex(
-        (g) => g.main.id === clause.match.docId || g.commentary?.id === clause.match.docId,
+        (g) => g.main.id === activeDocTarget || g.commentary?.id === activeDocTarget,
       );
       if (targetIdx >= 0 && targetIdx !== state.pageGroupIdx) {
         state.pageGroupIdx = targetIdx;
@@ -928,9 +1012,10 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       }
     }
 
-    const paintKey = clause
-      ? clause.id + ':' + (clause.match ? clause.match.segmentId + ':' + (clause.match.charRange || []).join(',') : 'none')
-      : 'none';
+    const paintKey = [
+      hl.region ? hl.region.segmentId + ':' + hl.region.state : 'nr',
+      hl.focus ? hl.focus.segmentId + ':' + hl.focus.state + ':' + (hl.focus.charRange || []).join(',') : 'nf',
+    ].join('|');
     if (paintKey === state.lastPaintedKey) return;
     state.lastPaintedKey = paintKey;
 
@@ -942,34 +1027,43 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       for (const s of group.commentary.segments) segById.set(s.id, { seg: s, isRashi: true });
     }
 
-    let activeMark = null;
+    let scrollTarget = null;
     document.querySelectorAll('[data-seg-id]').forEach((el) => {
       const id = el.dataset.segId;
       const entry = segById.get(id);
       if (!entry) return;
-      const isHit = clause?.match && clause.match.segmentId === id;
 
-      if (isHit) {
-        const range = clause.match.charRange;
+      const isRegion = Boolean(hl.region && hl.region.segmentId === id);
+      const isFocus = Boolean(hl.focus && hl.focus.segmentId === id);
+
+      el.classList.toggle('region-active', isRegion && hl.region.state === 'active');
+      el.classList.toggle('region-held', isRegion && hl.region.state === 'held');
+
+      if (isFocus) {
+        const range = hl.focus.charRange;
+        const heldCls = hl.focus.state === 'held' ? ' held' : '';
         if (range && range.length === 2 && range[1] > range[0] && range[1] <= entry.seg.text.length) {
           el.innerHTML =
             esc(entry.seg.text.slice(0, range[0])) +
-            '<mark class="speech-hl">' + esc(entry.seg.text.slice(range[0], range[1])) + '</mark>' +
+            '<mark class="speech-hl' + heldCls + '">' + esc(entry.seg.text.slice(range[0], range[1])) + '</mark>' +
             esc(entry.seg.text.slice(range[1]));
         } else {
-          el.innerHTML = '<mark class="speech-hl">' + esc(entry.seg.text) + '</mark>';
+          el.innerHTML = '<mark class="speech-hl' + heldCls + '">' + esc(entry.seg.text) + '</mark>';
         }
         el.dataset.hl = '1';
-        activeMark = el.querySelector('mark.speech-hl') || el;
+        scrollTarget = el.querySelector('mark.speech-hl') || el;
       } else if (el.dataset.hl === '1') {
         delete el.dataset.hl;
         el.innerHTML = entry.isRashi ? formatRashiPlain(entry.seg.text) : esc(entry.seg.text);
+        if (isRegion && !scrollTarget) scrollTarget = el;
+      } else if (isRegion && !scrollTarget) {
+        scrollTarget = el;
       }
     });
 
-    if (activeMark && allowScroll && state.follow) {
+    if (scrollTarget && allowScroll && state.follow) {
       state.ignoreScrollUntil = Date.now() + 600;
-      activeMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }
 
@@ -997,17 +1091,39 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
 
     paintHighlight(clause, allowScroll);
 
-    // Show a single calm Smart Note toast only when passing its timestamp.
+    // Show attached Smart Note if passing one, else a quiet Potential Anchor indicator if flagged.
     const notes = getItemNotes(item, track);
-    const activeNote = notes.find((n) => t >= n.audioStart && t <= n.audioStart + 25 && !state.dismissedNotes.has(n.id));
+    const activeNote = notes.find((n) => t >= n.audioStart && t <= n.audioStart + 20 && !state.dismissedNotes.has(n.id));
+    const anchors = getItemAnchors(item, track);
+    const activeAnchor = !activeNote
+      ? anchors.find((a) => t >= a.audioStart && t <= a.audioStart + 10 && !state.dismissedNotes.has(a.id))
+      : null;
+
     if (activeNote) {
+      noteToast.className = 'note-toast';
       noteToast.innerHTML =
         '<div class="note-toast-head"><span class="note-toast-title">' + esc(activeNote.title) + '</span>' +
         '<button style="font-size:11px;color:var(--muted)" id="dismissToast">✕</button></div>' +
         '<div class="note-toast-body">' + esc(activeNote.body) + '</div>';
-      noteToast.classList.remove('hidden');
+      noteToast.onclick = null;
       document.getElementById('dismissToast')?.addEventListener('click', () => {
         state.dismissedNotes.add(activeNote.id);
+        noteToast.classList.add('hidden');
+      });
+    } else if (activeAnchor) {
+      noteToast.className = 'note-toast anchor-only';
+      noteToast.innerHTML =
+        '<div class="note-toast-head"><span class="note-toast-title">+ Potential anchor · ' +
+        esc(activeAnchor.kind.replace('_', ' ')) + ' (' + Math.round(activeAnchor.score * 100) + '%)</span>' +
+        '<button style="font-size:11px;color:var(--muted)" id="dismissToast">✕</button></div>' +
+        '<div class="note-toast-body">' + esc(activeAnchor.triggerText.slice(0, 95)) + '</div>';
+      noteToast.onclick = (e) => {
+        if (e.target && e.target.id === 'dismissToast') return;
+        setDrawer(true);
+      };
+      document.getElementById('dismissToast')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.dismissedNotes.add(activeAnchor.id);
         noteToast.classList.add('hidden');
       });
     } else {

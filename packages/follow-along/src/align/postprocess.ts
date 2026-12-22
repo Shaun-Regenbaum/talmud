@@ -4,7 +4,13 @@
  */
 
 import { verifyQuoteInSegment } from '../text/normalize.ts';
-import type { SourceIndex, TrackChapter, TrackClause } from '../types.ts';
+import type {
+  AnchorOpportunity,
+  HighlightState,
+  SourceIndex,
+  TrackChapter,
+  TrackClause,
+} from '../types.ts';
 
 export interface PostprocessOptions {
   /** Smooth isolated 1-clause distant jumps when confidence is below this threshold (default: 0.7). */
@@ -146,4 +152,119 @@ export function extractChapters(
   }
 
   return chapters;
+}
+
+/**
+ * Collect and deduplicate decision-model AnchorOpportunities across a track.
+ *
+ * When consecutive clauses fire on the same concept/segment within `cooldownSec`
+ * (default 15s), keeps the single highest-scoring anchor so downstream apps
+ * receive clean, non-spammy attachment points.
+ */
+export function collectAnchorOpportunities(
+  clauses: TrackClause[],
+  options?: { cooldownSec?: number; minScore?: number; maxAnchors?: number },
+): AnchorOpportunity[] {
+  const cooldownSec = options?.cooldownSec ?? 15;
+  const minScore = options?.minScore ?? 0.62;
+  const maxAnchors = options?.maxAnchors ?? 40;
+
+  const kept: AnchorOpportunity[] = [];
+
+  for (const c of clauses) {
+    const opp = c.anchorOpportunity;
+    if (!opp || opp.score < minScore) continue;
+
+    const prev = kept[kept.length - 1];
+    const prevSeg = prev?.sourceAnchor?.segmentId ?? null;
+    const curSeg = opp.sourceAnchor?.segmentId ?? null;
+    const sameSpot = prevSeg === curSeg;
+    const withinCooldown = prev && opp.audioStart - prev.audioStart < cooldownSec;
+
+    if (prev && withinCooldown && sameSpot) {
+      // Keep whichever clause scored higher inside the same segment / cooldown window.
+      if (opp.score > prev.score) {
+        kept[kept.length - 1] = opp;
+      }
+      continue;
+    }
+
+    kept.push(opp);
+    if (kept.length >= maxAnchors) break;
+  }
+
+  return kept;
+}
+
+/**
+ * Compute smooth two-level highlights (`region` + `focus`) for every clause.
+ *
+ * - `region` marks the general passage/segment being discussed and holds gently
+ *   for up to `holdRegionSec` (default 30s) during commentary or short digressions.
+ * - `focus` marks the exact spoken phrase inside `region` and holds gently for up
+ *   to `holdFocusSec` (default 15s) when the speaker pauses to elaborate, so the
+ *   highlight stays steady on the whole phrase instead of flickering off.
+ */
+export function applyHighlightLayers(
+  clauses: TrackClause[],
+  options?: { holdRegionSec?: number; holdFocusSec?: number },
+): TrackClause[] {
+  const holdRegionSec = options?.holdRegionSec ?? 30;
+  const holdFocusSec = options?.holdFocusSec ?? 15;
+
+  let lastRegion: HighlightState['region'] = null;
+  let lastRegionTime = -Infinity;
+  let lastFocus: HighlightState['focus'] = null;
+  let lastFocusTime = -Infinity;
+
+  return clauses.map((c) => {
+    let region: HighlightState['region'] = null;
+    let focus: HighlightState['focus'] = null;
+
+    if (c.match) {
+      region = {
+        docId: c.match.docId,
+        segmentId: c.match.segmentId,
+        ref: c.match.ref,
+        state: c.kind === 'commentary' ? 'held' : 'active',
+      };
+      lastRegion = region;
+      lastRegionTime = c.audioEnd;
+
+      const hasPhrase = c.validation !== 'segment_only' && Boolean(c.match.charRange);
+      if (hasPhrase) {
+        focus = {
+          docId: c.match.docId,
+          segmentId: c.match.segmentId,
+          ref: c.match.ref,
+          quote: c.match.quote,
+          charRange: c.match.charRange,
+          wordRange: c.match.wordRange,
+          state: c.kind === 'commentary' ? 'held' : 'active',
+        };
+        lastFocus = focus;
+        lastFocusTime = c.audioEnd;
+      } else if (
+        lastFocus &&
+        lastFocus.segmentId === c.match.segmentId &&
+        c.audioStart - lastFocusTime <= holdFocusSec
+      ) {
+        focus = { ...lastFocus, state: 'held' };
+      }
+    } else {
+      // No direct match on this clause (brief elaboration, navigation, or gap):
+      // keep the subtle region wash (and optionally a soft held focus) until timeout.
+      if (lastRegion && c.audioStart - lastRegionTime <= holdRegionSec) {
+        region = { ...lastRegion, state: 'held' };
+      }
+      if (lastFocus && c.kind !== 'unrelated' && c.audioStart - lastFocusTime <= holdFocusSec) {
+        focus = { ...lastFocus, state: 'held' };
+      }
+    }
+
+    return {
+      ...c,
+      highlight: { region, focus },
+    };
+  });
 }

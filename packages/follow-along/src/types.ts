@@ -130,6 +130,67 @@ export type QuoteValidationStatus =
   | 'rejected_quote'
   | 'no_source';
 
+export type AnchorOpportunityKind =
+  | 'concept'
+  | 'term'
+  | 'person'
+  | 'outside_source'
+  | 'legal_rule'
+  | 'story_background';
+
+/**
+ * A decision-model-flagged moment where attaching extra context (a note, gloss,
+ * biography card, or cross-reference) would help the listener — emitted even
+ * when no note is generated or attached yet.
+ */
+export interface AnchorOpportunity {
+  id: string;
+  clauseId: number;
+  audioStart: number;
+  audioEnd: number;
+  /** Calibrated 0..1 probability from the System One `noul` question. */
+  score: number;
+  kind: AnchorOpportunityKind;
+  /** Spoken clause text that triggered this anchor opportunity. */
+  triggerText: string;
+  /** Pin to the source text when the speaker is currently on a matched passage. */
+  sourceAnchor: {
+    docId: string;
+    segmentId: string;
+    ref: string;
+    quote: string;
+    charRange: [number, number] | null;
+  } | null;
+  /** Set when a SmartNote or external card has been attached to this anchor. */
+  attachedNoteId?: string | null;
+}
+
+/**
+ * Two-level highlight state exposed on every clause (and live event):
+ * - `region`: subtle general-area wash over the active passage/segment; stays
+ *   calmly held while the speaker elaborates or gives examples.
+ * - `focus`: bright active highlight on the exact phrase being read/paraphrased
+ *   inside `region`; holds softly across short commentary pauses so highlights
+ *   never blink nervously.
+ */
+export interface HighlightState {
+  region: {
+    docId: string;
+    segmentId: string;
+    ref: string;
+    state: 'active' | 'held';
+  } | null;
+  focus: {
+    docId: string;
+    segmentId: string;
+    ref: string;
+    quote: string;
+    charRange: [number, number] | null;
+    wordRange: [number, number] | null;
+    state: 'active' | 'held';
+  } | null;
+}
+
 export interface TrackClause {
   id: number;
   raw: string;
@@ -140,9 +201,13 @@ export interface TrackClause {
   audioEnd: number;
   match: VerifiedSpan | null;
   validation: QuoteValidationStatus;
+  /** Two-level highlight (subtle region + active phrase focus) for smooth UI rendering. */
+  highlight?: HighlightState;
   /** Optional short title/note when smartNotes is enabled or inline note is warranted. */
   title?: string | null;
   note?: string | null;
+  /** Potential anchor flagged by the decision model on this clause, if above threshold. */
+  anchorOpportunity?: AnchorOpportunity | null;
   /** Diagnostics for benchmarking latency & model decisions. */
   matcherLatencyMs?: number;
 }
@@ -198,17 +263,20 @@ export interface TrackOutput {
   }>;
   chapters: TrackChapter[];
   clauses: TrackClause[];
+  /** Decision-model-detected moments where extra context/notes can be attached. */
+  anchorOpportunities: AnchorOpportunity[];
   smartNotes: SmartNote[];
   usage: PipelineUsage;
 }
 
 /** Live event emitted on each processed clause in real-time mode. */
 export interface LiveTrackEvent {
-  type: 'highlight' | 'clear' | 'note' | 'status';
+  type: 'highlight' | 'clear' | 'anchor_opportunity' | 'note' | 'status';
   timestampMs: number;
   audioTimeSec: number;
   latencyMs: number;
   clause?: TrackClause;
+  anchorOpportunity?: AnchorOpportunity;
   note?: SmartNote;
   message?: string;
 }

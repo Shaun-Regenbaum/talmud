@@ -13,6 +13,7 @@
  */
 
 import type {
+  AnchorOpportunity,
   LiveTrackEvent,
   MatcherBackend,
   PipelineUsage,
@@ -24,6 +25,7 @@ import type {
   TranscriptWord,
 } from '../types.ts';
 import type { ClauseMatchResult } from './jev-matcher.ts';
+import { applyHighlightLayers, collectAnchorOpportunities } from './postprocess.ts';
 import { createTrackerState, type TrackerState } from './state.ts';
 
 export type FastClauseMatcher = (
@@ -139,22 +141,43 @@ export class RealtimeSession {
     this.usage.estimatedCostUsd += res.usage.estimatedCostUsd;
     this.usage.totalLatencyMs += res.usage.totalLatencyMs;
     this.clauses.push(res.clause);
+    // Compute smooth two-level highlight (`region` + `focus`) on the latest live clause.
+    const layered = applyHighlightLayers(this.clauses.slice(-8));
+    const currentClause = layered[layered.length - 1];
+    this.clauses[this.clauses.length - 1] = currentClause;
 
     const event: LiveTrackEvent = {
-      type: res.clause.match ? 'highlight' : 'clear',
+      type: currentClause.highlight?.region || currentClause.match ? 'highlight' : 'clear',
       timestampMs: Date.now(),
       audioTimeSec: spoken.end,
       latencyMs,
-      clause: res.clause,
+      clause: currentClause,
+      ...(currentClause.anchorOpportunity
+        ? { anchorOpportunity: currentClause.anchorOpportunity }
+        : {}),
     };
     this.events.push(event);
     this.onEvent?.(event);
+
+    // Emit a dedicated real-time event whenever the decision model flags a potential anchor.
+    if (res.clause.anchorOpportunity) {
+      const anchorEvent: LiveTrackEvent = {
+        type: 'anchor_opportunity',
+        timestampMs: Date.now(),
+        audioTimeSec: spoken.end,
+        latencyMs,
+        anchorOpportunity: res.clause.anchorOpportunity,
+      };
+      this.events.push(anchorEvent);
+      this.onEvent?.(anchorEvent);
+    }
     return event;
   }
 
   /** Export the accumulated live session as a standard TrackOutput. */
   toTrackOutput(matcherKind: MatcherBackend, audioUrl?: string): TrackOutput {
     const duration = this.clauses.length > 0 ? this.clauses[this.clauses.length - 1].audioEnd : 0;
+    const anchorOpportunities: AnchorOpportunity[] = collectAnchorOpportunities(this.clauses);
     return {
       version: 'follow-along/v1',
       mode: 'realtime',
@@ -171,6 +194,7 @@ export class RealtimeSession {
       })),
       chapters: [],
       clauses: [...this.clauses],
+      anchorOpportunities,
       smartNotes: [],
       usage: {
         ...this.usage,

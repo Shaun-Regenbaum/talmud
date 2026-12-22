@@ -41,7 +41,12 @@ import {
   matchClauseWithJev,
 } from './jev-matcher.ts';
 import { generateSmartNotes } from './notes.ts';
-import { extractChapters, postprocessTrack } from './postprocess.ts';
+import {
+  applyHighlightLayers,
+  collectAnchorOpportunities,
+  extractChapters,
+  postprocessTrack,
+} from './postprocess.ts';
 import { createTrackerState } from './state.ts';
 
 export interface AsyncPipelineEnv extends DecisionEnv {
@@ -253,16 +258,23 @@ export async function runAsyncAlignment(
     }
   }
 
-  // 6. Post-process: re-verify quotes, smooth flickers, extract chapters.
-  const polished = postprocessTrack(rawTrack, index);
+  // 6. Post-process: re-verify quotes, smooth flickers, add two-level highlights, chapters & anchors.
+  const polished = applyHighlightLayers(postprocessTrack(rawTrack, index));
   const chapters = extractChapters(polished, index);
+  const anchorOpportunities = collectAnchorOpportunities(polished);
 
-  // 7. Optional smart notes pass.
+  // 7. Optional smart notes pass (links any generated note back to a nearby anchor opportunity).
   let smartNotes: SmartNote[] = [];
   if (req.smartNotes) {
     const notesRes = await generateSmartNotes(env, polished, index, { model: req.frontierModel });
     smartNotes = notesRes.notes;
     addUsage(usage, notesRes.usage);
+    for (const note of smartNotes) {
+      const nearest = anchorOpportunities.find(
+        (a) => !a.attachedNoteId && Math.abs(a.audioStart - note.audioStart) <= 12,
+      );
+      if (nearest) nearest.attachedNoteId = note.id;
+    }
   }
 
   const duration =
@@ -284,6 +296,7 @@ export async function runAsyncAlignment(
     })),
     chapters,
     clauses: polished,
+    anchorOpportunities,
     smartNotes,
     usage: {
       ...usage,

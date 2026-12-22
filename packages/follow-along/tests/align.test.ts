@@ -2,7 +2,11 @@ import type { JevCallOptions, JevQuestion, JevResult } from '@corpus/core/llm/je
 import type { LLMEnv } from '@corpus/core/llm/llm';
 import { describe, expect, it } from 'vitest';
 import { matchClauseWithJev } from '../src/align/jev-matcher.ts';
-import { extractChapters, postprocessTrack } from '../src/align/postprocess.ts';
+import {
+  collectAnchorOpportunities,
+  extractChapters,
+  postprocessTrack,
+} from '../src/align/postprocess.ts';
 import { replayTranscriptRealtime } from '../src/align/realtime.ts';
 import { createTrackerState } from '../src/align/state.ts';
 import { compareTracks, scoreTrack } from '../src/bench/metrics.ts';
@@ -46,6 +50,13 @@ function makeFakeJevRunner(index: ReturnType<typeof sampleIndex>) {
     const answers: Record<string, unknown> = {};
 
     for (const [key, q] of Object.entries(opts.questions)) {
+      if (q.type === 'noul') {
+        answers[key] = {
+          type: 'noul',
+          noul: text.includes('teacher') || text.includes('neighbor') ? 0.86 : 0.12,
+        };
+        continue;
+      }
       if (q.type !== 'choice') continue;
       const keys = Object.keys(q.criteria);
       let chosen = keys[0];
@@ -55,6 +66,8 @@ function makeFakeJevRunner(index: ReturnType<typeof sampleIndex>) {
         if (text.includes('welcome')) chosen = 'NONE';
         else if (text.includes('neighbor') || text.includes('נתאי')) chosen = 'Pirkei Avot 1:7';
         else chosen = 'Pirkei Avot 1:6';
+      } else if (key === 'context_kind') {
+        chosen = text.includes('teacher') || text.includes('neighbor') ? 'concept' : 'none';
       } else if (key === 'phrase' || key === 'phrase_here') {
         const phrIds = keys.filter((k) => k !== 'WHOLE_SEGMENT');
         chosen = phrIds[0] ?? 'WHOLE_SEGMENT';
@@ -98,6 +111,9 @@ describe('Jev fast decision matcher, postprocessing, and realtime replay', () =>
     );
     expect(r1.clause.match?.segmentId).toBe('Pirkei Avot 1:6');
     expect(r1.clause.validation).toBe('verified_exact');
+    expect(r1.clause.anchorOpportunity?.kind).toBe('concept');
+    expect(r1.clause.anchorOpportunity?.score).toBe(0.86);
+    expect(r1.clause.anchorOpportunity?.attachedNoteId).toBeNull();
     expect(r1.usage.calls).toBe(2);
 
     // Staying on Pirkei Avot 1:6 packs phrase_here into Call 1 -> only 1 call!
@@ -116,7 +132,13 @@ describe('Jev fast decision matcher, postprocessing, and realtime replay', () =>
       { jevRunner: fake.runner },
     );
     expect(r2.clause.match?.segmentId).toBe('Pirkei Avot 1:6');
+    expect(r2.clause.anchorOpportunity).toBeNull();
     expect(r2.usage.calls).toBe(1);
+
+    // Deduplication keeps the highest-scoring anchor within a cooldown window.
+    const deduped = collectAnchorOpportunities([r1.clause, r2.clause]);
+    expect(deduped.length).toBe(1);
+    expect(deduped[0].clauseId).toBe(0);
 
     // Unrelated speech clears cleanly.
     const r3 = await matchClauseWithJev(
@@ -204,7 +226,10 @@ describe('Jev fast decision matcher, postprocessing, and realtime replay', () =>
     );
 
     expect(rt.output.mode).toBe('realtime');
-    expect(rt.events.length).toBe(2);
+    // 2 highlight events + 2 anchor_opportunity events
+    expect(rt.events.filter((e) => e.type === 'highlight').length).toBe(2);
+    expect(rt.events.filter((e) => e.type === 'anchor_opportunity').length).toBe(2);
+    expect(rt.output.anchorOpportunities.length).toBe(2);
     expect(rt.output.clauses[0].match?.segmentId).toBe('Pirkei Avot 1:6');
     expect(rt.output.clauses[1].match?.segmentId).toBe('Pirkei Avot 1:7');
 
