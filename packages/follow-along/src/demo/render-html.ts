@@ -441,8 +441,10 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
 
 /* ---- Live Mic & 1x Replay View ---- */
 .live-setup {
+  position: sticky; top: 54px; z-index: 25;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-  padding: 16px 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px;
+  padding: 14px 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 4px 16px rgba(40, 30, 20, 0.06);
 }
 .live-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .live-input {
@@ -557,8 +559,12 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     lastPaintedKey: null,
     ignoreScrollUntil: 0,
     dismissedNotes: new Set(),
-    // Live direct-audio state (microphone + 1x live MP3 replay)
+    // Live direct-audio state (1x live MP3 simulator + optional microphone)
     live: {
+      modeTab: 'sim', // 'sim' | 'mic'
+      clips: [],
+      selectedSlug: 'kiddushin-11-levin',
+      chunkSec: 4,
       preset: 'kiddushin-11',
       customRef: 'Berakhot 33a',
       customRashi: true,
@@ -569,13 +575,14 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       documents: [],
       pageGroupIdx: 0,
       runningMode: null, // 'mic' | 'replay' | null
-      status: 'Pick a source and start your microphone or 1x live replay.',
+      status: 'Pick any audio clip and press Play to simulate live direct-audio tracking.',
       lastClause: null,
       anchors: [],
       chunksSent: 0,
       lastLatencyMs: 0,
       totalCostUsd: 0,
-      elapsedSec: 0,
+      curSec: 0,
+      durSec: 0,
       error: '',
     },
   };
@@ -675,9 +682,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     dock.classList.add('hidden');
     if (location.hash !== '#live') history.replaceState(null, '', '#live');
     render();
-    if (!state.live.sessionId) {
-      loadLivePreset(state.live.preset);
-    }
+    initLiveClips();
   }
 
   function openItem(slug) {
@@ -735,7 +740,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
 
   function renderCatalog() {
     topActions.innerHTML =
-      '<button class="btn active" id="openLiveBtn">● Live Mic / 1x Replay</button>' +
+      '<button class="btn active" id="openLiveBtn">● Live Simulator</button>' +
       '<span class="pill pill-mono">' + BUNDLE.items.length + ' shiurim</span>';
     document.getElementById('openLiveBtn')?.addEventListener('click', openLive);
     const counts = {
@@ -1267,12 +1272,45 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       state.live.title = data.title;
       state.live.documents = data.documents || [];
       state.live.pageGroupIdx = 0;
-      state.live.status = 'Ready (' + data.segmentCount + ' segments, ' + data.phraseCount + ' phrases). Hit Start Mic or 1x Replay.';
+      state.live.status = 'Ready (' + data.segmentCount + ' segments, ' + data.phraseCount + ' phrases). ' +
+        (state.live.modeTab === 'sim' ? 'Press Simulate Live or drag the scrubber to start.' : 'Click Start Live Mic to begin.');
     } catch (err) {
       state.live.error = 'Live server unavailable here (' + err.message + '). Open http://localhost:4179/#live to use live audio.';
       state.live.status = 'Live mode requires the local server (http://localhost:4179).';
     }
     renderLive();
+  }
+
+  async function initLiveClips() {
+    if (!state.live.clips.length) {
+      try {
+        const r = await fetch('/api/live/clips');
+        if (r.ok) {
+          const d = await r.json();
+          state.live.clips = d.clips || [];
+        }
+      } catch {}
+    }
+    if (state.live.modeTab === 'sim') {
+      await selectLiveClip(state.live.selectedSlug);
+    } else if (!state.live.sessionId) {
+      await loadLivePreset(state.live.preset);
+    }
+  }
+
+  async function selectLiveClip(slug) {
+    state.live.selectedSlug = slug;
+    const clip = state.live.clips.find((c) => c.slug === slug);
+    if (!clip) {
+      await loadLivePreset('kiddushin-11');
+      return;
+    }
+    // Load the first 2 refs (e.g. amud a + b, or 32b + 33a) with Rashi.
+    await loadLiveSessionPayload({
+      title: clip.title,
+      sefariaRefs: clip.knownRefs.slice(0, 2),
+      includeRashi: clip.includeRashi,
+    });
   }
 
   async function loadLivePreset(key) {
@@ -1419,24 +1457,42 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     }
   }
 
-  async function startLiveReplay(slug) {
+  async function startLiveReplay(slug, startAtSec) {
     if (!state.live.sessionId) return;
     stopLive();
     state.live.error = '';
     state.live.runningMode = 'replay';
-    state.live.status = 'Starting 1x live direct-audio replay (zero precomputed data)...';
+    state.live.curSec = startAtSec || 0;
+    state.live.status = 'Starting 1x live direct-audio simulation (zero precomputed data)...';
     renderLive();
 
     replayAudio = new Audio('/api/live/replay-audio/' + encodeURIComponent(slug));
+    replayAudio.playbackRate = SPEEDS[state.speedIdx];
+    replayAudio.addEventListener('loadedmetadata', () => {
+      state.live.durSec = replayAudio.duration || 0;
+      const sc = document.getElementById('liveScrubber');
+      if (sc) sc.max = String(Math.floor(state.live.durSec || 600));
+      if (startAtSec && startAtSec > 0) {
+        try { replayAudio.currentTime = startAtSec; } catch {}
+      }
+    });
     replayAudio.play().catch(() => {});
 
-    let lastSentEnd = 0;
+    let lastSentEnd = startAtSec || 0;
     let inFlight = false;
-    const stepSec = 4.5;
 
     replayTimer = setInterval(() => {
-      if (state.live.runningMode !== 'replay' || !replayAudio || replayAudio.paused) return;
-      const cur = replayAudio.currentTime;
+      if (state.live.runningMode !== 'replay' || !replayAudio) return;
+      const cur = replayAudio.currentTime || 0;
+      state.live.curSec = cur;
+      const sc = document.getElementById('liveScrubber');
+      if (sc) sc.value = String(cur);
+      const tr = document.getElementById('liveTime');
+      if (tr) tr.textContent = fmtTime(cur) + (state.live.durSec ? ' / ' + fmtTime(state.live.durSec) : '');
+
+      if (replayAudio.paused) return;
+      const stepSec = state.live.chunkSec || 4;
+      if (cur < lastSentEnd) lastSentEnd = cur;
       if (cur - lastSentEnd >= stepSec && !inFlight) {
         const s0 = lastSentEnd;
         const s1 = cur;
@@ -1452,17 +1508,24 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
           .catch((e) => { state.live.error = e.message; renderLive(); })
           .finally(() => { inFlight = false; });
       }
-    }, 350);
+    }, 300);
   }
 
   function renderLive() {
     topActions.innerHTML =
+      '<button class="btn ' + (state.live.modeTab === 'sim' ? 'active' : '') + '" id="tabSim">Simulate Clips</button>' +
+      '<button class="btn ' + (state.live.modeTab === 'mic' ? 'active' : '') + '" id="tabMic">Live Mic / Custom</button>' +
       '<button class="btn ' + (state.showEnglish ? 'active' : '') + '" id="liveToggleEn">En</button>' +
       '<button class="btn" id="liveBackCatalog">← All</button>';
+    document.getElementById('tabSim')?.addEventListener('click', () => {
+      stopLive(); state.live.modeTab = 'sim'; selectLiveClip(state.live.selectedSlug);
+    });
+    document.getElementById('tabMic')?.addEventListener('click', () => {
+      stopLive(); state.live.modeTab = 'mic'; loadLivePreset(state.live.preset);
+    });
     document.getElementById('liveToggleEn')?.addEventListener('click', () => { state.showEnglish = !state.showEnglish; renderLive(); });
     document.getElementById('liveBackCatalog')?.addEventListener('click', openCatalog);
 
-    const preset = LIVE_PRESETS[state.live.preset];
     const groups = buildPageGroups({ documents: state.live.documents });
     const group = groups[state.live.pageGroupIdx] || null;
     const hasRashi = Boolean(group?.commentary);
@@ -1471,43 +1534,61 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     app.innerHTML = \`
       <div class="reader-shell" style="padding-bottom:60px">
         <div class="live-setup">
-          <div class="live-row" style="justify-content:space-between">
-            <div>
-              <strong style="font-family:var(--font-display);font-size:16px">Live Direct-Audio Follow-Along</strong>
-              <div style="font-size:12px;color:var(--muted)">Streams raw 4s audio clips straight to gemini-decision-2 (no transcription step).</div>
+          \${state.live.modeTab === 'sim' ? \`
+            <div class="live-row" style="justify-content:space-between">
+              <div class="live-row" style="flex:1">
+                <select class="model-select" id="clipSelect" style="max-width:380px">
+                  \${state.live.clips.map((c) =>
+                    '<option value="' + esc(c.slug) + '" ' + (c.slug === state.live.selectedSlug ? 'selected' : '') + '>' +
+                    esc(c.title) + (c.speaker ? ' — ' + esc(c.speaker) : '') + '</option>'
+                  ).join('')}
+                </select>
+                <select class="model-select" id="chunkSelect" title="Rolling live audio window">
+                  <option value="3" \${state.live.chunkSec === 3 ? 'selected' : ''}>3s window</option>
+                  <option value="4" \${state.live.chunkSec === 4 ? 'selected' : ''}>4s window</option>
+                  <option value="5" \${state.live.chunkSec === 5 ? 'selected' : ''}>5s window</option>
+                </select>
+              </div>
+              <div class="live-row">
+                \${state.live.runningMode === 'replay'
+                  ? '<button class="btn active" id="stopLiveBtn"><span class="live-dot" style="background:#fff"></span> Stop</button>'
+                  : '<button class="btn active" id="startReplayBtn" ' + (state.live.sessionId ? '' : 'disabled') + '>▶ Simulate Live</button>'
+                }
+              </div>
             </div>
             <div class="live-row">
-              \${state.live.runningMode
-                ? '<button class="btn active" id="stopLiveBtn"><span class="live-dot" style="background:#fff"></span> Stop ' + (state.live.runningMode === 'mic' ? 'Mic' : 'Replay') + '</button>'
-                : \`
-                  <button class="btn active" id="startMicBtn" \${state.live.sessionId ? '' : 'disabled'}>● Start Live Mic</button>
-                  \${preset?.replaySlug ? '<button class="btn" id="startReplayBtn" ' + (state.live.sessionId ? '' : 'disabled') + '>▶ 1x Live Replay (' + esc(preset.label) + ')</button>' : ''}
-                \`
-              }
+              <input type="range" id="liveScrubber" class="scrubber" style="flex:1;margin:0" min="0" max="\${Math.floor(state.live.durSec || 600)}" step="1" value="\${Math.floor(state.live.curSec)}" />
+              <span class="time-readout" id="liveTime">\${fmtTime(state.live.curSec)}\${state.live.durSec ? ' / ' + fmtTime(state.live.durSec) : ''}</span>
             </div>
-          </div>
-
-          <div class="live-row">
-            \${Object.entries(LIVE_PRESETS).map(([k, v]) =>
-              '<button class="btn ' + (state.live.preset === k ? 'active' : '') + '" data-preset="' + k + '">' + esc(v.label) + '</button>'
-            ).join('')}
-          </div>
-
-          \${state.live.preset === 'custom-ref' ? \`
-            <div class="live-row">
-              <input class="live-input" id="customRefInput" placeholder="e.g. Berakhot 33a or Shabbat 21b" value="\${esc(state.live.customRef)}" />
-              <label style="font-size:12.5px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="customRashiChk" \${state.live.customRashi ? 'checked' : ''} /> Include Rashi</label>
-              <button class="btn active" id="loadCustomRefBtn">Load Ref</button>
+          \` : \`
+            <div class="live-row" style="justify-content:space-between">
+              <div class="live-row">
+                \${Object.entries(LIVE_PRESETS).map(([k, v]) =>
+                  '<button class="btn ' + (state.live.preset === k ? 'active' : '') + '" data-preset="' + k + '">' + esc(v.label) + '</button>'
+                ).join('')}
+              </div>
+              <div class="live-row">
+                \${state.live.runningMode === 'mic'
+                  ? '<button class="btn active" id="stopLiveBtn"><span class="live-dot" style="background:#fff"></span> Stop Mic</button>'
+                  : '<button class="btn active" id="startMicBtn" ' + (state.live.sessionId ? '' : 'disabled') + '>● Start Live Mic</button>'
+                }
+              </div>
             </div>
-          \` : ''}
-
-          \${state.live.preset === 'custom-text' ? \`
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <input class="live-input" id="customTitleInput" placeholder="Document title" value="\${esc(state.live.customTitle)}" />
-              <textarea class="live-textarea" id="customTextInput" placeholder="Paste any English lecture notes, article, book chapter, or Hebrew text here...">\${esc(state.live.customText)}</textarea>
-              <div><button class="btn active" id="loadCustomTextBtn">Load Text</button></div>
-            </div>
-          \` : ''}
+            \${state.live.preset === 'custom-ref' ? \`
+              <div class="live-row">
+                <input class="live-input" id="customRefInput" placeholder="e.g. Berakhot 33a or Shabbat 21b" value="\${esc(state.live.customRef)}" />
+                <label style="font-size:12.5px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="customRashiChk" \${state.live.customRashi ? 'checked' : ''} /> Include Rashi</label>
+                <button class="btn active" id="loadCustomRefBtn">Load Ref</button>
+              </div>
+            \` : ''}
+            \${state.live.preset === 'custom-text' ? \`
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <input class="live-input" id="customTitleInput" placeholder="Document title" value="\${esc(state.live.customTitle)}" />
+                <textarea class="live-textarea" id="customTextInput" placeholder="Paste any English lecture notes, article, book chapter, or Hebrew text here...">\${esc(state.live.customText)}</textarea>
+                <div><button class="btn active" id="loadCustomTextBtn">Load Text</button></div>
+              </div>
+            \` : ''}
+          \`}
 
           <div class="live-row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:8px">
             <div style="font-size:12.5px;display:flex;align-items:center;gap:7px">
@@ -1523,6 +1604,11 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
           <article class="sefer-page" id="liveSefer">
             <div class="sefer-header">
               <div class="sefer-heading">\${esc(group.label)}</div>
+              \${groups.length > 1 ? \`
+                <div class="sefer-amud-tabs">
+                  \${groups.map((g, i) => '<button class="amud-tab ' + (i === state.live.pageGroupIdx ? 'active' : '') + '" data-lpg="' + i + '">' + esc(g.label) + '</button>').join('')}
+                </div>
+              \` : ''}
             </div>
             <div class="daf-columns \${hasRashi ? '' : 'single-col'}">
               <div>
@@ -1552,6 +1638,21 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       </div>
     \`;
 
+    document.getElementById('clipSelect')?.addEventListener('change', (e) => selectLiveClip(e.target.value));
+    document.getElementById('chunkSelect')?.addEventListener('change', (e) => { state.live.chunkSec = Number(e.target.value); });
+    document.getElementById('liveScrubber')?.addEventListener('change', (e) => {
+      const target = Number(e.target.value);
+      state.live.curSec = target;
+      if (state.live.runningMode === 'replay') {
+        startLiveReplay(state.live.selectedSlug, target);
+      } else {
+        const tr = document.getElementById('liveTime');
+        if (tr) tr.textContent = fmtTime(target);
+      }
+    });
+    app.querySelectorAll('[data-lpg]').forEach((b) =>
+      b.addEventListener('click', () => { state.live.pageGroupIdx = Number(b.dataset.lpg); renderLive(); }),
+    );
     app.querySelectorAll('[data-preset]').forEach((b) =>
       b.addEventListener('click', () => loadLivePreset(b.dataset.preset)),
     );
@@ -1571,7 +1672,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     });
     document.getElementById('startMicBtn')?.addEventListener('click', startLiveMic);
     document.getElementById('startReplayBtn')?.addEventListener('click', () => {
-      if (preset?.replaySlug) startLiveReplay(preset.replaySlug);
+      startLiveReplay(state.live.selectedSlug, state.live.curSec || 0);
     });
     document.getElementById('stopLiveBtn')?.addEventListener('click', () => {
       stopLive();

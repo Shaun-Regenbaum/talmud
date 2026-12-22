@@ -20,7 +20,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import os from 'node:os';
 import path from 'node:path';
 import { DirectAudioSession } from '../src/align/audio-decision.ts';
-import { findBenchmarkShiur } from '../src/bench/corpus.ts';
+import { BENCHMARK_CORPUS, findBenchmarkShiur } from '../src/bench/corpus.ts';
 import { loadPlainText } from '../src/loaders/plain.ts';
 import { loadSefariaRefs } from '../src/loaders/sefaria.ts';
 import { buildSourceIndex } from '../src/text/chunk.ts';
@@ -105,13 +105,26 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    // 2. Live API health
+    // 2. Live API health + list all simulator-ready audio clips from corpus
     if (req.method === 'GET' && pathname === '/api/live/health') {
       sendJson(res, 200, {
         ok: true,
         directAudioReady: Boolean(process.env.GEMINI_API_KEY),
         activeSessions: sessions.size,
       });
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/live/clips') {
+      const clips = BENCHMARK_CORPUS.filter((s) => s.knownRefs.length > 0).map((s) => ({
+        slug: s.slug,
+        title: s.title,
+        speaker: s.speaker ?? '',
+        bucket: s.bucket,
+        knownRefs: s.knownRefs,
+        includeRashi: Boolean(s.includeRashi),
+      }));
+      sendJson(res, 200, { clips });
       return;
     }
 
