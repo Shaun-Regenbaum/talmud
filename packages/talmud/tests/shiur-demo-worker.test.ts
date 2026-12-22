@@ -16,7 +16,9 @@ describe('read-only full reader demo', () => {
   it('only exposes bounded public reader reads', () => {
     expect(allowedDemoRead('/api/daf/Berakhot/33a')).toBe(true);
     expect(allowedDemoRead('/api/daf/Kiddushin/11a')).toBe(true);
+    expect(allowedDemoRead('/api/daf/Bava%20Batra/173b')).toBe(true);
     expect(allowedDemoRead('/api/daf/Bava%20Batra/174a')).toBe(true);
+    expect(allowedDemoRead('/api/daf/Chagigah/15b')).toBe(true);
     expect(allowedDemoRead('/api/admin/keys')).toBe(false);
     expect(allowedDemoRead('/api/daf/Nazir/2a')).toBe(false);
   });

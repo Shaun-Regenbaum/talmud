@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T14:10:53.476Z",
+  "generatedAt": "2026-12-22T16:21:55.891Z",
   "edgeUrl": "https://follow-along-edge.402.workers.dev",
   "totalItems": 20,
   "items": [
@@ -11,6 +11,7 @@
       "layoutStyle": "tzurat-hadaf",
       "tractate": "Bava Batra",
       "pages": [
+        "173b",
         "174a",
         "174b"
       ],
@@ -18,7 +19,7 @@
       "audioUrl": "https://media.ou.org/torah/3996/57543/57543.mp3",
       "fullDurationSec": 2027,
       "trackedDurationSec": 245,
-      "matchedRate": 0.877,
+      "matchedRate": 0.969,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
@@ -26,6 +27,7 @@
         "aggressive": 10
       },
       "refs": [
+        "Bava Batra 173b",
         "Bava Batra 174a",
         "Bava Batra 174b"
       ]
@@ -65,13 +67,15 @@
       "layoutStyle": "tzurat-hadaf",
       "tractate": "Chagigah",
       "pages": [
+        "15b",
+        "16a",
         "16b"
       ],
       "sourceMode": "given",
       "audioUrl": "https://lakewoodafyomi.appspot.com/m4/CAIQ0LiUVhogYMpouF7l4wXzjgfLImDEDVSuDi4BcIpuzbWPvya5F5siIOHLI-htXrQYm1k5em807CiCgAC1RdByYmxBKIVygiCjKh9hdWQvby9DaGFnaWdhaCAxNmJfNjQyMDY5MTQubXAz/Chagigah%2016b_64206914.mp3",
       "fullDurationSec": 372,
       "trackedDurationSec": 247,
-      "matchedRate": 0,
+      "matchedRate": 0.492,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 4,
@@ -79,6 +83,8 @@
         "aggressive": 11
       },
       "refs": [
+        "Chagigah 15b",
+        "Chagigah 16a",
         "Chagigah 16b"
       ]
     },
@@ -90,6 +96,7 @@
       "layoutStyle": "tzurat-hadaf",
       "tractate": "Kiddushin",
       "pages": [
+        "10b",
         "11a",
         "11b"
       ],
@@ -105,6 +112,7 @@
         "aggressive": 11
       },
       "refs": [
+        "Kiddushin 10b",
         "Kiddushin 11a",
         "Kiddushin 11b"
       ]
@@ -117,6 +125,7 @@
       "layoutStyle": "tzurat-hadaf",
       "tractate": "Kiddushin",
       "pages": [
+        "4a",
         "4b",
         "5a"
       ],
@@ -132,6 +141,7 @@
         "aggressive": 10
       },
       "refs": [
+        "Kiddushin 4a",
         "Kiddushin 4b",
         "Kiddushin 5a"
       ]
@@ -144,6 +154,7 @@
       "layoutStyle": "tzurat-hadaf",
       "tractate": "Kiddushin",
       "pages": [
+        "10b",
         "11a",
         "11b"
       ],
@@ -159,6 +170,7 @@
         "aggressive": 11
       },
       "refs": [
+        "Kiddushin 10b",
         "Kiddushin 11a",
         "Kiddushin 11b"
       ]
@@ -198,6 +210,7 @@
       "layoutStyle": "tzurat-hadaf",
       "tractate": "Pesachim",
       "pages": [
+        "9b",
         "10a",
         "10b"
       ],
@@ -205,7 +218,7 @@
       "audioUrl": "https://media.ou.org/torah/2925/11932/11932.mp3",
       "fullDurationSec": 3161,
       "trackedDurationSec": 261,
-      "matchedRate": 0.554,
+      "matchedRate": 0.692,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 4,
@@ -213,6 +226,7 @@
         "aggressive": 12
       },
       "refs": [
+        "Pesachim 9b",
         "Pesachim 10a",
         "Pesachim 10b"
       ]
@@ -252,6 +266,7 @@
       "layoutStyle": "tzurat-hadaf",
       "tractate": "Yoma",
       "pages": [
+        "75b",
         "76a",
         "76b"
       ],
@@ -259,7 +274,7 @@
       "audioUrl": "https://media.ou.org/torah/2933/12409/12409.mp3",
       "fullDurationSec": 2812,
       "trackedDurationSec": 357,
-      "matchedRate": 0.877,
+      "matchedRate": 0.815,
       "clauseCount": 65,
       "anchorCounts": {
         "quiet": 3,
@@ -267,6 +282,7 @@
         "aggressive": 12
       },
       "refs": [
+        "Yoma 75b",
         "Yoma 76a",
         "Yoma 76b"
       ]

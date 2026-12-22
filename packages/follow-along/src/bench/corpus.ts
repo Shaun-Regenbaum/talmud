@@ -41,7 +41,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     bucket: 'gemara-daf',
     soferId: 'dcd2da86-28bf-4dab-adad-b98354522844',
     audioUrl: 'https://media.ou.org/torah/3996/57543/57543.mp3',
-    knownRefs: ['Bava Batra 174a', 'Bava Batra 174b'],
+    knownRefs: ['Bava Batra 173b', 'Bava Batra 174a', 'Bava Batra 174b'],
     includeRashi: true,
   },
   {
@@ -60,7 +60,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     soferId: '9aa1821a-d026-4f38-8639-b548565b16e2',
     audioUrl:
       'https://lakewoodafyomi.appspot.com/m4/CAIQ0LiUVhogYMpouF7l4wXzjgfLImDEDVSuDi4BcIpuzbWPvya5F5siIOHLI-htXrQYm1k5em807CiCgAC1RdByYmxBKIVygiCjKh9hdWQvby9DaGFnaWdhaCAxNmJfNjQyMDY5MTQubXAz/Chagigah%2016b_64206914.mp3',
-    knownRefs: ['Chagigah 16b'],
+    knownRefs: ['Chagigah 15b', 'Chagigah 16a', 'Chagigah 16b'],
     includeRashi: true,
   },
   {
@@ -70,7 +70,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     soferId: '0fd35cac-f06b-4ca1-a76f-b92d6b779306',
     audioUrl:
       'https://download.yutorah.org/2016/4909/854186/Rabbi%20Yoni%20Levin%20-%20Daf%20Yomi%20-%20Kidushin%2011.mp3?v=1693173',
-    knownRefs: ['Kiddushin 11a', 'Kiddushin 11b'],
+    knownRefs: ['Kiddushin 10b', 'Kiddushin 11a', 'Kiddushin 11b'],
     includeRashi: true,
     speaker: 'Rabbi Yoni Levin',
     notes: 'Paired with kiddushin-11-wolf (two speakers on the same daf).',
@@ -82,7 +82,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     soferId: 'dc1b4b09-967c-4fde-8ab5-95183344b752',
     audioUrl:
       'https://download.yutorah.org/2015/1109/841922/Rabbi%20Aryeh%20Lebowitz%20-%20DRS%20Bekius%20-%20Kidushin%20Daf%204b.mp3?v=830233',
-    knownRefs: ['Kiddushin 4b', 'Kiddushin 5a'],
+    knownRefs: ['Kiddushin 4a', 'Kiddushin 4b', 'Kiddushin 5a'],
     includeRashi: true,
     speaker: 'Rabbi Aryeh Lebowitz',
   },
@@ -93,7 +93,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     soferId: '4daa2485-373a-4224-8411-0bc44c11df1d',
     audioUrl:
       'https://download.yutorah.org/2016/14945/854181/Rabbi%20Simon%20Wolf%20-%20Kiddushin%20Daf%2011.mp3?v=3307537',
-    knownRefs: ['Kiddushin 11a', 'Kiddushin 11b'],
+    knownRefs: ['Kiddushin 10b', 'Kiddushin 11a', 'Kiddushin 11b'],
     includeRashi: true,
     speaker: 'Rabbi Simon Wolf',
     notes: 'Paired with kiddushin-11-levin (two speakers on the same daf).',
@@ -113,7 +113,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     bucket: 'gemara-daf',
     soferId: '82b46299-bc66-4b7c-b149-023675dff90b',
     audioUrl: 'https://media.ou.org/torah/2925/11932/11932.mp3',
-    knownRefs: ['Pesachim 10a', 'Pesachim 10b'],
+    knownRefs: ['Pesachim 9b', 'Pesachim 10a', 'Pesachim 10b'],
     includeRashi: true,
   },
   {
@@ -131,7 +131,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     bucket: 'gemara-daf',
     soferId: '6da2c5b7-3920-4adb-bf1e-77cff6f47251',
     audioUrl: 'https://media.ou.org/torah/2933/12409/12409.mp3',
-    knownRefs: ['Yoma 76a', 'Yoma 76b'],
+    knownRefs: ['Yoma 75b', 'Yoma 76a', 'Yoma 76b'],
     includeRashi: true,
   },
 

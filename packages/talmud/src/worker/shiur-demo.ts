@@ -6,13 +6,13 @@ import { lookupGloss } from './word-glosses';
 
 const ALLOWED_DAF_PAGES: Record<string, Set<string>> = {
   Berakhot: new Set(['2a', '2b', '32a', '32b', '33a', '33b', '34a']),
-  'Bava Batra': new Set(['174a', '174b']),
-  Chagigah: new Set(['16a', '16b']),
-  Kiddushin: new Set(['4b', '5a', '11a', '11b']),
+  'Bava Batra': new Set(['173b', '174a', '174b']),
+  Chagigah: new Set(['15b', '16a', '16b']),
+  Kiddushin: new Set(['4a', '4b', '5a', '10b', '11a', '11b']),
   Makkot: new Set(['2a', '2b']),
-  Pesachim: new Set(['10a', '10b']),
+  Pesachim: new Set(['9b', '10a', '10b']),
   Shabbat: new Set(['2a', '2b']),
-  Yoma: new Set(['76a', '76b']),
+  Yoma: new Set(['75b', '76a', '76b']),
 };
 
 const pages = ALLOWED_DAF_PAGES.Berakhot;
