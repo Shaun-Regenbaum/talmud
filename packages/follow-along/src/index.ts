@@ -11,6 +11,7 @@ export * from './align/realtime.ts';
 export * from './align/state.ts';
 export * from './bench/corpus.ts';
 export * from './bench/metrics.ts';
+export * from './browser/index.ts';
 export * from './loaders/plain.ts';
 export * from './loaders/sefaria.ts';
 export * from './loaders/sefaria-search.ts';

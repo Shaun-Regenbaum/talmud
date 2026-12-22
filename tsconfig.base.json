@@ -23,7 +23,10 @@
     "allowImportingTsExtensions": true,
 
     "paths": {
-      "@corpus/core/*": ["./packages/core/src/*"]
+      "@corpus/core/*": ["./packages/core/src/*"],
+      "@corpus/follow-along": ["./packages/follow-along/src/index.ts"],
+      "@corpus/follow-along/browser": ["./packages/follow-along/src/browser/index.ts"],
+      "@corpus/follow-along/worker": ["./packages/follow-along/src/worker/app.ts"]
     }
   }
 }

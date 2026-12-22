@@ -88,6 +88,9 @@ importers:
       '@corpus/core':
         specifier: workspace:*
         version: link:../core
+      '@corpus/follow-along':
+        specifier: workspace:*
+        version: link:../follow-along
       '@corpus/ui':
         specifier: workspace:*
         version: link:../ui

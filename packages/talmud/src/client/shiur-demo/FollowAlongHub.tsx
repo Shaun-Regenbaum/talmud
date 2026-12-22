@@ -12,6 +12,12 @@
  *   - Custom Source Sheet / Text & Audio Upload to test live right in the browser
  */
 
+import {
+  type BrowserLiveEngine,
+  createLiveFollowAlong,
+  edgeAudioProxyUrl,
+  resolveLiveEngine,
+} from '@corpus/follow-along/browser';
 import { createResource } from '@corpus/ui/resource';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { CustomUploadView } from './CustomUploadView';
@@ -44,7 +50,6 @@ import {
   IconStop,
   IconUpload,
 } from './icons';
-import { BrowserLiveEngine, edgeAudioProxyUrl, resolveLiveEngine } from './liveEngine';
 import { ShiurDemo } from './ShiurDemo';
 import { TanachPageView } from './TanachPageView';
 import { TzuratHaDafView } from './TzuratHaDafView';
@@ -376,13 +381,13 @@ export function FollowAlongHub() {
       it.layoutStyle === 'tzurat-hadaf' && it.tractate
         ? `${it.tractate} ${activeDafPage()}`
         : undefined;
-    const ctrl = new BrowserLiveEngine({
+    const ctrl = createLiveFollowAlong({
       edgeUrl,
       engine: liveEngineId(),
       documents: it.documents,
       title: it.title,
       initialPageHint,
-      getSensitivity: () => sensitivity(),
+      anchorSensitivity: () => sensitivity(),
       getAudioSec: () => (source === 'audio' ? (audioEl?.currentTime ?? 0) : curTime()),
       onStatus: (s) => setLiveStatus(s),
       onCaption: (c) => setLiveCaption(c),

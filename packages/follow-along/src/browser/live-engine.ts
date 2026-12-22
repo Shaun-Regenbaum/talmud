@@ -1,32 +1,31 @@
 /**
- * Browser-native Sub-500ms Live Follow-Along Engine for demo.talmud.dev.
+ * Browser-native Sub-Second Live Follow-Along Engine (`@corpus/follow-along/browser`).
  *
  * Works identically for:
- *   1. Realtime audio playback of any of the 20 shiurim (captures PCM directly from <audio>
- *      via AudioContext.createMediaElementSource through the edge CORS audio proxy).
- *   2. Live microphone ("My Voice") on any of the 20 shiurim OR any custom uploaded text.
- *   3. User-uploaded local audio files (MP3/WAV/M4A) paired with custom text.
+ *   1. Live microphone ("My Voice") on any source text or multi-page document set.
+ *   2. Realtime `<audio>` playback (captures PCM via AudioWorklet through the edge audio proxy).
+ *   3. User-uploaded local audio files paired with custom text.
  *
- * Streams 16kHz PCM16 over WebSockets to `follow-along-edge` (TLV POP) using:
- *   - `dual-dg-eu`: Cloudflare Flux (English, ~240ms) + Deepgram EU Hebrew (~168ms) + CF Clef-2
- *   - `soniox-v4`:  Soniox Real-Time v4 (mixed Hebrew+English) + CF Clef-2
- *   - `cf-flux`:    Cloudflare Edge Flux + phonetic Tier 0 + CF Clef-2
- *
- * Runs Tier 0 (<1ms Hebrew/Aramaic + phonetic matching) locally in browser RAM,
- * Tier 1 (~212ms CF Clef-2) over fetch, and Tier 2 background contextual anchor detection
- * honoring the user's chosen Anchor Sensitivity (`off | quiet | balanced | aggressive`).
+ * Streams 16 kHz PCM16 over WebSockets to the geo-aware Follow-Along edge worker:
+ *   - `'auto'` (default): Soniox v4 (auto-routed US/EU) for Hebrew/mixed, CF Edge Flux for English-only
+ *   - `'soniox-v4'`:      Soniox Real-Time v4 (mixed Hebrew+English) + CF Clef-2
+ *   - `'cf-flux'`:        Cloudflare Edge Flux + Tier 0 + CF Clef-2
+ *   - `'dual-dg-eu'`:     Cloudflare Flux (English) + Deepgram EU (Hebrew) + CF Clef-2
  */
 
+import { attachPcm16Capture } from './audio-capture.ts';
 import {
-  type AnchorKind,
   type AnchorSensitivity,
   anchorThreshold,
-  type DemoContextualAnchor,
-  type DemoDocument,
-  type DemoSegment,
-  type HighlightState,
+  type LiveAnchorEvent,
+  type LiveAnchorKind,
+  type LiveDocument,
   type LiveEngineId,
-} from './catalogTypes';
+  type LiveHighlightState,
+  type LiveMatchEvent,
+  type LiveSegment,
+  type LiveSessionOptions,
+} from './types.ts';
 
 const DEFAULT_EDGE_URL = 'https://follow-along-edge.402.workers.dev';
 const HEBREW_RE = /[\u0590-\u05ff]/;
@@ -221,7 +220,7 @@ interface FlatPhrase {
   id: string;
   docId: string;
   pageId: string;
-  seg: DemoSegment;
+  seg: LiveSegment;
   globalIdx: number;
   text: string;
   charRange: [number, number];
@@ -243,7 +242,7 @@ interface PageSummary {
 function splitSegmentPhrases(
   docId: string,
   pageId: string,
-  seg: DemoSegment,
+  seg: LiveSegment,
   globalIdx: number,
 ): FlatPhrase[] {
   const raw = seg.text;
@@ -306,55 +305,41 @@ function splitSegmentPhrases(
   return out;
 }
 
-export interface LiveUpdateEvent {
-  highlight: HighlightState;
-  tier: 'tier0' | 'clef-2';
-  latencyMs: number;
-  ref: string;
-  quote: string;
-  flippedPage?: string;
-}
-
-export interface LiveControllerOptions {
-  edgeUrl?: string;
+interface NormalizedLiveOptions {
+  edgeUrl: string;
   engine: LiveEngineId;
-  documents: DemoDocument[];
+  documents: LiveDocument[];
   title: string;
   initialPageHint?: string;
   getSensitivity: () => AnchorSensitivity;
   getAudioSec: () => number;
   onStatus: (status: string) => void;
   onCaption: (caption: string) => void;
-  onMatch: (ev: LiveUpdateEvent) => void;
-  onAnchor: (anchor: DemoContextualAnchor) => void;
+  onMatch: (ev: LiveMatchEvent) => void;
+  onAnchor: (anchor: LiveAnchorEvent) => void;
   onError: (msg: string) => void;
 }
 
-/** Downsample Float32 audio buffer to 16kHz mono PCM16 bytes. */
-function float32ToPcm16(input: Float32Array, fromRate: number, toRate = 16000): Uint8Array {
-  if (fromRate === toRate) {
-    const buf = new ArrayBuffer(input.length * 2);
-    const view = new DataView(buf);
-    for (let i = 0; i < input.length; i++) {
-      const s = Math.max(-1, Math.min(1, input[i]));
-      view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-    }
-    return new Uint8Array(buf);
-  }
-  const ratio = fromRate / toRate;
-  const outLen = Math.max(1, Math.floor(input.length / ratio));
-  const buf = new ArrayBuffer(outLen * 2);
-  const view = new DataView(buf);
-  for (let i = 0; i < outLen; i++) {
-    const start = Math.floor(i * ratio);
-    const end = Math.min(input.length, Math.floor((i + 1) * ratio));
-    let sum = 0;
-    for (let j = start; j < end; j++) sum += input[j];
-    const avg = end > start ? sum / (end - start) : (input[start] ?? 0);
-    const s = Math.max(-1, Math.min(1, avg));
-    view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-  }
-  return new Uint8Array(buf);
+const noop = () => {};
+
+function normalizeOptions(opts: LiveSessionOptions): NormalizedLiveOptions {
+  const sensOpt = opts.anchorSensitivity;
+  const getSensitivity: () => AnchorSensitivity =
+    typeof sensOpt === 'function' ? sensOpt : () => sensOpt ?? 'balanced';
+  return {
+    edgeUrl: (opts.edgeUrl ?? DEFAULT_EDGE_URL).replace(/\/$/, ''),
+    engine: opts.engine ?? 'auto',
+    documents: opts.documents,
+    title: opts.title ?? opts.documents[0]?.title ?? 'Live session',
+    initialPageHint: opts.initialPageHint,
+    getSensitivity,
+    getAudioSec: opts.getAudioSec ?? (() => 0),
+    onStatus: opts.onStatus ?? noop,
+    onCaption: opts.onCaption ?? noop,
+    onMatch: opts.onMatch ?? noop,
+    onAnchor: opts.onAnchor ?? noop,
+    onError: opts.onError ?? noop,
+  };
 }
 
 export function edgeAudioProxyUrl(edgeUrl: string, rawAudioUrl: string): string {
@@ -363,12 +348,12 @@ export function edgeAudioProxyUrl(edgeUrl: string, rawAudioUrl: string): string 
 }
 
 /** Auto-pick the fastest accurate live engine for the loaded documents:
- *  - Any Hebrew/Aramaic text -> Soniox EU v4 (~0.96s, full Hebrew+English)
+ *  - Any Hebrew/Aramaic text -> Soniox v4 (auto-routed US/EU, ~0.96s, full Hebrew+English)
  *  - English-only documents  -> CF Edge Flux (~0.49s, runs on nearest Cloudflare POP)
  */
 export function resolveLiveEngine(
   engine: LiveEngineId,
-  documents: DemoDocument[],
+  documents: LiveDocument[],
 ): Exclude<LiveEngineId, 'auto'> {
   if (engine !== 'auto') return engine;
   const hasHebrew = documents.some(
@@ -378,13 +363,13 @@ export function resolveLiveEngine(
 }
 
 export class BrowserLiveEngine {
-  private readonly opts: LiveControllerOptions;
+  private readonly opts: NormalizedLiveOptions;
   private readonly resolvedEngine: Exclude<LiveEngineId, 'auto'>;
   private readonly edgeUrl: string;
   private readonly segs: Array<{
     docId: string;
     pageId: string;
-    seg: DemoSegment;
+    seg: LiveSegment;
     globalIdx: number;
   }> = [];
   private readonly phrases: FlatPhrase[] = [];
@@ -421,10 +406,11 @@ export class BrowserLiveEngine {
   private committedSoniox = '';
   private pendingDecisionTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(opts: LiveControllerOptions) {
+  constructor(options: LiveSessionOptions) {
+    const opts = normalizeOptions(options);
     this.opts = opts;
     this.resolvedEngine = resolveLiveEngine(opts.engine, opts.documents);
-    this.edgeUrl = (opts.edgeUrl ?? DEFAULT_EDGE_URL).replace(/\/$/, '');
+    this.edgeUrl = opts.edgeUrl;
 
     // Identify main pages first so commentaries (like Rashi on Kiddushin 11a) attach to their page
     const mainDocs = opts.documents.filter(
@@ -433,13 +419,13 @@ export class BrowserLiveEngine {
     const fallbackDocs = mainDocs.length > 0 ? mainDocs : opts.documents;
     const pageMeta = new Map<
       string,
-      { title: string; firstIdx: number; lastIdx: number; mainSegs: DemoSegment[] }
+      { title: string; firstIdx: number; lastIdx: number; mainSegs: LiveSegment[] }
     >();
     for (const d of fallbackDocs) {
       pageMeta.set(d.id, { title: d.title, firstIdx: -1, lastIdx: -1, mainSegs: [] });
     }
 
-    const resolvePageId = (doc: DemoDocument, prevMainPageId: string | null): string => {
+    const resolvePageId = (doc: LiveDocument, prevMainPageId: string | null): string => {
       if (pageMeta.has(doc.id)) return doc.id;
       for (const pid of pageMeta.keys()) {
         if (doc.id.endsWith(pid) || doc.title.endsWith(pid)) return pid;
@@ -742,6 +728,11 @@ export class BrowserLiveEngine {
     }
   }
 
+  /** The concrete speech engine chosen for this session (e.g. `'soniox-v4'` or `'cf-flux'`). */
+  get activeEngine(): Exclude<LiveEngineId, 'auto'> {
+    return this.resolvedEngine;
+  }
+
   async startFromAudioElement(audioEl: HTMLAudioElement): Promise<void> {
     this.opts.onStatus('Connecting live edge streams...');
     await this.connectSockets();
@@ -752,21 +743,14 @@ export class BrowserLiveEngine {
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new AudioCtx();
     const src = ctx.createMediaElementSource(audioEl);
-    const proc = ctx.createScriptProcessor(2048, 1, 1);
-    src.connect(proc);
-    src.connect(ctx.destination);
-    proc.connect(ctx.destination);
-
-    proc.onaudioprocess = (ev) => {
-      if (this.closed || audioEl.paused) return;
-      const ch = ev.inputBuffer.getChannelData(0);
-      this.sendPcm(float32ToPcm16(ch, ctx.sampleRate, 16000));
-    };
+    const capture = await attachPcm16Capture(ctx, src, (bytes) => this.sendPcm(bytes), {
+      shouldEmit: () => !this.closed && !audioEl.paused,
+      connectToDestination: true,
+    });
 
     this.audioCleanup = () => {
       try {
-        proc.disconnect();
-        src.disconnect();
+        capture.stop();
         void ctx.close();
       } catch {
         // ignore
@@ -791,20 +775,14 @@ export class BrowserLiveEngine {
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new AudioCtx();
     const src = ctx.createMediaStreamSource(stream);
-    const proc = ctx.createScriptProcessor(2048, 1, 1);
-    src.connect(proc);
-    proc.connect(ctx.destination);
-
-    proc.onaudioprocess = (ev) => {
-      if (this.closed) return;
-      const ch = ev.inputBuffer.getChannelData(0);
-      this.sendPcm(float32ToPcm16(ch, ctx.sampleRate, 16000));
-    };
+    const capture = await attachPcm16Capture(ctx, src, (bytes) => this.sendPcm(bytes), {
+      shouldEmit: () => !this.closed,
+      connectToDestination: false,
+    });
 
     this.audioCleanup = () => {
       try {
-        proc.disconnect();
-        src.disconnect();
+        capture.stop();
         for (const t of stream.getTracks()) t.stop();
         void ctx.close();
       } catch {
@@ -988,7 +966,7 @@ export class BrowserLiveEngine {
       this.opts.onStatus(`Switched page → ${pageTitle}`);
     }
 
-    const highlight: HighlightState = {
+    const highlight: LiveHighlightState = {
       region: {
         docId: p.docId,
         segmentId: p.seg.id,
@@ -1082,7 +1060,7 @@ export class BrowserLiveEngine {
   }
 
   private selectWindowPhrases(overridePageId?: string): {
-    localSegs: Array<{ docId: string; pageId: string; seg: DemoSegment; globalIdx: number }>;
+    localSegs: Array<{ docId: string; pageId: string; seg: LiveSegment; globalIdx: number }>;
     winPhrases: FlatPhrase[];
   } {
     const activePageId = overridePageId ?? this.curPageId ?? this.pages[0]?.pageId ?? null;
@@ -1164,7 +1142,7 @@ export class BrowserLiveEngine {
     if (qToks.size === 0) return `${pg.pageId} | ${pg.preview}`;
 
     const pageSegs = this.segs.filter((s) => s.pageId === pg.pageId && s.seg.role !== 'commentary');
-    const scored: Array<{ seg: DemoSegment; score: number }> = [];
+    const scored: Array<{ seg: LiveSegment; score: number }> = [];
     for (const s of pageSegs) {
       const hay = `${stripNikud(s.seg.text)} ${s.seg.altText ?? ''}`.toLowerCase();
       let score = 0;
@@ -1403,7 +1381,7 @@ export class BrowserLiveEngine {
       const threshold = anchorThreshold(sens);
       if (anchorScore < threshold) return;
 
-      let bestKind: AnchorKind = 'concept';
+      let bestKind: LiveAnchorKind = 'concept';
       let bestP = -1;
       for (const k of [
         'concept',
@@ -1412,7 +1390,7 @@ export class BrowserLiveEngine {
         'outside_source',
         'legal_rule',
         'story_background',
-      ] as AnchorKind[]) {
+      ] as LiveAnchorKind[]) {
         if ((probs[k] ?? 0) > bestP) {
           bestP = probs[k] ?? 0;
           bestKind = k;
@@ -1463,4 +1441,9 @@ export class BrowserLiveEngine {
     }
     this.sockets = [];
   }
+}
+
+/** Create a ready-to-run browser live follow-along session. */
+export function createLiveFollowAlong(options: LiveSessionOptions): BrowserLiveEngine {
+  return new BrowserLiveEngine(options);
 }
