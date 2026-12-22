@@ -569,7 +569,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       modeTab: 'sim', // 'sim' | 'mic'
       clips: [],
       selectedSlug: 'kiddushin-11-levin',
-      engine: 'cf-edge', // 'cf-edge' (Tel Aviv Flux + Clef-2) | 'openai-jev'
+      engine: 'dual-stream', // 'dual-stream' | 'soniox-clef2' | 'openai-clef2' | 'cf-edge'
       rate: 1,
       preset: 'kiddushin-11',
       customRef: 'Berakhot 33a',
@@ -1431,7 +1431,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       const source = ctx.createMediaStreamSource(stream);
       const proc = ctx.createScriptProcessor(4096, 1, 1);
 
-      const micRate = state.live.engine === 'cf-edge' ? 16000 : 24000;
+      const micRate = (state.live.engine === 'openai-clef2' || state.live.engine === 'openai-jev') ? 24000 : 16000;
       const es = new EventSource('/api/live/mic-stream/' + encodeURIComponent(state.live.sessionId) + '?engine=' + encodeURIComponent(state.live.engine));
       liveEventSource = es;
 
@@ -1509,7 +1509,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       '?slug=' + encodeURIComponent(slug) +
       '&startSec=' + encodeURIComponent(String(startAtSec || 0)) +
       '&rate=' + encodeURIComponent(String(rate)) +
-      '&engine=' + encodeURIComponent(state.live.engine || 'cf-edge');
+      '&engine=' + encodeURIComponent(state.live.engine || 'dual-stream');
     const es = new EventSource(streamUrl);
     liveEventSource = es;
 
@@ -1616,8 +1616,10 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
                   ).join('')}
                 </select>
                 <select class="model-select" id="engineSelect" title="Live streaming engine">
-                  <option value="cf-edge" \${state.live.engine === 'cf-edge' ? 'selected' : ''}>CF Edge TLV (Flux + Clef-2 · ~300ms)</option>
-                  <option value="openai-jev" \${state.live.engine === 'openai-jev' ? 'selected' : ''}>OpenAI + Jev (Hebrew captions · ~1.1s)</option>
+                  <option value="dual-stream" \${state.live.engine === 'dual-stream' ? 'selected' : ''}>Dual-Stream (CF Flux + Soniox v4 + Clef-2)</option>
+                  <option value="soniox-clef2" \${state.live.engine === 'soniox-clef2' ? 'selected' : ''}>Soniox v4 (Hebrew) + CF Clef-2</option>
+                  <option value="openai-clef2" \${state.live.engine === 'openai-clef2' ? 'selected' : ''}>OpenAI Live (Hebrew) + CF Clef-2</option>
+                  <option value="cf-edge" \${state.live.engine === 'cf-edge' ? 'selected' : ''}>CF Edge TLV (Flux + Clef-2 · fastest)</option>
                 </select>
                 <select class="model-select" id="rateSelect" title="Playback speed">
                   <option value="1" \${state.live.rate === 1 ? 'selected' : ''}>1× speed</option>

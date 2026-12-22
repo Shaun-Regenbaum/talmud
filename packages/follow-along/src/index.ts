@@ -21,5 +21,6 @@ export * from './text/normalize.ts';
 export * from './transcribe/cf-flux.ts';
 export * from './transcribe/gemini.ts';
 export * from './transcribe/openai-realtime.ts';
+export * from './transcribe/soniox-realtime.ts';
 export * from './types.ts';
 export { createFollowAlongApp } from './worker/app.ts';

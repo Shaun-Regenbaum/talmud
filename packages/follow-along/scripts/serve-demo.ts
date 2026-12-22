@@ -23,6 +23,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { DirectAudioSession } from '../src/align/audio-decision.ts';
 import { buildLiveVocabPrompt, FastLiveMatcher } from '../src/align/fast-live.ts';
@@ -32,9 +33,40 @@ import { loadSefariaRefs } from '../src/loaders/sefaria.ts';
 import { buildSourceIndex } from '../src/text/chunk.ts';
 import { CloudflareFluxTranscriber } from '../src/transcribe/cf-flux.ts';
 import { OpenAIRealtimeTranscriber } from '../src/transcribe/openai-realtime.ts';
+import { SonioxRealtimeTranscriber } from '../src/transcribe/soniox-realtime.ts';
 import type { SourceDocument, SourceIndex } from '../src/types.ts';
 
 const execFileAsync = promisify(execFile);
+
+/** Load local gitignored .dev.vars into process.env if not already provided. */
+function loadLocalDevVars(): void {
+  const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(scriptDir, '..', '.dev.vars'),
+    path.resolve(process.cwd(), 'packages/follow-along/.dev.vars'),
+  ];
+  for (const p of candidates) {
+    if (!existsSync(p)) continue;
+    try {
+      const text = readFileSync(p, 'utf8');
+      for (const rawLine of text.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const eq = line.indexOf('=');
+        if (eq <= 0) continue;
+        const key = line.slice(0, eq).trim();
+        const val = line.slice(eq + 1).trim();
+        if (key && val && !process.env[key]) {
+          process.env[key] = val;
+        }
+      }
+    } catch {
+      // ignore unreadable local vars
+    }
+    break;
+  }
+}
+loadLocalDevVars();
 
 function resolveDataDir(): string {
   if (process.env.FOLLOW_ALONG_DATA_DIR) return process.env.FOLLOW_ALONG_DATA_DIR;
@@ -182,6 +214,7 @@ const server = createServer(async (req, res) => {
         ok: true,
         cfEdgeReady: Boolean(defaultEdgeUrl),
         cfEdgeUrl: defaultEdgeUrl,
+        sonioxReady: Boolean(process.env.SONIOX_API_KEY),
         realtimeStreamReady: Boolean(process.env.OPENAI_API_KEY),
         jevReady: Boolean(process.env.TYPESAFE_API_KEY),
         directAudioReady: Boolean(process.env.GEMINI_API_KEY),
@@ -263,7 +296,7 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    // 4. Sub-500ms SSE Live Simulation Stream (Cloudflare Edge Flux + Clef-2 OR OpenAI + Jev)
+    // 4. Sub-500ms SSE Live Simulation Stream (Soniox, Dual-Stream Flux+Soniox, OpenAI+Clef-2, CF Flux)
     const streamSseMatch = /^\/api\/live\/stream\/([^/]+)$/.exec(pathname);
     if (req.method === 'GET' && streamSseMatch) {
       const active = sessions.get(streamSseMatch[1]);
@@ -275,13 +308,33 @@ const server = createServer(async (req, res) => {
       const slug = url.searchParams.get('slug') ?? '';
       const startSec = Math.max(0, Number(url.searchParams.get('startSec') ?? '0') || 0);
       const rate = Math.max(0.75, Math.min(2.0, Number(url.searchParams.get('rate') ?? '1') || 1));
-      const engineParam = url.searchParams.get('engine') ?? 'cf-edge';
-      const useCfEdge = engineParam === 'cf-edge' && Boolean(defaultEdgeUrl);
+      const engineParam = url.searchParams.get('engine') ?? 'dual-stream';
 
-      if (!useCfEdge && !process.env.OPENAI_API_KEY) {
+      const useSoniox = engineParam === 'soniox-clef2';
+      const useDual = engineParam === 'dual-stream';
+      const useOpenAIClef2 = engineParam === 'openai-clef2';
+      const useOpenAIJev = engineParam === 'openai-jev';
+      const useCfFluxOnly = engineParam === 'cf-edge';
+
+      if ((useSoniox || useDual) && !process.env.SONIOX_API_KEY) {
+        sendJson(res, 503, { error: 'SONIOX_API_KEY is not configured for Soniox streaming' });
+        return;
+      }
+      if ((useOpenAIClef2 || useOpenAIJev) && !process.env.OPENAI_API_KEY) {
         sendJson(res, 503, { error: 'OPENAI_API_KEY is not configured for OpenAI live streaming' });
         return;
       }
+
+      const useClef2 = !useOpenAIJev && Boolean(defaultEdgeUrl);
+      const engineLabel = useDual
+        ? 'Dual-Stream (CF Flux TLV + Soniox v4 + CF Clef-2)'
+        : useSoniox
+          ? 'Soniox v4 (Hebrew) + Tier 0 + CF Clef-2'
+          : useOpenAIClef2
+            ? 'OpenAI Live (Hebrew) + Tier 0 + CF Clef-2'
+            : useOpenAIJev
+              ? 'OpenAI Live (Hebrew) + Tier 0 + Jev'
+              : 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)';
 
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
@@ -290,11 +343,7 @@ const server = createServer(async (req, res) => {
         'X-Accel-Buffering': 'no',
       });
       res.flushHeaders?.();
-      writeSse(res, 'status', {
-        message: useCfEdge
-          ? 'Connecting Cloudflare Edge (TLV Flux + Clef-2)...'
-          : 'Decoding audio & connecting OpenAI live transcriber...',
-      });
+      writeSse(res, 'status', { message: `Connecting ${engineLabel}...` });
 
       let closed = false;
       let pacer: ReturnType<typeof setInterval> | null = null;
@@ -307,24 +356,24 @@ const server = createServer(async (req, res) => {
           TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY,
           GEMINI_API_KEY: process.env.GEMINI_API_KEY,
         },
-        backend: useCfEdge
+        backend: useClef2
           ? 'edge-clef-2'
           : process.env.TYPESAFE_API_KEY
             ? 'jev'
             : 'gemini-decision-2',
-        decisionThrottleMs: useCfEdge ? 450 : 650,
+        decisionThrottleMs: useCfFluxOnly || useDual ? 450 : 600,
         minWordsForDecision: 3,
         onMatch: (ev) => {
           writeSse(res, 'match', {
             clause: ev.clause,
             highlight: ev.highlight,
             tier: ev.tier,
-            decisionLabel: useCfEdge ? 'CF Clef-2' : 'Jev',
+            decisionLabel: useClef2 ? 'CF Clef-2' : 'Jev',
             latencyMs: ev.latencyMs,
             estimatedCostUsd: ev.estimatedCostUsd,
             spokenWindow: ev.spokenWindow,
           });
-          if (!useCfEdge && openaiTranscriber) {
+          if (openaiTranscriber) {
             const curIdx = matcher.state.currentGlobalIndex;
             if (curIdx >= 0 && Math.abs(curIdx - lastPromptCenter) >= 6) {
               lastPromptCenter = curIdx;
@@ -339,26 +388,65 @@ const server = createServer(async (req, res) => {
 
       let currentAudioSec = startSec;
       let fluxTranscriber: CloudflareFluxTranscriber | null = null;
+      let sonioxTranscriber: SonioxRealtimeTranscriber | null = null;
       let openaiTranscriber: OpenAIRealtimeTranscriber | null = null;
 
-      if (useCfEdge) {
+      const heContext = active.index.segments
+        .slice(0, 14)
+        .map((s) => s.text)
+        .join(' ')
+        .slice(0, 2600);
+      const biasTerms = (active.index.biasTerms ?? []).slice(0, 200);
+
+      if (useCfFluxOnly || useDual) {
         fluxTranscriber = new CloudflareFluxTranscriber({
           edgeUrl: defaultEdgeUrl,
           edgeKey: process.env.CLOUDFLARE_EDGE_KEY,
           sampleRate: 16000,
           onTurn: (turnIdx, fullText) => {
             if (closed) return;
-            writeSse(res, 'caption', {
-              text: fullText,
-              audioSec: Number(currentAudioSec.toFixed(2)),
-            });
+            if (!useDual) {
+              writeSse(res, 'caption', {
+                text: fullText,
+                audioSec: Number(currentAudioSec.toFixed(2)),
+              });
+            }
             matcher.onTurn(turnIdx, fullText, currentAudioSec);
           },
           onError: (err) => {
             if (!closed) writeSse(res, 'error', { message: err.message });
           },
         });
-      } else {
+      }
+
+      if (useSoniox || useDual) {
+        sonioxTranscriber = new SonioxRealtimeTranscriber({
+          apiKey: process.env.SONIOX_API_KEY ?? '',
+          wsUrl: process.env.SONIOX_WS_URL,
+          model: 'stt-rt-v4',
+          sampleRate: 16000,
+          contextText: heContext,
+          contextTerms: biasTerms,
+          topicLabel: active.title,
+          onTranscript: (rolling) => {
+            if (closed) return;
+            writeSse(res, 'caption', {
+              text: rolling.slice(-140),
+              audioSec: Number(currentAudioSec.toFixed(2)),
+            });
+            if (useDual) {
+              matcher.onSecondaryTranscript(rolling, currentAudioSec);
+            } else {
+              matcher.onTurn(0, rolling, currentAudioSec);
+            }
+          },
+          onError: (err) => {
+            if (!closed) writeSse(res, 'error', { message: err.message });
+          },
+        });
+      }
+
+      if (useOpenAIClef2 || useOpenAIJev) {
         openaiTranscriber = new OpenAIRealtimeTranscriber({
           apiKey: process.env.OPENAI_API_KEY ?? '',
           model: 'gpt-live-transcribe',
@@ -383,6 +471,7 @@ const server = createServer(async (req, res) => {
           pacer = null;
         }
         fluxTranscriber?.close();
+        sonioxTranscriber?.close();
         openaiTranscriber?.close();
         matcher.close();
       };
@@ -391,11 +480,13 @@ const server = createServer(async (req, res) => {
       res.on('close', cleanup);
 
       try {
-        const sampleRate: 16000 | 24000 = useCfEdge ? 16000 : 24000;
-        const connectPromise = fluxTranscriber
-          ? fluxTranscriber.connect()
-          : (openaiTranscriber as OpenAIRealtimeTranscriber).connect();
-        const [pcm] = await Promise.all([ensurePcm(slug, sampleRate), connectPromise]);
+        const sampleRate: 16000 | 24000 = openaiTranscriber ? 24000 : 16000;
+        const connectTasks: Promise<unknown>[] = [ensurePcm(slug, sampleRate)];
+        if (fluxTranscriber) connectTasks.push(fluxTranscriber.connect());
+        if (sonioxTranscriber) connectTasks.push(sonioxTranscriber.connect());
+        if (openaiTranscriber) connectTasks.push(openaiTranscriber.connect());
+
+        const [pcm] = (await Promise.all(connectTasks)) as [Buffer];
         if (closed) return;
 
         const bytesPerSec = sampleRate * 2;
@@ -407,9 +498,7 @@ const server = createServer(async (req, res) => {
         writeSse(res, 'ready', {
           startSec,
           durationSec: Number(totalDurationSec.toFixed(2)),
-          engine: useCfEdge
-            ? 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)'
-            : 'OpenAI gpt-live-transcribe + Tier 0 + Jev',
+          engine: engineLabel,
         });
 
         pacer = setInterval(() => {
@@ -423,8 +512,9 @@ const server = createServer(async (req, res) => {
             const slice = pcm.subarray(sentByte, targetByte);
             sentByte = targetByte;
             currentAudioSec = sentByte / bytesPerSec;
-            if (fluxTranscriber) fluxTranscriber.appendPcm16(slice);
-            else openaiTranscriber?.appendPcm16(slice);
+            fluxTranscriber?.appendPcm16(slice);
+            sonioxTranscriber?.appendPcm16(slice);
+            openaiTranscriber?.appendPcm16(slice);
           }
           if (sentByte >= pcm.length) {
             if (pacer) {
@@ -433,7 +523,7 @@ const server = createServer(async (req, res) => {
             }
             writeSse(res, 'done', { audioSec: totalDurationSec });
           }
-        }, 80);
+        }, 40);
       } catch (err) {
         writeSse(res, 'error', { message: err instanceof Error ? err.message : String(err) });
         cleanup();
@@ -450,9 +540,18 @@ const server = createServer(async (req, res) => {
         sendJson(res, 404, { error: 'Live session not found' });
         return;
       }
-      const engineParam = url.searchParams.get('engine') ?? 'cf-edge';
-      const useCfEdge = engineParam === 'cf-edge' && Boolean(defaultEdgeUrl);
-      if (!useCfEdge && !process.env.OPENAI_API_KEY) {
+      const engineParam = url.searchParams.get('engine') ?? 'dual-stream';
+      const useSoniox = engineParam === 'soniox-clef2';
+      const useDual = engineParam === 'dual-stream';
+      const useOpenAIClef2 = engineParam === 'openai-clef2';
+      const useOpenAIJev = engineParam === 'openai-jev';
+      const useCfFluxOnly = engineParam === 'cf-edge';
+
+      if ((useSoniox || useDual) && !process.env.SONIOX_API_KEY) {
+        sendJson(res, 503, { error: 'SONIOX_API_KEY is not configured for Soniox microphone' });
+        return;
+      }
+      if ((useOpenAIClef2 || useOpenAIJev) && !process.env.OPENAI_API_KEY) {
         sendJson(res, 503, { error: 'OPENAI_API_KEY is not configured for OpenAI microphone' });
         return;
       }
@@ -462,6 +561,17 @@ const server = createServer(async (req, res) => {
         active.micPipe = null;
       }
 
+      const useClef2 = !useOpenAIJev && Boolean(defaultEdgeUrl);
+      const engineLabel = useDual
+        ? 'Dual-Stream (CF Flux TLV + Soniox v4 + CF Clef-2)'
+        : useSoniox
+          ? 'Soniox v4 (Hebrew) + Tier 0 + CF Clef-2'
+          : useOpenAIClef2
+            ? 'OpenAI Live (Hebrew) + Tier 0 + CF Clef-2'
+            : useOpenAIJev
+              ? 'OpenAI Live (Hebrew) + Tier 0 + Jev'
+              : 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)';
+
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
@@ -469,13 +579,14 @@ const server = createServer(async (req, res) => {
         'X-Accel-Buffering': 'no',
       });
       res.flushHeaders?.();
-      writeSse(res, 'status', { message: 'Connecting live microphone transcriber...' });
+      writeSse(res, 'status', { message: `Connecting mic (${engineLabel})...` });
 
       let closed = false;
       let lastPromptCenter = 0;
       const startedAt = Date.now();
 
       let fluxTranscriber: CloudflareFluxTranscriber | null = null;
+      let sonioxTranscriber: SonioxRealtimeTranscriber | null = null;
       let openaiTranscriber: OpenAIRealtimeTranscriber | null = null;
 
       const matcher = new FastLiveMatcher(active.index, {
@@ -485,23 +596,23 @@ const server = createServer(async (req, res) => {
           TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY,
           GEMINI_API_KEY: process.env.GEMINI_API_KEY,
         },
-        backend: useCfEdge
+        backend: useClef2
           ? 'edge-clef-2'
           : process.env.TYPESAFE_API_KEY
             ? 'jev'
             : 'gemini-decision-2',
-        decisionThrottleMs: useCfEdge ? 450 : 650,
+        decisionThrottleMs: useCfFluxOnly || useDual ? 450 : 600,
         onMatch: (ev) => {
           writeSse(res, 'match', {
             clause: ev.clause,
             highlight: ev.highlight,
             tier: ev.tier,
-            decisionLabel: useCfEdge ? 'CF Clef-2' : 'Jev',
+            decisionLabel: useClef2 ? 'CF Clef-2' : 'Jev',
             latencyMs: ev.latencyMs,
             estimatedCostUsd: ev.estimatedCostUsd,
             spokenWindow: ev.spokenWindow,
           });
-          if (!useCfEdge && openaiTranscriber) {
+          if (openaiTranscriber) {
             const curIdx = matcher.state.currentGlobalIndex;
             if (curIdx >= 0 && Math.abs(curIdx - lastPromptCenter) >= 6) {
               lastPromptCenter = curIdx;
@@ -512,7 +623,14 @@ const server = createServer(async (req, res) => {
         onAnchor: (anchor) => writeSse(res, 'anchor', anchor),
       });
 
-      if (useCfEdge) {
+      const heContext = active.index.segments
+        .slice(0, 14)
+        .map((s) => s.text)
+        .join(' ')
+        .slice(0, 2600);
+      const biasTerms = (active.index.biasTerms ?? []).slice(0, 200);
+
+      if (useCfFluxOnly || useDual) {
         fluxTranscriber = new CloudflareFluxTranscriber({
           edgeUrl: defaultEdgeUrl,
           edgeKey: process.env.CLOUDFLARE_EDGE_KEY,
@@ -520,14 +638,43 @@ const server = createServer(async (req, res) => {
           onTurn: (turnIdx, fullText) => {
             if (closed) return;
             const audioSec = (Date.now() - startedAt) / 1000;
-            writeSse(res, 'caption', { text: fullText, audioSec: Number(audioSec.toFixed(2)) });
+            if (!useDual) {
+              writeSse(res, 'caption', { text: fullText, audioSec: Number(audioSec.toFixed(2)) });
+            }
             matcher.onTurn(turnIdx, fullText, audioSec);
           },
           onError: (err) => {
             if (!closed) writeSse(res, 'error', { message: err.message });
           },
         });
-      } else {
+      }
+
+      if (useSoniox || useDual) {
+        sonioxTranscriber = new SonioxRealtimeTranscriber({
+          apiKey: process.env.SONIOX_API_KEY ?? '',
+          wsUrl: process.env.SONIOX_WS_URL,
+          model: 'stt-rt-v4',
+          sampleRate: 16000,
+          contextText: heContext,
+          contextTerms: biasTerms,
+          topicLabel: active.title,
+          onTranscript: (rolling) => {
+            if (closed) return;
+            const audioSec = (Date.now() - startedAt) / 1000;
+            writeSse(res, 'caption', {
+              text: rolling.slice(-140),
+              audioSec: Number(audioSec.toFixed(2)),
+            });
+            if (useDual) matcher.onSecondaryTranscript(rolling, audioSec);
+            else matcher.onTurn(0, rolling, audioSec);
+          },
+          onError: (err) => {
+            if (!closed) writeSse(res, 'error', { message: err.message });
+          },
+        });
+      }
+
+      if (useOpenAIClef2 || useOpenAIJev) {
         openaiTranscriber = new OpenAIRealtimeTranscriber({
           apiKey: process.env.OPENAI_API_KEY ?? '',
           model: 'gpt-live-transcribe',
@@ -547,8 +694,9 @@ const server = createServer(async (req, res) => {
 
       const pipeObj: ActiveMicPipe = {
         appendPcm16: (buf) => {
-          if (fluxTranscriber) fluxTranscriber.appendPcm16(buf);
-          else openaiTranscriber?.appendPcm16(buf);
+          fluxTranscriber?.appendPcm16(buf);
+          sonioxTranscriber?.appendPcm16(buf);
+          openaiTranscriber?.appendPcm16(buf);
         },
         matcher,
         startedAt,
@@ -557,6 +705,7 @@ const server = createServer(async (req, res) => {
           if (closed) return;
           closed = true;
           fluxTranscriber?.close();
+          sonioxTranscriber?.close();
           openaiTranscriber?.close();
           matcher.close();
           if (active.micPipe === pipeObj) {
@@ -569,15 +718,16 @@ const server = createServer(async (req, res) => {
       res.on('close', pipeObj.cleanup);
 
       try {
-        if (fluxTranscriber) await fluxTranscriber.connect();
-        else await (openaiTranscriber as OpenAIRealtimeTranscriber).connect();
+        const connects: Promise<void>[] = [];
+        if (fluxTranscriber) connects.push(fluxTranscriber.connect());
+        if (sonioxTranscriber) connects.push(sonioxTranscriber.connect());
+        if (openaiTranscriber) connects.push(openaiTranscriber.connect());
+        await Promise.all(connects);
         if (closed) return;
         active.micPipe = pipeObj;
         writeSse(res, 'ready', {
-          sampleRate: useCfEdge ? 16000 : 24000,
-          engine: useCfEdge
-            ? 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)'
-            : 'OpenAI gpt-live-transcribe + Tier 0 + Jev',
+          sampleRate: openaiTranscriber ? 24000 : 16000,
+          engine: engineLabel,
         });
       } catch (err) {
         writeSse(res, 'error', { message: err instanceof Error ? err.message : String(err) });
@@ -673,6 +823,6 @@ const server = createServer(async (req, res) => {
 
 server.listen(port, '127.0.0.1', () => {
   console.log(
-    `Follow-Along Studio & Sub-500ms Live Server running at http://localhost:${port}/ (realtime=${Boolean(process.env.OPENAI_API_KEY)}, jev=${Boolean(process.env.TYPESAFE_API_KEY)}, gemini=${Boolean(process.env.GEMINI_API_KEY)})`,
+    `Follow-Along Studio & Sub-500ms Live Server running at http://localhost:${port}/ (soniox=${Boolean(process.env.SONIOX_API_KEY)}, realtime=${Boolean(process.env.OPENAI_API_KEY)}, jev=${Boolean(process.env.TYPESAFE_API_KEY)}, gemini=${Boolean(process.env.GEMINI_API_KEY)})`,
   );
 });

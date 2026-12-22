@@ -177,6 +177,32 @@ describe('FastLiveMatcher', () => {
     matcher.close();
   });
 
+  it('supports dual-stream secondary Hebrew transcripts alongside fast English turns', () => {
+    const index = sampleGemaraIndex();
+    const matches: Array<{ ref: string; quote: string; tier: string }> = [];
+    const matcher = new FastLiveMatcher(index, {
+      env: {},
+      decisionRunner: async () => {
+        throw new Error('Tier 1 not needed for secondary Hebrew match');
+      },
+      anchorIntervalMs: 999_999,
+      onMatch: (ev) => {
+        if (ev.clause.match) {
+          matches.push({ ref: ev.clause.match.ref, quote: ev.clause.match.quote, tier: ev.tier });
+        }
+      },
+    });
+
+    matcher.onSecondaryTranscript(
+      'So the Gemara says אמר ליה אביי אלא מעתה כגון בנתיה דרבי ינאי',
+      74.2,
+    );
+    expect(matches.length).toBeGreaterThanOrEqual(1);
+    expect(matches[0].tier).toBe('lexical');
+    expect(matches[0].ref).toBe('Kiddushin 11a:7');
+    matcher.close();
+  });
+
   it('builds a bounded vocabulary prompt from the active neighborhood', () => {
     const index = sampleGemaraIndex();
     const prompt = buildLiveVocabPrompt(index, 0, 220);

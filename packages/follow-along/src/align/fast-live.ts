@@ -336,6 +336,7 @@ export class FastLiveMatcher {
 
   private nextClauseId = 0;
   private transcriptTail = '';
+  private secondaryTail = '';
   private committedTurnsText = '';
   private activeTurnIndex = -1;
   private lastTurnWordCount = 0;
@@ -431,6 +432,47 @@ export class FastLiveMatcher {
       `${this.committedTurnsText ? `${this.committedTurnsText} ` : ''}${fullTurnText}`.slice(-420);
 
     return this.evaluateLiveState(fullTurnText, audioSec);
+  }
+
+  /**
+   * Feed a clean rolling Hebrew/multilingual transcript from a secondary stream
+   * (e.g. Soniox Real-Time in Dual-Stream mode alongside fast Cloudflare Flux).
+   * Runs Tier 0 Hebrew lexical matching immediately and enriches Tier 1 context.
+   */
+  onSecondaryTranscript(rollingText: string, audioSec: number): FastLiveMatchEvent | null {
+    if (this.closed || !rollingText.trim()) return null;
+    this.lastAudioSec = Math.max(this.lastAudioSec, audioSec);
+    this.secondaryTail = rollingText.slice(-380);
+
+    const prevTail = this.transcriptTail;
+    this.transcriptTail = this.secondaryTail;
+    const t0 = Date.now();
+    const lexHit = this.matchLexicalFast();
+    this.transcriptTail = prevTail;
+
+    if (lexHit) {
+      const now = Date.now();
+      const changed = lexHit.entry.phrase.id !== this.lastLexicalPhraseId;
+      if (changed || now - this.lastLexicalHitAt > 1500) {
+        this.lastLexicalHitAt = now;
+        this.lastLexicalPhraseId = lexHit.entry.phrase.id;
+        this.latestSeq += 1;
+        this.appliedSeq = this.latestSeq;
+        this.wordsSinceLastDecision = 0;
+        return this.commitMatch({
+          seg: lexHit.entry.seg,
+          phrase: lexHit.entry.phrase,
+          kind: 'reading',
+          confidence: lexHit.score,
+          reason: `tier0-hebrew (${lexHit.matchedTokens} tok)`,
+          tier: 'lexical',
+          latencyMs: Date.now() - t0,
+          estimatedCostUsd: 0,
+          audioSec,
+        });
+      }
+    }
+    return null;
   }
 
   /** Feed an incremental text delta from live streaming ASR. */
@@ -574,6 +616,15 @@ export class FastLiveMatcher {
       }
 
       if (matched < 2 && rareHits === 0) continue;
+      // Never allow a single stray Hebrew word (e.g. mentioning "פרוטה" in passing) to jump
+      // out of the current segment or into a commentary segment; require >= 2 matched words.
+      if (
+        matched < 2 &&
+        center >= 0 &&
+        (entry.seg.role === 'commentary' || entry.seg.globalIndex !== center)
+      ) {
+        continue;
+      }
 
       // Locality bonus: gently favor phrases near current position so common Gemara words don't jump wild.
       let localityBonus = 0;
@@ -725,10 +776,24 @@ export class FastLiveMatcher {
       for (const s of this.index.segments) {
         if (s.globalIndex >= center - 1 && s.globalIndex <= center + 4) add(s);
       }
-      // Include up to 6 commentary segments (Rashi) near current position or top of page
+      // Include up to 8 commentary segments (Rashi) near the proportional position of `center`
+      // on the current page so later Rashis (e.g. Rashi 11a:12 when on 11a:6-7) stay reachable.
+      const mainSegs = this.index.segments.filter((s) => s.role !== 'commentary');
       const comms = this.index.segments.filter((s) => s.role === 'commentary');
-      for (const c of comms.slice(0, 8)) {
-        if (out.length < 16) add(c);
+      if (comms.length > 0) {
+        const curSeg = this.index.segments[center];
+        const mainPos = curSeg
+          ? Math.max(
+              0,
+              mainSegs.findIndex((m) => m.id === curSeg.id),
+            )
+          : 0;
+        const frac = mainSegs.length > 1 ? mainPos / (mainSegs.length - 1) : 0;
+        const commCenter = Math.round(frac * (comms.length - 1));
+        const startC = Math.max(0, commCenter - 3);
+        for (const c of comms.slice(startC, startC + 8)) {
+          if (out.length < 18) add(c);
+        }
       }
       segs = out;
     }
@@ -741,7 +806,9 @@ export class FastLiveMatcher {
   /** Tier 1 (~230 ms): Single-pass flat-phrase decision call for English explanation / jumps. */
   private async runDecisionPass(audioSec: number): Promise<void> {
     if (this.closed || this.decisionInFlight) return;
-    const spoken = this.transcriptTail.slice(-220).trim();
+    const spoken = this.secondaryTail
+      ? `${this.secondaryTail.slice(-140)} | LIVE: ${this.transcriptTail.slice(-140)}`.trim()
+      : this.transcriptTail.slice(-220).trim();
     if (!spoken) return;
 
     this.decisionInFlight = true;
