@@ -234,6 +234,7 @@ export interface SmartNote {
 export type MatcherBackend =
   | 'jev'
   | 'clef-2'
+  | 'edge-clef-2'
   | 'clef-flash'
   | 'gemini-decision-2'
   | 'gemini-flash-lite'

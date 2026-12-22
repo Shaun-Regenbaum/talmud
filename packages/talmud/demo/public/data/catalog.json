@@ -1,0 +1,500 @@
+{
+  "generatedAt": "2026-12-22T14:10:53.476Z",
+  "edgeUrl": "https://follow-along-edge.402.workers.dev",
+  "totalItems": 20,
+  "items": [
+    {
+      "slug": "bava-batra-174-daf-hachaim",
+      "title": "Bava Basra 174 - Daf Hachaim",
+      "speaker": "",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Bava Batra",
+      "pages": [
+        "174a",
+        "174b"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/3996/57543/57543.mp3",
+      "fullDurationSec": 2027,
+      "trackedDurationSec": 245,
+      "matchedRate": 0.877,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 7,
+        "aggressive": 10
+      },
+      "refs": [
+        "Bava Batra 174a",
+        "Bava Batra 174b"
+      ]
+    },
+    {
+      "slug": "berakhot-2-ou",
+      "title": "Berachos 2",
+      "speaker": "",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Berakhot",
+      "pages": [
+        "2a",
+        "2b"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/2925/12256/12256.mp3",
+      "fullDurationSec": 3330,
+      "trackedDurationSec": 147,
+      "matchedRate": 0.289,
+      "clauseCount": 45,
+      "anchorCounts": {
+        "quiet": 4,
+        "balanced": 7,
+        "aggressive": 11
+      },
+      "refs": [
+        "Berakhot 2a",
+        "Berakhot 2b"
+      ]
+    },
+    {
+      "slug": "chagigah-16b-lakewood",
+      "title": "Chagigah 16b - Lakewood Daf Yomi excerpt",
+      "speaker": "",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Chagigah",
+      "pages": [
+        "16b"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://lakewoodafyomi.appspot.com/m4/CAIQ0LiUVhogYMpouF7l4wXzjgfLImDEDVSuDi4BcIpuzbWPvya5F5siIOHLI-htXrQYm1k5em807CiCgAC1RdByYmxBKIVygiCjKh9hdWQvby9DaGFnaWdhaCAxNmJfNjQyMDY5MTQubXAz/Chagigah%2016b_64206914.mp3",
+      "fullDurationSec": 372,
+      "trackedDurationSec": 247,
+      "matchedRate": 0,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 4,
+        "balanced": 8,
+        "aggressive": 11
+      },
+      "refs": [
+        "Chagigah 16b"
+      ]
+    },
+    {
+      "slug": "kiddushin-11-levin",
+      "title": "Daf Yomi - Kidushin 11",
+      "speaker": "Rabbi Yoni Levin",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Kiddushin",
+      "pages": [
+        "11a",
+        "11b"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://download.yutorah.org/2016/4909/854186/Rabbi%20Yoni%20Levin%20-%20Daf%20Yomi%20-%20Kidushin%2011.mp3?v=1693173",
+      "fullDurationSec": 1690,
+      "trackedDurationSec": 207,
+      "matchedRate": 0.9,
+      "clauseCount": 60,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 7,
+        "aggressive": 11
+      },
+      "refs": [
+        "Kiddushin 11a",
+        "Kiddushin 11b"
+      ]
+    },
+    {
+      "slug": "kiddushin-4b-lebowitz",
+      "title": "Kiddushin 4b - DRS Bekius",
+      "speaker": "Rabbi Aryeh Lebowitz",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Kiddushin",
+      "pages": [
+        "4b",
+        "5a"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://download.yutorah.org/2015/1109/841922/Rabbi%20Aryeh%20Lebowitz%20-%20DRS%20Bekius%20-%20Kidushin%20Daf%204b.mp3?v=830233",
+      "fullDurationSec": 829,
+      "trackedDurationSec": 236,
+      "matchedRate": 0.95,
+      "clauseCount": 60,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 7,
+        "aggressive": 10
+      },
+      "refs": [
+        "Kiddushin 4b",
+        "Kiddushin 5a"
+      ]
+    },
+    {
+      "slug": "kiddushin-11-wolf",
+      "title": "Kiddushin Daf 11",
+      "speaker": "Rabbi Simon Wolf",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Kiddushin",
+      "pages": [
+        "11a",
+        "11b"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://download.yutorah.org/2016/14945/854181/Rabbi%20Simon%20Wolf%20-%20Kiddushin%20Daf%2011.mp3?v=3307537",
+      "fullDurationSec": 3307,
+      "trackedDurationSec": 215,
+      "matchedRate": 0.98,
+      "clauseCount": 50,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 7,
+        "aggressive": 11
+      },
+      "refs": [
+        "Kiddushin 11a",
+        "Kiddushin 11b"
+      ]
+    },
+    {
+      "slug": "makkot-2-daf-hachaim",
+      "title": "Makos 2 - Daf Hachaim",
+      "speaker": "",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Makkot",
+      "pages": [
+        "2a",
+        "2b"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/3996/58105/58105.mp3",
+      "fullDurationSec": 2456,
+      "trackedDurationSec": 275,
+      "matchedRate": 0.754,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 7,
+        "aggressive": 11
+      },
+      "refs": [
+        "Makkot 2a",
+        "Makkot 2b"
+      ]
+    },
+    {
+      "slug": "pesachim-10-ou",
+      "title": "Pesachim 10",
+      "speaker": "",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Pesachim",
+      "pages": [
+        "10a",
+        "10b"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/2925/11932/11932.mp3",
+      "fullDurationSec": 3161,
+      "trackedDurationSec": 261,
+      "matchedRate": 0.554,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 4,
+        "balanced": 8,
+        "aggressive": 12
+      },
+      "refs": [
+        "Pesachim 10a",
+        "Pesachim 10b"
+      ]
+    },
+    {
+      "slug": "shabbat-2-ou",
+      "title": "Shabbos 2",
+      "speaker": "",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Shabbat",
+      "pages": [
+        "2a",
+        "2b"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/2925/12201/12201.mp3",
+      "fullDurationSec": 3126,
+      "trackedDurationSec": 235,
+      "matchedRate": 0.323,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 8,
+        "aggressive": 12
+      },
+      "refs": [
+        "Shabbat 2a",
+        "Shabbat 2b"
+      ]
+    },
+    {
+      "slug": "yoma-76-shas-illuminated",
+      "title": "Yoma 76 - Shas Illuminated",
+      "speaker": "",
+      "bucket": "gemara-daf",
+      "layoutStyle": "tzurat-hadaf",
+      "tractate": "Yoma",
+      "pages": [
+        "76a",
+        "76b"
+      ],
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/2933/12409/12409.mp3",
+      "fullDurationSec": 2812,
+      "trackedDurationSec": 357,
+      "matchedRate": 0.877,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 8,
+        "aggressive": 12
+      },
+      "refs": [
+        "Yoma 76a",
+        "Yoma 76b"
+      ]
+    },
+    {
+      "slug": "pirkei-avot-1-6-7",
+      "title": "Avos 1:6-7",
+      "speaker": "",
+      "bucket": "structured-text",
+      "layoutStyle": "tanach-scroll",
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/2923/11445/11445.mp3",
+      "fullDurationSec": 702,
+      "trackedDurationSec": 444,
+      "matchedRate": 0.867,
+      "clauseCount": 90,
+      "anchorCounts": {
+        "quiet": 4,
+        "balanced": 9,
+        "aggressive": 11
+      },
+      "refs": [
+        "Pirkei Avot 1:6-7"
+      ]
+    },
+    {
+      "slug": "mishnah-bikkurim-1-1-2",
+      "title": "Bikkurim 1:1-2",
+      "speaker": "",
+      "bucket": "structured-text",
+      "layoutStyle": "tanach-scroll",
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/2923/13563/13563.mp3",
+      "fullDurationSec": 695,
+      "trackedDurationSec": 379,
+      "matchedRate": 0.908,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 4,
+        "balanced": 8,
+        "aggressive": 11
+      },
+      "refs": [
+        "Mishnah Bikkurim 1:1-2"
+      ]
+    },
+    {
+      "slug": "mishnah-berakhot-1-1-2",
+      "title": "Brachos 1:1-2",
+      "speaker": "",
+      "bucket": "structured-text",
+      "layoutStyle": "tanach-scroll",
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/2923/13827/13827.mp3",
+      "fullDurationSec": 882,
+      "trackedDurationSec": 250,
+      "matchedRate": 0.683,
+      "clauseCount": 60,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 7,
+        "aggressive": 11
+      },
+      "refs": [
+        "Mishnah Berakhot 1:1-2"
+      ]
+    },
+    {
+      "slug": "mishnah-kiddushin-1-6-7",
+      "title": "Kiddushin 1:6-7",
+      "speaker": "",
+      "bucket": "structured-text",
+      "layoutStyle": "tanach-scroll",
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/2923/12935/12935.mp3",
+      "fullDurationSec": 843,
+      "trackedDurationSec": 355,
+      "matchedRate": 0.985,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 4,
+        "balanced": 8,
+        "aggressive": 11
+      },
+      "refs": [
+        "Mishnah Kiddushin 1:6-7"
+      ]
+    },
+    {
+      "slug": "chumash-rashi-shemini-chamishi",
+      "title": "Chumash Rashi by Rabbi Shaul Aryeh Rosenberg - Shemini - Chamishi",
+      "speaker": "Rabbi Shaul Aryeh Rosenberg",
+      "bucket": "structured-text",
+      "layoutStyle": "mikraot-gedolot",
+      "sourceMode": "given",
+      "audioUrl": "https://media.ou.org/torah/4147/119454/119454.mp3",
+      "fullDurationSec": 1364,
+      "trackedDurationSec": 250,
+      "matchedRate": 0.909,
+      "clauseCount": 55,
+      "anchorCounts": {
+        "quiet": 4,
+        "balanced": 8,
+        "aggressive": 11
+      },
+      "refs": [
+        "Leviticus 10:16-20"
+      ]
+    },
+    {
+      "slug": "coming-late-to-shul-schachter",
+      "title": "Dvar Halacha - Coming Late to Shul",
+      "speaker": "Rabbi Hershel Schachter",
+      "bucket": "topical-search",
+      "layoutStyle": "tanach-scroll",
+      "sourceMode": "search-first",
+      "audioUrl": "https://download.yutorah.org/2026/210249/1184786/Rabbi%20Hershel%20Schachter%20-%20Dvar%20Halacha%20-%20Coming%20Late%20to%20Shul.mp3?v=246697",
+      "fullDurationSec": 241,
+      "trackedDurationSec": 241,
+      "matchedRate": 0.741,
+      "clauseCount": 58,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 8,
+        "aggressive": 12
+      },
+      "refs": [
+        "Reshimot Shiurim on Berakhot 2a",
+        "HaRefuah KaHalakhah, Part IV; Laws of the Sick Person, Gate II; Matters of Orach Chaim, Siman 1; Prayers 4",
+        "Likkutei HaPardes, Interpretation of the Kaddish 35",
+        "Shibbolei HaLeket 7"
+      ]
+    },
+    {
+      "slug": "four-cornerstones-chanukah-taragin",
+      "title": "Four Cornerstones of Chanukah: Breaking Your \"Routine\" (Sefat Emet); Beginning a Project With Energy (Pnei Yehoshua); Defending Humanity From Four Moral Perils (Maharal); Appreciating Flawed Jewish Sovereignty (Rav Amital)",
+      "speaker": "Rabbi Moshe Taragin",
+      "bucket": "topical-search",
+      "layoutStyle": "tanach-scroll",
+      "sourceMode": "search-first",
+      "audioUrl": "https://download.yutorah.org/2024/4505/1119927/Rabbi%20Moshe%20Taragin%20-%20Four%20Cornerstones%20of%20Chanukah%20Breaking%20Your%20Routine%20%28Sefat%20Emet%29%3B%20Beginning%20a%20Project%20With%20Energy%20%28Pnei%20Yehoshua%29%3B%20Defending%20Hum.mp3?v=928810",
+      "fullDurationSec": 927,
+      "trackedDurationSec": 244,
+      "matchedRate": 0.231,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 7,
+        "aggressive": 10
+      },
+      "refs": [
+        "Likutei Moharan 14:12:9",
+        "Notes by Rabbi Yehoshua Hartman on Ner Mitzvah, Volume II 229",
+        "Arukh HaShulchan, Orach Chaim 672",
+        "Ner Mitzvah, Volume II 24"
+      ]
+    },
+    {
+      "slug": "tzedaka-and-challa-schreiber",
+      "title": "Quick Halacha: Tzedaka and Challa",
+      "speaker": "Rabbi Dani Schreiber",
+      "bucket": "topical-search",
+      "layoutStyle": "tanach-scroll",
+      "sourceMode": "search-first",
+      "audioUrl": "https://download.yutorah.org/2025/10882/1159833/Rabbi%20Dani%20Schreiber%20-%20Quick%20Halacha%20Tzedaka%20and%20Challa.mp3?v=283063",
+      "fullDurationSec": 280,
+      "trackedDurationSec": 280,
+      "matchedRate": 0.803,
+      "clauseCount": 71,
+      "anchorCounts": {
+        "quiet": 4,
+        "balanced": 8,
+        "aggressive": 12
+      },
+      "refs": [
+        "Siddur Edot HaMizrach, Assorted Blessings and Prayers, Separating Hallah 8",
+        "Seder Birkat HaNehenin 13",
+        "Beit Yosef, Orach Chayim 242:4:1",
+        "Toldot Yaakov Yosef, Tzav 63"
+      ]
+    },
+    {
+      "slug": "firing-employees-lebowitz",
+      "title": "Ten Minute Halacha - Firing Employees",
+      "speaker": "Rabbi Aryeh Lebowitz",
+      "bucket": "topical-search",
+      "layoutStyle": "tanach-scroll",
+      "sourceMode": "search-first",
+      "audioUrl": "https://download.yutorah.org/2022/1109/1024852/Rabbi%20Aryeh%20Lebowitz%20-%20Ten%20Minute%20Halacha%20-%20Firing%20Employees.mp3?v=626797",
+      "fullDurationSec": 626,
+      "trackedDurationSec": 214,
+      "matchedRate": 0.708,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 4,
+        "balanced": 8,
+        "aggressive": 12
+      },
+      "refs": [
+        "Bava Metzia 10a",
+        "Bava Batra 21a",
+        "Shulchan Arukh, Yoreh De'ah 245",
+        "Rosh on Bava Batra 2:8:1"
+      ]
+    },
+    {
+      "slug": "vayeira-derasha-lebowitz",
+      "title": "Vayeira Derasha - Giving is Receiving",
+      "speaker": "Rabbi Aryeh Lebowitz",
+      "bucket": "topical-search",
+      "layoutStyle": "tanach-scroll",
+      "sourceMode": "search-first",
+      "audioUrl": "https://download.yutorah.org/2008/1109/728804/Rabbi%20Aryeh%20Lebowitz%20-%20Vayeira%20Derasha%20-%20Giving%20is%20Receiving.mp3?v=722953",
+      "fullDurationSec": 721,
+      "trackedDurationSec": 251,
+      "matchedRate": 0.692,
+      "clauseCount": 65,
+      "anchorCounts": {
+        "quiet": 3,
+        "balanced": 8,
+        "aggressive": 12
+      },
+      "refs": [
+        "Bava Metzia 86b",
+        "Genesis 18",
+        "Ohr Yisrael, Kokhavei Ohr 8",
+        "Sanhedrin 65b"
+      ]
+    }
+  ]
+}

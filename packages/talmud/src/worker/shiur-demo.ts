@@ -4,14 +4,29 @@ import { keyForTranslate } from './cache-keys';
 import { savedRun, savedView } from './shiur-demo-cache';
 import { lookupGloss } from './word-glosses';
 
-const pages = new Set(['32a', '32b', '33a', '33b', '34a']);
+const ALLOWED_DAF_PAGES: Record<string, Set<string>> = {
+  Berakhot: new Set(['2a', '2b', '32a', '32b', '33a', '33b', '34a']),
+  'Bava Batra': new Set(['174a', '174b']),
+  Chagigah: new Set(['16a', '16b']),
+  Kiddushin: new Set(['4b', '5a', '11a', '11b']),
+  Makkot: new Set(['2a', '2b']),
+  Pesachim: new Set(['10a', '10b']),
+  Shabbat: new Set(['2a', '2b']),
+  Yoma: new Set(['76a', '76b']),
+};
+
+const pages = ALLOWED_DAF_PAGES.Berakhot;
+
 export function allowedDemoRead(path: string) {
   if (['/api/marks', '/api/enrichments', '/api/tractates'].includes(path)) return true;
   const match =
-    /^\/api\/(daf|marks|context|commentaries|links|checks|type-profiles)\/Berakhot\/(\d+[ab])$/.exec(
+    /^\/api\/(daf|marks|context|commentaries|links|checks|type-profiles)\/([^/]+)\/(\d+[ab])$/.exec(
       path,
     );
-  return !!match && pages.has(match[2]);
+  if (!match) return false;
+  const tractate = decodeURIComponent(match[2]);
+  const allowed = ALLOWED_DAF_PAGES[tractate];
+  return Boolean(allowed?.has(match[3]));
 }
 function language(value: string | null | undefined): ContentLang {
   return ['en', 'he', 'fr', 'es'].includes(value || '') ? (value as ContentLang) : 'en';

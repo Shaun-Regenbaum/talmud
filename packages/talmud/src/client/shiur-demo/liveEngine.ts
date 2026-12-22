@@ -1,0 +1,1009 @@
+/**
+ * Browser-native Sub-500ms Live Follow-Along Engine for demo.talmud.dev.
+ *
+ * Works identically for:
+ *   1. Realtime audio playback of any of the 20 shiurim (captures PCM directly from <audio>
+ *      via AudioContext.createMediaElementSource through the edge CORS audio proxy).
+ *   2. Live microphone ("My Voice") on any of the 20 shiurim OR any custom uploaded text.
+ *   3. User-uploaded local audio files (MP3/WAV/M4A) paired with custom text.
+ *
+ * Streams 16kHz PCM16 over WebSockets to `follow-along-edge` (TLV POP) using:
+ *   - `dual-dg-eu`: Cloudflare Flux (English, ~240ms) + Deepgram EU Hebrew (~168ms) + CF Clef-2
+ *   - `soniox-v4`:  Soniox Real-Time v4 (mixed Hebrew+English) + CF Clef-2
+ *   - `cf-flux`:    Cloudflare Edge Flux + phonetic Tier 0 + CF Clef-2
+ *
+ * Runs Tier 0 (<1ms Hebrew/Aramaic + phonetic matching) locally in browser RAM,
+ * Tier 1 (~212ms CF Clef-2) over fetch, and Tier 2 background contextual anchor detection
+ * honoring the user's chosen Anchor Sensitivity (`off | quiet | balanced | aggressive`).
+ */
+
+import {
+  type AnchorKind,
+  type AnchorSensitivity,
+  anchorThreshold,
+  type DemoContextualAnchor,
+  type DemoDocument,
+  type DemoSegment,
+  type HighlightState,
+  type LiveEngineId,
+} from './catalogTypes';
+
+const DEFAULT_EDGE_URL = 'https://follow-along-edge.402.workers.dev';
+const HEBREW_RE = /[\u0590-\u05ff]/;
+const HE_PREFIXES = new Set(['ב', 'ל', 'כ', 'מ', 'ו', 'ה', 'ש', 'ד']);
+const STOP_WORDS = new Set([
+  'את',
+  'על',
+  'אל',
+  'מן',
+  'כי',
+  'לא',
+  'לו',
+  'לה',
+  'אמר',
+  'אמרי',
+  'תנא',
+  'רב',
+  'רבי',
+  'אלא',
+  'הא',
+  'מאי',
+  'אי',
+  'וכו',
+  'the',
+  'and',
+  'that',
+  'this',
+  'with',
+  'from',
+  'have',
+  'they',
+  'what',
+  'when',
+  'where',
+  'which',
+  'would',
+  'could',
+  'about',
+  'there',
+  'their',
+  'into',
+  'says',
+  'said',
+  'gemara',
+  'rashi',
+]);
+
+const HE_TO_SKEL: Record<string, string> = {
+  ב: 'b',
+  ג: 'g',
+  ד: 'd',
+  ז: 's',
+  ח: 'k',
+  ט: 't',
+  כ: 'k',
+  ך: 'k',
+  ל: 'l',
+  מ: 'm',
+  ם: 'm',
+  נ: 'n',
+  ן: 'n',
+  ס: 's',
+  פ: 'p',
+  ף: 'p',
+  צ: 's',
+  ץ: 's',
+  ק: 'k',
+  ר: 'r',
+  ש: 's',
+  ת: 't',
+};
+
+const HE_READABLE: Record<string, string> = {
+  א: 'a',
+  ע: 'a',
+  ה: 'h',
+  ו: 'o',
+  י: 'i',
+  ב: 'b',
+  ג: 'g',
+  ד: 'd',
+  ז: 'z',
+  ח: 'ch',
+  ט: 't',
+  כ: 'k',
+  ך: 'ch',
+  ל: 'l',
+  מ: 'm',
+  ם: 'm',
+  נ: 'n',
+  ן: 'n',
+  ס: 's',
+  פ: 'p',
+  ף: 'f',
+  צ: 'tz',
+  ץ: 'tz',
+  ק: 'k',
+  ר: 'r',
+  ש: 'sh',
+  ת: 't',
+};
+
+function stripNikud(s: string): string {
+  return s.normalize('NFD').replace(/[\u0591-\u05c7]/g, '');
+}
+
+function normTokens(text: string): string[] {
+  return stripNikud(text)
+    .toLowerCase()
+    .replace(/[^\u0590-\u05ffa-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2);
+}
+
+function stripPrefix(tok: string): string {
+  return tok.length >= 4 && HEBREW_RE.test(tok) && HE_PREFIXES.has(tok[0]) ? tok.slice(1) : tok;
+}
+
+function heSkeleton(word: string): string {
+  let out = '';
+  for (const ch of word) {
+    const m = HE_TO_SKEL[ch];
+    if (m && out[out.length - 1] !== m) out += m;
+  }
+  return out;
+}
+
+function latinSkeleton(word: string): string {
+  const s = word
+    .toLowerCase()
+    .replace(/ph|f/g, 'p')
+    .replace(/v|w/g, 'b')
+    .replace(/ch|kh|ck|q|c|x/g, 'k')
+    .replace(/sh|ts|tz|z/g, 's')
+    .replace(/th/g, 't')
+    .replace(/[aeiouyh'\-\s]/g, '')
+    .replace(/[^a-z]/g, '');
+  let out = '';
+  for (const ch of s) if (out[out.length - 1] !== ch) out += ch;
+  return out;
+}
+
+function phraseHint(text: string): string {
+  return normTokens(text)
+    .map((tok) => {
+      if (!HEBREW_RE.test(tok)) return tok;
+      let out = '';
+      for (const ch of tok) out += HE_READABLE[ch] ?? '';
+      return out;
+    })
+    .join(' ');
+}
+
+function levCapped(a: string, b: string, maxDist = 1): number {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
+  const n = a.length;
+  const m = b.length;
+  let prev = Array.from({ length: m + 1 }, (_, j) => j);
+  let curr = new Array<number>(m + 1);
+  for (let i = 1; i <= n; i++) {
+    curr[0] = i;
+    let rowMin = i;
+    for (let j = 1; j <= m; j++) {
+      curr[j] = Math.min(
+        prev[j] + 1,
+        curr[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+      if (curr[j] < rowMin) rowMin = curr[j];
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[m];
+}
+
+function looseMatch(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length < 3 || b.length < 3) return false;
+  const s1 = stripPrefix(a);
+  const s2 = stripPrefix(b);
+  if (s1 === s2) return true;
+  if (s1.length >= 4 && s2.length >= 4 && levCapped(s1, s2, 1) <= 1) return true;
+  if (s1.length >= 6 && s2.length >= 6 && levCapped(s1, s2, 2) <= 2) return true;
+  return false;
+}
+
+interface FlatPhrase {
+  id: string;
+  docId: string;
+  seg: DemoSegment;
+  globalIdx: number;
+  text: string;
+  charRange: [number, number];
+  tokens: string[];
+  phoneticTokens: string[];
+  phoneticJoined: string;
+  hint: string;
+}
+
+function splitSegmentPhrases(docId: string, seg: DemoSegment, globalIdx: number): FlatPhrase[] {
+  const raw = seg.text;
+  if (!raw.trim()) return [];
+  const out: FlatPhrase[] = [];
+  // Split on natural punctuation clauses (keeping ~25–90 char chunks)
+  const parts = raw.split(/(?<=[.:;?!־])\s+/);
+  let cursor = 0;
+  let pIdx = 0;
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const start = raw.indexOf(trimmed, cursor);
+    const charStart = start >= 0 ? start : cursor;
+    const charEnd = Math.min(raw.length, charStart + trimmed.length);
+    cursor = charEnd;
+    const tokens = normTokens(trimmed);
+    const phoneticTokens = tokens
+      .filter((t) => HEBREW_RE.test(t) && !STOP_WORDS.has(t))
+      .flatMap((t) => {
+        const a = heSkeleton(t);
+        const b = heSkeleton(stripPrefix(t));
+        return a === b ? [a] : [a, b];
+      })
+      .filter((sk) => sk.length >= 3);
+    const phoneticJoined = tokens
+      .filter((t) => HEBREW_RE.test(t))
+      .map(heSkeleton)
+      .join('');
+    out.push({
+      id: `${seg.id}#${pIdx++}`,
+      docId,
+      seg,
+      globalIdx,
+      text: trimmed,
+      charRange: [charStart, charEnd],
+      tokens,
+      phoneticTokens,
+      phoneticJoined,
+      hint: phraseHint(trimmed),
+    });
+  }
+  if (out.length === 0) {
+    const tokens = normTokens(raw);
+    out.push({
+      id: `${seg.id}#0`,
+      docId,
+      seg,
+      globalIdx,
+      text: raw,
+      charRange: [0, raw.length],
+      tokens,
+      phoneticTokens: [],
+      phoneticJoined: '',
+      hint: phraseHint(raw),
+    });
+  }
+  return out;
+}
+
+export interface LiveUpdateEvent {
+  highlight: HighlightState;
+  tier: 'tier0' | 'clef-2';
+  latencyMs: number;
+  ref: string;
+  quote: string;
+}
+
+export interface LiveControllerOptions {
+  edgeUrl?: string;
+  engine: LiveEngineId;
+  documents: DemoDocument[];
+  title: string;
+  getSensitivity: () => AnchorSensitivity;
+  getAudioSec: () => number;
+  onStatus: (status: string) => void;
+  onCaption: (caption: string) => void;
+  onMatch: (ev: LiveUpdateEvent) => void;
+  onAnchor: (anchor: DemoContextualAnchor) => void;
+  onError: (msg: string) => void;
+}
+
+/** Downsample Float32 audio buffer to 16kHz mono PCM16 bytes. */
+function float32ToPcm16(input: Float32Array, fromRate: number, toRate = 16000): Uint8Array {
+  if (fromRate === toRate) {
+    const buf = new ArrayBuffer(input.length * 2);
+    const view = new DataView(buf);
+    for (let i = 0; i < input.length; i++) {
+      const s = Math.max(-1, Math.min(1, input[i]));
+      view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return new Uint8Array(buf);
+  }
+  const ratio = fromRate / toRate;
+  const outLen = Math.max(1, Math.floor(input.length / ratio));
+  const buf = new ArrayBuffer(outLen * 2);
+  const view = new DataView(buf);
+  for (let i = 0; i < outLen; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(input.length, Math.floor((i + 1) * ratio));
+    let sum = 0;
+    for (let j = start; j < end; j++) sum += input[j];
+    const avg = end > start ? sum / (end - start) : (input[start] ?? 0);
+    const s = Math.max(-1, Math.min(1, avg));
+    view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Uint8Array(buf);
+}
+
+export function edgeAudioProxyUrl(edgeUrl: string, rawAudioUrl: string): string {
+  if (rawAudioUrl.startsWith('blob:') || rawAudioUrl.startsWith('/')) return rawAudioUrl;
+  return `${edgeUrl.replace(/\/$/, '')}/api/audio-proxy?url=${encodeURIComponent(rawAudioUrl)}`;
+}
+
+export class BrowserLiveEngine {
+  private readonly opts: LiveControllerOptions;
+  private readonly edgeUrl: string;
+  private readonly segs: Array<{ docId: string; seg: DemoSegment; globalIdx: number }> = [];
+  private readonly phrases: FlatPhrase[] = [];
+  private readonly docFreq = new Map<string, number>();
+
+  private sockets: WebSocket[] = [];
+  private audioCleanup: (() => void) | null = null;
+  private closed = false;
+
+  private curSegId: string | null = null;
+  private curDocId: string | null = null;
+  private curPhraseId: string | null = null;
+  private curGlobalIdx = -1;
+  private curRef = '';
+  private curQuote = '';
+  private curCharRange: [number, number] | null = null;
+
+  private primaryTail = '';
+  private secondaryTail = '';
+  private committedFlux = '';
+  private activeFluxTurn = -1;
+  private lastFluxWords = 0;
+  private wordsSinceDecision = 0;
+  private lastDecisionAt = 0;
+  private lastTier0At = 0;
+  private decisionInFlight = false;
+  private lastAnchorAt = 0;
+  private anchorInFlight = false;
+  private anchorSeq = 0;
+  private committedDg = '';
+  private committedSoniox = '';
+
+  constructor(opts: LiveControllerOptions) {
+    this.opts = opts;
+    this.edgeUrl = (opts.edgeUrl ?? DEFAULT_EDGE_URL).replace(/\/$/, '');
+
+    let gIdx = 0;
+    for (const doc of opts.documents) {
+      for (const seg of doc.segments) {
+        this.segs.push({ docId: doc.id, seg, globalIdx: gIdx });
+        const ps = splitSegmentPhrases(doc.id, seg, gIdx);
+        for (const p of ps) {
+          this.phrases.push(p);
+          for (const st of new Set(p.tokens.map(stripPrefix))) {
+            this.docFreq.set(st, (this.docFreq.get(st) ?? 0) + 1);
+          }
+        }
+        gIdx += 1;
+      }
+    }
+  }
+
+  private collectHebrewTerms(limit: number): string[] {
+    const set = new Set<string>();
+    for (const p of this.phrases) {
+      for (const t of p.tokens) {
+        if (HEBREW_RE.test(t) && t.length >= 3 && !STOP_WORDS.has(t)) {
+          set.add(t);
+          if (set.size >= limit) return [...set];
+        }
+      }
+    }
+    return [...set];
+  }
+
+  private connectSockets(): Promise<void> {
+    const wsBase = this.edgeUrl.replace(/^http/, 'ws');
+    const engine = this.opts.engine;
+    const tasks: Promise<void>[] = [];
+
+    if (engine === 'dual-dg-eu' || engine === 'cf-flux') {
+      tasks.push(
+        new Promise<void>((resolve, reject) => {
+          const ws = new WebSocket(`${wsBase}/ws/flux?sample_rate=16000`);
+          this.sockets.push(ws);
+          const timer = setTimeout(() => reject(new Error('Cloudflare Flux WS timeout')), 10_000);
+          ws.onopen = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          ws.onerror = () => {
+            clearTimeout(timer);
+            reject(new Error('Cloudflare Flux WebSocket failed'));
+          };
+          ws.onmessage = (ev) => {
+            if (this.closed) return;
+            try {
+              const msg = JSON.parse(String(ev.data)) as {
+                turn_index?: number;
+                transcript?: string;
+              };
+              const full = (msg.transcript ?? '').trim();
+              if (!full) return;
+              const ti = typeof msg.turn_index === 'number' ? msg.turn_index : this.activeFluxTurn;
+              if (ti !== this.activeFluxTurn) {
+                if (this.activeFluxTurn >= 0 && this.primaryTail) {
+                  this.committedFlux = this.primaryTail.slice(-160);
+                }
+                this.activeFluxTurn = ti;
+                this.lastFluxWords = 0;
+              }
+              const wc = full.split(/\s+/).length;
+              this.wordsSinceDecision += Math.max(0, wc - this.lastFluxWords);
+              this.lastFluxWords = wc;
+              this.primaryTail =
+                `${this.committedFlux ? `${this.committedFlux} ` : ''}${full}`.slice(-380);
+              if (engine === 'cf-flux') this.opts.onCaption(full.slice(-130));
+              this.handleLiveUpdate(this.primaryTail, false);
+            } catch {
+              // ignore malformed frame
+            }
+          };
+        }),
+      );
+    }
+
+    if (engine === 'dual-dg-eu') {
+      const kts = this.collectHebrewTerms(20);
+      const qs = new URLSearchParams({ language: 'he', sample_rate: '16000' });
+      for (const k of kts) qs.append('keyterm', k);
+      tasks.push(
+        new Promise<void>((resolve, reject) => {
+          const ws = new WebSocket(`${wsBase}/ws/deepgram?${qs.toString()}`);
+          this.sockets.push(ws);
+          const timer = setTimeout(() => reject(new Error('Deepgram EU WS timeout')), 10_000);
+          ws.onopen = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          ws.onerror = () => {
+            clearTimeout(timer);
+            reject(new Error('Deepgram EU WebSocket failed'));
+          };
+          ws.onmessage = (ev) => {
+            if (this.closed) return;
+            try {
+              const msg = JSON.parse(String(ev.data)) as {
+                is_final?: boolean;
+                channel?: { alternatives?: Array<{ transcript?: string }> };
+              };
+              const tr = (msg.channel?.alternatives?.[0]?.transcript ?? '').trim();
+              if (!tr) return;
+              if (msg.is_final) this.committedDg = `${this.committedDg} ${tr}`.trim().slice(-1000);
+              const rolling = msg.is_final ? this.committedDg : `${this.committedDg} ${tr}`.trim();
+              this.secondaryTail = rolling.slice(-380);
+              const cap = `${this.primaryTail.slice(-70)} · ${tr.slice(-65)}`.trim();
+              this.opts.onCaption(cap);
+              this.handleLiveUpdate(this.secondaryTail, true);
+            } catch {
+              // ignore
+            }
+          };
+        }),
+      );
+    }
+
+    if (engine === 'soniox-v4') {
+      const heText = this.segs
+        .slice(0, 14)
+        .map((s) => s.seg.text)
+        .join(' ')
+        .slice(0, 2400);
+      const terms = this.collectHebrewTerms(150);
+      tasks.push(
+        new Promise<void>((resolve, reject) => {
+          const ws = new WebSocket(`${wsBase}/ws/soniox`);
+          this.sockets.push(ws);
+          const timer = setTimeout(() => reject(new Error('Soniox WS timeout')), 10_000);
+          ws.onopen = () => {
+            clearTimeout(timer);
+            ws.send(
+              JSON.stringify({
+                model: 'stt-rt-v4',
+                audio_format: 'pcm_s16le',
+                sample_rate: 16000,
+                num_channels: 1,
+                language_hints: ['en', 'he'],
+                enable_language_identification: true,
+                max_non_final_tokens_duration_ms: 400,
+                context: {
+                  general: [
+                    { key: 'domain', value: 'Torah and Talmud study class' },
+                    { key: 'topic', value: this.opts.title },
+                  ],
+                  text: heText,
+                  terms,
+                },
+              }),
+            );
+            resolve();
+          };
+          ws.onerror = () => {
+            clearTimeout(timer);
+            reject(new Error('Soniox WebSocket failed'));
+          };
+          ws.onmessage = (ev) => {
+            if (this.closed) return;
+            try {
+              const msg = JSON.parse(String(ev.data)) as {
+                tokens?: Array<{ text?: string; is_final?: boolean }>;
+              };
+              const toks = msg.tokens ?? [];
+              if (!toks.length) return;
+              let fin = '';
+              let nf = '';
+              for (const t of toks) {
+                if (t.is_final) fin += t.text ?? '';
+                else nf += t.text ?? '';
+              }
+              if (fin) this.committedSoniox = `${this.committedSoniox}${fin}`.slice(-1200);
+              const rolling = `${this.committedSoniox}${nf}`.trim();
+              if (!rolling) return;
+              const prevWords = this.primaryTail.split(/\s+/).length;
+              this.primaryTail = rolling.slice(-380);
+              this.wordsSinceDecision += Math.max(
+                1,
+                this.primaryTail.split(/\s+/).length - prevWords,
+              );
+              this.opts.onCaption(rolling.slice(-130));
+              this.handleLiveUpdate(this.primaryTail, false);
+            } catch {
+              // ignore
+            }
+          };
+        }),
+      );
+    }
+
+    return Promise.all(tasks).then(() => undefined);
+  }
+
+  private sendPcm(bytes: Uint8Array): void {
+    if (this.closed) return;
+    for (const ws of this.sockets) {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(bytes);
+      }
+    }
+  }
+
+  async startFromAudioElement(audioEl: HTMLAudioElement): Promise<void> {
+    this.opts.onStatus('Connecting live edge streams...');
+    await this.connectSockets();
+    if (this.closed) return;
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AudioCtx();
+    const src = ctx.createMediaElementSource(audioEl);
+    const proc = ctx.createScriptProcessor(2048, 1, 1);
+    src.connect(proc);
+    src.connect(ctx.destination);
+    proc.connect(ctx.destination);
+
+    proc.onaudioprocess = (ev) => {
+      if (this.closed || audioEl.paused) return;
+      const ch = ev.inputBuffer.getChannelData(0);
+      this.sendPcm(float32ToPcm16(ch, ctx.sampleRate, 16000));
+    };
+
+    this.audioCleanup = () => {
+      try {
+        proc.disconnect();
+        src.disconnect();
+        void ctx.close();
+      } catch {
+        // ignore
+      }
+    };
+    this.opts.onStatus('Live tracking active');
+  }
+
+  async startFromMicrophone(): Promise<void> {
+    this.opts.onStatus('Requesting microphone & connecting edge streams...');
+    const [stream] = await Promise.all([
+      navigator.mediaDevices.getUserMedia({ audio: true }),
+      this.connectSockets(),
+    ]);
+    if (this.closed) {
+      for (const t of stream.getTracks()) t.stop();
+      return;
+    }
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AudioCtx();
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(2048, 1, 1);
+    src.connect(proc);
+    proc.connect(ctx.destination);
+
+    proc.onaudioprocess = (ev) => {
+      if (this.closed) return;
+      const ch = ev.inputBuffer.getChannelData(0);
+      this.sendPcm(float32ToPcm16(ch, ctx.sampleRate, 16000));
+    };
+
+    this.audioCleanup = () => {
+      try {
+        proc.disconnect();
+        src.disconnect();
+        for (const t of stream.getTracks()) t.stop();
+        void ctx.close();
+      } catch {
+        // ignore
+      }
+    };
+    this.opts.onStatus('Live microphone active — read or explain any passage');
+  }
+
+  private matchTier0(text: string): FlatPhrase | null {
+    const tokens = normTokens(text.slice(-150)).slice(-10);
+    if (!tokens.length) return null;
+    const heToks = tokens.filter((t) => HEBREW_RE.test(t) && !STOP_WORDS.has(t));
+    const center = this.curGlobalIdx;
+
+    if (heToks.length > 0) {
+      let best: { phrase: FlatPhrase; score: number; matched: number } | null = null;
+      for (const p of this.phrases) {
+        let matched = 0;
+        let rare = 0;
+        let recency = 0;
+        for (let i = 0; i < heToks.length; i++) {
+          const sp = heToks[i];
+          if (p.tokens.some((src) => looseMatch(sp, src))) {
+            matched += 1;
+            const stem = stripPrefix(sp);
+            if ((this.docFreq.get(stem) ?? 10) <= 2 && stem.length >= 5) rare += 1;
+            recency += (i + 1) / heToks.length;
+          }
+        }
+        if (matched < 2 && rare === 0) continue;
+        // Never allow a single stray Hebrew word to jump out of the current segment or into Rashi
+        if (matched < 2 && center >= 0 && (p.seg.role === 'commentary' || p.globalIdx !== center)) {
+          continue;
+        }
+        let loc = 0;
+        if (center >= 0) {
+          const d = p.globalIdx - center;
+          if (d === 0) loc = 1.4;
+          else if (d > 0 && d <= 3) loc = 1.1;
+          else if (d < 0 && d >= -2) loc = 0.5;
+        }
+        const score = matched * 1.2 + rare * 1.6 + recency + loc;
+        if (!best || score > best.score) best = { phrase: p, score, matched };
+      }
+      if (!best) return null;
+      if (center >= 0 && Math.abs(best.phrase.globalIdx - center) > 6 && best.matched < 3) {
+        return null;
+      }
+      return best.phrase;
+    }
+
+    // Tier 0b: Phonetic consonant-skeleton match for Latin-script Flux
+    const skels = tokens
+      .slice(-8)
+      .filter((t) => !STOP_WORDS.has(t))
+      .map(latinSkeleton)
+      .filter((s) => s.length >= 3);
+    if (skels.length < 2) return null;
+
+    let best: { phrase: FlatPhrase; score: number; matched: number } | null = null;
+    for (const p of this.phrases) {
+      if (p.phoneticJoined.length < 3) continue;
+      let matched = 0;
+      for (const sk of skels) {
+        if (
+          p.phoneticTokens.some(
+            (pk) => sk === pk || (sk.length >= 4 && pk.length >= 4 && levCapped(sk, pk, 1) <= 1),
+          ) ||
+          (sk.length >= 4 && p.phoneticJoined.includes(sk))
+        ) {
+          matched += 1;
+        }
+      }
+      if (matched < 2) continue;
+      const loc = center >= 0 && Math.abs(p.globalIdx - center) <= 3 ? 1.2 : 0;
+      const score = matched * 1.5 + loc;
+      if (!best || score > best.score) best = { phrase: p, score, matched };
+    }
+    if (!best) return null;
+    if (center >= 0 && Math.abs(best.phrase.globalIdx - center) > 6 && best.matched < 3) {
+      return null;
+    }
+    return best.phrase;
+  }
+
+  private emitHighlight(p: FlatPhrase, tier: 'tier0' | 'clef-2', latencyMs: number): void {
+    this.curDocId = p.docId;
+    this.curSegId = p.seg.id;
+    this.curPhraseId = p.id;
+    this.curGlobalIdx = p.globalIdx;
+    this.curRef = p.seg.ref;
+    this.curQuote = p.text;
+    this.curCharRange = p.charRange;
+
+    const highlight: HighlightState = {
+      region: {
+        docId: p.docId,
+        segmentId: p.seg.id,
+        ref: p.seg.ref,
+        charRange: null,
+        quote: p.seg.text.slice(0, 90),
+        state: 'active',
+      },
+      focus: {
+        docId: p.docId,
+        segmentId: p.seg.id,
+        ref: p.seg.ref,
+        charRange: p.charRange,
+        quote: p.text,
+        state: 'active',
+      },
+    };
+    this.opts.onMatch({ highlight, tier, latencyMs, ref: p.seg.ref, quote: p.text });
+  }
+
+  private handleLiveUpdate(buf: string, isSecondary: boolean): void {
+    const now = Date.now();
+    const t0 = performance.now();
+    const hit = this.matchTier0(buf);
+    if (hit && (hit.id !== this.curPhraseId || now - this.lastTier0At > 1600)) {
+      this.lastTier0At = now;
+      this.wordsSinceDecision = 0;
+      this.emitHighlight(hit, 'tier0', Math.max(1, Math.round(performance.now() - t0)));
+    }
+
+    if (!isSecondary) {
+      const spoken = this.secondaryTail
+        ? `${this.secondaryTail.slice(-140)} | LIVE: ${this.primaryTail.slice(-140)}`.trim()
+        : this.primaryTail.slice(-220).trim();
+      if (
+        !this.decisionInFlight &&
+        now - this.lastDecisionAt >= 1100 &&
+        now - this.lastTier0At >= 800 &&
+        this.wordsSinceDecision >= 3 &&
+        spoken.split(/\s+/).length >= 4
+      ) {
+        void this.runTier1Clef2(spoken);
+      }
+
+      // Tier 2: Background live contextual anchor check (respects Anchor Sensitivity!)
+      const sens = this.opts.getSensitivity();
+      if (
+        sens !== 'off' &&
+        !this.anchorInFlight &&
+        now - this.lastAnchorAt >=
+          (sens === 'aggressive' ? 4500 : sens === 'balanced' ? 7500 : 11000) &&
+        spoken.length > 50
+      ) {
+        void this.runTier2AnchorCheck(spoken, sens);
+      }
+    }
+  }
+
+  private selectWindowPhrases(): {
+    localSegs: Array<{ docId: string; seg: DemoSegment; globalIdx: number }>;
+    winPhrases: FlatPhrase[];
+  } {
+    const center = this.curGlobalIdx;
+    let localSegs: typeof this.segs;
+    if (center < 0 || this.segs.length <= 16) {
+      const m = this.segs.filter((s) => s.seg.role !== 'commentary').slice(0, 12);
+      const r = this.segs.filter((s) => s.seg.role === 'commentary').slice(0, 6);
+      localSegs = [...m, ...r];
+    } else {
+      const picked = new Set<string>();
+      localSegs = [];
+      for (const s of this.segs) {
+        if (s.globalIdx >= center - 2 && s.globalIdx <= center + 4) {
+          picked.add(s.seg.id);
+          localSegs.push(s);
+        }
+      }
+      const mains = this.segs.filter((s) => s.seg.role !== 'commentary');
+      const comms = this.segs.filter((s) => s.seg.role === 'commentary');
+      if (comms.length > 0) {
+        const cur = this.segs[center];
+        const mPos = cur
+          ? Math.max(
+              0,
+              mains.findIndex((x) => x.seg.id === cur.seg.id),
+            )
+          : 0;
+        const frac = mains.length > 1 ? mPos / (mains.length - 1) : 0;
+        const cMid = Math.round(frac * (comms.length - 1));
+        for (const c of comms.slice(Math.max(0, cMid - 3), cMid + 5)) {
+          if (!picked.has(c.seg.id) && localSegs.length < 16) {
+            picked.add(c.seg.id);
+            localSegs.push(c);
+          }
+        }
+      }
+    }
+    const segSet = new Set(localSegs.map((s) => s.seg.id));
+    const winPhrases = this.phrases.filter((p) => segSet.has(p.seg.id)).slice(0, 55);
+    return { localSegs, winPhrases };
+  }
+
+  private async runTier1Clef2(spoken: string): Promise<void> {
+    this.decisionInFlight = true;
+    this.lastDecisionAt = Date.now();
+    this.wordsSinceDecision = 0;
+
+    try {
+      const { localSegs, winPhrases } = this.selectWindowPhrases();
+      const criteria: Record<string, string | null> = {
+        NONE: 'Silence, off-topic banter, or unrelated speech.',
+      };
+      for (const p of winPhrases) criteria[p.id] = null;
+
+      const t0 = performance.now();
+      const resp = await fetch(`${this.edgeUrl}/api/clef`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: '@cf/cloudflare/clef-2',
+          state: {
+            cur_seg: this.curSegId,
+            cur_phrase: this.curPhraseId,
+            spoken,
+            en: localSegs
+              .filter((s) => s.seg.altText)
+              .map((s) => `${s.seg.id}: ${(s.seg.altText ?? '').slice(0, 180)}`),
+            phrases: winPhrases.map((p) => `${p.id}|${p.text}|${p.hint}`),
+          },
+          questions: {
+            phrase: {
+              type: 'choice',
+              instructions:
+                'Match the end of `spoken` (live class mixing English with Hebrew/Aramaic) to the single phrase ID in `phrases` being read, translated, or explained right now. Use `en` for English explanations. Prefer staying near `cur_seg`/`cur_phrase` or advancing smoothly. Pick NONE only if completely unrelated.',
+              criteria,
+            },
+          },
+        }),
+      });
+      if (!resp.ok || this.closed) return;
+      const data = (await resp.json()) as {
+        result?: {
+          answers?: {
+            phrase?: { choice?: string; probabilities?: Record<string, number> };
+          };
+        };
+      };
+      const dt = Math.round(performance.now() - t0);
+      const ans = data.result?.answers?.phrase;
+      const ch = ans?.choice ?? 'NONE';
+      const prob = ans?.probabilities?.[ch] ?? 0;
+      if (ch !== 'NONE' && prob >= 0.24) {
+        const hit = winPhrases.find((p) => p.id === ch);
+        if (hit) this.emitHighlight(hit, 'clef-2', dt);
+      }
+    } catch {
+      // swallow transient network error during live stream
+    } finally {
+      this.decisionInFlight = false;
+    }
+  }
+
+  private async runTier2AnchorCheck(spoken: string, sens: AnchorSensitivity): Promise<void> {
+    this.anchorInFlight = true;
+    this.lastAnchorAt = Date.now();
+    try {
+      const resp = await fetch(`${this.edgeUrl}/api/clef`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: '@cf/cloudflare/clef-2',
+          state: { spoken, ref: this.curRef, quote: this.curQuote.slice(0, 90) },
+          questions: {
+            kind: {
+              type: 'choice',
+              instructions:
+                'Does this live speech introduce a novel concept, technical Hebrew/Aramaic term, named sage/person, legal rule, or outside source citation worth attaching a contextual note to? Pick none for routine continuation.',
+              criteria: {
+                concept: 'Novel conceptual distinction or main idea worth a short note.',
+                term: 'Unfamiliar technical, legal, or Aramaic/Hebrew term worth defining.',
+                person: 'Named sage, rabbi, or commentator.',
+                outside_source:
+                  'Cites a verse, Mishnah, Gemara, or commentary outside the current line.',
+                legal_rule: 'States a halachic or legal rule / dispute.',
+                story_background: 'Historical or narrative background.',
+                none: 'Routine continuation — no anchor needed.',
+              },
+            },
+          },
+        }),
+      });
+      if (!resp.ok || this.closed) return;
+      const data = (await resp.json()) as {
+        result?: {
+          answers?: {
+            kind?: { choice?: string; probabilities?: Record<string, number> };
+          };
+        };
+      };
+      const ans = data.result?.answers?.kind;
+      const probs = ans?.probabilities ?? {};
+      const noneProb = probs.none ?? 1;
+      const anchorScore = Number(Math.max(0, Math.min(0.99, 1 - noneProb)).toFixed(2));
+      const threshold = anchorThreshold(sens);
+      if (anchorScore < threshold) return;
+
+      let bestKind: AnchorKind = 'concept';
+      let bestP = -1;
+      for (const k of [
+        'concept',
+        'term',
+        'person',
+        'outside_source',
+        'legal_rule',
+        'story_background',
+      ] as AnchorKind[]) {
+        if ((probs[k] ?? 0) > bestP) {
+          bestP = probs[k] ?? 0;
+          bestKind = k;
+        }
+      }
+
+      const audioSec = this.opts.getAudioSec();
+      const seq = ++this.anchorSeq;
+      const snippet = spoken.split(/\s+/).slice(-14).join(' ');
+      this.opts.onAnchor({
+        id: `live-anc-${seq}`,
+        clauseId: seq,
+        audioStart: audioSec,
+        audioEnd: audioSec + 12,
+        kind: bestKind,
+        score: anchorScore,
+        term: this.curRef || 'Live context',
+        title: `Live ${bestKind.replace('_', ' ')} spot (${Math.round(anchorScore * 100)}%)`,
+        body: `"${snippet}"`,
+        docId: this.curDocId ?? undefined,
+        segmentId: this.curSegId ?? undefined,
+        ref: this.curRef || undefined,
+        quote: this.curQuote.slice(0, 90) || undefined,
+        charRange: this.curCharRange,
+        liveDetected: true,
+      });
+    } catch {
+      // non-blocking sidecar
+    } finally {
+      this.anchorInFlight = false;
+    }
+  }
+
+  close(): void {
+    this.closed = true;
+    this.audioCleanup?.();
+    this.audioCleanup = null;
+    for (const ws of this.sockets) {
+      try {
+        ws.close();
+      } catch {
+        // ignore
+      }
+    }
+    this.sockets = [];
+  }
+}

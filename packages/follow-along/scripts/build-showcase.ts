@@ -113,6 +113,7 @@ function labelForMatcher(m: MatcherBackend): { label: string; shortLabel: string
     case 'jev':
       return { label: 'Fast · TypeSafe Jev', shortLabel: 'Jev', badge: 'system-1' };
     case 'clef-2':
+    case 'edge-clef-2':
       return { label: 'Fast · Cloudflare Clef-2', shortLabel: 'Clef-2', badge: 'system-1' };
     case 'clef-flash':
       return { label: 'Fast · Cloudflare Clef-flash', shortLabel: 'Clef-flash', badge: 'system-1' };

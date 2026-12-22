@@ -205,6 +205,7 @@ export async function runAsyncAlignment(
   const isDecisionModel =
     matcher === 'jev' ||
     matcher === 'clef-2' ||
+    matcher === 'edge-clef-2' ||
     matcher === 'clef-flash' ||
     matcher === 'gemini-decision-2';
 

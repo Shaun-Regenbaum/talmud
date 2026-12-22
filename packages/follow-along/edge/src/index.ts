@@ -1,11 +1,14 @@
 /**
- * Follow-Along Cloudflare Edge Worker (Workers AI binding).
+ * Follow-Along Cloudflare Edge Worker (Workers AI binding + live ASR WS proxies).
  *
  * Exposes low-latency edge endpoints directly on Cloudflare's nearest POP (e.g. TLV):
- *   GET  /health       — confirms POP (`colo`) and health
- *   GET  /ws/nova3     — real-time WebSocket stream to `@cf/deepgram/nova-3`
- *   GET  /ws/flux      — real-time WebSocket stream to `@cf/deepgram/flux`
- *   POST /api/clef     — single-pass `@cf/cloudflare/clef-flash`, `clef-2`, or `clef-omni` (audio/text)
+ *   GET  /health            — confirms POP (`colo`) and live ASR capabilities
+ *   GET  /ws/nova3          — real-time WebSocket stream to `@cf/deepgram/nova-3`
+ *   GET  /ws/flux           — real-time WebSocket stream to `@cf/deepgram/flux`
+ *   GET  /ws/deepgram       — real-time WebSocket proxy to Deepgram EU (`api.eu.deepgram.com`)
+ *   GET  /ws/soniox         — real-time WebSocket proxy to Soniox (`stt-rt.soniox.com` / EU)
+ *   GET  /api/audio-proxy   — allowlisted CORS MP3 proxy for browser AudioContext live streaming
+ *   POST /api/clef          — single-pass `@cf/cloudflare/clef-flash`, `clef-2`, or `clef-omni`
  */
 
 interface Env {
@@ -17,6 +20,9 @@ interface Env {
     ) => Promise<unknown>;
   };
   EDGE_KEY?: string;
+  DEEPGRAM_API_KEY?: string;
+  SONIOX_API_KEY?: string;
+  SONIOX_WS_URL?: string;
 }
 
 const ALLOWED_CLEF_MODELS = new Set([
@@ -24,6 +30,13 @@ const ALLOWED_CLEF_MODELS = new Set([
   '@cf/cloudflare/clef-2',
   '@cf/cloudflare/clef-omni',
   '@cf/cloudflare/clef',
+]);
+
+const ALLOWED_AUDIO_HOSTS = new Set([
+  'media.ou.org',
+  'download.yutorah.org',
+  'media.rabbisilber.com',
+  'lakewoodafyomi.appspot.com',
 ]);
 
 function checkAuth(request: Request, env: Env, url: URL): boolean {
@@ -53,7 +66,7 @@ export default {
         status: 204,
         headers: {
           'access-control-allow-origin': '*',
-          'access-control-allow-headers': 'content-type, x-edge-key',
+          'access-control-allow-headers': 'content-type, x-edge-key, range',
           'access-control-allow-methods': 'GET, POST, OPTIONS',
         },
       });
@@ -64,7 +77,13 @@ export default {
     const colo = cf?.colo ?? 'unknown';
 
     if (url.pathname === '/health') {
-      return json({ ok: true, colo, country: cf?.country ?? 'unknown' });
+      return json({
+        ok: true,
+        colo,
+        country: cf?.country ?? 'unknown',
+        deepgramReady: Boolean(env.DEEPGRAM_API_KEY),
+        sonioxReady: Boolean(env.SONIOX_API_KEY),
+      });
     }
 
     if (!checkAuth(request, env, url)) {
@@ -109,7 +128,84 @@ export default {
       }
     }
 
-    // 3. Direct Workers AI binding call to Clef-flash / Clef-2 / Clef-omni
+    // 3. Live WebSocket proxy to Deepgram Europe (`api.eu.deepgram.com`)
+    if (url.pathname === '/ws/deepgram') {
+      if (!env.DEEPGRAM_API_KEY) {
+        return json({ error: 'DEEPGRAM_API_KEY not configured on edge worker' }, 503);
+      }
+      const upstream = new URL('https://api.eu.deepgram.com/v1/listen');
+      upstream.searchParams.set('model', url.searchParams.get('model') ?? 'nova-3');
+      upstream.searchParams.set('language', url.searchParams.get('language') ?? 'he');
+      upstream.searchParams.set('encoding', 'linear16');
+      upstream.searchParams.set('sample_rate', url.searchParams.get('sample_rate') ?? '16000');
+      upstream.searchParams.set('channels', '1');
+      upstream.searchParams.set('interim_results', 'true');
+      upstream.searchParams.set('smart_format', 'true');
+      upstream.searchParams.set('endpointing', '200');
+      for (const kt of url.searchParams.getAll('keyterm').slice(0, 25)) {
+        if (kt.trim()) upstream.searchParams.append('keyterm', kt.trim());
+      }
+      return fetch(upstream.toString(), {
+        headers: {
+          Upgrade: 'websocket',
+          Authorization: `Token ${env.DEEPGRAM_API_KEY}`,
+        },
+      });
+    }
+
+    // 4. Live WebSocket proxy to Soniox (`stt-rt.soniox.com` or EU via env.SONIOX_WS_URL)
+    if (url.pathname === '/ws/soniox') {
+      if (!env.SONIOX_API_KEY) {
+        return json({ error: 'SONIOX_API_KEY not configured on edge worker' }, 503);
+      }
+      const target = (env.SONIOX_WS_URL?.trim() || 'https://stt-rt.soniox.com/transcribe-websocket')
+        .replace(/^wss:/, 'https:')
+        .replace(/^ws:/, 'http:');
+      return fetch(target, {
+        headers: {
+          Upgrade: 'websocket',
+          Authorization: `Bearer ${env.SONIOX_API_KEY}`,
+        },
+      });
+    }
+
+    // 5. Allowlisted CORS audio proxy for live browser AudioContext streaming
+    if (request.method === 'GET' && url.pathname === '/api/audio-proxy') {
+      const targetRaw = url.searchParams.get('url') ?? '';
+      let targetUrl: URL;
+      try {
+        targetUrl = new URL(targetRaw);
+      } catch {
+        return json({ error: 'Invalid audio url' }, 400);
+      }
+      if (targetUrl.protocol !== 'https:' || !ALLOWED_AUDIO_HOSTS.has(targetUrl.hostname)) {
+        return json({ error: 'Audio host not allowlisted' }, 403);
+      }
+      const reqHeaders = new Headers();
+      const range = request.headers.get('range');
+      if (range) reqHeaders.set('range', range);
+      const upstream = await fetch(targetUrl.toString(), { headers: reqHeaders });
+      const resHeaders = new Headers();
+      for (const h of [
+        'content-type',
+        'content-length',
+        'content-range',
+        'accept-ranges',
+        'etag',
+      ]) {
+        const v = upstream.headers.get(h);
+        if (v) resHeaders.set(h, v);
+      }
+      resHeaders.set('access-control-allow-origin', '*');
+      resHeaders.set(
+        'access-control-expose-headers',
+        'content-length, content-range, accept-ranges',
+      );
+      resHeaders.set('cache-control', 'public, max-age=3600');
+      return new Response(upstream.body, { status: upstream.status, headers: resHeaders });
+    }
+
+    // 6. Direct Workers AI binding call to Clef-flash / Clef-2 / Clef-omni
     if (request.method === 'POST' && url.pathname === '/api/clef') {
       const body = (await request.json()) as {
         model?: string;

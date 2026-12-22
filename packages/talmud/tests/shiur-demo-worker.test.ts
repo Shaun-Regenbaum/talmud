@@ -15,8 +15,10 @@ function bindings(calls: Request[]) {
 describe('read-only full reader demo', () => {
   it('only exposes bounded public reader reads', () => {
     expect(allowedDemoRead('/api/daf/Berakhot/33a')).toBe(true);
+    expect(allowedDemoRead('/api/daf/Kiddushin/11a')).toBe(true);
+    expect(allowedDemoRead('/api/daf/Bava%20Batra/174a')).toBe(true);
     expect(allowedDemoRead('/api/admin/keys')).toBe(false);
-    expect(allowedDemoRead('/api/daf/Shabbat/2a')).toBe(false);
+    expect(allowedDemoRead('/api/daf/Nazir/2a')).toBe(false);
   });
   it('never forwards generation, writes, or a supplied cache key', async () => {
     const calls: Request[] = [];

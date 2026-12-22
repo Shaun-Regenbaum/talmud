@@ -60,7 +60,7 @@ export const BENCHMARK_CORPUS: readonly BenchmarkShiur[] = [
     soferId: '9aa1821a-d026-4f38-8639-b548565b16e2',
     audioUrl:
       'https://lakewoodafyomi.appspot.com/m4/CAIQ0LiUVhogYMpouF7l4wXzjgfLImDEDVSuDi4BcIpuzbWPvya5F5siIOHLI-htXrQYm1k5em807CiCgAC1RdByYmxBKIVygiCjKh9hdWQvby9DaGFnaWdhaCAxNmJfNjQyMDY5MTQubXAz/Chagigah%2016b_64206914.mp3',
-    knownRefs: ['Chagigah 16a', 'Chagigah 16b'],
+    knownRefs: ['Chagigah 16b'],
     includeRashi: true,
   },
   {

@@ -8,15 +8,16 @@ import '../src/client/styles.css';
 import { render } from '@solidjs/web';
 import { Errored } from 'solid-js';
 import { t } from '../src/client/i18n';
-import { ShiurDemo } from '../src/client/shiur-demo/ShiurDemo';
+import { FollowAlongHub } from '../src/client/shiur-demo/FollowAlongHub';
 import '../src/client/shiur-demo/demo.css';
+import '../src/client/shiur-demo/hub.css';
 
 const root = document.getElementById('root');
 if (root)
   render(
     () => (
       <Errored fallback={<p role="alert">{t('shiur.error')}</p>}>
-        <ShiurDemo />
+        <FollowAlongHub />
       </Errored>
     ),
     root,
