@@ -35,6 +35,7 @@ import { HebraizedWithRabbis } from '../rabbiLinks';
 export const ACCENTS = {
   argument: 'var(--accent)',
   'argument-overview': 'var(--accent)',
+  'argument-map': '#3c6e8c',
   'daf-background': INK.umber,
   tidbit: INK.teal,
   questions: '#8a5a2b',
@@ -62,6 +63,8 @@ export function kindLabelKey(kind: SidebarKind): CatalogKey {
       return 'sidebar.kind.argument';
     case 'argument-overview':
       return 'sidebar.kind.argument-overview';
+    case 'argument-map':
+      return 'sidebar.kind.argument-map';
     case 'daf-background':
       return 'sidebar.kind.daf-background';
     case 'tidbit':

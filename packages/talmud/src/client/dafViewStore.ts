@@ -457,3 +457,20 @@ export function dafViewPieceResult(
   const piece = v.pieces[`${producerId}::${instanceId}`];
   return piece ? synthRunResult(piece) : undefined;
 }
+
+/** Return every cached piece for a given producerId in the loaded view (both
+ *  whole-daf and per-instance `producerId::*` entries). */
+export function dafViewPiecesByProducer(
+  producerId: string,
+  tractate: string,
+  page: string,
+  lang: ContentLang,
+): DafViewPiece[] {
+  const v = view();
+  if (!v || v.key !== dafKey(tractate, page, lang)) return [];
+  const out: DafViewPiece[] = [];
+  for (const piece of Object.values(v.pieces)) {
+    if (piece.producerId === producerId) out.push(piece);
+  }
+  return out;
+}

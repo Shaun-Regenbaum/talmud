@@ -34,11 +34,10 @@ export interface GutterItem {
   atEdge: boolean;
 }
 
-/** Per-kind side. Left holds argument + pesuk + halacha; the right gutter
- *  handles chart + aggadata + yerushalmi + rishonim. The overlay buckets items
- *  by this. */
-export function gutterSideFor(kind: GutterKind): GutterSide {
-  return kind === 'argument' || kind === 'pesuk' || kind === 'halacha' ? 'left' : 'right';
+/** Per-kind side. All note icons sit cleanly in the right-hand gutter so the
+ *  left edge of the Gemara belongs exclusively to the stepped section spine. */
+export function gutterSideFor(_kind: GutterKind): GutterSide {
+  return 'right';
 }
 
 export interface GutterIconsProps {
