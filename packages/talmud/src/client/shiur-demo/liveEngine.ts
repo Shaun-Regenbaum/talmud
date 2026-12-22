@@ -362,8 +362,24 @@ export function edgeAudioProxyUrl(edgeUrl: string, rawAudioUrl: string): string 
   return `${edgeUrl.replace(/\/$/, '')}/api/audio-proxy?url=${encodeURIComponent(rawAudioUrl)}`;
 }
 
+/** Auto-pick the fastest accurate live engine for the loaded documents:
+ *  - Any Hebrew/Aramaic text -> Soniox EU v4 (~0.96s, full Hebrew+English)
+ *  - English-only documents  -> CF Edge Flux (~0.49s, runs on nearest Cloudflare POP)
+ */
+export function resolveLiveEngine(
+  engine: LiveEngineId,
+  documents: DemoDocument[],
+): Exclude<LiveEngineId, 'auto'> {
+  if (engine !== 'auto') return engine;
+  const hasHebrew = documents.some(
+    (d) => d.language === 'he' || d.segments.some((s) => HEBREW_RE.test(s.text)),
+  );
+  return hasHebrew ? 'soniox-v4' : 'cf-flux';
+}
+
 export class BrowserLiveEngine {
   private readonly opts: LiveControllerOptions;
+  private readonly resolvedEngine: Exclude<LiveEngineId, 'auto'>;
   private readonly edgeUrl: string;
   private readonly segs: Array<{
     docId: string;
@@ -406,6 +422,7 @@ export class BrowserLiveEngine {
 
   constructor(opts: LiveControllerOptions) {
     this.opts = opts;
+    this.resolvedEngine = resolveLiveEngine(opts.engine, opts.documents);
     this.edgeUrl = (opts.edgeUrl ?? DEFAULT_EDGE_URL).replace(/\/$/, '');
 
     // Identify main pages first so commentaries (like Rashi on Kiddushin 11a) attach to their page
@@ -555,7 +572,7 @@ export class BrowserLiveEngine {
 
   private connectSockets(): Promise<void> {
     const wsBase = this.edgeUrl.replace(/^http/, 'ws');
-    const engine = this.opts.engine;
+    const engine = this.resolvedEngine;
     const tasks: Promise<void>[] = [];
 
     if (engine === 'dual-dg-eu' || engine === 'cf-flux') {

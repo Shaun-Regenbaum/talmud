@@ -9,7 +9,7 @@ export type AnchorKind =
   | 'story_background';
 export type AnchorSensitivity = 'off' | 'quiet' | 'balanced' | 'aggressive';
 export type PlayMode = 'async' | 'realtime' | 'mic';
-export type LiveEngineId = 'dual-dg-eu' | 'soniox-v4' | 'cf-flux';
+export type LiveEngineId = 'auto' | 'dual-dg-eu' | 'soniox-v4' | 'cf-flux';
 
 export interface HighlightSpan {
   docId: string;

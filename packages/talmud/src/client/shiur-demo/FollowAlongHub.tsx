@@ -44,7 +44,7 @@ import {
   IconStop,
   IconUpload,
 } from './icons';
-import { BrowserLiveEngine, edgeAudioProxyUrl } from './liveEngine';
+import { BrowserLiveEngine, edgeAudioProxyUrl, resolveLiveEngine } from './liveEngine';
 import { ShiurDemo } from './ShiurDemo';
 import { TanachPageView } from './TanachPageView';
 import { TzuratHaDafView } from './TzuratHaDafView';
@@ -130,7 +130,7 @@ export function FollowAlongHub() {
   // Mode & anchor controls
   const [playMode, setPlayMode] = createSignal<PlayMode>('async');
   const [sensitivity, setSensitivity] = createSignal<AnchorSensitivity>('balanced');
-  const [liveEngineId, setLiveEngineId] = createSignal<LiveEngineId>('soniox-v4');
+  const [liveEngineId, setLiveEngineId] = createSignal<LiveEngineId>('auto');
   const [showEnglish, setShowEnglish] = createSignal(false);
   const [anchorDrawerOpen, setAnchorDrawerOpen] = createSignal(false);
   const [activeAnchor, setActiveAnchor] = createSignal<DemoContextualAnchor | null>(null);
@@ -809,13 +809,18 @@ export function FollowAlongHub() {
                         }
                       }}
                     >
-                      <option value="soniox-v4">
-                        Soniox EU v4 Hebrew + CF Clef-2 (~0.96s · Default)
+                      <option value="auto">
+                        Auto (
+                        {resolveLiveEngine('auto', item().documents) === 'cf-flux'
+                          ? 'CF Edge Flux · ~0.49s English'
+                          : 'Soniox EU v4 · ~0.96s Hebrew'}
+                        )
                       </option>
+                      <option value="soniox-v4">Soniox EU v4 Hebrew + CF Clef-2 (~0.96s)</option>
+                      <option value="cf-flux">CF Edge Flux + Clef-2 (~0.49s · English)</option>
                       <option value="dual-dg-eu">
-                        Dual-Stream (CF Flux + Deepgram EU He · ~488ms)
+                        Dual-Stream (CF Flux + Deepgram EU He · ~0.49s)
                       </option>
-                      <option value="cf-flux">CF Edge Flux + Clef-2 (~487ms · English)</option>
                     </select>
                     <Show when={playMode() === 'mic'}>
                       <button
