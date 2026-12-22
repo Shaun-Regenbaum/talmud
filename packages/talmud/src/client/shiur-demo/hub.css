@@ -173,6 +173,17 @@
   color: #5b3b00;
   font-family: var(--font-mono, monospace);
 }
+.fa-pill.muted {
+  background: var(--surface-sunk, #efeae0);
+  color: var(--muted, #6e695f);
+  font-family: var(--font-mono, monospace);
+}
+.fa-intro-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
 .fa-mono {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 11.5px;

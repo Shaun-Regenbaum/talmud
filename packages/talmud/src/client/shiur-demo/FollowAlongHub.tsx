@@ -243,6 +243,26 @@ export function FollowAlongHub() {
     return findClauseAt(it.clauses, curTime());
   });
 
+  const firstMatchClause = createMemo<DemoClause | null>(() => {
+    const it = activeItem();
+    if (!it) return null;
+    return (
+      it.clauses.find((c) => Boolean(c.highlight?.focus || c.highlight?.region || c.match)) ?? null
+    );
+  });
+
+  const nextMatchClause = createMemo<DemoClause | null>(() => {
+    const it = activeItem();
+    if (!it || playMode() !== 'async') return null;
+    const t = curTime();
+    return (
+      it.clauses.find(
+        (c) =>
+          c.audioStart > t + 0.5 && Boolean(c.highlight?.focus || c.highlight?.region || c.match),
+      ) ?? null
+    );
+  });
+
   const activeHighlight = createMemo<HighlightState | null>(() => {
     if (playMode() === 'async') {
       return currentAsyncClause()?.highlight ?? null;
@@ -1016,7 +1036,53 @@ export function FollowAlongHub() {
                         ? (currentAsyncClause()?.raw ?? 'Press Play to follow along on the page.')
                         : liveCaption() || 'Press Play to stream live audio to the edge matcher.'}
                     </span>
-                    <Show when={activeHighlight()?.focus?.ref ?? activeHighlight()?.region?.ref}>
+                    <Show
+                      when={activeHighlight()?.focus?.ref ?? activeHighlight()?.region?.ref}
+                      fallback={
+                        <Show when={playMode() === 'async'}>
+                          <div class="fa-intro-hint">
+                            <Show
+                              when={
+                                firstMatchClause() &&
+                                curTime() < (firstMatchClause()?.audioStart ?? 0)
+                              }
+                              fallback={
+                                <Show
+                                  when={nextMatchClause()}
+                                  fallback={
+                                    <span class="fa-pill muted">Commentary / off-page</span>
+                                  }
+                                >
+                                  {(nxt) => (
+                                    <>
+                                      <span class="fa-pill muted">Outside text</span>
+                                      <button
+                                        type="button"
+                                        class="fa-btn sm"
+                                        onClick={() => seekTo(nxt().audioStart + 0.1)}
+                                      >
+                                        Next match {fmtSec(nxt().audioStart)} →
+                                      </button>
+                                    </>
+                                  )}
+                                </Show>
+                              }
+                            >
+                              <span class="fa-pill muted">
+                                Intro · Text begins at {fmtSec(firstMatchClause()!.audioStart)}
+                              </span>
+                              <button
+                                type="button"
+                                class="fa-btn sm primary"
+                                onClick={() => seekTo(firstMatchClause()!.audioStart + 0.1)}
+                              >
+                                Skip intro →
+                              </button>
+                            </Show>
+                          </div>
+                        </Show>
+                      }
+                    >
                       {(ref) => <span class="fa-pill active-ref">{ref()}</span>}
                     </Show>
                   </div>
