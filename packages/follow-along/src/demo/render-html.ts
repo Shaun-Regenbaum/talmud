@@ -1616,6 +1616,8 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
                   ).join('')}
                 </select>
                 <select class="model-select" id="engineSelect" title="Live streaming engine">
+                  <option value="dual-dg-eu" \${state.live.engine === 'dual-dg-eu' ? 'selected' : ''}>Dual-Stream (CF Flux + Deepgram EU He + Clef-2)</option>
+                  <option value="dg-eu-multi" \${state.live.engine === 'dg-eu-multi' ? 'selected' : ''}>Deepgram EU Nova-3 (multi) + CF Clef-2</option>
                   <option value="dual-stream" \${state.live.engine === 'dual-stream' ? 'selected' : ''}>Dual-Stream (CF Flux + Soniox v4 + Clef-2)</option>
                   <option value="soniox-clef2" \${state.live.engine === 'soniox-clef2' ? 'selected' : ''}>Soniox v4 (Hebrew) + CF Clef-2</option>
                   <option value="openai-clef2" \${state.live.engine === 'openai-clef2' ? 'selected' : ''}>OpenAI Live (Hebrew) + CF Clef-2</option>

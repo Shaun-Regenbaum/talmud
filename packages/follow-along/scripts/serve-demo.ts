@@ -32,6 +32,7 @@ import { loadPlainText } from '../src/loaders/plain.ts';
 import { loadSefariaRefs } from '../src/loaders/sefaria.ts';
 import { buildSourceIndex } from '../src/text/chunk.ts';
 import { CloudflareFluxTranscriber } from '../src/transcribe/cf-flux.ts';
+import { DeepgramRealtimeTranscriber } from '../src/transcribe/deepgram-realtime.ts';
 import { OpenAIRealtimeTranscriber } from '../src/transcribe/openai-realtime.ts';
 import { SonioxRealtimeTranscriber } from '../src/transcribe/soniox-realtime.ts';
 import type { SourceDocument, SourceIndex } from '../src/types.ts';
@@ -214,6 +215,7 @@ const server = createServer(async (req, res) => {
         ok: true,
         cfEdgeReady: Boolean(defaultEdgeUrl),
         cfEdgeUrl: defaultEdgeUrl,
+        deepgramReady: Boolean(process.env.DEEPGRAM_API_KEY),
         sonioxReady: Boolean(process.env.SONIOX_API_KEY),
         realtimeStreamReady: Boolean(process.env.OPENAI_API_KEY),
         jevReady: Boolean(process.env.TYPESAFE_API_KEY),
@@ -308,15 +310,24 @@ const server = createServer(async (req, res) => {
       const slug = url.searchParams.get('slug') ?? '';
       const startSec = Math.max(0, Number(url.searchParams.get('startSec') ?? '0') || 0);
       const rate = Math.max(0.75, Math.min(2.0, Number(url.searchParams.get('rate') ?? '1') || 1));
-      const engineParam = url.searchParams.get('engine') ?? 'dual-stream';
+      const engineParam = url.searchParams.get('engine') ?? 'dual-dg-eu';
 
+      const useDgMulti = engineParam === 'dg-eu-multi';
+      const useDualDg = engineParam === 'dual-dg-eu';
       const useSoniox = engineParam === 'soniox-clef2';
-      const useDual = engineParam === 'dual-stream';
+      const useDualSoniox = engineParam === 'dual-stream';
+      const useDual = useDualDg || useDualSoniox;
       const useOpenAIClef2 = engineParam === 'openai-clef2';
       const useOpenAIJev = engineParam === 'openai-jev';
       const useCfFluxOnly = engineParam === 'cf-edge';
 
-      if ((useSoniox || useDual) && !process.env.SONIOX_API_KEY) {
+      if ((useDgMulti || useDualDg) && !process.env.DEEPGRAM_API_KEY) {
+        sendJson(res, 503, {
+          error: 'DEEPGRAM_API_KEY is not configured for Deepgram EU streaming',
+        });
+        return;
+      }
+      if ((useSoniox || useDualSoniox) && !process.env.SONIOX_API_KEY) {
         sendJson(res, 503, { error: 'SONIOX_API_KEY is not configured for Soniox streaming' });
         return;
       }
@@ -326,15 +337,19 @@ const server = createServer(async (req, res) => {
       }
 
       const useClef2 = !useOpenAIJev && Boolean(defaultEdgeUrl);
-      const engineLabel = useDual
-        ? 'Dual-Stream (CF Flux TLV + Soniox v4 + CF Clef-2)'
-        : useSoniox
-          ? 'Soniox v4 (Hebrew) + Tier 0 + CF Clef-2'
-          : useOpenAIClef2
-            ? 'OpenAI Live (Hebrew) + Tier 0 + CF Clef-2'
-            : useOpenAIJev
-              ? 'OpenAI Live (Hebrew) + Tier 0 + Jev'
-              : 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)';
+      const engineLabel = useDualDg
+        ? 'Dual-Stream (CF Flux TLV + Deepgram EU He + CF Clef-2)'
+        : useDgMulti
+          ? 'Deepgram EU Nova-3 (multi) + Tier 0 + CF Clef-2'
+          : useDualSoniox
+            ? 'Dual-Stream (CF Flux TLV + Soniox v4 + CF Clef-2)'
+            : useSoniox
+              ? 'Soniox v4 (Hebrew) + Tier 0 + CF Clef-2'
+              : useOpenAIClef2
+                ? 'OpenAI Live (Hebrew) + Tier 0 + CF Clef-2'
+                : useOpenAIJev
+                  ? 'OpenAI Live (Hebrew) + Tier 0 + Jev'
+                  : 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)';
 
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
@@ -388,6 +403,7 @@ const server = createServer(async (req, res) => {
 
       let currentAudioSec = startSec;
       let fluxTranscriber: CloudflareFluxTranscriber | null = null;
+      let dgTranscriber: DeepgramRealtimeTranscriber | null = null;
       let sonioxTranscriber: SonioxRealtimeTranscriber | null = null;
       let openaiTranscriber: OpenAIRealtimeTranscriber | null = null;
 
@@ -397,6 +413,7 @@ const server = createServer(async (req, res) => {
         .join(' ')
         .slice(0, 2600);
       const biasTerms = (active.index.biasTerms ?? []).slice(0, 200);
+      const heKeyterms = biasTerms.filter((t) => /[\u0590-\u05ff]/.test(t)).slice(0, 25);
 
       if (useCfFluxOnly || useDual) {
         fluxTranscriber = new CloudflareFluxTranscriber({
@@ -419,7 +436,28 @@ const server = createServer(async (req, res) => {
         });
       }
 
-      if (useSoniox || useDual) {
+      if (useDgMulti || useDualDg) {
+        dgTranscriber = new DeepgramRealtimeTranscriber({
+          apiKey: process.env.DEEPGRAM_API_KEY ?? '',
+          language: useDualDg ? 'he' : 'multi',
+          sampleRate: 16000,
+          keyterms: heKeyterms,
+          onTranscript: (rolling) => {
+            if (closed) return;
+            writeSse(res, 'caption', {
+              text: rolling.slice(-140),
+              audioSec: Number(currentAudioSec.toFixed(2)),
+            });
+            if (useDualDg) matcher.onSecondaryTranscript(rolling, currentAudioSec);
+            else matcher.onTurn(0, rolling, currentAudioSec);
+          },
+          onError: (err) => {
+            if (!closed) writeSse(res, 'error', { message: err.message });
+          },
+        });
+      }
+
+      if (useSoniox || useDualSoniox) {
         sonioxTranscriber = new SonioxRealtimeTranscriber({
           apiKey: process.env.SONIOX_API_KEY ?? '',
           wsUrl: process.env.SONIOX_WS_URL,
@@ -471,6 +509,7 @@ const server = createServer(async (req, res) => {
           pacer = null;
         }
         fluxTranscriber?.close();
+        dgTranscriber?.close();
         sonioxTranscriber?.close();
         openaiTranscriber?.close();
         matcher.close();
@@ -483,6 +522,7 @@ const server = createServer(async (req, res) => {
         const sampleRate: 16000 | 24000 = openaiTranscriber ? 24000 : 16000;
         const connectTasks: Promise<unknown>[] = [ensurePcm(slug, sampleRate)];
         if (fluxTranscriber) connectTasks.push(fluxTranscriber.connect());
+        if (dgTranscriber) connectTasks.push(dgTranscriber.connect());
         if (sonioxTranscriber) connectTasks.push(sonioxTranscriber.connect());
         if (openaiTranscriber) connectTasks.push(openaiTranscriber.connect());
 
@@ -513,6 +553,7 @@ const server = createServer(async (req, res) => {
             sentByte = targetByte;
             currentAudioSec = sentByte / bytesPerSec;
             fluxTranscriber?.appendPcm16(slice);
+            dgTranscriber?.appendPcm16(slice);
             sonioxTranscriber?.appendPcm16(slice);
             openaiTranscriber?.appendPcm16(slice);
           }
@@ -540,14 +581,21 @@ const server = createServer(async (req, res) => {
         sendJson(res, 404, { error: 'Live session not found' });
         return;
       }
-      const engineParam = url.searchParams.get('engine') ?? 'dual-stream';
+      const engineParam = url.searchParams.get('engine') ?? 'dual-dg-eu';
+      const useDgMulti = engineParam === 'dg-eu-multi';
+      const useDualDg = engineParam === 'dual-dg-eu';
       const useSoniox = engineParam === 'soniox-clef2';
-      const useDual = engineParam === 'dual-stream';
+      const useDualSoniox = engineParam === 'dual-stream';
+      const useDual = useDualDg || useDualSoniox;
       const useOpenAIClef2 = engineParam === 'openai-clef2';
       const useOpenAIJev = engineParam === 'openai-jev';
       const useCfFluxOnly = engineParam === 'cf-edge';
 
-      if ((useSoniox || useDual) && !process.env.SONIOX_API_KEY) {
+      if ((useDgMulti || useDualDg) && !process.env.DEEPGRAM_API_KEY) {
+        sendJson(res, 503, { error: 'DEEPGRAM_API_KEY is not configured for Deepgram microphone' });
+        return;
+      }
+      if ((useSoniox || useDualSoniox) && !process.env.SONIOX_API_KEY) {
         sendJson(res, 503, { error: 'SONIOX_API_KEY is not configured for Soniox microphone' });
         return;
       }
@@ -562,15 +610,19 @@ const server = createServer(async (req, res) => {
       }
 
       const useClef2 = !useOpenAIJev && Boolean(defaultEdgeUrl);
-      const engineLabel = useDual
-        ? 'Dual-Stream (CF Flux TLV + Soniox v4 + CF Clef-2)'
-        : useSoniox
-          ? 'Soniox v4 (Hebrew) + Tier 0 + CF Clef-2'
-          : useOpenAIClef2
-            ? 'OpenAI Live (Hebrew) + Tier 0 + CF Clef-2'
-            : useOpenAIJev
-              ? 'OpenAI Live (Hebrew) + Tier 0 + Jev'
-              : 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)';
+      const engineLabel = useDualDg
+        ? 'Dual-Stream (CF Flux TLV + Deepgram EU He + CF Clef-2)'
+        : useDgMulti
+          ? 'Deepgram EU Nova-3 (multi) + Tier 0 + CF Clef-2'
+          : useDualSoniox
+            ? 'Dual-Stream (CF Flux TLV + Soniox v4 + CF Clef-2)'
+            : useSoniox
+              ? 'Soniox v4 (Hebrew) + Tier 0 + CF Clef-2'
+              : useOpenAIClef2
+                ? 'OpenAI Live (Hebrew) + Tier 0 + CF Clef-2'
+                : useOpenAIJev
+                  ? 'OpenAI Live (Hebrew) + Tier 0 + Jev'
+                  : 'CF Edge TLV (Flux + Phonetic Tier 0 + Clef-2)';
 
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
@@ -586,6 +638,7 @@ const server = createServer(async (req, res) => {
       const startedAt = Date.now();
 
       let fluxTranscriber: CloudflareFluxTranscriber | null = null;
+      let dgTranscriber: DeepgramRealtimeTranscriber | null = null;
       let sonioxTranscriber: SonioxRealtimeTranscriber | null = null;
       let openaiTranscriber: OpenAIRealtimeTranscriber | null = null;
 
@@ -629,6 +682,7 @@ const server = createServer(async (req, res) => {
         .join(' ')
         .slice(0, 2600);
       const biasTerms = (active.index.biasTerms ?? []).slice(0, 200);
+      const heKeyterms = biasTerms.filter((t) => /[\u0590-\u05ff]/.test(t)).slice(0, 25);
 
       if (useCfFluxOnly || useDual) {
         fluxTranscriber = new CloudflareFluxTranscriber({
@@ -649,7 +703,29 @@ const server = createServer(async (req, res) => {
         });
       }
 
-      if (useSoniox || useDual) {
+      if (useDgMulti || useDualDg) {
+        dgTranscriber = new DeepgramRealtimeTranscriber({
+          apiKey: process.env.DEEPGRAM_API_KEY ?? '',
+          language: useDualDg ? 'he' : 'multi',
+          sampleRate: 16000,
+          keyterms: heKeyterms,
+          onTranscript: (rolling) => {
+            if (closed) return;
+            const audioSec = (Date.now() - startedAt) / 1000;
+            writeSse(res, 'caption', {
+              text: rolling.slice(-140),
+              audioSec: Number(audioSec.toFixed(2)),
+            });
+            if (useDualDg) matcher.onSecondaryTranscript(rolling, audioSec);
+            else matcher.onTurn(0, rolling, audioSec);
+          },
+          onError: (err) => {
+            if (!closed) writeSse(res, 'error', { message: err.message });
+          },
+        });
+      }
+
+      if (useSoniox || useDualSoniox) {
         sonioxTranscriber = new SonioxRealtimeTranscriber({
           apiKey: process.env.SONIOX_API_KEY ?? '',
           wsUrl: process.env.SONIOX_WS_URL,
@@ -695,6 +771,7 @@ const server = createServer(async (req, res) => {
       const pipeObj: ActiveMicPipe = {
         appendPcm16: (buf) => {
           fluxTranscriber?.appendPcm16(buf);
+          dgTranscriber?.appendPcm16(buf);
           sonioxTranscriber?.appendPcm16(buf);
           openaiTranscriber?.appendPcm16(buf);
         },
@@ -705,6 +782,7 @@ const server = createServer(async (req, res) => {
           if (closed) return;
           closed = true;
           fluxTranscriber?.close();
+          dgTranscriber?.close();
           sonioxTranscriber?.close();
           openaiTranscriber?.close();
           matcher.close();
@@ -720,6 +798,7 @@ const server = createServer(async (req, res) => {
       try {
         const connects: Promise<void>[] = [];
         if (fluxTranscriber) connects.push(fluxTranscriber.connect());
+        if (dgTranscriber) connects.push(dgTranscriber.connect());
         if (sonioxTranscriber) connects.push(sonioxTranscriber.connect());
         if (openaiTranscriber) connects.push(openaiTranscriber.connect());
         await Promise.all(connects);
@@ -823,6 +902,6 @@ const server = createServer(async (req, res) => {
 
 server.listen(port, '127.0.0.1', () => {
   console.log(
-    `Follow-Along Studio & Sub-500ms Live Server running at http://localhost:${port}/ (soniox=${Boolean(process.env.SONIOX_API_KEY)}, realtime=${Boolean(process.env.OPENAI_API_KEY)}, jev=${Boolean(process.env.TYPESAFE_API_KEY)}, gemini=${Boolean(process.env.GEMINI_API_KEY)})`,
+    `Follow-Along Studio & Sub-500ms Live Server running at http://localhost:${port}/ (deepgram=${Boolean(process.env.DEEPGRAM_API_KEY)}, soniox=${Boolean(process.env.SONIOX_API_KEY)}, realtime=${Boolean(process.env.OPENAI_API_KEY)}, jev=${Boolean(process.env.TYPESAFE_API_KEY)}, gemini=${Boolean(process.env.GEMINI_API_KEY)})`,
   );
 });
