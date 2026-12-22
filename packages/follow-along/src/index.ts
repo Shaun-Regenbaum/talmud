@@ -1,5 +1,6 @@
 export * from './align/audio-decision.ts';
 export * from './align/decision-models.ts';
+export * from './align/fast-live.ts';
 export * from './align/frontier-matcher.ts';
 export * from './align/gemini-matcher.ts';
 export * from './align/jev-matcher.ts';
@@ -18,5 +19,6 @@ export * from './text/chunk.ts';
 export * from './text/clauses.ts';
 export * from './text/normalize.ts';
 export * from './transcribe/gemini.ts';
+export * from './transcribe/openai-realtime.ts';
 export * from './types.ts';
 export { createFollowAlongApp } from './worker/app.ts';

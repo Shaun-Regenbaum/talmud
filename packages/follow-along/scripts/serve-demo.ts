@@ -1,30 +1,39 @@
 /**
- * Local Follow-Along Studio & Live Direct-Audio Server.
+ * Local Follow-Along Studio & Sub-500ms Live Streaming Server.
  *
  * Serves:
- *   GET  /                                 — Interactive Catalog + Player + Live Mic/1x Replay UI
- *   POST /api/live/session                 — Load Sefaria ref(s) or plain text into a DirectAudioSession
- *   POST /api/live/session/:id/audio       — Match a live 3-5s raw WAV/audio chunk via gemini-decision-2
- *   POST /api/live/session/:id/replay-slice— Slice [startSec, endSec] from a cached MP3 and match live
- *   GET  /api/live/replay-audio/:slug      — Stream cached MP3 locally for 1x live replay
+ *   GET  /                                      — Catalog + Async Player + Live Simulator UI
+ *   GET  /api/live/health                       — Server capability check
+ *   GET  /api/live/clips                        — All 16 known-source clips from the benchmark corpus
+ *   POST /api/live/session                      — Load Sefaria ref(s) or plain text (+ optional PCM preload)
+ *   GET  /api/live/stream/:id?slug=...&startSec — Sub-500ms SSE live simulation (gpt-live-transcribe WS + Tier 0/1)
+ *   GET  /api/live/mic-stream/:id               — Sub-500ms SSE live microphone stream
+ *   POST /api/live/session/:id/pcm              — Push 100ms 24kHz PCM16 mic frames into active stream
+ *   POST /api/live/session/:id/audio            — Direct-audio fallback chunk endpoint
+ *   GET  /api/live/replay-audio/:slug           — Stream cached MP3 locally with Range support
  *
  * Usage:
- *   Export GEMINI_API_KEY from Vault, then run:
+ *   Export OPENAI_API_KEY, TYPESAFE_API_KEY, and GEMINI_API_KEY from Vault, then run:
  *   bun scripts/serve-demo.ts
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { DirectAudioSession } from '../src/align/audio-decision.ts';
+import { buildLiveVocabPrompt, FastLiveMatcher } from '../src/align/fast-live.ts';
 import { BENCHMARK_CORPUS, findBenchmarkShiur } from '../src/bench/corpus.ts';
 import { loadPlainText } from '../src/loaders/plain.ts';
 import { loadSefariaRefs } from '../src/loaders/sefaria.ts';
 import { buildSourceIndex } from '../src/text/chunk.ts';
-import type { SourceDocument } from '../src/types.ts';
+import { OpenAIRealtimeTranscriber } from '../src/transcribe/openai-realtime.ts';
+import type { SourceDocument, SourceIndex } from '../src/types.ts';
+
+const execFileAsync = promisify(execFile);
 
 function resolveDataDir(): string {
   if (process.env.FOLLOW_ALONG_DATA_DIR) return process.env.FOLLOW_ALONG_DATA_DIR;
@@ -36,15 +45,26 @@ const dataDir = resolveDataDir();
 const htmlPath = path.join(dataDir, 'demo', 'index.html');
 const port = Number(process.env.PORT ?? '4179');
 
+interface ActiveMicPipe {
+  transcriber: OpenAIRealtimeTranscriber;
+  matcher: FastLiveMatcher;
+  startedAt: number;
+  bytesReceived: number;
+  cleanup: () => void;
+}
+
 interface ActiveLiveSession {
   id: string;
   title: string;
   documents: SourceDocument[];
-  session: DirectAudioSession;
+  index: SourceIndex;
+  directAudioSession: DirectAudioSession;
+  micPipe: ActiveMicPipe | null;
   createdAt: number;
 }
 
 const sessions = new Map<string, ActiveLiveSession>();
+const pcm24kCache = new Map<string, Promise<Buffer>>();
 
 function readJsonBody<T>(req: IncomingMessage): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -62,6 +82,15 @@ function readJsonBody<T>(req: IncomingMessage): Promise<T> {
   });
 }
 
+function readRawBody(req: IncomingMessage): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => chunks.push(c));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
 function sendJson(res: ServerResponse, status: number, data: unknown): void {
   const body = JSON.stringify(data);
   res.writeHead(status, {
@@ -69,6 +98,11 @@ function sendJson(res: ServerResponse, status: number, data: unknown): void {
     'Cache-Control': 'no-store',
   });
   res.end(body);
+}
+
+function writeSse(res: ServerResponse, event: string, data: unknown): void {
+  if (res.writableEnded || res.destroyed) return;
+  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
 async function ensureMp3(slug: string): Promise<string> {
@@ -83,6 +117,26 @@ async function ensureMp3(slug: string): Promise<string> {
     writeFileSync(mp3Path, Buffer.from(await r.arrayBuffer()));
   }
   return mp3Path;
+}
+
+/** Decode an MP3 once into 24kHz mono PCM16 in RAM so live streaming has 0ms slicing latency. */
+function ensurePcm24k(slug: string): Promise<Buffer> {
+  const cached = pcm24kCache.get(slug);
+  if (cached) return cached;
+  const p = (async () => {
+    const mp3Path = await ensureMp3(slug);
+    const { stdout } = await execFileAsync(
+      'ffmpeg',
+      ['-nostdin', '-i', mp3Path, '-vn', '-ac', '1', '-ar', '24000', '-f', 's16le', 'pipe:1'],
+      { maxBuffer: 512 * 1024 * 1024, encoding: 'buffer' },
+    );
+    return stdout as Buffer;
+  })().catch((err) => {
+    pcm24kCache.delete(slug);
+    throw err;
+  });
+  pcm24kCache.set(slug, p);
+  return p;
 }
 
 const server = createServer(async (req, res) => {
@@ -109,6 +163,8 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/live/health') {
       sendJson(res, 200, {
         ok: true,
+        realtimeStreamReady: Boolean(process.env.OPENAI_API_KEY),
+        jevReady: Boolean(process.env.TYPESAFE_API_KEY),
         directAudioReady: Boolean(process.env.GEMINI_API_KEY),
         activeSessions: sessions.size,
       });
@@ -128,7 +184,7 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    // 3. Create a live direct-audio session from Sefaria refs OR plain text
+    // 3. Create a live session from Sefaria refs OR plain text (+ optional background PCM preload)
     if (req.method === 'POST' && pathname === '/api/live/session') {
       const body = await readJsonBody<{
         title?: string;
@@ -136,6 +192,7 @@ const server = createServer(async (req, res) => {
         includeRashi?: boolean;
         plainText?: string;
         language?: string;
+        preloadSlug?: string;
       }>(req);
 
       const docs: SourceDocument[] = [];
@@ -160,13 +217,20 @@ const server = createServer(async (req, res) => {
         return;
       }
 
+      if (body.preloadSlug) {
+        // Warm MP3 download + RAM PCM decode in background so Play starts instantly!
+        void ensurePcm24k(body.preloadSlug).catch(() => {});
+      }
+
       const index = buildSourceIndex(docs);
       const id = randomUUID();
       sessions.set(id, {
         id,
         title: body.title || docs[0].title,
         documents: docs,
-        session: new DirectAudioSession(index),
+        index,
+        directAudioSession: new DirectAudioSession(index),
+        micPipe: null,
         createdAt: Date.now(),
       });
 
@@ -180,7 +244,265 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    // 4. Push a live recorded audio chunk (base64 WAV/WebM/MP3) -> gemini-decision-2
+    // 4. Sub-500ms SSE Live Simulation Stream (gpt-live-transcribe WS + Tier 0 lexical + Tier 1 Jev)
+    const streamSseMatch = /^\/api\/live\/stream\/([^/]+)$/.exec(pathname);
+    if (req.method === 'GET' && streamSseMatch) {
+      const active = sessions.get(streamSseMatch[1]);
+      if (!active) {
+        sendJson(res, 404, { error: 'Live session not found' });
+        return;
+      }
+      const openaiKey = process.env.OPENAI_API_KEY;
+      if (!openaiKey) {
+        sendJson(res, 503, { error: 'OPENAI_API_KEY is not configured for live streaming' });
+        return;
+      }
+
+      const slug = url.searchParams.get('slug') ?? '';
+      const startSec = Math.max(0, Number(url.searchParams.get('startSec') ?? '0') || 0);
+      const rate = Math.max(0.75, Math.min(2.0, Number(url.searchParams.get('rate') ?? '1') || 1));
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+      res.flushHeaders?.();
+      writeSse(res, 'status', { message: 'Decoding audio & connecting live transcriber...' });
+
+      let closed = false;
+      let pacer: ReturnType<typeof setInterval> | null = null;
+      let lastPromptCenter = 0;
+
+      const matcher = new FastLiveMatcher(active.index, {
+        env: {
+          TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY,
+          GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+        },
+        backend: process.env.TYPESAFE_API_KEY ? 'jev' : 'gemini-decision-2',
+        onMatch: (ev) => {
+          writeSse(res, 'match', {
+            clause: ev.clause,
+            highlight: ev.highlight,
+            tier: ev.tier,
+            latencyMs: ev.latencyMs,
+            estimatedCostUsd: ev.estimatedCostUsd,
+            spokenWindow: ev.spokenWindow,
+          });
+          // Keep OpenAI transcription vocabulary primed as speaker moves down the page!
+          const curIdx = matcher.state.currentGlobalIndex;
+          if (curIdx >= 0 && Math.abs(curIdx - lastPromptCenter) >= 6) {
+            lastPromptCenter = curIdx;
+            transcriber.sendSessionUpdate(buildLiveVocabPrompt(active.index, curIdx));
+          }
+        },
+        onAnchor: (anchor) => {
+          writeSse(res, 'anchor', anchor);
+        },
+      });
+
+      let currentAudioSec = startSec;
+      const transcriber = new OpenAIRealtimeTranscriber({
+        apiKey: openaiKey,
+        model: 'gpt-live-transcribe',
+        sampleRate: 24000,
+        prompt: buildLiveVocabPrompt(active.index, 0),
+        onDelta: (delta) => {
+          if (closed) return;
+          writeSse(res, 'delta', { delta, audioSec: Number(currentAudioSec.toFixed(2)) });
+          matcher.onDelta(delta, currentAudioSec);
+        },
+        onError: (err) => {
+          if (!closed) writeSse(res, 'error', { message: err.message });
+        },
+      });
+
+      const cleanup = () => {
+        if (closed) return;
+        closed = true;
+        if (pacer) {
+          clearInterval(pacer);
+          pacer = null;
+        }
+        transcriber.close();
+        matcher.close();
+      };
+
+      req.on('close', cleanup);
+      res.on('close', cleanup);
+
+      try {
+        // Load RAM PCM and connect OpenAI Realtime WS in parallel!
+        const [pcm] = await Promise.all([ensurePcm24k(slug), transcriber.connect()]);
+        if (closed) return;
+
+        const bytesPerSec = 24000 * 2; // 24kHz * 16-bit mono
+        const startByte = Math.min(pcm.length, Math.floor(startSec * bytesPerSec) & ~1);
+        const totalDurationSec = pcm.length / bytesPerSec;
+        let sentByte = startByte;
+        const wallStart = Date.now();
+
+        // Notify browser that transcriber is hot -> browser starts audio playback now!
+        writeSse(res, 'ready', {
+          startSec,
+          durationSec: Number(totalDurationSec.toFixed(2)),
+          engine: process.env.TYPESAFE_API_KEY
+            ? 'gpt-live-transcribe + Tier 0 + Jev'
+            : 'gpt-live-transcribe + Tier 0 + Gemini Decision 2',
+        });
+
+        // Stream 100ms PCM frames locked to wall clock (zero cumulative timer drift!)
+        pacer = setInterval(() => {
+          if (closed) return;
+          const elapsedAudioSec = ((Date.now() - wallStart) / 1000) * rate;
+          const targetByte = Math.min(
+            pcm.length,
+            startByte + (Math.floor(elapsedAudioSec * bytesPerSec) & ~1),
+          );
+          if (targetByte > sentByte) {
+            const slice = pcm.subarray(sentByte, targetByte);
+            sentByte = targetByte;
+            currentAudioSec = sentByte / bytesPerSec;
+            transcriber.appendPcm16(slice);
+          }
+          if (sentByte >= pcm.length) {
+            if (pacer) {
+              clearInterval(pacer);
+              pacer = null;
+            }
+            writeSse(res, 'done', { audioSec: totalDurationSec });
+          }
+        }, 80);
+      } catch (err) {
+        writeSse(res, 'error', { message: err instanceof Error ? err.message : String(err) });
+        cleanup();
+        res.end();
+      }
+      return;
+    }
+
+    // 5. Sub-500ms SSE Live Microphone Stream
+    const micSseMatch = /^\/api\/live\/mic-stream\/([^/]+)$/.exec(pathname);
+    if (req.method === 'GET' && micSseMatch) {
+      const active = sessions.get(micSseMatch[1]);
+      if (!active) {
+        sendJson(res, 404, { error: 'Live session not found' });
+        return;
+      }
+      const openaiKey = process.env.OPENAI_API_KEY;
+      if (!openaiKey) {
+        sendJson(res, 503, { error: 'OPENAI_API_KEY is not configured for live microphone' });
+        return;
+      }
+
+      if (active.micPipe) {
+        active.micPipe.cleanup();
+        active.micPipe = null;
+      }
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+      res.flushHeaders?.();
+      writeSse(res, 'status', { message: 'Connecting live microphone transcriber...' });
+
+      let closed = false;
+      let lastPromptCenter = 0;
+      const startedAt = Date.now();
+
+      const matcher = new FastLiveMatcher(active.index, {
+        env: {
+          TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY,
+          GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+        },
+        backend: process.env.TYPESAFE_API_KEY ? 'jev' : 'gemini-decision-2',
+        onMatch: (ev) => {
+          writeSse(res, 'match', {
+            clause: ev.clause,
+            highlight: ev.highlight,
+            tier: ev.tier,
+            latencyMs: ev.latencyMs,
+            estimatedCostUsd: ev.estimatedCostUsd,
+            spokenWindow: ev.spokenWindow,
+          });
+          const curIdx = matcher.state.currentGlobalIndex;
+          if (curIdx >= 0 && Math.abs(curIdx - lastPromptCenter) >= 6) {
+            lastPromptCenter = curIdx;
+            transcriber.sendSessionUpdate(buildLiveVocabPrompt(active.index, curIdx));
+          }
+        },
+        onAnchor: (anchor) => writeSse(res, 'anchor', anchor),
+      });
+
+      const transcriber = new OpenAIRealtimeTranscriber({
+        apiKey: openaiKey,
+        model: 'gpt-live-transcribe',
+        sampleRate: 24000,
+        prompt: buildLiveVocabPrompt(active.index, 0),
+        onDelta: (delta) => {
+          if (closed) return;
+          const audioSec = (Date.now() - startedAt) / 1000;
+          writeSse(res, 'delta', { delta, audioSec: Number(audioSec.toFixed(2)) });
+          matcher.onDelta(delta, audioSec);
+        },
+        onError: (err) => {
+          if (!closed) writeSse(res, 'error', { message: err.message });
+        },
+      });
+
+      const cleanup = () => {
+        if (closed) return;
+        closed = true;
+        transcriber.close();
+        matcher.close();
+        if (active.micPipe?.transcriber === transcriber) {
+          active.micPipe = null;
+        }
+      };
+
+      req.on('close', cleanup);
+      res.on('close', cleanup);
+
+      try {
+        await transcriber.connect();
+        if (closed) return;
+        active.micPipe = { transcriber, matcher, startedAt, bytesReceived: 0, cleanup };
+        writeSse(res, 'ready', {
+          engine: process.env.TYPESAFE_API_KEY
+            ? 'gpt-live-transcribe + Tier 0 + Jev'
+            : 'gpt-live-transcribe + Tier 0 + Gemini Decision 2',
+        });
+      } catch (err) {
+        writeSse(res, 'error', { message: err instanceof Error ? err.message : String(err) });
+        cleanup();
+        res.end();
+      }
+      return;
+    }
+
+    // 6. Push 100ms 24kHz PCM16 frame from browser microphone into active micPipe
+    const pcmMatch = /^\/api\/live\/session\/([^/]+)\/pcm$/.exec(pathname);
+    if (req.method === 'POST' && pcmMatch) {
+      const active = sessions.get(pcmMatch[1]);
+      if (!active?.micPipe) {
+        sendJson(res, 404, { error: 'Active mic stream not found' });
+        return;
+      }
+      const raw = await readRawBody(req);
+      if (raw.length > 0) {
+        active.micPipe.bytesReceived += raw.length;
+        active.micPipe.transcriber.appendPcm16(raw);
+      }
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    // 7. Direct-audio chunk fallback (when OpenAI realtime is unavailable)
     const audioMatch = /^\/api\/live\/session\/([^/]+)\/audio$/.exec(pathname);
     if (req.method === 'POST' && audioMatch) {
       const active = sessions.get(audioMatch[1]);
@@ -199,78 +521,18 @@ const server = createServer(async (req, res) => {
         audioEnd?: number;
       }>(req);
       const bytes = new Uint8Array(Buffer.from(body.audioBase64, 'base64'));
-      const result = await active.session.pushAudioChunk(
+      const result = await active.directAudioSession.pushAudioChunk(
         { GEMINI_API_KEY: process.env.GEMINI_API_KEY },
         bytes,
         body.mimeType ?? 'audio/wav',
         body.audioStart ?? 0,
         body.audioEnd ?? 4,
       );
-      sendJson(res, 200, {
-        clause: result.clause,
-        usage: result.usage,
-      });
+      sendJson(res, 200, { clause: result.clause, usage: result.usage });
       return;
     }
 
-    // 5. 1x Live Replay slice: slice [startSec, endSec] of a real MP3 and run DirectAudioSession live!
-    const replayMatch = /^\/api\/live\/session\/([^/]+)\/replay-slice$/.exec(pathname);
-    if (req.method === 'POST' && replayMatch) {
-      const active = sessions.get(replayMatch[1]);
-      if (!active) {
-        sendJson(res, 404, { error: 'Live session not found' });
-        return;
-      }
-      if (!process.env.GEMINI_API_KEY) {
-        sendJson(res, 503, { error: 'GEMINI_API_KEY is not configured on this local server' });
-        return;
-      }
-      const body = await readJsonBody<{
-        slug: string;
-        startSec: number;
-        endSec: number;
-      }>(req);
-      const mp3Path = await ensureMp3(body.slug);
-      const dur = Math.max(1, Math.min(10, body.endSec - body.startSec));
-      const tmpWav = path.join(os.tmpdir(), `fa-replay-${randomUUID()}.wav`);
-      execFileSync(
-        'ffmpeg',
-        [
-          '-nostdin',
-          '-y',
-          '-ss',
-          String(Math.max(0, body.startSec)),
-          '-t',
-          String(dur),
-          '-i',
-          mp3Path,
-          '-vn',
-          '-ac',
-          '1',
-          '-ar',
-          '16000',
-          '-c:a',
-          'pcm_s16le',
-          tmpWav,
-        ],
-        { stdio: 'ignore' },
-      );
-      const bytes = new Uint8Array(readFileSync(tmpWav));
-      const result = await active.session.pushAudioChunk(
-        { GEMINI_API_KEY: process.env.GEMINI_API_KEY },
-        bytes,
-        'audio/wav',
-        body.startSec,
-        body.endSec,
-      );
-      sendJson(res, 200, {
-        clause: result.clause,
-        usage: result.usage,
-      });
-      return;
-    }
-
-    // 6. Stream cached MP3 for 1x live replay (supports Range requests for seeking)
+    // 8. Stream cached MP3 for 1x live replay (supports Range requests for seeking)
     const streamMatch = /^\/api\/live\/replay-audio\/([^/]+)$/.exec(pathname);
     if (req.method === 'GET' && streamMatch) {
       const mp3Path = await ensureMp3(streamMatch[1]);
@@ -308,6 +570,6 @@ const server = createServer(async (req, res) => {
 
 server.listen(port, '127.0.0.1', () => {
   console.log(
-    `Follow-Along Studio & Live Server running at http://localhost:${port}/ (directAudio=${Boolean(process.env.GEMINI_API_KEY)})`,
+    `Follow-Along Studio & Sub-500ms Live Server running at http://localhost:${port}/ (realtime=${Boolean(process.env.OPENAI_API_KEY)}, jev=${Boolean(process.env.TYPESAFE_API_KEY)}, gemini=${Boolean(process.env.GEMINI_API_KEY)})`,
   );
 });

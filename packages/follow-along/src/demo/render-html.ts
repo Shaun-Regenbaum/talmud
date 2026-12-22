@@ -462,6 +462,11 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
 }
 @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
 .live-metrics { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+.live-caption {
+  font-size: 13px; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+  min-height: 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 
 @media (max-width: 520px) {
   .dock-inner { padding: 8px 12px 10px; }
@@ -559,12 +564,12 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     lastPaintedKey: null,
     ignoreScrollUntil: 0,
     dismissedNotes: new Set(),
-    // Live direct-audio state (1x live MP3 simulator + optional microphone)
+    // Live sub-500ms streaming state (1x live MP3 simulator + live microphone)
     live: {
       modeTab: 'sim', // 'sim' | 'mic'
       clips: [],
       selectedSlug: 'kiddushin-11-levin',
-      chunkSec: 4,
+      rate: 1,
       preset: 'kiddushin-11',
       customRef: 'Berakhot 33a',
       customRashi: true,
@@ -575,8 +580,11 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       documents: [],
       pageGroupIdx: 0,
       runningMode: null, // 'mic' | 'replay' | null
-      status: 'Pick any audio clip and press Play to simulate live direct-audio tracking.',
+      status: 'Pick any audio clip and press Simulate Live.',
+      liveCaption: '',
       lastClause: null,
+      lastTier: '',
+      lastScrollKey: '',
       anchors: [],
       chunksSent: 0,
       lastLatencyMs: 0,
@@ -589,6 +597,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
   let micCleanup = null;
   let replayTimer = null;
   let replayAudio = null;
+  let liveEventSource = null;
 
   function fmtTime(sec) {
     const s = Math.max(0, Math.floor(sec || 0));
@@ -654,6 +663,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
   }
 
   function stopLive() {
+    if (liveEventSource) { try { liveEventSource.close(); } catch {} liveEventSource = null; }
     if (micCleanup) { try { micCleanup(); } catch {} micCleanup = null; }
     if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
     if (replayAudio) { try { replayAudio.pause(); } catch {} replayAudio = null; }
@@ -1221,44 +1231,32 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     'custom-text': { label: 'Paste Any Text', custom: 'text' },
   };
 
-  function encodeWav16k(float32Samples, sampleRate) {
-    // Downsample linearly to 16 kHz mono 16-bit PCM WAV for tiny, clean payloads (~128 KB / 4s).
-    const targetRate = 16000;
+  function encodePcm24k(float32Samples, sampleRate) {
+    const targetRate = 24000;
     const ratio = sampleRate / targetRate;
     const outLen = Math.floor(float32Samples.length / ratio);
-    const buf = new ArrayBuffer(44 + outLen * 2);
+    const buf = new ArrayBuffer(outLen * 2);
     const view = new DataView(buf);
-    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-    writeStr(0, 'RIFF'); view.setUint32(4, 36 + outLen * 2, true);
-    writeStr(8, 'WAVE'); writeStr(12, 'fmt '); view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-    view.setUint32(24, targetRate, true); view.setUint32(28, targetRate * 2, true);
-    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
-    writeStr(36, 'data'); view.setUint32(40, outLen * 2, true);
-    let rmsSum = 0;
     for (let i = 0; i < outLen; i++) {
       const s = Math.max(-1, Math.min(1, float32Samples[Math.floor(i * ratio)] || 0));
-      rmsSum += s * s;
-      view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
     }
-    const rms = Math.sqrt(rmsSum / Math.max(1, outLen));
-    const bytes = new Uint8Array(buf);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    }
-    return { base64: btoa(bin), rms };
+    return new Uint8Array(buf);
   }
 
   async function loadLiveSessionPayload(payload) {
     stopLive();
     state.live.error = '';
     state.live.status = 'Loading source text...';
+    state.live.liveCaption = '';
     state.live.lastClause = null;
+    state.live.lastTier = '';
+    state.live.lastScrollKey = '';
     state.live.anchors = [];
     state.live.chunksSent = 0;
     state.live.totalCostUsd = 0;
-    state.live.elapsedSec = 0;
+    state.live.curSec = 0;
+    state.live.durSec = 0;
     renderLive();
     try {
       const r = await fetch('/api/live/session', {
@@ -1305,11 +1303,12 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       await loadLivePreset('kiddushin-11');
       return;
     }
-    // Load the first 2 refs (e.g. amud a + b, or 32b + 33a) with Rashi.
+    // Load the first 2 refs (e.g. amud a + b) with Rashi and pre-decode PCM in background.
     await loadLiveSessionPayload({
       title: clip.title,
       sefariaRefs: clip.knownRefs.slice(0, 2),
       includeRashi: clip.includeRashi,
+      preloadSlug: clip.slug,
     });
   }
 
@@ -1320,21 +1319,37 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     await loadLiveSessionPayload({ title: p.label, sefariaRefs: p.sefariaRefs, includeRashi: p.includeRashi });
   }
 
-  function applyLiveClauseResult(clause, usage) {
+  function showLiveAnchorToast(a) {
+    if (!a) return;
+    state.live.anchors.push(a);
+    noteToast.className = 'note-toast anchor-only';
+    noteToast.innerHTML = '<div class="note-toast-head"><span class="note-toast-title">+ Live anchor · ' +
+      esc(a.kind.replace('_', ' ')) + ' (' + Math.round(a.score * 100) + '%)</span>' +
+      '<button style="font-size:11px;color:var(--muted)" id="dismissLiveToast">✕</button></div>' +
+      '<div class="note-toast-body">' + esc(a.sourceAnchor ? a.sourceAnchor.ref + ' — ' + a.sourceAnchor.quote.slice(0, 60) : a.triggerText) + '</div>';
+    document.getElementById('dismissLiveToast')?.addEventListener('click', () => noteToast.classList.add('hidden'));
+    const metEl = document.getElementById('liveMetrics');
+    if (metEl) {
+      metEl.textContent = 'Updates: ' + state.live.chunksSent + ' · Match: ' + state.live.lastLatencyMs + 'ms (' + (state.live.lastTier || '-') + ') · Cost: $' + state.live.totalCostUsd.toFixed(4) + ' · Anchors: ' + state.live.anchors.length;
+    }
+  }
+
+  function applyLiveMatchEvent(payload) {
+    const clause = payload.clause;
+    if (!clause) return;
+    const tierLabel = payload.tier === 'lexical' ? 'Tier 0 instant' : 'Jev';
     state.live.lastClause = clause;
     state.live.chunksSent += 1;
-    state.live.lastLatencyMs = usage?.totalLatencyMs || clause.matcherLatencyMs || 0;
-    state.live.totalCostUsd += usage?.estimatedCostUsd || 0;
-    if (clause.anchorOpportunity) {
-      state.live.anchors.push(clause.anchorOpportunity);
-    }
+    state.live.lastLatencyMs = typeof payload.latencyMs === 'number' ? payload.latencyMs : (clause.matcherLatencyMs || 0);
+    state.live.lastTier = tierLabel;
+    state.live.totalCostUsd += payload.estimatedCostUsd || 0;
     state.live.status = clause.match
-      ? clause.kind + ' → ' + clause.match.ref + ' (' + state.live.lastLatencyMs + 'ms)'
-      : clause.kind + ' (listening · ' + state.live.lastLatencyMs + 'ms)';
+      ? tierLabel + ' (' + state.live.lastLatencyMs + 'ms) → ' + clause.match.ref
+      : 'Listening (' + state.live.lastLatencyMs + 'ms)';
 
     // Paint two-level highlight directly on the live sefer page without re-rendering DOM!
     const groups = buildPageGroups({ documents: state.live.documents });
-    const hl = clause.highlight || { region: null, focus: null };
+    const hl = payload.highlight || clause.highlight || { region: null, focus: null };
     const targetDoc = hl.focus?.docId || hl.region?.docId;
     if (targetDoc) {
       const idx = groups.findIndex((g) => g.main.id === targetDoc || g.commentary?.id === targetDoc);
@@ -1349,6 +1364,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       for (const s of group.main.segments) segMap.set(s.id, { seg: s, isRashi: false });
       if (group.commentary) for (const s of group.commentary.segments) segMap.set(s.id, { seg: s, isRashi: true });
       let scrollTarget = null;
+      const scrollKey = (hl.focus?.segmentId || hl.region?.segmentId || '') + ':' + (hl.focus?.charRange || []).join(',');
       document.querySelectorAll('#liveSefer [data-seg-id]').forEach((el) => {
         const id = el.dataset.segId;
         const entry = segMap.get(id);
@@ -1374,71 +1390,72 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
           el.innerHTML = entry.isRashi ? formatRashiPlain(entry.seg.text) : esc(entry.seg.text);
         }
       });
-      if (scrollTarget) scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (scrollTarget && scrollKey !== state.live.lastScrollKey) {
+        state.live.lastScrollKey = scrollKey;
+        scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
     const statusEl = document.getElementById('liveStatus');
     if (statusEl) statusEl.textContent = state.live.status;
     const metEl = document.getElementById('liveMetrics');
     if (metEl) {
-      metEl.textContent = 'Chunks: ' + state.live.chunksSent + ' · Lag: ' + state.live.lastLatencyMs + 'ms · Cost: $' + state.live.totalCostUsd.toFixed(4) + ' · Anchors: ' + state.live.anchors.length;
+      metEl.textContent = 'Updates: ' + state.live.chunksSent + ' · Match: ' + state.live.lastLatencyMs + 'ms (' + tierLabel + ') · Cost: $' + state.live.totalCostUsd.toFixed(4) + ' · Anchors: ' + state.live.anchors.length;
     }
-    if (clause.anchorOpportunity) {
-      const a = clause.anchorOpportunity;
-      noteToast.className = 'note-toast anchor-only';
-      noteToast.innerHTML = '<div class="note-toast-head"><span class="note-toast-title">+ Live anchor · ' +
-        esc(a.kind.replace('_', ' ')) + ' (' + Math.round(a.score * 100) + '%)</span>' +
-        '<button style="font-size:11px;color:var(--muted)" id="dismissLiveToast">✕</button></div>' +
-        '<div class="note-toast-body">' + esc(a.sourceAnchor ? a.sourceAnchor.ref + ' — ' + a.sourceAnchor.quote.slice(0, 60) : a.triggerText) + '</div>';
-      document.getElementById('dismissLiveToast')?.addEventListener('click', () => noteToast.classList.add('hidden'));
-    }
+  }
+
+  function appendLiveDelta(delta) {
+    if (!delta) return;
+    state.live.liveCaption = (state.live.liveCaption + delta).slice(-140);
+    const capEl = document.getElementById('liveCaption');
+    if (capEl) capEl.textContent = state.live.liveCaption;
   }
 
   async function startLiveMic() {
     if (!state.live.sessionId) return;
     stopLive();
     state.live.error = '';
+    state.live.liveCaption = '';
+    state.live.runningMode = 'mic';
+    state.live.status = 'Connecting live microphone stream...';
+    renderLive();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const source = ctx.createMediaStreamSource(stream);
       const proc = ctx.createScriptProcessor(4096, 1, 1);
-      let samples = [];
-      let totalSamples = 0;
-      const chunkSeconds = 4;
-      const needed = ctx.sampleRate * chunkSeconds;
-      let startSec = 0;
-      let inFlight = false;
+
+      const es = new EventSource('/api/live/mic-stream/' + encodeURIComponent(state.live.sessionId));
+      liveEventSource = es;
+
+      es.addEventListener('ready', () => {
+        state.live.status = 'Live mic active (gpt-live-transcribe + Tier 0/Jev) — speak Hebrew, Aramaic, or English';
+        const st = document.getElementById('liveStatus');
+        if (st) st.textContent = state.live.status;
+      });
+      es.addEventListener('delta', (ev) => {
+        try { appendLiveDelta(JSON.parse(ev.data).delta); } catch {}
+      });
+      es.addEventListener('match', (ev) => {
+        try { applyLiveMatchEvent(JSON.parse(ev.data)); } catch {}
+      });
+      es.addEventListener('anchor', (ev) => {
+        try { showLiveAnchorToast(JSON.parse(ev.data)); } catch {}
+      });
+      es.addEventListener('error', (ev) => {
+        if (ev.data) {
+          try { state.live.error = JSON.parse(ev.data).message; renderLive(); } catch {}
+        }
+      });
 
       proc.onaudioprocess = (ev) => {
         if (state.live.runningMode !== 'mic') return;
         const ch = ev.inputBuffer.getChannelData(0);
-        samples.push(new Float32Array(ch));
-        totalSamples += ch.length;
-        if (totalSamples >= needed && !inFlight) {
-          const merged = new Float32Array(totalSamples);
-          let off = 0;
-          for (const s of samples) { merged.set(s, off); off += s.length; }
-          samples = [];
-          totalSamples = 0;
-          const { base64, rms } = encodeWav16k(merged, ctx.sampleRate);
-          const s0 = startSec;
-          startSec += chunkSeconds;
-          if (rms < 0.008) {
-            const st = document.getElementById('liveStatus');
-            if (st) st.textContent = 'Listening (quiet)...';
-            return;
-          }
-          inFlight = true;
-          fetch('/api/live/session/' + state.live.sessionId + '/audio', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ audioBase64: base64, mimeType: 'audio/wav', audioStart: s0, audioEnd: startSec }),
-          })
-            .then((r) => r.json())
-            .then((d) => { if (d.clause) applyLiveClauseResult(d.clause, d.usage); else if (d.error) { state.live.error = d.error; renderLive(); } })
-            .catch((e) => { state.live.error = e.message; renderLive(); })
-            .finally(() => { inFlight = false; });
-        }
+        const pcm = encodePcm24k(ch, ctx.sampleRate);
+        fetch('/api/live/session/' + encodeURIComponent(state.live.sessionId) + '/pcm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: pcm,
+        }).catch(() => {});
       };
       source.connect(proc);
       proc.connect(ctx.destination);
@@ -1448,10 +1465,8 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
         stream.getTracks().forEach((t) => t.stop());
         ctx.close();
       };
-      state.live.runningMode = 'mic';
-      state.live.status = 'Microphone live — speak in Hebrew, Aramaic, or English (4s rolling windows)...';
-      renderLive();
     } catch (err) {
+      stopLive();
       state.live.error = 'Microphone error: ' + err.message;
       renderLive();
     }
@@ -1461,25 +1476,84 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     if (!state.live.sessionId) return;
     stopLive();
     state.live.error = '';
+    state.live.liveCaption = '';
     state.live.runningMode = 'replay';
     state.live.curSec = startAtSec || 0;
-    state.live.status = 'Starting 1x live direct-audio simulation (zero precomputed data)...';
+    state.live.status = 'Connecting sub-second live stream (zero precomputed data)...';
     renderLive();
 
+    const rate = state.live.rate || 1;
     replayAudio = new Audio('/api/live/replay-audio/' + encodeURIComponent(slug));
-    replayAudio.playbackRate = SPEEDS[state.speedIdx];
+    replayAudio.preload = 'auto';
+    replayAudio.playbackRate = rate;
     replayAudio.addEventListener('loadedmetadata', () => {
       state.live.durSec = replayAudio.duration || 0;
       const sc = document.getElementById('liveScrubber');
       if (sc) sc.max = String(Math.floor(state.live.durSec || 600));
-      if (startAtSec && startAtSec > 0) {
-        try { replayAudio.currentTime = startAtSec; } catch {}
+    });
+
+    const streamUrl =
+      '/api/live/stream/' + encodeURIComponent(state.live.sessionId) +
+      '?slug=' + encodeURIComponent(slug) +
+      '&startSec=' + encodeURIComponent(String(startAtSec || 0)) +
+      '&rate=' + encodeURIComponent(String(rate));
+    const es = new EventSource(streamUrl);
+    liveEventSource = es;
+
+    es.addEventListener('status', (ev) => {
+      try {
+        state.live.status = JSON.parse(ev.data).message;
+        const st = document.getElementById('liveStatus');
+        if (st) st.textContent = state.live.status;
+      } catch {}
+    });
+
+    es.addEventListener('ready', (ev) => {
+      try {
+        const d = JSON.parse(ev.data);
+        if (d.durationSec) {
+          state.live.durSec = d.durationSec;
+          const sc = document.getElementById('liveScrubber');
+          if (sc) sc.max = String(Math.floor(d.durationSec));
+        }
+        state.live.status = 'Live (' + (d.engine || 'streaming') + ')';
+        const st = document.getElementById('liveStatus');
+        if (st) st.textContent = state.live.status;
+        if (replayAudio) {
+          try { replayAudio.currentTime = d.startSec || 0; } catch {}
+          replayAudio.playbackRate = rate;
+          replayAudio.play().catch(() => {});
+        }
+      } catch {}
+    });
+
+    es.addEventListener('delta', (ev) => {
+      try { appendLiveDelta(JSON.parse(ev.data).delta); } catch {}
+    });
+
+    es.addEventListener('match', (ev) => {
+      try { applyLiveMatchEvent(JSON.parse(ev.data)); } catch {}
+    });
+
+    es.addEventListener('anchor', (ev) => {
+      try { showLiveAnchorToast(JSON.parse(ev.data)); } catch {}
+    });
+
+    es.addEventListener('done', () => {
+      stopLive();
+      state.live.status = 'Finished clip.';
+      renderLive();
+    });
+
+    es.addEventListener('error', (ev) => {
+      if (ev.data) {
+        try {
+          state.live.error = JSON.parse(ev.data).message;
+          stopLive();
+          renderLive();
+        } catch {}
       }
     });
-    replayAudio.play().catch(() => {});
-
-    let lastSentEnd = startAtSec || 0;
-    let inFlight = false;
 
     replayTimer = setInterval(() => {
       if (state.live.runningMode !== 'replay' || !replayAudio) return;
@@ -1489,26 +1563,7 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
       if (sc) sc.value = String(cur);
       const tr = document.getElementById('liveTime');
       if (tr) tr.textContent = fmtTime(cur) + (state.live.durSec ? ' / ' + fmtTime(state.live.durSec) : '');
-
-      if (replayAudio.paused) return;
-      const stepSec = state.live.chunkSec || 4;
-      if (cur < lastSentEnd) lastSentEnd = cur;
-      if (cur - lastSentEnd >= stepSec && !inFlight) {
-        const s0 = lastSentEnd;
-        const s1 = cur;
-        lastSentEnd = cur;
-        inFlight = true;
-        fetch('/api/live/session/' + state.live.sessionId + '/replay-slice', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ slug, startSec: s0, endSec: s1 }),
-        })
-          .then((r) => r.json())
-          .then((d) => { if (d.clause) applyLiveClauseResult(d.clause, d.usage); else if (d.error) { state.live.error = d.error; renderLive(); } })
-          .catch((e) => { state.live.error = e.message; renderLive(); })
-          .finally(() => { inFlight = false; });
-      }
-    }, 300);
+    }, 150);
   }
 
   function renderLive() {
@@ -1543,10 +1598,10 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
                     esc(c.title) + (c.speaker ? ' — ' + esc(c.speaker) : '') + '</option>'
                   ).join('')}
                 </select>
-                <select class="model-select" id="chunkSelect" title="Rolling live audio window">
-                  <option value="3" \${state.live.chunkSec === 3 ? 'selected' : ''}>3s window</option>
-                  <option value="4" \${state.live.chunkSec === 4 ? 'selected' : ''}>4s window</option>
-                  <option value="5" \${state.live.chunkSec === 5 ? 'selected' : ''}>5s window</option>
+                <select class="model-select" id="rateSelect" title="Playback speed">
+                  <option value="1" \${state.live.rate === 1 ? 'selected' : ''}>1× speed</option>
+                  <option value="1.25" \${state.live.rate === 1.25 ? 'selected' : ''}>1.25× speed</option>
+                  <option value="1.5" \${state.live.rate === 1.5 ? 'selected' : ''}>1.5× speed</option>
                 </select>
               </div>
               <div class="live-row">
@@ -1595,8 +1650,9 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
               \${state.live.runningMode ? '<span class="live-dot"></span>' : ''}
               <span id="liveStatus">\${esc(state.live.status)}</span>
             </div>
-            <div class="live-metrics" id="liveMetrics">Chunks: \${state.live.chunksSent} · Lag: \${state.live.lastLatencyMs}ms · Cost: $\${state.live.totalCostUsd.toFixed(4)} · Anchors: \${state.live.anchors.length}</div>
+            <div class="live-metrics" id="liveMetrics">Updates: \${state.live.chunksSent} · Match: \${state.live.lastLatencyMs}ms (\${esc(state.live.lastTier || '-')}) · Cost: $\${state.live.totalCostUsd.toFixed(4)} · Anchors: \${state.live.anchors.length}</div>
           </div>
+          \${state.live.runningMode ? '<div class="live-caption" id="liveCaption" dir="auto">' + esc(state.live.liveCaption || 'Listening...') + '</div>' : ''}
           \${state.live.error ? '<div class="audio-err">' + esc(state.live.error) + '</div>' : ''}
         </div>
 
@@ -1639,7 +1695,12 @@ input[type="range"].scrubber { width: 100%; accent-color: var(--accent); cursor:
     \`;
 
     document.getElementById('clipSelect')?.addEventListener('change', (e) => selectLiveClip(e.target.value));
-    document.getElementById('chunkSelect')?.addEventListener('change', (e) => { state.live.chunkSec = Number(e.target.value); });
+    document.getElementById('rateSelect')?.addEventListener('change', (e) => {
+      state.live.rate = Number(e.target.value);
+      if (state.live.runningMode === 'replay') {
+        startLiveReplay(state.live.selectedSlug, state.live.curSec || 0);
+      }
+    });
     document.getElementById('liveScrubber')?.addEventListener('change', (e) => {
       const target = Number(e.target.value);
       state.live.curSec = target;
