@@ -1,9 +1,17 @@
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
-import type { LayoutResult } from '../core/layout';
+import { computeGeometry, type LayoutResult } from '../core/layout';
 import { layoutWithImages } from '../core/layout-images';
-import { type DafShape, dafRootVars, endSpacerClass, sideColumnClass } from '../core/markup';
+import {
+  type DafShape,
+  dafRootClass,
+  dafRootVars,
+  endSpacerClass,
+  gapSpacerClass,
+  sideColumnClass,
+} from '../core/markup';
 import { type PartialDafOptions, resolveOptions } from '../core/options';
+import { applyPrintedLines, type PrintedPlan, printedOptions, scaleSpacers } from '../core/printed';
 import type { Amud } from '../core/types';
 
 import '../styles.css';
@@ -21,6 +29,12 @@ export interface DafRendererProps {
    * already in shape while the fonts load.
    */
   savedShape?: DafShape;
+  /**
+   * The page's layout from the printed page (core/printed.ts), fitted to this
+   * same text. Its line breaks and spacers are drawn as they are, scaled to
+   * the width, so nothing is measured.
+   */
+  printed?: PrintedPlan;
 }
 
 const [fontsReady, setFontsReady] = createSignal(false);
@@ -45,11 +59,45 @@ if (typeof document !== 'undefined') {
 }
 
 export function DafRenderer(props: DafRendererProps): JSX.Element {
-  const options = createMemo(() => resolveOptions(props.options));
+  const options = createMemo(() => {
+    const plan = props.printed;
+    if (!plan) return resolveOptions(props.options);
+    const width = props.options?.contentWidth ?? plan.width;
+    return resolveOptions({ ...props.options, ...printedOptions(plan, width) });
+  });
+
+  // A page laid out from the print: its own line breaks and spacers.
+  const printedLayout = createMemo<{ texts: DafShape['texts']; layout: LayoutResult } | null>(
+    () => {
+      const plan = props.printed;
+      if (!plan) return null;
+      const o = options();
+      const f = o.contentWidth / plan.width;
+      const column = (html: string, which: 'main' | 'inner' | 'outer') => {
+        const lines = plan.columns[which];
+        return lines ? applyPrintedLines(html, lines) : html;
+      };
+      return {
+        texts: {
+          main: column(props.main, 'main'),
+          inner: column(props.inner, 'inner'),
+          outer: column(props.outer, 'outer'),
+        },
+        layout: {
+          spacers: scaleSpacers(plan.spacers, f, plan.options.lineHeight.side),
+          totalHeight: plan.totalHeight * f,
+          geometry: computeGeometry(o),
+          computeMs: 0,
+        },
+      };
+    },
+  );
 
   // Diagrams get a fixed size (so measuring is exact) and wrap with the text.
   // Their size depends on where they land, so layout and sizing happen together.
   const prepared = createMemo(() => {
+    const fromPrint = printedLayout();
+    if (fromPrint) return fontsReady() ? fromPrint : null;
     if (!fontsReady()) return null;
     return layoutWithImages(
       { main: props.main, inner: props.inner, outer: props.outer },
@@ -61,17 +109,30 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
   // Before fonts load there is no layout yet: draw the saved shape when there
   // is one, otherwise the text as it came.
   const main = createMemo(
-    () => prepared()?.texts.main ?? props.savedShape?.texts.main ?? props.main,
+    () =>
+      prepared()?.texts.main ??
+      printedLayout()?.texts.main ??
+      props.savedShape?.texts.main ??
+      props.main,
   );
   const inner = createMemo(
-    () => prepared()?.texts.inner ?? props.savedShape?.texts.inner ?? props.inner,
+    () =>
+      prepared()?.texts.inner ??
+      printedLayout()?.texts.inner ??
+      props.savedShape?.texts.inner ??
+      props.inner,
   );
   const outer = createMemo(
-    () => prepared()?.texts.outer ?? props.savedShape?.texts.outer ?? props.outer,
+    () =>
+      prepared()?.texts.outer ??
+      printedLayout()?.texts.outer ??
+      props.savedShape?.texts.outer ??
+      props.outer,
   );
-  // The spacer heights in use: this browser's measurement, else the saved shape.
+  // The spacer heights in use: this browser's measurement (or the print's),
+  // else the saved shape.
   const shape = createMemo(() => {
-    const result = layout();
+    const result = layout() ?? printedLayout()?.layout;
     if (result) return { spacers: result.spacers, totalHeight: result.totalHeight };
     return props.savedShape ?? null;
   });
@@ -114,6 +175,8 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
           'outer-mid': h(q('.daf-outer .daf-mid')),
           'inner-end': h(q('.daf-inner .daf-end')),
           'outer-end': h(q('.daf-outer .daf-end')),
+          'inner-gap': h(q('.daf-inner .daf-gap')),
+          'outer-gap': h(q('.daf-outer .daf-gap')),
         };
         console.log('[daf-render DOM] spans:', spans, 'spacers:', spacers);
       });
@@ -121,14 +184,15 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
   );
 
   return (
-    <div class="daf-root" style={rootStyle()} ref={rootRef}>
-      <Show when={!fontsReady() && !props.savedShape}>
+    <div class={dafRootClass(shape()?.spacers)} style={rootStyle()} ref={rootRef}>
+      <Show when={!fontsReady() && !props.savedShape && !props.printed}>
         <div style={{ padding: '1rem', color: '#888', 'font-style': 'italic' }}>Loading fonts…</div>
       </Show>
 
       <div class={sideColumnClass('outer', props.amud ?? 'a', shape()?.spacers.outerEnd, outer())}>
         <div class="daf-spacer daf-start" />
         <div class="daf-spacer daf-mid" />
+        <div class={gapSpacerClass(shape()?.spacers.outerGap)} />
         <div class={endSpacerClass(shape()?.spacers.outerEnd)} />
         <div class="daf-text">
           <span innerHTML={outer()} />
@@ -138,6 +202,7 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
       <div class={sideColumnClass('inner', props.amud ?? 'a', shape()?.spacers.innerEnd, inner())}>
         <div class="daf-spacer daf-start" />
         <div class="daf-spacer daf-mid" />
+        <div class={gapSpacerClass(shape()?.spacers.innerGap)} />
         <div class={endSpacerClass(shape()?.spacers.innerEnd)} />
         <div class="daf-text">
           <span innerHTML={inner()} />
