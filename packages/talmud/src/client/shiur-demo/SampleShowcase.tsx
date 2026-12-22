@@ -1,12 +1,9 @@
 /**
- * Shareable Twitter-ready showcase for `https://sample.talmud.dev`.
+ * Clean, distraction-free showcase for `https://sample.talmud.dev`.
  *
- * Designed so someone clicking a link on Twitter understands the vision in 3 seconds:
- *   - One clean headline + three one-click curated demos (Vilna Gemara, Chumash + Rashi,
- *     and Auto-Found Source Sheet)
- *   - Full interactive playback in Pre-Processed (Async), Live Stream (~0.96s), or My Voice (Mic)
- *   - Plain-English Chavruta study notes with verified Sefaria excerpts
- *   - Clean 3-pillar summary of Async vs. Realtime + link to the full 20-shiur workbench
+ * One quiet top bar (sample picker + Async / Live / Mic toggle + link to all 20 demos),
+ * the centered printed page taking almost the whole screen, a compact on-demand study note
+ * drawer (never overlapping the player), and a slim bottom audio bar.
  */
 
 import {
@@ -42,35 +39,24 @@ import { TzuratHaDafView } from './TzuratHaDafView';
 
 interface FeaturedSample {
   slug: string;
-  tabLabel: string;
-  tag: string;
-  blurb: string;
-  startHighlightSec?: number;
+  label: string;
+  startHighlightSec: number;
 }
 
 const FEATURED_SAMPLES: FeaturedSample[] = [
   {
     slug: 'bava-batra-174-daf-hachaim',
-    tabLabel: 'Talmud · Vilna Page',
-    tag: '99% match · Auto page flip',
-    blurb:
-      'Highlights the exact Hebrew words on the printed Vilna daf and flips automatically from 173b to 174a as the speaker moves on.',
+    label: 'Talmud',
     startHighlightSec: 58,
   },
   {
     slug: 'chumash-rashi-shemini-chamishi',
-    tabLabel: 'Chumash + Rashi',
-    tag: '100% match · Mikraot Gedolot',
-    blurb:
-      'Tracks Parashat Shemini (Leviticus 10:16–20) with Rashi wrapping beside the verses in a clean Mikraot Gedolot spread.',
+    label: 'Chumash + Rashi',
     startHighlightSec: 12,
   },
   {
     slug: 'tzedaka-and-challa-schreiber',
-    tabLabel: 'Auto-Found Source Sheet',
-    tag: '95% match · Zero sources given',
-    blurb:
-      'Audio in with no source sheet provided — automatically finds Kitzur Shulchan Arukh and Gemara on Sefaria and stacks them on one page.',
+    label: 'Source Sheet',
     startHighlightSec: 8,
   },
 ];
@@ -119,12 +105,12 @@ export function SampleShowcase() {
   const [curTime, setCurTime] = createSignal(0);
   const [duration, setDuration] = createSignal(0);
   const [audioErr, setAudioErr] = createSignal('');
-  const [activeDafPage, setActiveDafPage] = createSignal('173b');
+  const [activeDafPage, setActiveDafPage] = createSignal('174a');
   const [activeAnchor, setActiveAnchor] = createSignal<DemoContextualAnchor | null>(null);
   const [dismissedIds, setDismissedIds] = createSignal<Set<string>>(new Set());
 
   const [liveRunning, setLiveRunning] = createSignal(false);
-  const [liveStatus, setLiveStatus] = createSignal('Press Start Mic or Play Live');
+  const [liveStatus, setLiveStatus] = createSignal('');
   const [liveCaption, setLiveCaption] = createSignal('');
   const [liveHighlight, setLiveHighlight] = createSignal<HighlightState | null>(null);
   const [liveLatencyMs, setLiveLatencyMs] = createSignal(0);
@@ -169,19 +155,20 @@ export function SampleShowcase() {
       const start = it.clipStartSec ?? 0;
       const end = it.clipEndSec ?? (it.trackedDurationSec || it.fullDurationSec || 0);
       setDuration(end);
-      // Preview an immediate highlight on load so visitors see the page lit up right away
-      const previewAt = start + (activeSampleMeta().startHighlightSec ?? 12);
+      const previewAt = start + activeSampleMeta().startHighlightSec;
       setCurTime(previewAt);
       if (audioEl && audioEl.readyState >= 1) {
         audioEl.currentTime = start;
       }
       if (it.layoutStyle === 'tzurat-hadaf') {
-        const firstMatchRef = it.clauses.find((c) => c.match)?.match?.ref;
-        const pg = pageFromRef(firstMatchRef) ?? it.pages?.[0];
+        const previewClause = findClauseAt(it.clauses, previewAt);
+        const pg =
+          pageFromRef(previewClause?.highlight?.focus?.ref ?? previewClause?.match?.ref) ??
+          it.pages?.[0];
         if (pg) setActiveDafPage(pg);
       }
-      const firstNote = filterAnchorsBySensitivity(it.anchors, 'balanced')[0] ?? null;
-      setActiveAnchor(firstNote);
+      // Keep the page clean on load — open notes on click or as the speaker reaches them
+      setActiveAnchor(null);
       setDismissedIds(new Set<string>());
     },
   );
@@ -203,6 +190,15 @@ export function SampleShowcase() {
     return liveHighlight();
   });
 
+  const nearbyAnchor = createMemo<DemoContextualAnchor | null>(() => {
+    const anchors = visibleAnchors();
+    if (!anchors.length) return null;
+    const t = curTime();
+    return (
+      anchors.find((a) => t >= a.audioStart - 1 && t <= a.audioStart + 18) ?? anchors[0] ?? null
+    );
+  });
+
   createEffect(
     () => [activeHighlight(), item()] as const,
     ([hl, it]) => {
@@ -219,7 +215,7 @@ export function SampleShowcase() {
     ([mode, isPlaying, t, anchors, dismissed]) => {
       if (mode !== 'async' || !isPlaying) return;
       const hit = anchors.find(
-        (a) => t >= a.audioStart - 0.5 && t <= a.audioStart + 14 && !dismissed.has(a.id),
+        (a) => t >= a.audioStart - 0.5 && t <= a.audioStart + 12 && !dismissed.has(a.id),
       );
       if (hit && activeAnchor()?.id !== hit.id) {
         setActiveAnchor(hit);
@@ -252,9 +248,9 @@ export function SampleShowcase() {
     setPlayMode(next);
     setLiveStatus(
       next === 'mic'
-        ? 'Click Start Live Mic and read any line on the page aloud'
+        ? 'Click Start Mic and read any line on the page aloud.'
         : next === 'realtime'
-          ? 'Press Play — tracks the audio live with zero pre-calculated timestamps'
+          ? 'Press Play to track the recording live (no pre-computed timestamps).'
           : '',
     );
   };
@@ -331,7 +327,7 @@ export function SampleShowcase() {
     }
     try {
       setAudioErr('');
-      const previewT = clipStart() + (activeSampleMeta().startHighlightSec ?? 12);
+      const previewT = clipStart() + activeSampleMeta().startHighlightSec;
       if (
         audioEl.currentTime < clipStart() - 0.5 ||
         audioEl.currentTime >= clipEnd() - 0.5 ||
@@ -364,43 +360,19 @@ export function SampleShowcase() {
 
   return (
     <div class="fa-shell fa-sample-shell">
+      {/* One quiet top bar — everything else is the page */}
       <header class="fa-topbar">
-        <div class="fa-topbar-inner">
+        <div class="fa-topbar-inner fa-sample-topbar">
           <a
             href="https://sample.talmud.dev"
             class="fa-brand"
             style={{ 'text-decoration': 'none' }}
           >
-            <img src="/logo.png" alt="" class="fa-brand-logo" width="34" height="34" />
-            <div>
-              <strong>Follow-Along</strong>
-              <span class="fa-brand-sub">by talmud.dev</span>
-            </div>
+            <img src="/logo.png" alt="" class="fa-brand-logo" width="30" height="30" />
+            <strong>Follow-Along</strong>
           </a>
 
-          <div class="fa-top-right">
-            <a
-              href="https://demo.talmud.dev"
-              class="fa-btn primary"
-              style={{ 'text-decoration': 'none' }}
-            >
-              <span>All 20 Demos &amp; Upload</span>
-              <IconArrowRight size={13} />
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <main class="fa-sample-main">
-        {/* Crisp Twitter-ready Hero */}
-        <section class="fa-sample-hero">
-          <h1>Press play. The exact words light up on the page.</h1>
-          <p>
-            Audio-to-text tracking for Talmud, Chumash, and Torah classes — pre-processed with
-            plain-English study notes, or running live under 1 second with your own voice.
-          </p>
-
-          <div class="fa-sample-tabs" role="tablist" aria-label="Featured demos">
+          <div class="fa-sample-pills" role="tablist" aria-label="Choose a sample">
             <For each={FEATURED_SAMPLES}>
               {(sample) => (
                 <button
@@ -408,52 +380,66 @@ export function SampleShowcase() {
                   role="tab"
                   aria-selected={selectedSlug() === sample.slug ? 'true' : 'false'}
                   class={{
-                    'fa-sample-tab': true,
+                    'fa-sample-pill': true,
                     active: selectedSlug() === sample.slug,
                   }}
                   onClick={() => selectSample(sample.slug)}
                 >
-                  <strong>{sample.tabLabel}</strong>
-                  <span>{sample.tag}</span>
+                  {sample.label}
                 </button>
               )}
             </For>
           </div>
-        </section>
 
-        {/* Interactive Player Stage */}
-        <section class="fa-sample-stage">
-          <div class="fa-sample-stage-bar">
-            <p class="fa-sample-blurb">{activeSampleMeta().blurb}</p>
+          <div class="fa-sample-right">
+            <fieldset class="fa-segmented" aria-label="Mode">
+              <button
+                type="button"
+                class={{ active: playMode() === 'async' }}
+                onClick={() => switchMode('async')}
+              >
+                <IconPlay size={10} />
+                <span>Async</span>
+              </button>
+              <button
+                type="button"
+                class={{ active: playMode() === 'realtime' }}
+                onClick={() => switchMode('realtime')}
+              >
+                <IconRadio size={12} />
+                <span>Live</span>
+              </button>
+              <button
+                type="button"
+                class={{ active: playMode() === 'mic' }}
+                onClick={() => switchMode('mic')}
+              >
+                <IconMic size={12} />
+                <span>Mic</span>
+              </button>
+            </fieldset>
 
-            <div class="fa-sample-mode-row">
-              <fieldset class="fa-segmented" aria-label="Playback mode">
-                <button
-                  type="button"
-                  class={{ active: playMode() === 'async' }}
-                  onClick={() => switchMode('async')}
-                >
-                  <IconPlay size={11} />
-                  <span>Async</span>
-                </button>
-                <button
-                  type="button"
-                  class={{ active: playMode() === 'realtime' }}
-                  onClick={() => switchMode('realtime')}
-                >
-                  <IconRadio size={13} />
-                  <span>Live (~0.96s)</span>
-                </button>
-                <button
-                  type="button"
-                  class={{ active: playMode() === 'mic' }}
-                  onClick={() => switchMode('mic')}
-                >
-                  <IconMic size={13} />
-                  <span>My Voice</span>
-                </button>
-              </fieldset>
+            <a href="https://demo.talmud.dev" class="fa-sample-all-link">
+              <span>All 20</span>
+              <IconArrowRight size={12} />
+            </a>
+          </div>
+        </div>
+      </header>
 
+      <main class="fa-sample-canvas">
+        <Show when={playMode() !== 'async'}>
+          <div class="fa-sample-live-bar">
+            <div class="fa-sample-live-left">
+              <Show when={liveRunning()}>
+                <span class="fa-live-dot" />
+              </Show>
+              <span>{liveCaption() || liveStatus()}</span>
+            </div>
+            <div class="fa-sample-live-actions">
+              <Show when={liveLatencyMs() > 0}>
+                <span class="fa-mono">{liveLatencyMs()}ms</span>
+              </Show>
               <Show when={playMode() === 'mic'}>
                 <button
                   type="button"
@@ -468,229 +454,125 @@ export function SampleShowcase() {
                     fallback={
                       <>
                         <IconMic size={13} />
-                        <span>Start Live Mic</span>
+                        <span>Start Mic</span>
                       </>
                     }
                   >
                     <IconStop size={12} />
-                    <span>Stop Mic</span>
+                    <span>Stop</span>
                   </Show>
                 </button>
               </Show>
             </div>
           </div>
-
-          <Show when={playMode() !== 'async'}>
-            <div class="fa-live-strip" style={{ 'margin-bottom': '16px' }}>
-              <div class="fa-live-strip-top">
-                <span>
-                  <Show when={liveRunning()}>
-                    <span class="fa-live-dot" />
-                  </Show>
-                  {liveStatus()}
-                </span>
-                <span class="fa-mono">
-                  {liveLatencyMs() ? `Match: ${liveLatencyMs()}ms` : 'Soniox v4 + CF Clef-2'}
-                </span>
-              </div>
-              <Show when={liveCaption()}>
-                <div class="fa-live-caption" dir="auto">
-                  {liveCaption()}
-                </div>
-              </Show>
-              <Show when={liveError()}>
-                <div class="fa-error-banner">{liveError()}</div>
-              </Show>
+          <Show when={liveError()}>
+            <div class="fa-error-banner" style={{ 'margin-bottom': '12px' }}>
+              {liveError()}
             </div>
           </Show>
+        </Show>
 
-          <Show
-            when={item()}
-            fallback={<div class="fa-daf-loading">Loading interactive page...</div>}
-          >
-            {(it) => (
-              <div class="fa-sample-reader-grid">
-                <div class="fa-sample-page-col">
-                  <Show
-                    when={
-                      it().layoutStyle === 'tzurat-hadaf' && it().tractate && it().pages?.length
+        <Show when={item()} fallback={<div class="fa-daf-loading">Loading page...</div>}>
+          {(it) => (
+            <div class="fa-sample-page-wrap">
+              <Show
+                when={it().layoutStyle === 'tzurat-hadaf' && it().tractate && it().pages?.length}
+                fallback={
+                  <TanachPageView
+                    layoutStyle={it().layoutStyle}
+                    documents={it().documents}
+                    highlight={activeHighlight()}
+                    anchors={visibleAnchors()}
+                    activeAnchorId={activeAnchor()?.id ?? null}
+                    onClickAnchor={(a) => setActiveAnchor(a)}
+                    autoScroll={playing() || liveRunning()}
+                    onClickSegment={(segId) => {
+                      if (playMode() !== 'async') return;
+                      const hit = it().clauses.find((c) => c.match?.segmentId === segId);
+                      if (hit) seekTo(hit.audioStart + 0.05);
+                    }}
+                  />
+                }
+              >
+                <TzuratHaDafView
+                  tractate={it().tractate!}
+                  pages={it().pages!}
+                  activePage={activeDafPage()}
+                  onSelectPage={(pg) => {
+                    setActiveDafPage(pg);
+                    if (liveController && it().tractate) {
+                      liveController.setActivePage(`${it().tractate} ${pg}`);
                     }
-                    fallback={
-                      <TanachPageView
-                        layoutStyle={it().layoutStyle}
-                        documents={it().documents}
-                        highlight={activeHighlight()}
-                        anchors={visibleAnchors()}
-                        activeAnchorId={activeAnchor()?.id ?? null}
-                        onClickAnchor={(a) => setActiveAnchor(a)}
-                        autoScroll={playing() || liveRunning()}
-                        onClickSegment={(segId) => {
-                          if (playMode() !== 'async') return;
-                          const hit = it().clauses.find((c) => c.match?.segmentId === segId);
-                          if (hit) seekTo(hit.audioStart + 0.05);
-                        }}
-                      />
-                    }
-                  >
-                    <TzuratHaDafView
-                      tractate={it().tractate!}
-                      pages={it().pages!}
-                      activePage={activeDafPage()}
-                      onSelectPage={(pg) => {
-                        setActiveDafPage(pg);
-                        if (liveController && it().tractate) {
-                          liveController.setActivePage(`${it().tractate} ${pg}`);
-                        }
-                      }}
-                      highlight={activeHighlight()}
-                      anchors={visibleAnchors()}
-                      activeAnchorId={activeAnchor()?.id ?? null}
-                      onClickAnchor={(a) => setActiveAnchor(a)}
-                      autoScroll={playing() || liveRunning()}
-                    />
-                  </Show>
-                </div>
+                  }}
+                  highlight={activeHighlight()}
+                  anchors={visibleAnchors()}
+                  activeAnchorId={activeAnchor()?.id ?? null}
+                  onClickAnchor={(a) => setActiveAnchor(a)}
+                  autoScroll={playing() || liveRunning()}
+                />
+              </Show>
+            </div>
+          )}
+        </Show>
 
-                {/* Inline Side Study Note Card (so nothing overlaps the text on desktop!) */}
-                <Show when={activeAnchor()}>
-                  {(anc) => (
-                    <aside class="fa-sample-note-card" aria-label="Study note">
-                      <div class="fa-anchor-toast-head">
-                        <span class="fa-anchor-kind">{anchorKindLabel(anc().kind)}</span>
-                        <span class="fa-mono">Study Note</span>
-                        <button
-                          type="button"
-                          class="fa-toast-close"
-                          aria-label="Close note"
-                          onClick={() => {
-                            setDismissedIds((prev) => new Set([...prev, anc().id]));
-                            setActiveAnchor(null);
-                          }}
-                        >
-                          <IconClose size={14} />
-                        </button>
-                      </div>
-                      <h3>{cleanNoteText(anc().title)}</h3>
-                      <p class="fa-anchor-body">{cleanNoteText(anc().body)}</p>
-
-                      <Show when={anc().whyHere}>
-                        <div class="fa-anchor-section">
-                          <span class="fa-anchor-sec-lbl">In this shiur</span>
-                          <p>{cleanNoteText(anc().whyHere!)}</p>
-                        </div>
-                      </Show>
-
-                      <Show when={anc().deeperContext}>
-                        <div class="fa-anchor-section">
-                          <span class="fa-anchor-sec-lbl">Extra context</span>
-                          <p>{cleanNoteText(anc().deeperContext!)}</p>
-                        </div>
-                      </Show>
-
-                      <Show when={anc().sourceExcerpt}>
-                        {(src) => (
-                          <div class="fa-anchor-source-box">
-                            <div class="fa-anchor-source-head">
-                              <span class="fa-anchor-source-ref">
-                                <IconBookOpen size={12} />
-                                <span>{src().ref}</span>
-                              </span>
-                              <a
-                                href={src().url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="fa-anchor-source-link"
-                              >
-                                <span>Sefaria</span>
-                                <IconExternalLink size={11} />
-                              </a>
-                            </div>
-                            <Show when={src().he}>
-                              <div class="fa-anchor-source-he" dir="rtl">
-                                {cleanNoteText(src().he!)}
-                              </div>
-                            </Show>
-                            <Show when={src().en}>
-                              <div class="fa-anchor-source-en">{cleanNoteText(src().en!)}</div>
-                            </Show>
-                          </div>
-                        )}
-                      </Show>
-
-                      <div class="fa-sample-note-pills">
-                        <span class="fa-anchor-sec-lbl">Jump to another note</span>
-                        <div class="fa-sample-note-list">
-                          <For each={visibleAnchors().slice(0, 5)}>
-                            {(note) => (
-                              <button
-                                type="button"
-                                class={{
-                                  'fa-anchor-chip': true,
-                                  active: activeAnchor()?.id === note.id,
-                                }}
-                                onClick={() => {
-                                  setActiveAnchor(note);
-                                  if (playMode() === 'async') seekTo(note.audioStart);
-                                }}
-                              >
-                                <IconNote size={11} />
-                                <span>{cleanNoteText(note.title)}</span>
-                              </button>
-                            )}
-                          </For>
-                        </div>
-                      </div>
-                    </aside>
-                  )}
-                </Show>
-              </div>
-            )}
-          </Show>
-        </section>
-
-        {/* Clean 3-Card Vision Strip */}
-        <section class="fa-vision-grid" aria-label="How Follow-Along works">
-          <div class="fa-vision-card">
-            <span class="fa-vision-kicker">ASYNC · OFFLINE</span>
-            <h2>95–100% accuracy + researched notes</h2>
-            <p>
-              Trims long intros automatically, finds sources on Sefaria even when none are given,
-              and attaches plain-English study notes with verified quotes.
-            </p>
-          </div>
-          <div class="fa-vision-card">
-            <span class="fa-vision-kicker">REALTIME · UNDER 1 SECOND</span>
-            <h2>964 ms Hebrew · 487 ms English</h2>
-            <p>
-              Streams voice over Cloudflare's nearest edge (auto-routed US/EU), highlights words as
-              they are spoken, and flips pages on its own.
-            </p>
-          </div>
-          <div class="fa-vision-card">
-            <span class="fa-vision-kicker">OPEN PACKAGE</span>
-            <h2>Any Torah text or English upload</h2>
-            <p>
-              Works on printed Vilna Talmud pages, Chumash with Rashi, Mishnah with Bartenura,
-              topical source sheets, or your own uploaded text and mic.
-            </p>
-          </div>
-        </section>
-
-        <div class="fa-sample-cta">
-          <a
-            href="https://demo.talmud.dev"
-            class="fa-btn primary lg"
-            style={{ 'text-decoration': 'none' }}
-          >
-            <span>Open all 20 recordings &amp; custom upload</span>
-            <IconArrowRight size={14} />
-          </a>
-        </div>
+        <footer class="fa-sample-footer">
+          <a href="https://demo.talmud.dev">Explore all 20 recordings &amp; custom upload →</a>
+        </footer>
       </main>
 
-      {/* Bottom Docked Audio Player */}
+      {/* Compact on-demand Study Note popover (sits cleanly above the audio dock, never overlaps) */}
+      <Show when={activeAnchor()}>
+        {(anc) => (
+          <aside class="fa-sample-popover" aria-label="Study note">
+            <div class="fa-anchor-toast-head">
+              <span class="fa-anchor-kind">{anchorKindLabel(anc().kind)}</span>
+              <button
+                type="button"
+                class="fa-toast-close"
+                aria-label="Close note"
+                onClick={() => {
+                  setDismissedIds((prev) => new Set([...prev, anc().id]));
+                  setActiveAnchor(null);
+                }}
+              >
+                <IconClose size={14} />
+              </button>
+            </div>
+            <h3>{cleanNoteText(anc().title)}</h3>
+            <p class="fa-anchor-body">{cleanNoteText(anc().body)}</p>
+            <Show when={anc().sourceExcerpt}>
+              {(src) => (
+                <div class="fa-anchor-source-box">
+                  <div class="fa-anchor-source-head">
+                    <span class="fa-anchor-source-ref">
+                      <IconBookOpen size={12} />
+                      <span>{src().ref}</span>
+                    </span>
+                    <a
+                      href={src().url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="fa-anchor-source-link"
+                    >
+                      <span>Sefaria</span>
+                      <IconExternalLink size={11} />
+                    </a>
+                  </div>
+                  <Show when={src().he}>
+                    <div class="fa-anchor-source-he" dir="rtl">
+                      {cleanNoteText(src().he!)}
+                    </div>
+                  </Show>
+                </div>
+              )}
+            </Show>
+          </aside>
+        )}
+      </Show>
+
+      {/* Slim bottom audio player */}
       <Show when={playMode() !== 'mic' && item()?.audioUrl}>
-        <div class="fa-dock">
+        <div class="fa-dock fa-sample-dock">
           <audio
             ref={audioEl}
             src={resolvedAudioSrc()}
@@ -734,24 +616,6 @@ export function SampleShowcase() {
             </button>
 
             <div class="fa-scrubber-wrap">
-              <div class="fa-anchor-ticks">
-                <For each={visibleAnchors()}>
-                  {(anc) => {
-                    const span = Math.max(1, clipEnd() - clipStart());
-                    const pct = Math.max(
-                      0,
-                      Math.min(100, ((anc.audioStart - clipStart()) / span) * 100),
-                    );
-                    return (
-                      <span
-                        class="fa-anchor-tick"
-                        style={{ left: `${pct}%` }}
-                        title={cleanNoteText(anc.title)}
-                      />
-                    );
-                  }}
-                </For>
-              </div>
               <input
                 type="range"
                 class="fa-scrubber"
@@ -767,13 +631,30 @@ export function SampleShowcase() {
               {fmtSec(Math.max(0, curTime() - clipStart()))} /{' '}
               {fmtSec(Math.max(1, clipEnd() - clipStart()))}
             </span>
+
+            <Show when={nearbyAnchor()}>
+              {(note) => (
+                <button
+                  type="button"
+                  class={{
+                    'fa-sample-note-btn': true,
+                    active: Boolean(activeAnchor()),
+                  }}
+                  title={cleanNoteText(note().title)}
+                  onClick={() => setActiveAnchor((cur) => (cur ? null : note()))}
+                >
+                  <IconNote size={12} />
+                  <span>Note</span>
+                </button>
+              )}
+            </Show>
           </div>
 
           <div class="fa-dock-sub">
             <span class="fa-dock-caption" dir="auto">
               {playMode() === 'async'
-                ? (currentAsyncClause()?.raw ?? 'Press Play to watch the text follow the speaker.')
-                : liveCaption() || 'Press Play to track the audio live with zero pre-calculation.'}
+                ? (currentAsyncClause()?.raw ?? 'Press Play to follow along.')
+                : liveCaption() || 'Press Play for live tracking.'}
             </span>
             <Show when={activeHighlight()?.focus?.ref ?? activeHighlight()?.region?.ref}>
               {(ref) => <span class="fa-pill active-ref">{ref()}</span>}
