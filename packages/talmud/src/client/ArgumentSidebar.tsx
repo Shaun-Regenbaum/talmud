@@ -68,7 +68,6 @@ import { type BackgroundGroup, orderBackgroundGroups } from './backgroundGroups'
 import { ChartTableView } from './ChartTableView';
 import { buildConceptMatcher, ConceptLinkProvider } from './conceptLinks';
 import type { IdentifiedRabbi } from './dafContext';
-import { finishDisplayText } from './displayText';
 import GeographySplit from './GeographySplit';
 import { GENERATION_BY_ID, type GenerationId } from './generations';
 import { GEO_CITIES } from './geoShapes';
@@ -85,6 +84,7 @@ import {
 } from './halachaCodes';
 import { type CatalogKey, lang, t } from './i18n';
 import { InspectDot, registerMarkRenderer, runEnrichment } from './MarkEnrichmentCards';
+import { nameText, proseText } from './prose';
 import { QUESTIONS_BLOCKS } from './QuestionsPanel';
 import type { GeographyData, GeographyEvidence } from './RabbiGeographyCard';
 import RabbiObservations from './RabbiObservations';
@@ -379,7 +379,7 @@ function _RabbiRow(props: {
       title={props.active ? t('rabbi.row.unhighlight') : t('rabbi.row.highlight')}
     >
       <div style={{ 'font-weight': 600, color: '#333' }}>
-        {props.rabbi.name}{' '}
+        {nameText(props.rabbi.name)}{' '}
         <span
           dir="rtl"
           lang="he"
@@ -538,7 +538,7 @@ export function ArgumentMoveCard(props: {
             {moveKindLabel(f.role)}
           </span>
           <span style={{ color: '#999' }}>·</span>
-          <span style={{ color: '#555' }}>{f.voice}</span>
+          <span style={{ color: '#555' }}>{nameText(f.voice)}</span>
           <span
             style={{
               color: '#bbb',
@@ -2671,8 +2671,8 @@ function HalachaDispute(props: SpecialBlockProps): JSX.Element {
                 />
                 <div>
                   <span style={{ 'font-weight': 600, color: '#222' }}>
-                    {p.voice}
-                    {p.ref ? ` (${p.ref})` : ''}:
+                    {nameText(p.voice)}
+                    {p.ref ? ` (${nameText(p.ref)})` : ''}:
                   </span>{' '}
                   <HebraizedWithRabbis text={p.stance} />
                 </div>
@@ -3143,7 +3143,7 @@ function GeographyMapBlock(props: SpecialBlockProps): JSX.Element {
                   <span
                     style={{ color: 'var(--fg)', overflow: 'hidden', 'text-overflow': 'ellipsis' }}
                   >
-                    {row.name}
+                    {nameText(row.name)}
                   </span>
                 </div>
               );
@@ -3595,7 +3595,7 @@ function YerushalmiParallelBlock(props: SpecialBlockProps): JSX.Element {
                     'text-decoration': 'none',
                   }}
                 >
-                  {finishDisplayText(c.title, { english: lang() === 'en' })}
+                  {proseText(c.title)}
                 </a>
                 <div style={{ 'font-size': '0.7rem', color: '#888', margin: '0.1rem 0 0.3rem' }}>
                   {c.ref}
@@ -3603,7 +3603,7 @@ function YerushalmiParallelBlock(props: SpecialBlockProps): JSX.Element {
                 <p
                   style={{ 'font-size': '0.84rem', color: '#444', 'line-height': 1.55, margin: 0 }}
                 >
-                  {finishDisplayText(c.summary, { english: lang() === 'en' })}
+                  {proseText(c.summary)}
                 </p>
               </div>
             )}
@@ -4068,7 +4068,9 @@ export function VoiceGroupBody(props: {
       >
         {t('voiceGroup.collective')}
       </div>
-      <p style={{ margin: 0, color: '#333', 'line-height': 1.6 }}>{props.group.bio}</p>
+      <p style={{ margin: 0, color: '#333', 'line-height': 1.6 }}>
+        <Hebraized text={props.group.bio} />
+      </p>
     </Panel>
   );
 }
@@ -4112,7 +4114,6 @@ export function ArgumentSidebar(props: ArgumentSidebarProps): JSX.Element {
             rabbis: () => props.dafRabbis,
             extraNames: () => props.dafRabbiNames,
             onPushRabbi: props.onPushRabbi,
-            page: () => ({ tractate: props.tractate, page: props.page }),
           }}
         >
           <ConceptLinkProvider value={{ matcher: conceptMatcher }}>

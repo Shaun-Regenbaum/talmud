@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { finishDisplayText } from '../src/client/displayText';
-import { prepareDisplayText, stripEchoParens } from '../src/client/hebraize';
+import { dictionaryHebrew, dropEchoes, dropStrayParens } from '../src/text/hebraize';
+import { PROSE_LANGUAGES } from '../src/text/languages';
+import { formatProse } from '../src/text/prose';
+
+const format = (text: string) => formatProse(text, { lang: 'en' });
+const dropStray = (text: string) => dropStrayParens(text, PROSE_LANGUAGES.en);
+/** The dictionary steps alone, before names and terms are put in order. */
+const lookUp = (text: string) => dropStray(dictionaryHebrew(text, 'en'));
 
 // ---------------------------------------------------------------------------
-// stripEchoParens — the sanitizer for "X (X)" outputs the source LLM produces
+// dropEchoes — the sanitizer for "X (X)" outputs the source LLM produces
 // when it applies a Form B gloss to a proper noun / bare Hebrew letter that
 // has no useful English equivalent. The backref must match character-for-
 // character, so legit cross-script glosses (Rabbi Akiva → רבי עקיבא) are
@@ -60,16 +66,16 @@ const ECHO_STRIP: Array<[string, string]> = [
   ['(ביאת שמשו) (ביאת שמשו) and (כפרה) (כפרה)', '(ביאת שמשו) and (כפרה)'],
 ];
 
-describe('stripEchoParens — collapses `X (X)`', () => {
+describe('dropEchoes — collapses `X (X)`', () => {
   for (const [input, expected] of ECHO_STRIP) {
     it(`"${input}" → "${expected}"`, () => {
-      expect(stripEchoParens(input)).toBe(expected);
+      expect(dropEchoes(input)).toBe(expected);
     });
   }
 });
 
 // ---------------------------------------------------------------------------
-// stripEchoParens — must LEAVE alone anything that's not a true echo.
+// dropEchoes — must LEAVE alone anything that's not a true echo.
 // These are the false-positive guard cases: legit Form A/B glosses, verse
 // citations, dates, English-only asides. Any regression here would silently
 // destroy bilingual content.
@@ -105,10 +111,10 @@ const ECHO_PRESERVE: string[] = [
   'the דין (דן) ruling',
 ];
 
-describe('stripEchoParens — preserves non-echo parens', () => {
+describe('dropEchoes — preserves non-echo parens', () => {
   for (const input of ECHO_PRESERVE) {
     it(`leaves "${input}" unchanged`, () => {
-      expect(stripEchoParens(input)).toBe(input);
+      expect(dropEchoes(input)).toBe(input);
     });
   }
 });
@@ -135,7 +141,7 @@ const PASS1_DICT_SWAP: Array<[string, string]> = [
 describe('display text Pass 1 — english (translit) → english (עברית)', () => {
   for (const [input, expected] of PASS1_DICT_SWAP) {
     it(`"${input}" → "${expected}"`, () => {
-      expect(prepareDisplayText(input)).toBe(expected);
+      expect(lookUp(input)).toBe(expected);
     });
   }
 });
@@ -171,7 +177,7 @@ const GLOSS_STYLE_TERMS_PASS1: Array<[string, string]> = [
 describe('display text — HEBREW_GLOSS_STYLE always-hebraize terms (Pass 1)', () => {
   for (const [input, expected] of GLOSS_STYLE_TERMS_PASS1) {
     it(`"${input}" → "${expected}"`, () => {
-      expect(prepareDisplayText(input)).toBe(expected);
+      expect(lookUp(input)).toBe(expected);
     });
   }
 });
@@ -192,7 +198,7 @@ const GLOSS_STYLE_TERMS_PASS2: Array<[string, string]> = [
 describe('display text — HEBREW_GLOSS_STYLE always-hebraize terms (Pass 2 inverted)', () => {
   for (const [input, expected] of GLOSS_STYLE_TERMS_PASS2) {
     it(`"${input}" → "${expected}"`, () => {
-      expect(prepareDisplayText(input)).toBe(expected);
+      expect(lookUp(input)).toBe(expected);
     });
   }
 });
@@ -219,7 +225,7 @@ const GLOSS_STYLE_VARIANTS: Array<[string, string]> = [
 describe('display text — variant transliterations land on same Hebrew', () => {
   for (const [input, expected] of GLOSS_STYLE_VARIANTS) {
     it(`"${input}" → "${expected}"`, () => {
-      expect(prepareDisplayText(input)).toBe(expected);
+      expect(lookUp(input)).toBe(expected);
     });
   }
 });
@@ -235,7 +241,7 @@ const GLOSS_STYLE_CASCADE: Array<[string, string]> = [
 describe('display text — dictionary lookup preserves existing English glosses', () => {
   for (const [input, expected] of GLOSS_STYLE_CASCADE) {
     it(`"${input}" → "${expected}"`, () => {
-      expect(prepareDisplayText(input)).toBe(expected);
+      expect(lookUp(input)).toBe(expected);
     });
   }
 });
@@ -257,7 +263,7 @@ const GLOSS_STYLE_NO_FALSE_POSITIVES: Array<[string, string]> = [
 describe('display text — new dict entries do not false-positive on substrings', () => {
   for (const [input, expected] of GLOSS_STYLE_NO_FALSE_POSITIVES) {
     it(`leaves "${input}" alone`, () => {
-      expect(prepareDisplayText(input)).toBe(expected);
+      expect(lookUp(input)).toBe(expected);
     });
   }
 });
@@ -267,7 +273,7 @@ describe('display text — new dict entries do not false-positive on substrings'
 describe('display text — original reported halacha-prose snippets', () => {
   it('hebraicizes the "melikah and a baraita\'s account" fragment', () => {
     const input = "the Mishnah requires melikah and a baraita's account confirms the procedure";
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out).toContain('מליקה');
     expect(out).toContain('ברייתא');
     expect(out).toContain(' and ');
@@ -288,7 +294,7 @@ const HALACHIC_BARE_PRESERVE: string[] = [
 describe('display text — halachic-bare guards (no mid-word collisions)', () => {
   for (const input of HALACHIC_BARE_PRESERVE.slice(0, 2)) {
     it(`leaves "${input}" alone`, () => {
-      expect(finishDisplayText(input)).toBe(input);
+      expect(format(input)).toBe(input);
     });
   }
 });
@@ -303,7 +309,7 @@ describe('display text — real-world halacha-prose regression coverage', () => 
   it('the original "melikah and a baraita" failure case', () => {
     const input =
       "The Mishnah requires melikah and a baraita's account confirms the procedure for a chatat bird offering.";
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out).toContain('מליקה');
     expect(out).toContain('ברייתא');
     expect(out).toContain('חטאת');
@@ -312,7 +318,7 @@ describe('display text — real-world halacha-prose regression coverage', () => 
   it('Rambam-in-Mishneh-Torah opening with multiple authorities', () => {
     const input =
       'Rambam in Mishneh Torah codifies it; the Tur and Shulchan Aruch Orach Chaim 235:3 follow; Rosh dissents.';
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out).toContain('רמב״ם');
     expect(out).toContain('משנה תורה');
     expect(out).toContain('טור');
@@ -326,7 +332,7 @@ describe('display text — real-world halacha-prose regression coverage', () => 
   it('generations of sages in one sentence', () => {
     const input =
       'The tannaim debate the rule, the amoraim extend it, the rishonim codify it, and the acharonim refine it.';
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out).toContain('תנאים');
     expect(out).toContain('אמוראים');
     expect(out).toContain('ראשונים');
@@ -336,7 +342,7 @@ describe('display text — real-world halacha-prose regression coverage', () => 
   it('sacrificial categories together', () => {
     const input =
       'The chatat, asham, and olah differ in their procedures; the korban shelamim is unique.';
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out).toContain('חטאת');
     expect(out).toContain('אשם');
     expect(out).toContain('קרבן');
@@ -348,7 +354,7 @@ describe('display text — real-world halacha-prose regression coverage', () => 
   it('marriage and divorce halachic terms', () => {
     const input =
       'After chalitza is performed, the woman is freed; yibum is the alternative levirate path. The ketubah governs the marriage obligations.';
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out).toContain('חליצה');
     expect(out).toContain('יבום');
     expect(out).toContain('כתובה');
@@ -357,7 +363,7 @@ describe('display text — real-world halacha-prose regression coverage', () => 
   it('kashrut categories — neveilah vs treifa', () => {
     const input =
       'A neveilah is animal flesh dead from causes other than valid shechita; a treifa is from an animal with a disqualifying defect.';
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out).toContain('נבלה');
     expect(out).toContain('שחיטה');
     expect(out).toContain('טריפה');
@@ -366,7 +372,7 @@ describe('display text — real-world halacha-prose regression coverage', () => 
   it('argument-structure terms together', () => {
     const input =
       'The kushya is sharp, and the terutz that resolves it relies on a baraita not previously cited.';
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out).toContain('קושיא');
     expect(out).toContain('תירוץ');
     expect(out).toContain('ברייתא');
@@ -374,7 +380,7 @@ describe('display text — real-world halacha-prose regression coverage', () => 
 
   it('Chazal capitalized and bare', () => {
     const input = 'Chazal teach the principle; later Hazal extend it in their commentaries.';
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out.match(/חז״ל/g)?.length).toBe(2);
   });
 });
@@ -413,7 +419,7 @@ const DELIBERATE_EXCLUSIONS: string[] = [
 describe('display text — deliberate exclusions preserve English readability', () => {
   for (const input of DELIBERATE_EXCLUSIONS) {
     it(`leaves "${input}" alone`, () => {
-      expect(finishDisplayText(input)).toBe(input);
+      expect(format(input)).toBe(input);
     });
   }
 });
@@ -444,7 +450,7 @@ const MID_WORD_GUARDS: Array<[string, string]> = [
 describe('display text — mid-word collision guards', () => {
   for (const [input, expected] of MID_WORD_GUARDS) {
     it(`"${input}" → "${expected}"`, () => {
-      expect(finishDisplayText(input)).toBe(expected);
+      expect(format(input)).toBe(expected);
     });
   }
 });
@@ -484,14 +490,13 @@ describe('display text — spelling variants all land on same Hebrew', () => {
   for (const [inputs, expectedHebrew] of SPELLING_VARIANTS) {
     for (const input of inputs) {
       it(`"${input}" produces "${expectedHebrew}"`, () => {
-        expect(finishDisplayText(input)).toContain(expectedHebrew);
+        expect(format(input)).toContain(expectedHebrew);
       });
     }
   }
 });
 
 // ---------------------------------------------------------------------------
-import { stripStopwordHebrewParens } from '../src/client/hebraize';
 
 const STOPWORD_STRIP: Array<[string, string]> = [
   // Articles
@@ -534,18 +539,18 @@ const STOPWORD_KEEP: Array<[string, string]> = [
   ['of (some English aside)', 'of (some English aside)'],
 ];
 
-describe('stripStopwordHebrewParens — strips function-word interjections', () => {
+describe('dropStrayParens — strips function-word interjections', () => {
   for (const [input, expected] of STOPWORD_STRIP) {
     it(`"${input}" → "${expected}"`, () => {
-      expect(stripStopwordHebrewParens(input)).toBe(expected);
+      expect(dropStray(input)).toBe(expected);
     });
   }
 });
 
-describe('stripStopwordHebrewParens — preserves Form B and English-content parens', () => {
+describe('dropStrayParens — preserves Form B and English-content parens', () => {
   for (const [input, expected] of STOPWORD_KEEP) {
     it(`leaves "${input}" alone`, () => {
-      expect(stripStopwordHebrewParens(input)).toBe(expected);
+      expect(dropStray(input)).toBe(expected);
     });
   }
 });
@@ -556,7 +561,7 @@ describe('display text — multi-strip in halacha prose', () => {
   it('strips all function-word parens in the user-reported snippet', () => {
     const input =
       'The (sugya) covers a (kushya) of (rov), with the (terutz) relying on a (baraita).';
-    const out = finishDisplayText(input);
+    const out = format(input);
     expect(out).toBe(
       'The סוגיא covers a קושיא (kushya) of רוב, with the תירוץ (terutz) relying on a ברייתא (baraita).',
     );

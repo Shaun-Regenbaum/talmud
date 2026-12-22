@@ -251,25 +251,6 @@ export function keyForLexiconNotes(word: string): string {
   return `lexicon-notes:v1:${word}`;
 }
 
-/** A hebraised English string, keyed by a content hash. */
-export function keyForHebraize(hash: string): string {
-  return `hebraize:v2:${hash}`;
-}
-
-/** An English paragraph after the bilingual house rule (Hebrew once, on first
- *  mention), keyed by a content hash of the paragraph as generated. Bump the
- *  version when the Jev questions or applyBilingual change what comes out. */
-export function keyForBilingual(hash: string): string {
-  return `bilingual:v3:${hash}`;
-}
-
-/** A page's bilingual glossary: the name/term pairs (English + Hebrew) its
- *  saved prose pins down, used to give every paragraph on the page the same
- *  Hebrew on first mention. */
-export function keyForBilingualGlossary(tractate: string, page: string): string {
-  return `bilingual-glossary:v2:${tractate}:${page}`;
-}
-
 /** A rabbi's global bio enrichment, keyed by slug alone. */
 export function keyForRabbiBioBySlug(slug: string): string {
   return `rabbi-bio:v1:${slug}`;

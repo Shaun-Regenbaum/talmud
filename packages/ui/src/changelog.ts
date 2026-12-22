@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-22',
+    title: 'Notes no longer change wording while you read',
+    body: 'About a third of the paragraphs in a page’s notes used to be reworded a moment after they appeared, as Hebrew names were swapped in. Every note is now final when it appears. talmud.dev and tanach.dev follow one style in English, French and Spanish: the Hebrew first with your language in parentheses, then the Hebrew alone. Names keep one spelling, and Tanach’s word cards and commentators follow the same style.',
+  },
+  {
+    date: '2026-12-22',
     title: 'Fewer notes that never appear',
     body: 'Some notes, mostly on verses, stayed missing for days: the answer was written but had a small punctuation slip, so it was thrown away, and the same bad copy came back on every visit. Those are now read correctly, and an answer that is really broken is asked for again. A job that made the sites stall for about two seconds every five minutes is now quick.',
     pr: 1029,

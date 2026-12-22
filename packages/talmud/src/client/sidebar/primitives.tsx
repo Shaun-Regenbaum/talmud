@@ -25,6 +25,7 @@ import { createEffect, createSignal, For, Show } from 'solid-js';
 import { isStagingOrLocalHost } from '../../lib/stagingOnly';
 import { type CatalogKey, lang, t } from '../i18n';
 import MarkEnrichmentCards, { InspectDot } from '../MarkEnrichmentCards';
+import { nameText } from '../prose';
 import QAPanel from '../QAPanel';
 import { HebraizedWithRabbis } from '../rabbiLinks';
 
@@ -280,9 +281,9 @@ export function Panel(props: {
   children?: JSX.Element;
 }): JSX.Element {
   const flipped = () => props.flip === 'rabbi' && lang() === 'he' && !!props.titleHe;
-  const primary = () => (flipped() ? props.titleHe! : props.title);
+  const primary = () => (flipped() ? props.titleHe! : nameText(props.title));
   const primaryIsHe = () => props.titleLang === 'he' || flipped();
-  const secondary = () => (flipped() ? props.title : props.titleHe);
+  const secondary = () => (flipped() ? nameText(props.title) : props.titleHe);
   // The secondary line is Hebrew unless we flipped (then it's the Latin name).
   const secondaryIsHe = () => !flipped();
 
