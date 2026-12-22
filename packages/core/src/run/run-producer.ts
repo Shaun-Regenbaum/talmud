@@ -45,6 +45,7 @@ import { authorityForTransport } from '../model/provenance.ts';
 import { isStandIn, type StoredArtifact } from '../store/envelope.ts';
 import { buildDafPreamble, pointerizeDafVars } from './daf-preamble.ts';
 import { outputMatchesShallow, repairSuffix, validateOutput } from './output-validation';
+import { parseModelJson } from './parse-model-json';
 import type { ResolvedInputs, RunDependency } from './producer-run.ts';
 
 export type RunLang = ContentLang;
@@ -616,8 +617,10 @@ export async function runProducer<
   let result: LLMResultLike;
   let systemPrompt: string;
   let userPrompt: string;
-  // The model call, re-runnable: the schema check below may call it ONCE more
-  // with a correction appended to the user side (see repairSuffix).
+  // The model call, re-runnable: the answer check below may call it ONCE more
+  // with a correction appended to the user side (see repairSuffix). That second
+  // call skips the AI gateway's 7-day cache, which would otherwise replay the
+  // same bad answer to every reader until it expired.
   let callModel: (
     suffix: string,
   ) => Promise<{ result: LLMResultLike; systemPrompt: string; userPrompt: string }>;
@@ -639,7 +642,7 @@ export async function runProducer<
         lang,
         tractate,
         page,
-        bypassCache,
+        bypassCache: bypassCache || suffix !== '',
       });
     ({ result, systemPrompt, userPrompt } = await callModel(''));
   } else {
@@ -669,7 +672,7 @@ export async function runProducer<
         lang,
         tractate,
         page,
-        bypassCache,
+        bypassCache: bypassCache || suffix !== '',
         modelOverride: opts.modelOverride,
         contextPreamble,
       });
@@ -685,45 +688,39 @@ export async function runProducer<
   let parsed: unknown = null;
   let parse_error: string | null = null;
   if (outputSchema) {
-    try {
-      parsed = JSON.parse(result.content);
-    } catch (err) {
-      parse_error = String(err).slice(0, 200);
-    }
     // Shape check against the producer's own schema (lenient: the fields the
-    // app renders, with their types). JSON.parse alone let any object through,
+    // app renders, with their types). Parsing alone let any object through,
     // and on the cheap first-party route the schema is only prompt text, so
     // the model could drift to its own keys or echo its input and the junk
-    // got cached as a success. On a mismatch: ONE repair retry with the
-    // failure named; if that fails too the run ends with parse_error and is
-    // NOT cached (the next request tries again; nothing junk is pinned).
-    if (!parse_error) {
-      const first = validateOutput(outputSchema, parsed);
-      if (!first.ok) {
-        // The discarded attempt was still billed: keep the ledger honest.
-        ports.recordUsage(ctx, {
-          kind: isMark ? 'mark' : 'enrichment',
-          id: def.id,
-          tractate,
-          page,
-          result: { model: result.model, usage: result.usage, parse_error: first.error },
-        });
-        ({ result, systemPrompt, userPrompt } = await callModel(repairSuffix(first.error)));
-        parsed = null;
-        try {
-          parsed = JSON.parse(result.content);
-        } catch (err) {
-          parse_error = String(err).slice(0, 200);
-        }
-        if (!parse_error) {
-          const second = validateOutput(outputSchema, parsed);
-          if (!second.ok) {
-            parsed = null;
-            parse_error = second.error;
-          }
-        }
+    // got cached as a success. On an answer that cannot be read or has the
+    // wrong shape: ONE repair retry with the failure named; if that fails too
+    // the run ends with parse_error and is NOT cached (the next request tries
+    // again; nothing junk is pinned).
+    const read = (content: string): { parsed: unknown; error: string | null } => {
+      let value: unknown;
+      try {
+        value = parseModelJson(content);
+      } catch (err) {
+        return { parsed: null, error: String(err).slice(0, 200) };
       }
+      const check = validateOutput(outputSchema, value);
+      return check.ok ? { parsed: value, error: null } : { parsed: null, error: check.error };
+    };
+    let answer = read(result.content);
+    if (answer.error) {
+      // The discarded attempt was still billed: keep the ledger honest.
+      ports.recordUsage(ctx, {
+        kind: isMark ? 'mark' : 'enrichment',
+        id: def.id,
+        tractate,
+        page,
+        result: { model: result.model, usage: result.usage, parse_error: answer.error },
+      });
+      ({ result, systemPrompt, userPrompt } = await callModel(repairSuffix(answer.error)));
+      answer = read(result.content);
     }
+    parsed = answer.parsed;
+    parse_error = answer.error;
   }
 
   let checkIssues: unknown[] | undefined; // all severities → observation

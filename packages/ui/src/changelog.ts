@@ -24,6 +24,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'Analytics says what readers and assistants actually did',
     body: 'On the Study journeys tab each row is now named for what happened, in the words on the page: "Daf opened", "Tidbit opened", "Word tapped for its translation". On the API tab, the MCP section lists what assistants asked for in plain words, such as "Every daf where a sage appears", and shows the latest runs one by one. It keeps the kind of request only, never the code or which daf or verse was asked about.',
     pr: 1030,
+    title: 'Fewer notes that never appear',
+    body: 'Some notes, mostly on verses, stayed missing for days: the answer was written but had a small punctuation slip, so it was thrown away, and the same bad copy came back on every visit. Those are now read correctly, and an answer that is really broken is asked for again. A job that made the sites stall for about two seconds every five minutes is now quick.',
+    pr: 1029,
   },
   {
     date: '2026-12-21',
