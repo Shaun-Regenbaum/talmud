@@ -55,7 +55,10 @@ import { TanachPageView } from './TanachPageView';
 import { TzuratHaDafView } from './TzuratHaDafView';
 
 function cleanNoteText(text: string): string {
-  return text.replace(/\*+([^*]+)\*+/g, '$1');
+  return text
+    .replace(/&thinsp;/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\*+([^*]+)\*+/g, '$1');
 }
 
 const BASELINE_BERAKHOT: DemoCatalogSummary = {
@@ -955,11 +958,11 @@ export function FollowAlongHub() {
                           </div>
                           <Show when={src().he}>
                             <div class="fa-anchor-source-he" dir="rtl">
-                              {src().he}
+                              {cleanNoteText(src().he!)}
                             </div>
                           </Show>
                           <Show when={src().en}>
-                            <div class="fa-anchor-source-en">{src().en}</div>
+                            <div class="fa-anchor-source-en">{cleanNoteText(src().en!)}</div>
                           </Show>
                         </div>
                       )}

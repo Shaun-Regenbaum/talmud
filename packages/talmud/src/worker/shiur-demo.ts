@@ -54,9 +54,40 @@ async function limitedBody(request: Request, limit: number): Promise<string | nu
   }
   return new TextDecoder().decode(all);
 }
+const SAMPLE_META_TAGS = [
+  '<title>Follow-Along · Live Audio-to-Text for Talmud &amp; Torah</title>',
+  '<meta name="description" content="Press play and watch the exact Hebrew words light up on the Vilna Talmud page, Chumash with Rashi, or auto-found source sheet — under 1 second live or 99% accurate offline.">',
+  '<meta property="og:type" content="website">',
+  '<meta property="og:url" content="https://sample.talmud.dev/">',
+  '<meta property="og:title" content="Follow-Along — Live Audio-to-Text for Talmud &amp; Torah">',
+  '<meta property="og:description" content="Press play. The exact words light up on the Vilna page as the speaker talks — 99% accurate offline with plain-English notes, or under 1 second live.">',
+  '<meta property="og:image" content="https://sample.talmud.dev/og-card.png">',
+  '<meta name="twitter:card" content="summary_large_image">',
+  '<meta name="twitter:title" content="Follow-Along — Live Audio-to-Text for Talmud &amp; Torah">',
+  '<meta name="twitter:description" content="Press play. The exact words light up on the Vilna page as the speaker talks — 99% accurate offline or under 1 second live.">',
+  '<meta name="twitter:image" content="https://sample.talmud.dev/og-card.png">',
+].join('');
+
 export default {
   async fetch(request: Request, env: ShiurDemoEnv): Promise<Response> {
     const url = new URL(request.url);
+    if (
+      url.hostname === 'sample.talmud.dev' &&
+      (url.pathname === '/' || url.pathname === '/index.html')
+    ) {
+      const asset = await env.ASSETS.fetch(request);
+      const html = await asset.text();
+      const rewritten = html
+        .replace('<meta name="robots" content="noindex">', '')
+        .replace(/<title>.*?<\/title>/, SAMPLE_META_TAGS);
+      return new Response(rewritten, {
+        status: asset.status,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        },
+      });
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
       if (request.method === 'POST' && url.pathname === '/api/study-event')

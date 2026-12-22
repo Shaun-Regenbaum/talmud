@@ -97,6 +97,7 @@ export function TanachPageView(props: {
   showEnglish?: boolean;
   onClickAnchor: (anchor: DemoContextualAnchor) => void;
   onClickSegment?: (segId: string) => void;
+  autoScroll?: boolean;
 }) {
   // Pair main docs with matching commentary (Rashi / Bartenura)
   const docGroups = createMemo(() => {
@@ -149,7 +150,7 @@ export function TanachPageView(props: {
   createEffect(
     () => props.highlight?.focus?.segmentId ?? props.highlight?.region?.segmentId ?? '',
     (segId) => {
-      if (!segId || segId === lastScrollSeg || !containerRef) return;
+      if (props.autoScroll === false || !segId || segId === lastScrollSeg || !containerRef) return;
       lastScrollSeg = segId;
       requestAnimationFrame(() => {
         const target =

@@ -105,6 +105,7 @@ export function TzuratHaDafView(props: {
   anchors: DemoContextualAnchor[];
   activeAnchorId: string | null;
   onClickAnchor: (anchor: DemoContextualAnchor) => void;
+  autoScroll?: boolean;
 }) {
   const [daf] = createResource(
     () => ({ tractate: props.tractate, page: props.activePage }),
@@ -250,7 +251,7 @@ export function TzuratHaDafView(props: {
     }
 
     const scrollKey = `${foc?.ref ?? reg?.ref ?? ''}:${foc?.quote?.slice(0, 20) ?? ''}`;
-    if (scrollTarget && scrollKey && scrollKey !== lastScrollKey) {
+    if (props.autoScroll !== false && scrollTarget && scrollKey && scrollKey !== lastScrollKey) {
       lastScrollKey = scrollKey;
       scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
