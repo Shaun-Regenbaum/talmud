@@ -28,6 +28,7 @@ import {
 import { dedupeBy, partitionSections } from '../lib/argumentMoves';
 import { DafRenderer } from '../lib/daf-render';
 import type { DafTexts } from '../lib/daf-render/core/types';
+import { type DafLayoutAnswer, dafLayoutApiPath } from '../lib/daf-shape';
 import type { DafGeoModel } from '../lib/geographyModel';
 import { perakimOf, perekAt } from '../lib/perakim';
 import {
@@ -74,8 +75,15 @@ import {
   indexFromPieceKeys,
 } from './commentaryAnchorIndex';
 import DafLoadProgress from './DafLoadProgress';
+import DafMarginSpine from './DafMarginSpine';
 import { readDevMode, setDevModeActive } from './DevModeShelf';
 import { type ReaderDaf, withCommentaryLinks } from './dafCommentary';
+import {
+  buildDafPhysicalSummary,
+  type SectionSpineLite,
+  type SectionTypeProfileLite,
+  type WeightLens,
+} from './dafPhysicalModel';
 import { cancelPrefetch, prefetchDaf } from './dafPrefetch';
 import { setDafRunsTarget } from './dafRunsStore';
 import { openDafView } from './dafViewStore';
@@ -198,6 +206,19 @@ function pageBefore(tractate: string, p: string): string {
 /** Where a tractate opens: 1a in the Vilna Yerushalmi, 2a in the Bavli. */
 function firstPage(tractate: string): string {
   return isYerushalmiTractate(tractate) ? '1a' : '2a';
+}
+
+/**
+ * The page's layout from the printed Vilna page, when one is saved. Null when
+ * there is none or it cannot be fetched: the daf is then measured as before.
+ */
+async function fetchDafLayout(ref: Ref): Promise<DafLayoutAnswer | null> {
+  try {
+    const res = await fetch(dafLayoutApiPath(ref.tractate, ref.page));
+    return res.ok ? ((await res.json()) as DafLayoutAnswer) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchDaf(ref: Ref): Promise<ReaderDaf> {
@@ -548,6 +569,18 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const [yomiPending, setYomiPending] = createSignal(wantsYomi && !savedYomi);
   const loadRef = () => (yomiPending() ? false : ref());
   const [daf, { mutate: updateDaf }] = createResource(loadRef, fetchDaf);
+  // Fetched alongside the text, so the daf is drawn once, in its printed shape.
+  const [dafLayout] = createResource(loadRef, fetchDafLayout);
+  const printPlan = createMemo(() => {
+    if (dafLayout.loading) return undefined;
+    const answer = dafLayout();
+    const r = ref();
+    return answer && answer.tractate === r.tractate && answer.page === r.page
+      ? answer.printed
+      : undefined;
+  });
+  // Whether the daf on screen was drawn from the print plan (the renderer
+  // measures instead when the text no longer matches the plan).
   const [pendingCommentary, setPendingCommentary] = createSignal<{
     initial: ReaderDaf;
     complete: ReaderDaf;
@@ -1226,6 +1259,34 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // registry-mark adapter effects from `markRunsByMarkId()`. Loading and
   // error states are surfaced via `markStatuses()` from the registry.
   const [analysis, setAnalysis] = createSignal<DafAnalysis | null>(null);
+
+  // Physical topography inputs (type-profiles + statement spines) fetched once
+  // per Bavli daf in the active language to power the margin spine and Skyline.
+  const [physicalInputs] = createResource(
+    () => (notesHere() ? `${tractate()}|${page()}|${lang()}` : false),
+    async (): Promise<{
+      profiles: SectionTypeProfileLite[];
+      spines: SectionSpineLite[];
+    }> => {
+      const tEnc = encodeURIComponent(tractate());
+      const pEnc = encodeURIComponent(page());
+      const lEnc = encodeURIComponent(lang());
+      const [profRes, spineRes] = await Promise.all([
+        fetch(`/api/type-profiles/${tEnc}/${pEnc}`).catch(() => null),
+        fetch(`/api/statement-spine/${tEnc}/${pEnc}?lang=${lEnc}`).catch(() => null),
+      ]);
+      const profJson = profRes?.ok
+        ? ((await profRes.json().catch(() => ({}))) as { profiles?: SectionTypeProfileLite[] })
+        : {};
+      const spineJson = spineRes?.ok
+        ? ((await spineRes.json().catch(() => ({}))) as { sections?: SectionSpineLite[] })
+        : {};
+      return {
+        profiles: Array.isArray(profJson.profiles) ? profJson.profiles : [],
+        spines: Array.isArray(spineJson.sections) ? spineJson.sections : [],
+      };
+    },
+  );
   const [halacha, setHalacha] = createSignal<HalachaResult | null>(null);
   const [chart, setChart] = createSignal<ChartResult | null>(null);
   const [aggadata, setAggadata] = createSignal<AggadataResult | null>(null);
@@ -1300,6 +1361,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
       return c.mapFirst
         ? (c.focus != null && analysis()?.sections[c.focus]?.title) || t('sidebar.kind.argument')
         : t('overview.chip');
+    if (c.kind === 'argument-map') return t('argmap.title');
     if (c.kind === 'daf-background') return t('background.chip');
     if (c.kind === 'tidbit') return t('tidbit.chip');
     if (c.kind === 'questions') return t('questions.chip');
@@ -1320,6 +1382,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (c.kind === 'voice-group') return `voice-group:${c.group.name}`;
     if (c.kind === 'rishonim') return `rishonim:${c.instance.segIdx}`;
     if (c.kind === 'argument-overview') return 'argument-overview';
+    if (c.kind === 'argument-map') return 'argument-map';
     if (c.kind === 'daf-background') return 'daf-background';
     if (c.kind === 'tidbit') return 'tidbit';
     if (c.kind === 'questions') return 'questions';
@@ -1337,6 +1400,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   );
   const openChip = (id: string) => {
     if (id === 'argument-overview') setSidebar({ kind: 'argument-overview' });
+    else if (id === 'argument-map') setSidebar({ kind: 'argument-map' });
     else if (id === 'daf-background') setSidebar({ kind: 'daf-background' });
     else if (id === 'tidbit') setSidebar({ kind: 'tidbit' });
     else if (id === 'questions') setSidebar({ kind: 'questions' });
@@ -1364,6 +1428,18 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   // link API via commentaryAnchorIndex.ts. Cleared on daf change.
   const [commentaryAnchorIndex, setCommentaryAnchorIndex] =
     createSignal<CommentaryAnchorIndex | null>(null);
+  const [weightLens, setWeightLens] = createSignal<WeightLens>('all');
+  const physicalSummary = createMemo(() =>
+    buildDafPhysicalSummary({
+      tractate: tractate(),
+      page: page(),
+      sections: analysis()?.sections ?? [],
+      spines: physicalInputs()?.spines ?? [],
+      profiles: physicalInputs()?.profiles ?? [],
+      segLengths: (daf()?.mainSegmentsHe ?? []).map((s) => s.length),
+      commentaryIndex: commentaryAnchorIndex(),
+    }),
+  );
   const [commAnchorActive, setCommAnchorActive] = createSignal<{
     /** Which side initiated the click. Determines which surface gets the
      *  highlight:
@@ -1831,6 +1907,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   createEffect(
     () => [tractate(), page()] as const,
     () => {
+      setWeightLens('all');
       // Abort the previous daf's section-prefetch cohort so its queued/polling
       // tasks free the shared enrichment-queue slots immediately; the
       // prefetch-trigger effect re-arms a fresh cohort once the new daf's marks
@@ -2721,21 +2798,21 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (!a?.sections[index]) return;
     clearCommentarySelection();
     setActiveRabbi(null);
-    // The section is the Overview FOCUSED on that section — its statement spine
-    // renders in place under the map (no separate pushed card). Opening a section
-    // from anywhere (a flow-graph node, a gutter marker, a reader chip) lands in
-    // the one Overview view, focused on it, with the map first and the section's
-    // summary under it (the whole-daf summary stays behind the Overview button).
-    setSidebar({ kind: 'argument-overview', focus: index, mapFirst: true });
+    setSidebar({ kind: 'argument-map', focus: index });
     setLastInteractedCard('argument');
   };
 
-  const openHalacha = (index: number) => {
+  const openHalacha = (index: number, topicTitle?: string) => {
     const h = halacha();
-    if (!h?.topics[index]) return;
+    if (!h?.topics.length) return;
+    const resolved = topicTitle
+      ? h.topics.findIndex((tp) => tp.topic.toLowerCase() === topicTitle.toLowerCase())
+      : -1;
+    const idx = resolved >= 0 ? resolved : index;
+    if (!h.topics[idx]) return;
     clearCommentarySelection();
     setActiveRabbi(null);
-    setSidebar({ kind: 'halacha', topic: h.topics[index], index });
+    setSidebar({ kind: 'halacha', topic: h.topics[idx], index: idx });
     setLastInteractedCard('argument');
   };
 
@@ -2748,18 +2825,23 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     setLastInteractedCard('argument');
   };
 
-  const openStory = (index: number) => {
+  const openStory = (index: number, storyTitle?: string) => {
     const ag = aggadata();
-    if (!ag?.stories[index]) return;
+    if (!ag?.stories.length) return;
+    const resolved = storyTitle
+      ? ag.stories.findIndex((st) => st.title.toLowerCase() === storyTitle.toLowerCase())
+      : -1;
+    const idx = resolved >= 0 ? resolved : index;
+    if (!ag.stories[idx]) return;
     const current = sidebar();
-    if (current?.kind === 'aggadata' && current.index === index) {
+    if (current?.kind === 'aggadata' && current.index === idx) {
       setSidebar(null);
       if (activeCommentarySegIdx() === null) setLastInteractedCard(null);
       return;
     }
     clearCommentarySelection();
     setActiveRabbi(null);
-    setSidebar({ kind: 'aggadata', story: ag.stories[index], index });
+    setSidebar({ kind: 'aggadata', story: ag.stories[idx], index: idx });
     setLastInteractedCard('argument');
   };
 
@@ -2827,9 +2909,8 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     const current = sidebar();
     const sameArgument =
       kind === 'argument' &&
-      current?.kind === 'argument-overview' &&
-      !!current.mapFirst &&
-      current.focus === index;
+      ((current?.kind === 'argument-map' && current.focus === index) ||
+        (current?.kind === 'argument-overview' && !!current.mapFirst && current.focus === index));
     const sameCard =
       !!current && current.kind === kind && 'index' in current && current.index === index;
     if (sameArgument || sameCard) {
@@ -2882,6 +2963,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
     if (s.kind === 'voice-group') return `voice-group:${s.group.name}`;
     if (s.kind === 'argument-overview')
       return s.mapFirst && s.focus != null ? `argument:${s.focus}` : 'argument-overview';
+    if (s.kind === 'argument-map') return s.focus != null ? `argument:${s.focus}` : 'argument-map';
     if (s.kind === 'daf-background') return 'daf-background';
     if (s.kind === 'tidbit') return 'tidbit';
     if (s.kind === 'questions') return 'questions';
@@ -2896,7 +2978,12 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const focusOverviewSection = (index: number) =>
     setSidebarStack((stack) => {
       const top = stack[stack.length - 1];
-      if (top?.kind !== 'argument-overview' || !top.mapFirst || top.focus === index) return stack;
+      if (!top) return stack;
+      if (top.kind === 'argument-map') {
+        if (top.focus === index) return stack;
+        return [...stack.slice(0, -1), { ...top, focus: index }];
+      }
+      if (top.kind !== 'argument-overview' || !top.mapFirst || top.focus === index) return stack;
       return [...stack.slice(0, -1), { ...top, focus: index }];
     });
 
@@ -4352,25 +4439,53 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                                   : m.id;
                     const active = () => sidebar()?.kind === m.id;
                     return (
-                      <button
-                        type="button"
-                        data-tour={m.id === 'argument-overview' ? 'chip-overview' : undefined}
-                        onClick={() => openChip(m.id)}
-                        title={label()}
-                        style={{
-                          'font-size': '0.75rem',
-                          'font-weight': 600,
-                          padding: '0.25rem 0.7rem',
-                          'border-radius': '999px',
-                          border: `1px solid ${color}`,
-                          color: active() ? '#fff' : color,
-                          background: active() ? color : '#fff',
-                          cursor: 'pointer',
-                          'font-family': 'system-ui, -apple-system, sans-serif',
-                        }}
-                      >
-                        {label()}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          data-tour={m.id === 'argument-overview' ? 'chip-overview' : undefined}
+                          onClick={() => openChip(m.id)}
+                          title={label()}
+                          style={{
+                            'font-size': '0.75rem',
+                            'font-weight': 600,
+                            padding: '0.25rem 0.7rem',
+                            'border-radius': '999px',
+                            border: `1px solid ${color}`,
+                            color: active() ? '#fff' : color,
+                            background: active() ? color : '#fff',
+                            cursor: 'pointer',
+                            'font-family': 'system-ui, -apple-system, sans-serif',
+                          }}
+                        >
+                          {label()}
+                        </button>
+                        <Show when={m.id === 'argument-overview'}>
+                          <button
+                            type="button"
+                            onClick={() => openChip('argument-map')}
+                            title={t('argmap.chip')}
+                            style={{
+                              'font-size': '0.75rem',
+                              'font-weight': 600,
+                              padding: '0.25rem 0.7rem',
+                              'border-radius': '999px',
+                              border: `1px solid ${ACCENTS['argument-map']}`,
+                              color:
+                                sidebar()?.kind === 'argument-map'
+                                  ? '#fff'
+                                  : ACCENTS['argument-map'],
+                              background:
+                                sidebar()?.kind === 'argument-map'
+                                  ? ACCENTS['argument-map']
+                                  : '#fff',
+                              cursor: 'pointer',
+                              'font-family': 'system-ui, -apple-system, sans-serif',
+                            }}
+                          >
+                            {t('argmap.chip')}
+                          </button>
+                        </Show>
+                      </>
                     );
                   }}
                 </For>
@@ -4385,7 +4500,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               style={{ display: 'flex', 'justify-content': 'center' }}
             >
               <Show
-                when={!daf.loading && tokenized()}
+                when={!daf.loading && !dafLayout.loading && tokenized()}
                 fallback={
                   <p style={{ color: '#888', 'font-style': 'italic' }}>
                     {daf.error ? `Error: ${String(daf.error)}` : t('daf.opening')}
@@ -4404,6 +4519,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                         outer={t().outer}
                         amud={pageAmud()}
                         options={{ contentWidth: dafWidth(), mainWidth: 0.48 }}
+                        printed={printPlan()}
                         onLayout={(r) => {
                           // The reader's own daf is drawn: it replaces the
                           // one the server sent, if any.
@@ -4491,6 +4607,42 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                         />
                       </Show>
                       <GutterOverlay />
+                      <Show when={notesHere() && physicalSummary().regions.length > 0}>
+                        <DafMarginSpine
+                          containerRef={dafRootEl}
+                          texts={t()}
+                          regions={physicalSummary().regions}
+                          weightLens={weightLens()}
+                          hideTooltip={isMobile()}
+                          activeIndex={
+                            sidebar()?.kind === 'argument-map'
+                              ? ((sidebar() as Extract<SidebarContent, { kind: 'argument-map' }>)
+                                  .focus ?? 0)
+                              : sidebar()?.kind === 'argument-overview'
+                                ? ((
+                                    sidebar() as Extract<
+                                      SidebarContent,
+                                      { kind: 'argument-overview' }
+                                    >
+                                  ).focus ?? null)
+                                : null
+                          }
+                          onSelect={(index) => setSidebar({ kind: 'argument-map', focus: index })}
+                          onHover={(reg) => {
+                            if (reg) {
+                              setArgumentMoveHighlight({
+                                start: reg.startSeg,
+                                end: reg.endSeg,
+                                key: `spine-hover-${reg.index}`,
+                              });
+                            } else {
+                              setArgumentMoveHighlight((cur) =>
+                                cur?.key.startsWith('spine-hover-') ? null : cur,
+                              );
+                            }
+                          }}
+                        />
+                      </Show>
                     </div>
                   </div>
                 )}
@@ -4735,6 +4887,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                   onOpenRabbiSlug={openRabbiSlug}
                   generationByName={generationByName()}
                   dafSections={analysis()?.sections ?? []}
+                  onOpenMap={(focus) => setSidebar({ kind: 'argument-map', focus })}
+                  physicalSummary={physicalSummary()}
+                  weightLens={weightLens()}
+                  onWeightLensChange={setWeightLens}
+                  onOpenBackground={() => setSidebar({ kind: 'daf-background' })}
+                  onOpenTidbit={() => setSidebar({ kind: 'tidbit' })}
+                  onOpenHalacha={openHalacha}
+                  onOpenStory={openStory}
                   onOpenArgument={openArgument}
                   onFocusSection={focusOverviewSection}
                   geography={geographyExtras()}
@@ -4775,6 +4935,14 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
             dafSections={analysis()?.sections ?? []}
             onOpenArgument={openArgument}
             onFocusSection={focusOverviewSection}
+            onOpenMap={(focus) => setSidebar({ kind: 'argument-map', focus })}
+            physicalSummary={physicalSummary()}
+            weightLens={weightLens()}
+            onWeightLensChange={setWeightLens}
+            onOpenBackground={() => setSidebar({ kind: 'daf-background' })}
+            onOpenTidbit={() => setSidebar({ kind: 'tidbit' })}
+            onOpenHalacha={openHalacha}
+            onOpenStory={openStory}
             geography={geographyExtras()}
           />
         </PagePins>

@@ -54,6 +54,19 @@ export function dafRootVars(
     '--daf-inner-end': `${spacers?.innerEnd ?? 0}px`,
     '--daf-outer-end': `${spacers?.outerEnd ?? 0}px`,
   };
+  // Spacers read from the printed page (core/printed.ts). Unset, the CSS
+  // falls back to the measured spacers above.
+  const px = (name: string, value: number | undefined) => {
+    if (value !== undefined) vars[name] = `${value}px`;
+  };
+  px('--daf-main-start', spacers?.mainStart);
+  px('--daf-main-inner', spacers?.mainInner);
+  px('--daf-main-outer', spacers?.mainOuter);
+  px('--daf-inner-gap', spacers?.innerGap);
+  px('--daf-outer-gap', spacers?.outerGap);
+  px('--daf-incipit-height', spacers?.incipit);
+  if (spacers?.innerEndWide) vars['--daf-inner-end-width'] = `${sidePercent}%`;
+  if (spacers?.outerEndWide) vars['--daf-outer-end-width'] = `${sidePercent}%`;
 
   // Exception-case start spacer overrides
   const exc = spacers?.exception ?? 0;
@@ -88,6 +101,13 @@ export function dafRootVars(
   return vars;
 }
 
+/** The root's class: a page laid out from the print justifies every line, as the print does. */
+export const dafRootClass = (spacers: LayoutResult['spacers'] | undefined) =>
+  spacers && isPrinted(spacers) ? 'daf-root daf-printed' : 'daf-root';
+
+const isPrinted = (s: LayoutResult['spacers']) =>
+  s.mainStart !== undefined || s.mainInner !== undefined || s.mainOuter !== undefined;
+
 /** A side column's class: diagrams beside a halfway end spacer merge the two floats. */
 export function sideColumnClass(
   which: 'inner' | 'outer',
@@ -103,6 +123,10 @@ export function sideColumnClass(
 export const endSpacerClass = (height: number | undefined) =>
   height ? 'daf-spacer daf-end' : 'daf-spacer daf-end daf-empty';
 
+/** The full-width pause below a commentary's narrow stretch; drawn only when the print has one. */
+export const gapSpacerClass = (height: number | undefined) =>
+  height ? 'daf-spacer daf-gap' : 'daf-spacer daf-gap daf-empty';
+
 const attr = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -116,18 +140,20 @@ export function dafHtml(shape: DafShape, opts: DafOptions, amud: Amud): string {
     .join('; ');
   const side = (which: 'inner' | 'outer') => {
     const end = which === 'inner' ? shape.spacers.innerEnd : shape.spacers.outerEnd;
+    const gap = which === 'inner' ? shape.spacers.innerGap : shape.spacers.outerGap;
     const text = shape.texts[which];
     return (
       `<div class="${sideColumnClass(which, amud, end, text)}">` +
       '<div class="daf-spacer daf-start"></div>' +
       '<div class="daf-spacer daf-mid"></div>' +
+      `<div class="${gapSpacerClass(gap)}"></div>` +
       `<div class="${endSpacerClass(end)}"></div>` +
       `<div class="daf-text"><span>${text}</span></div>` +
       '</div>'
     );
   };
   return (
-    `<div class="daf-root" style="${attr(style)}">` +
+    `<div class="${dafRootClass(shape.spacers)}" style="${attr(style)}">` +
     side('outer') +
     side('inner') +
     '<div class="daf-main">' +

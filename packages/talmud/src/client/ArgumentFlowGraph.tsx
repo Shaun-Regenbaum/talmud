@@ -43,6 +43,8 @@ export interface FlowNode {
   /** 0-based section index (matches connection from/to). */
   index: number;
   title: string;
+  /** Optional kind color for the numbered circle badge (syncs with Skyline). */
+  badgeColor?: string;
   dimmed?: boolean;
   /** Off-node connections anchored to this section (cross-daf parallels, cites,
    *  pesukim, halacha) — rendered as a click-to-expand exit-marker band. The
@@ -340,6 +342,7 @@ export default function ArgumentFlowGraph(props: Props): JSX.Element {
       id: `section:${n.index}`,
       label: proseText(n.title),
       badge: String(n.index + 1),
+      badgeColor: n.badgeColor,
       selected: n.index === props.activeIndex,
       dimmed: n.dimmed,
       expanded: n.index === props.activeIndex && closed() !== n.index,

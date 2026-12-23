@@ -4,6 +4,7 @@ import { DAF_SHAPE_VERSION, DAF_SHAPE_WIDTH, type SavedDafShape } from '../src/l
 import { dafTextApiPath } from '../src/lib/routes';
 import {
   allowServerDafScripts,
+  dafLayoutFor,
   dafPreloadTag,
   SERVER_DAF_SCRIPTS,
   savedShapeFor,
@@ -149,5 +150,53 @@ describe('the server-drawn daf', () => {
     expect(headers.get('content-security-policy-report-only')).toBe(
       `default-src 'self'; script-src 'self' https://x ${hash}; style-src 'self'`,
     );
+  });
+});
+
+// A page fitted to the printed Vilna page is drawn from its print plan, with
+// the credit TorahLM's terms ask for, and the reader can fetch the plan.
+describe('a page laid out from the print', () => {
+  const shell = '<html><head></head><body><div id="root"></div></body></html>';
+  const spacers = { ...saved().shape.spacers, mainStart: 70, mainInner: 290, mainOuter: 290 };
+  const printed: NonNullable<SavedDafShape['printed']> = {
+    width: DAF_SHAPE_WIDTH,
+    options: {
+      mainWidth: 0.475,
+      halfway: 0.48,
+      padding: { vertical: 0, horizontal: 18.3 },
+      fontSize: { main: 13.5, side: 8.75 },
+      lineHeight: { main: 14.203125, side: 12.578125 },
+    },
+    spacers,
+    totalHeight: 775,
+    columns: { main: { words: 1, breaks: [] } },
+    credit: { name: 'TorahApp', link: 'https://torahapp.org/share/book/Shabbat/r/3a' },
+  };
+  const fromPrint = saved({ printed, shape: { ...saved().shape, spacers, totalHeight: 775 } });
+
+  it("draws with the plan's type, and no credit line under the daf", () => {
+    const out = withServerDaf(shell, fromPrint);
+    expect(out).toContain('class="daf-root daf-printed"');
+    expect(out).toContain('--daf-font-size-main: 13.5px');
+    expect(out).toContain('--daf-font-size-side: 8.75px');
+    // TorahApp is credited on the About page, not under each daf.
+    expect(out).not.toContain('TorahApp');
+    expect(out).toContain('--ssr-daf-h:775px');
+  });
+
+  it('gives the reader the plan and the text it was fitted to', async () => {
+    expect(await dafLayoutFor({ CACHE: kv(fromPrint) }, 'Shabbat', '3a')).toEqual({
+      tractate: 'Shabbat',
+      page: '3a',
+      fingerprint: 'abc',
+      printed,
+    });
+  });
+
+  it('has nothing for a measured page, another page, or a bad address', async () => {
+    expect(await dafLayoutFor({ CACHE: kv(saved()) }, 'Shabbat', '3a')).toBeNull();
+    expect(await dafLayoutFor({ CACHE: kv(fromPrint) }, 'Shabbat', '4a')).toBeNull();
+    expect(await dafLayoutFor({ CACHE: kv(fromPrint) }, 'Shabbat', 'x')).toBeNull();
+    expect(await dafLayoutFor({}, 'Shabbat', '3a')).toBeNull();
   });
 });

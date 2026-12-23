@@ -251,13 +251,13 @@ export function StudyUsage(props: {
             <For each={report().journeys}>
               {(journey) => (
                 <div class="study-card">
-                  <h4>{t(journey.name)}</h4>
+                  <h4>{name(journey.name)}</h4>
                   <ol class="study-bars">
                     <For each={journey.steps}>
                       {(step) => (
                         <li>
                           <span class="study-line">
-                            <span>{t(step.key)}</span>
+                            <span>{name(step.key)}</span>
                             <b>{number(step.count)}</b>
                           </span>
                           <span class="study-track" aria-hidden="true">

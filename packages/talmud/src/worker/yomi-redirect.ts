@@ -7,31 +7,15 @@
  * Sefaria is asked about once per day per data centre.
  */
 
+import { localDay, visitorTimeZone } from '@corpus/core/sefaria/local-day';
 import { dafHref } from '../lib/routes';
 import { fetchYomiFor } from '../lib/yomi';
-
-/** The visitor's calendar day, as year/month/day. Falls back to UTC. */
-export function localDay(now: Date, timeZone: string | undefined) {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: timeZone || 'UTC',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-    }).formatToParts(now);
-    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-    return { year: get('year'), month: get('month'), day: get('day') };
-  } catch {
-    return localDay(now, 'UTC');
-  }
-}
 
 /** The redirect target for a bare visit, or null to serve the page as usual. */
 export async function yomiRedirectUrl(req: Request, now = new Date()): Promise<string | null> {
   const url = new URL(req.url);
   if (url.searchParams.has('tractate') || url.searchParams.has('page')) return null;
-  const tz = (req as Request & { cf?: { timezone?: string } }).cf?.timezone;
-  const { year, month, day } = localDay(now, tz);
+  const { year, month, day } = localDay(now, visitorTimeZone(req));
   const cacheKey = new Request(`https://yomi.internal/${year}-${month}-${day}`);
   try {
     const cache = (caches as unknown as { default: Cache }).default;

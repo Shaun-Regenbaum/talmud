@@ -26,6 +26,7 @@ describe('CARD_DEFS registry', () => {
       [
         'aggadata',
         'argument',
+        'argument-map',
         'argument-overview',
         'biyun',
         'chart',

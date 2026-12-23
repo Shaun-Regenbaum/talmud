@@ -208,7 +208,7 @@ export const SQL = {
     `FROM ${ds} WHERE index1 = 'mcp' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY day, client LIMIT 5000`,
   mcpRoutes: (ds: string, days: number) =>
     `SELECT blob3 AS route, blob5 AS status, SUM(_sample_interval) AS hits, quantileWeighted(0.95)(double1, _sample_interval) AS p95 ` +
-    `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'mcp' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY route, status ORDER BY hits DESC LIMIT 200`,
+    `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'mcp' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY route, status ORDER BY hits DESC LIMIT 2000`,
   apiCallers: (ds: string, days: number) =>
     `SELECT blob8 AS app, blob6 AS ua, blob7 AS client, blob9 AS site, blob10 AS network, ` +
     `SUM(_sample_interval) AS hits, MIN(timestamp) AS first, MAX(timestamp) AS last ` +

@@ -62,6 +62,10 @@ export function keyForCommentaries(tractate: string, page: string): string {
 // "Bava Kamma" is part of the key as-is). Do NOT normalise them or every cached
 // daf cold-misses and re-fetches.
 export function keyForHebrewBooks(tractate: string, page: string): string {
+  // v3 for Shekalim only: its v2 entries lack the commentaries (HebrewBooks
+  // blocks 9 and 10, read since). Every other tractate keeps v2, so nothing
+  // else has to be fetched again.
+  if (tractate === 'Shekalim') return `hb:v3:${tractate}:${page}`;
   return `hb:v2:${tractate}:${page}`;
 }
 export function keyForSefariaBundle(tractate: string, page: string): string {

@@ -1,3 +1,4 @@
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
 import { PersonConnections } from './PersonConnections';
 import { PersonEra } from './PersonEra';
@@ -11,7 +12,6 @@ import { SourcePerson } from './SourcePerson';
 import {
   AGGADATA_RECIPE,
   ARGUMENT_OVERVIEW_MAP_FIRST_RECIPE,
-  ARGUMENT_OVERVIEW_RECIPE,
   ARGUMENT_RECIPE,
   BIYUN_RECIPE,
   CHART_RECIPE,
@@ -64,10 +64,27 @@ import type { ArgumentVoicesData } from '../lib/typing/voices';
 import { deriveVoiceEdges } from '../lib/typing/voices';
 import ArgumentFlowGraph, { type FlowConnection, stmtRelKind } from './ArgumentFlowGraph';
 import ArgumentNarrative from './ArgumentNarrative';
-import { type BackgroundGroup, orderBackgroundGroups } from './backgroundGroups';
+import {
+  type BackgroundCategory,
+  type BackgroundGroup,
+  type BackgroundTerm,
+  orderBackgroundGroups,
+  partitionBackgroundTerms,
+} from './backgroundGroups';
 import { ChartTableView } from './ChartTableView';
 import { buildConceptMatcher, ConceptLinkProvider } from './conceptLinks';
+import DafShapeVisual from './DafShapeVisual';
 import type { IdentifiedRabbi } from './dafContext';
+import {
+  buildDafPhysicalSummary,
+  type DafPhysicalSummary,
+  type OverviewContextItem,
+  REGION_STYLE,
+  readDafOverviewBrief,
+  type SectionTypeProfileLite,
+  type WeightLens,
+} from './dafPhysicalModel';
+import { dafViewVersion, dafViewWholeDafResult } from './dafViewStore';
 import GeographySplit from './GeographySplit';
 import { GENERATION_BY_ID, type GenerationId } from './generations';
 import { GEO_CITIES } from './geoShapes';
@@ -238,6 +255,7 @@ export type SidebarContent =
    *  leads, with the focused section's summary under it, and the whole-daf
    *  summary is left to the Overview button. */
   | { kind: 'argument-overview'; focus?: number; mapFirst?: boolean }
+  | { kind: 'argument-map'; focus?: number }
   | { kind: 'daf-background' }
   | { kind: 'tidbit' }
   | { kind: 'questions' }
@@ -294,6 +312,18 @@ export interface ArgumentSidebarProps {
   onOpenArgument?: (index: number) => void;
   /** The overview map moved its focus to another section (a map click). */
   onFocusSection?: (index: number) => void;
+  /** Open the dedicated Argument Map pill (optionally focused on a section). */
+  onOpenMap?: (focus?: number) => void;
+  /** Physical topography summary of the daf (coverage, complexity, kind). */
+  physicalSummary?: DafPhysicalSummary;
+  /** Active weight lens shared with the stepped Gemara margin spine. */
+  weightLens?: WeightLens;
+  onWeightLensChange?: (lens: WeightLens) => void;
+  /** Quick-jump callbacks used by the upgraded Daf Overview brief. */
+  onOpenBackground?: () => void;
+  onOpenTidbit?: () => void;
+  onOpenHalacha?: (index: number, topic?: string) => void;
+  onOpenStory?: (index: number, title?: string) => void;
   /** The whole-daf geography card's model + interaction callbacks. The model
    *  comes from the computed `geography` mark run; the callbacks drive in-text
    *  highlighting. Forwarded to the geography-map special block via extras. */
@@ -931,9 +961,10 @@ export function groupSectionsBySugya(
 export function mapsState(
   sectionCount: number,
   flowResolved: boolean,
+  derivedFlowResolved = true,
 ): 'empty' | 'loading' | 'ready' {
   if (sectionCount <= 0) return 'empty';
-  return flowResolved ? 'ready' : 'loading';
+  return flowResolved && derivedFlowResolved ? 'ready' : 'loading';
 }
 
 // Fetch the daf's argument FLOW (section→section edges) directly. The maps need
@@ -955,6 +986,10 @@ async function fetchOverviewFlow(
     const parsed = (result as { parsed?: { connections?: FlowConnection[] } } | undefined)?.parsed;
     return parsed && Array.isArray(parsed.connections) ? parsed.connections : null;
   };
+  const fromView = read(
+    dafViewWholeDafResult('argument-overview.flow', tractate, page, langCode as ContentLang),
+  );
+  if (fromView !== null) return fromView;
   const r = await fetch('/api/run', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -999,14 +1034,26 @@ interface DerivedFlowEdge {
   toSection: number;
   relation: string;
 }
+const derivedFlowCache = new Map<string, DerivedFlowEdge[]>();
+const DERIVED_FLOW_CACHE_MAX = 60;
+
 async function fetchDerivedFlow(tractate: string, page: string): Promise<DerivedFlowEdge[]> {
+  const key = `${tractate}|${page}`;
+  const cached = derivedFlowCache.get(key);
+  if (cached) return cached;
   try {
     const r = await fetch(
       `/api/derived-flow/${encodeURIComponent(tractate)}/${encodeURIComponent(page)}`,
     );
     if (!r.ok) return [];
     const j = (await r.json()) as { derived?: DerivedFlowEdge[] };
-    return Array.isArray(j.derived) ? j.derived : [];
+    const edges = Array.isArray(j.derived) ? j.derived : [];
+    if (derivedFlowCache.size >= DERIVED_FLOW_CACHE_MAX) {
+      const oldest = derivedFlowCache.keys().next().value;
+      if (oldest !== undefined) derivedFlowCache.delete(oldest);
+    }
+    derivedFlowCache.set(key, edges);
+    return edges;
   } catch {
     return [];
   }
@@ -1082,38 +1129,24 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
     },
   );
 
-  // The flow, fetched directly so the map doesn't wait on the synthesis prose
-  // (see fetchOverviewFlow). On warm dapim this is a cache hit; its result is a
-  // fallback used when the synthesis hasn't delivered its bundled flow yet.
+  // Synchronous hit when the daf's cached view already holds the flow leaf,
+  // avoiding a redundant /api/run round-trip on warm dapim.
+  const viewFlow = createMemo<FlowConnection[] | null>(() => {
+    void dafViewVersion();
+    const res = dafViewWholeDafResult('argument-overview.flow', props.tractate, props.page, lang());
+    const parsed = res?.parsed as { connections?: FlowConnection[] } | undefined;
+    return parsed && Array.isArray(parsed.connections) ? parsed.connections : null;
+  });
+
+  // The flow, fetched directly when not already in the daf view or bundled in
+  // synthesis deps.
   const [flowRun] = createResource(
-    () => `${props.tractate}|${props.page}|${lang()}`,
+    () =>
+      viewFlow() !== null || props.deps['argument-overview.flow']
+        ? false
+        : `${props.tractate}|${props.page}|${lang()}`,
     () => fetchOverviewFlow(props.tractate, props.page, lang()).catch(() => null),
   );
-  // The direct flow fetch has settled (resolved to edges OR to null on
-  // miss/error) — either way the map should stop waiting and render.
-  const flowResolved = (): boolean => flowRun.state === 'ready';
-
-  // Once the maps have rendered for THIS daf, never flicker back to the
-  // "Mapping the discussion…" spinner mid-interaction: a transient resource
-  // refresh (e.g. flowRun briefly leaving 'ready' while the synthesis is still
-  // pending, so the gate momentarily has neither input) must not re-hide a map
-  // the reader is already using. Latch readiness per daf-key; it resets when the
-  // daf or language actually changes (where a fresh load IS wanted).
-  const dafKey = (): string => `${props.tractate}|${props.page}|${lang()}`;
-  const [readyKey, setReadyKey] = createSignal<string | null>(null);
-  createEffect(
-    () =>
-      mapsState(sections().length, props.synthesisResolved || flowResolved()) === 'ready'
-        ? dafKey()
-        : null,
-    (key) => {
-      if (key) setReadyKey(key);
-    },
-  );
-  const mapsReady = (): boolean =>
-    readyKey() === dafKey() ||
-    mapsState(sections().length, props.synthesisResolved || flowResolved()) === 'ready';
-
   // Section connections derived from the statement dialectic — they CONNECT the
   // sections the AI flow producer left disconnected (often all of them on a long
   // technical sugya). Merged UNDER the AI flow below (AI keeps final say).
@@ -1122,17 +1155,45 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
     () => fetchDerivedFlow(props.tractate, props.page),
   );
 
+  // Wait for BOTH the AI flow and the statement-derived connections to settle
+  // before rendering the map, so sections never flash disconnected and then
+  // jump together once arrows arrive. Note: a synthesis-less card (Argument Map)
+  // starts with `props.synthesisResolved === true` and no bundled flow dep, so
+  // we must require actual flow resolution rather than trusting synthesisResolved alone.
+  const aiFlowReady = (): boolean =>
+    viewFlow() !== null ||
+    Boolean(props.deps['argument-overview.flow']) ||
+    flowRun.state === 'ready' ||
+    flowRun.state === 'errored';
+  const derivedFlowReady = (): boolean =>
+    derivedFlow.state === 'ready' || derivedFlow.state === 'errored';
+
+  // Once the maps have rendered for THIS daf, never flicker back to the
+  // "Mapping the discussion…" spinner mid-interaction. Latch readiness per
+  // daf-key; it resets when the daf or language changes.
+  const dafKey = (): string => `${props.tractate}|${props.page}|${lang()}`;
+  const [readyKey, setReadyKey] = createSignal<string | null>(null);
+  createEffect(
+    () =>
+      mapsState(sections().length, aiFlowReady(), derivedFlowReady()) === 'ready' ? dafKey() : null,
+    (key) => {
+      if (key) setReadyKey(key);
+    },
+  );
+  const mapsReady = (): boolean =>
+    readyKey() === dafKey() ||
+    mapsState(sections().length, aiFlowReady(), derivedFlowReady()) === 'ready';
+
   // The daf-level flow leaf's section connections. Start from the AI flow — the
-  // bundled-in-synthesis copy (free once it resolves) or the direct fetch — then
+  // bundled-in-synthesis copy, the daf view copy, or the direct fetch — then
   // ADD the deterministic statement-derived edges for any section pair the AI flow
-  // didn't already cover (AI authoritative; deterministic fills its silence). Empty
-  // = a daf that legitimately has no section edges (see `mapsState`).
+  // didn't already cover (AI authoritative; deterministic fills its silence).
   const connections = createMemo<FlowConnection[]>(() => {
     const flow = props.deps['argument-overview.flow'] as
       | { connections?: FlowConnection[] }
       | undefined;
     const ai: FlowConnection[] =
-      flow && Array.isArray(flow.connections) ? flow.connections : (flowRun() ?? []);
+      flow && Array.isArray(flow.connections) ? flow.connections : (viewFlow() ?? flowRun() ?? []);
     const det: FlowConnection[] = (derivedFlow() ?? []).map((d) => ({
       from: d.fromSection,
       to: d.toSection,
@@ -1262,7 +1323,7 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
     setFocused(selection.focusedSectionIndex);
     setSelectedStmt(selection.selectedStatementId);
     setHighlightedMove(selection.highlightedMoveId);
-    if (mapFirst() && incomingFocus() !== selection.focusedSectionIndex) {
+    if (incomingFocus() !== selection.focusedSectionIndex) {
       echoedFocus = selection.focusedSectionIndex;
       reportFocus(selection.focusedSectionIndex);
     }
@@ -1410,6 +1471,26 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
     </div>
   );
 
+  const activeSummary = createMemo<DafPhysicalSummary>(() => {
+    const passed = props.extras?.physicalSummary as DafPhysicalSummary | undefined;
+    if (passed && passed.regions.length === sections().length) return passed;
+    return buildDafPhysicalSummary({
+      tractate: props.tractate,
+      page: props.page,
+      sections: sections(),
+      spines: spines()?.sections ?? [],
+      profiles: [] as SectionTypeProfileLite[],
+    });
+  });
+
+  const regionColorByIdx = createMemo(() => {
+    const map = new Map<number, string>();
+    for (const r of activeSummary().regions) {
+      map.set(r.index, REGION_STYLE[r.kind].fill);
+    }
+    return map;
+  });
+
   return (
     <Show
       when={sections().length > 0}
@@ -1453,6 +1534,19 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
           </div>
         }
       >
+        <DafShapeVisual
+          summary={activeSummary()}
+          sugyaGroups={groups()}
+          activeIndex={focused()}
+          bridge={bridge()}
+          weightLens={props.extras?.weightLens as WeightLens | undefined}
+          onWeightLensChange={
+            props.extras?.onWeightLensChange as ((l: WeightLens) => void) | undefined
+          }
+          onSelect={selectSection}
+          onHover={(idx) => hoverMap(idx == null ? null : { section: idx })}
+        />
+
         <For each={groups()}>
           {(grp) => {
             const hasFirst = grp.includes(0);
@@ -1463,6 +1557,7 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
               grp.map((i) => ({
                 index: i,
                 title: sections()[i].title,
+                badgeColor: regionColorByIdx().get(i),
                 exits: sectionExits()?.[sections()[i].startSegIdx ?? -1] ?? [],
                 statements: spines()?.sections.find((s) => s.index === i)?.spine.nodes,
                 statementLinks: spines()?.sections.find((s) => s.index === i)?.spine.links,
@@ -1566,8 +1661,294 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
   );
 }
 
+function ArgumentOverviewPreview(props: SpecialBlockProps): JSX.Element {
+  const sections = (): Section[] => (props.extras?.sections as Section[]) ?? [];
+  const onOpenMap = (): ((focus?: number) => void) | undefined =>
+    props.extras?.onOpenMap as ((focus?: number) => void) | undefined;
+  const onOpenBackground = (): (() => void) | undefined =>
+    props.extras?.onOpenBackground as (() => void) | undefined;
+  const onOpenTidbit = (): (() => void) | undefined =>
+    props.extras?.onOpenTidbit as (() => void) | undefined;
+  const onOpenHalacha = (): ((index: number, topic?: string) => void) | undefined =>
+    props.extras?.onOpenHalacha as ((index: number, topic?: string) => void) | undefined;
+  const onOpenStory = (): ((index: number, title?: string) => void) | undefined =>
+    props.extras?.onOpenStory as ((index: number, title?: string) => void) | undefined;
+
+  const [openId, setOpenId] = createSignal<string | null>(null);
+
+  const summary = createMemo<DafPhysicalSummary>(() => {
+    const passed = props.extras?.physicalSummary as DafPhysicalSummary | undefined;
+    if (passed && passed.regions.length > 0) return passed;
+    return buildDafPhysicalSummary({
+      tractate: props.tractate,
+      page: props.page,
+      sections: sections(),
+      spines: [],
+      profiles: [],
+    });
+  });
+
+  const brief = createMemo(() => readDafOverviewBrief(props.tractate, props.page));
+
+  const toggleItem = (item: OverviewContextItem) => {
+    const next = openId() === item.id ? null : item.id;
+    setOpenId(next);
+    if (!next) {
+      props.onHighlightRange?.(null);
+      return;
+    }
+    if (typeof item.startSeg === 'number') {
+      props.onHighlightRange?.({
+        start: item.startSeg,
+        end: item.endSeg ?? item.startSeg,
+        key: `overview-ctx-${item.id}`,
+      });
+    } else {
+      props.onHighlightRange?.(null);
+    }
+  };
+
+  const runAction = (action: NonNullable<OverviewContextItem['action']>) => {
+    if (action.kind === 'halacha') onOpenHalacha()?.(action.index ?? 0, action.matchTitle);
+    else if (action.kind === 'story') onOpenStory()?.(action.index ?? 0, action.matchTitle);
+    else if (action.kind === 'tidbit') onOpenTidbit()?.();
+    else if (action.kind === 'background') onOpenBackground()?.();
+  };
+
+  return (
+    <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.85rem' }}>
+      {/* 1. Calm Skyline preview linking to Argument Map */}
+      <Show when={summary().regions.length > 0}>
+        <DafShapeVisual
+          compact
+          summary={summary()}
+          activeIndex={-1}
+          onSelect={(idx) => onOpenMap()?.(idx)}
+          onHover={(idx) => {
+            if (idx == null) {
+              props.onHighlightRange?.(null);
+              return;
+            }
+            const sec = sections()[idx];
+            if (sec && typeof sec.startSegIdx === 'number') {
+              props.onHighlightRange?.({
+                start: sec.startSegIdx,
+                end: sec.endSegIdx ?? sec.startSegIdx,
+                key: `overview-preview-${idx}`,
+              });
+            }
+          }}
+          onOpenFullMap={() => onOpenMap()?.()}
+        />
+      </Show>
+
+      {/* 2. ONE single collapsed context list tailored to this Overview */}
+      <Show when={brief().contextItems.length > 0}>
+        <div>
+          <div
+            style={{
+              display: 'flex',
+              'align-items': 'center',
+              'justify-content': 'space-between',
+              'margin-bottom': '0.35rem',
+            }}
+          >
+            <span
+              style={{
+                'font-size': '0.67rem',
+                'font-weight': 700,
+                'letter-spacing': '0.06em',
+                'text-transform': 'uppercase',
+                color: '#8a7e6e',
+              }}
+            >
+              {t('overview.contextTitle')}
+            </span>
+            <Show when={brief().totalConceptCount > 0 && onOpenBackground()}>
+              <button
+                type="button"
+                onClick={() => onOpenBackground()?.()}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  padding: 0,
+                  color: ACCENTS['daf-background'],
+                  'font-family': 'inherit',
+                  'font-size': '0.71rem',
+                  'font-weight': 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {t('overview.allTerms', { count: brief().totalConceptCount })}
+              </button>
+            </Show>
+          </div>
+
+          <div
+            style={{
+              border: '1px solid #e7e4dc',
+              'border-radius': '7px',
+              background: '#fff',
+              overflow: 'hidden',
+            }}
+          >
+            <For each={brief().contextItems}>
+              {(item, idx) => {
+                const isOpen = () => openId() === item.id;
+                return (
+                  <div
+                    style={{
+                      'border-top': idx() > 0 ? '1px solid #efede7' : 'none',
+                      background: isOpen() ? '#fcfbf8' : '#fff',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleItem(item)}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        'align-items': 'center',
+                        'justify-content': 'space-between',
+                        gap: '0.5rem',
+                        padding: '0.48rem 0.62rem',
+                        border: 'none',
+                        background: 'transparent',
+                        'text-align': 'left',
+                        cursor: 'pointer',
+                        font: 'inherit',
+                        color: '#222',
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: 'flex',
+                          'align-items': 'flex-start',
+                          gap: '0.42rem',
+                          'min-width': 0,
+                        }}
+                      >
+                        <span
+                          style={{
+                            color: '#9a9080',
+                            'font-size': '0.7rem',
+                            'line-height': 1.45,
+                            'flex-shrink': 0,
+                          }}
+                        >
+                          {isOpen() ? '▾' : '▸'}
+                        </span>
+                        <span
+                          style={{
+                            'font-size': '0.8rem',
+                            'font-weight': isOpen() ? 600 : 500,
+                            'line-height': 1.36,
+                          }}
+                        >
+                          <HebraizedWithRabbis text={item.title} />
+                        </span>
+                      </span>
+                      <span
+                        style={{
+                          'font-size': '0.64rem',
+                          'font-weight': 600,
+                          color: item.tagColor,
+                          opacity: 0.82,
+                          'flex-shrink': 0,
+                        }}
+                      >
+                        {t(`overview.tag.${item.tag.toLowerCase()}`)}
+                      </span>
+                    </button>
+
+                    <Show when={isOpen()}>
+                      <div
+                        style={{
+                          padding: '0 0.72rem 0.58rem 1.45rem',
+                          display: 'flex',
+                          'flex-direction': 'column',
+                          gap: '0.35rem',
+                        }}
+                      >
+                        <For each={item.paragraphs}>
+                          {(para) => (
+                            <p
+                              style={{
+                                margin: 0,
+                                'font-size': '0.78rem',
+                                'line-height': 1.48,
+                                color: '#444',
+                              }}
+                            >
+                              <HebraizedWithRabbis text={para} />
+                            </p>
+                          )}
+                        </For>
+                        <Show when={item.codes && item.codes.length > 0}>
+                          <div style={{ 'font-size': '0.69rem', color: '#6b7280' }}>
+                            {t('overview.codifiedIn', { codes: item.codes!.join(', ') })}
+                          </div>
+                        </Show>
+                        <Show when={item.action}>
+                          {(act) => (
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() => runAction(act())}
+                                style={{
+                                  border: 'none',
+                                  background: 'none',
+                                  padding: 0,
+                                  color: item.tagColor,
+                                  'font-size': '0.72rem',
+                                  'font-weight': 600,
+                                  cursor: 'pointer',
+                                  font: 'inherit',
+                                }}
+                              >
+                                {act().kind === 'halacha'
+                                  ? t('overview.openHalacha')
+                                  : act().kind === 'story'
+                                    ? t('overview.openStory')
+                                    : act().kind === 'tidbit'
+                                      ? t('overview.openTidbit')
+                                      : act().label}
+                              </button>
+                            </div>
+                          )}
+                        </Show>
+                      </div>
+                    </Show>
+                  </div>
+                );
+              }}
+            </For>
+          </div>
+        </div>
+      </Show>
+    </div>
+  );
+}
+
 export const ARGUMENT_OVERVIEW_BLOCKS: Record<string, (p: SpecialBlockProps) => JSX.Element> = {
   'argument-overview-maps': ArgumentOverviewMaps,
+  'argument-overview-preview': ArgumentOverviewPreview,
+};
+
+const ARGUMENT_OVERVIEW_BRIEF_RECIPE: SidebarRecipe = {
+  kind: 'argument-overview',
+  markId: 'argument-overview',
+  titleField: 'title',
+  sections: [{ type: 'synthesis' }, { type: 'special', block: 'argument-overview-preview' }],
+};
+
+const ARGUMENT_MAP_RECIPE: SidebarRecipe = {
+  kind: 'argument-map',
+  markId: 'argument-overview',
+  titleField: 'title',
+  sections: [
+    { type: 'special', block: 'argument-overview-maps', deps: ['argument-overview.flow'] },
+  ],
 };
 
 // ---------------------------------------------------------------------------
@@ -1577,74 +1958,284 @@ export const ARGUMENT_OVERVIEW_BLOCKS: Record<string, (p: SpecialBlockProps) => 
 // (the themed groups), surfaced below without a second /api/run call.
 // ---------------------------------------------------------------------------
 
-function BackgroundGroups(props: { groups: BackgroundGroup[] }): JSX.Element {
+function BackgroundTermRow(props: { term: BackgroundTerm }): JSX.Element {
   return (
-    <div
-      style={{
-        'margin-top': '0.7rem',
-        display: 'flex',
-        'flex-direction': 'column',
-        gap: '0.95rem',
-      }}
+    <div>
+      <div
+        style={{
+          display: 'flex',
+          gap: '0.45rem',
+          'align-items': 'baseline',
+          'flex-wrap': 'wrap',
+          'font-size': '0.86rem',
+          'font-weight': 600,
+          color: '#222',
+        }}
+      >
+        {/* Hebrew mode shows the Hebrew term alone; the English label
+            is only the fallback when the model gave no Hebrew term. */}
+        <Show when={lang() !== 'he' || !props.term.termHe}>
+          <span>{props.term.term}</span>
+        </Show>
+        <Show when={props.term.termHe}>
+          <span
+            dir="rtl"
+            style={{
+              color: ACCENTS['daf-background'],
+              'font-weight': lang() === 'he' ? 600 : 500,
+            }}
+          >
+            {props.term.termHe}
+          </span>
+        </Show>
+      </div>
+      <div
+        style={{
+          'font-size': '0.82rem',
+          color: '#444',
+          'line-height': 1.5,
+          'margin-top': '0.1rem',
+        }}
+      >
+        <HebraizedWithRabbis text={props.term.gloss} />
+      </div>
+    </div>
+  );
+}
+
+function BackgroundGroups(props: {
+  groups: BackgroundGroup[];
+  dafKey: string;
+  introText?: string | null;
+  overviewText?: string | null;
+}): JSX.Element {
+  const partitioned = createMemo(() =>
+    partitionBackgroundTerms(props.groups, {
+      introText: props.introText,
+      overviewText: props.overviewText,
+    }),
+  );
+
+  const [openCats, setOpenCats] = createSignal<Set<BackgroundCategory>>(new Set());
+
+  // Reset collapsed state only when navigating to a different daf
+  createEffect(
+    () => props.dafKey,
+    () => {
+      setOpenCats(new Set<BackgroundCategory>());
+    },
+  );
+
+  const allRestExpanded = createMemo(() => {
+    const rest = partitioned().restGroups;
+    if (rest.length === 0) return false;
+    const open = openCats();
+    return rest.every((g) => open.has(g.category));
+  });
+
+  const toggleCategory = (cat: BackgroundCategory) => {
+    setOpenCats((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (allRestExpanded()) {
+      setOpenCats(new Set<BackgroundCategory>());
+    } else {
+      setOpenCats(new Set(partitioned().restGroups.map((g) => g.category)));
+    }
+  };
+
+  const categoryHeading = (cat: BackgroundCategory): string => {
+    if (cat === 'legal-concepts' && partitioned().prioritized) {
+      return t('background.moreLegal');
+    }
+    return t(`background.cat.${cat}`);
+  };
+
+  return (
+    <Show
+      when={partitioned().prioritized}
+      fallback={
+        <div
+          style={{
+            'margin-top': '0.7rem',
+            display: 'flex',
+            'flex-direction': 'column',
+            gap: '0.95rem',
+          }}
+        >
+          <For each={props.groups}>
+            {(g) => (
+              <div>
+                <div
+                  style={{
+                    'font-size': '0.68rem',
+                    'text-transform': 'uppercase',
+                    'letter-spacing': '0.08em',
+                    color: ACCENTS['daf-background'],
+                    'font-weight': 600,
+                    'margin-bottom': '0.4rem',
+                  }}
+                >
+                  {t(`background.cat.${g.category}`)}
+                </div>
+                <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.55rem' }}>
+                  <For each={g.terms}>{(tm) => <BackgroundTermRow term={tm} />}</For>
+                </div>
+              </div>
+            )}
+          </For>
+        </div>
+      }
     >
-      <For each={props.groups}>
-        {(g) => (
+      <div
+        style={{
+          'margin-top': '0.75rem',
+          display: 'flex',
+          'flex-direction': 'column',
+          gap: '0.95rem',
+        }}
+      >
+        {/* Top essential concepts — expanded by default */}
+        <div>
+          <div
+            style={{
+              'font-size': '0.68rem',
+              'text-transform': 'uppercase',
+              'letter-spacing': '0.08em',
+              color: ACCENTS['daf-background'],
+              'font-weight': 600,
+              'margin-bottom': '0.45rem',
+            }}
+          >
+            {t('background.keyTitle')}
+          </div>
+          <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.65rem' }}>
+            <For each={partitioned().essential}>{(tm) => <BackgroundTermRow term={tm} />}</For>
+          </div>
+        </div>
+
+        {/* Remaining categories — collapsed by default until clicked */}
+        <Show when={partitioned().restGroups.length > 0}>
           <div>
             <div
               style={{
-                'font-size': '0.68rem',
-                'text-transform': 'uppercase',
-                'letter-spacing': '0.08em',
-                color: ACCENTS['daf-background'],
-                'font-weight': 600,
-                'margin-bottom': '0.4rem',
+                display: 'flex',
+                'justify-content': 'flex-end',
+                'margin-bottom': '0.3rem',
               }}
             >
-              {t(`background.cat.${g.category}`)}
+              <button
+                type="button"
+                onClick={toggleAll}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  padding: 0,
+                  color: ACCENTS['daf-background'],
+                  'font-family': 'inherit',
+                  'font-size': '0.71rem',
+                  'font-weight': 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {allRestExpanded() ? t('background.collapseAll') : t('background.expandAll')}
+              </button>
             </div>
-            <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.55rem' }}>
-              <For each={g.terms}>
-                {(tm) => (
-                  <div>
+            <div
+              style={{
+                border: '1px solid #e7e4dc',
+                'border-radius': '7px',
+                background: '#fff',
+                overflow: 'hidden',
+              }}
+            >
+              <For each={partitioned().restGroups}>
+                {(g, idx) => {
+                  const isOpen = () => openCats().has(g.category);
+                  return (
                     <div
                       style={{
-                        display: 'flex',
-                        gap: '0.4rem',
-                        'align-items': 'baseline',
-                        'flex-wrap': 'wrap',
-                        'font-size': '0.86rem',
-                        'font-weight': 600,
-                        color: '#222',
+                        'border-top': idx() > 0 ? '1px solid #efede7' : 'none',
+                        background: isOpen() ? '#fcfbf8' : '#fff',
                       }}
                     >
-                      {/* Hebrew mode shows the Hebrew term alone; the English label
-                          is only the fallback when the model gave no Hebrew term. */}
-                      <Show when={lang() !== 'he' || !tm.termHe}>
-                        <span>{tm.term}</span>
-                      </Show>
-                      <Show when={tm.termHe}>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen() ? 'true' : 'false'}
+                        onClick={() => toggleCategory(g.category)}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          'align-items': 'center',
+                          'justify-content': 'space-between',
+                          gap: '0.5rem',
+                          padding: '0.52rem 0.65rem',
+                          border: 'none',
+                          background: 'transparent',
+                          'text-align': 'start',
+                          cursor: 'pointer',
+                          'font-family': 'inherit',
+                          color: '#222',
+                        }}
+                      >
                         <span
-                          dir="rtl"
                           style={{
-                            color: ACCENTS['daf-background'],
-                            'font-weight': lang() === 'he' ? 600 : 500,
+                            display: 'flex',
+                            'align-items': 'center',
+                            gap: '0.42rem',
+                            'font-size': '0.8rem',
+                            'font-weight': 600,
                           }}
                         >
-                          {tm.termHe}
+                          <span style={{ color: '#9a9080', 'font-size': '0.7rem' }}>
+                            {isOpen() ? '▾' : '▸'}
+                          </span>
+                          <span>{categoryHeading(g.category)}</span>
                         </span>
+                        <span
+                          style={{
+                            'font-size': '0.7rem',
+                            'font-weight': 600,
+                            color: ACCENTS['daf-background'],
+                            background: '#eef4f1',
+                            padding: '0.08rem 0.44rem',
+                            'border-radius': '999px',
+                          }}
+                        >
+                          {g.terms.length}
+                        </span>
+                      </button>
+
+                      <Show when={isOpen()}>
+                        <div
+                          style={{
+                            'padding-top': '0.15rem',
+                            'padding-bottom': '0.68rem',
+                            'padding-inline-start': '1.45rem',
+                            'padding-inline-end': '0.72rem',
+                            display: 'flex',
+                            'flex-direction': 'column',
+                            gap: '0.6rem',
+                          }}
+                        >
+                          <For each={g.terms}>{(tm) => <BackgroundTermRow term={tm} />}</For>
+                        </div>
                       </Show>
                     </div>
-                    <div style={{ 'font-size': '0.82rem', color: '#444', 'line-height': 1.5 }}>
-                      <HebraizedWithRabbis text={tm.gloss} />
-                    </div>
-                  </div>
-                )}
+                  );
+                }}
               </For>
             </div>
           </div>
-        )}
-      </For>
-    </div>
+        </Show>
+      </div>
+    </Show>
   );
 }
 
@@ -1658,10 +2249,30 @@ function DafBackgroundGroups(props: SpecialBlockProps): JSX.Element {
       | undefined;
     return orderBackgroundGroups(concepts?.groups);
   });
+  const anchorTexts = createMemo(() => {
+    void dafViewVersion();
+    const l = lang();
+    const intro = (
+      dafViewWholeDafResult('daf-background.synthesis', props.tractate, props.page, l)?.parsed as
+        | { synthesis?: string }
+        | undefined
+    )?.synthesis;
+    const overview = (
+      dafViewWholeDafResult('argument-overview.synthesis', props.tractate, props.page, l)?.parsed as
+        | { synthesis?: string }
+        | undefined
+    )?.synthesis;
+    return { introText: intro ?? null, overviewText: overview ?? null };
+  });
   return (
     <>
       <Show when={groups().length > 0}>
-        <BackgroundGroups groups={groups()} />
+        <BackgroundGroups
+          groups={groups()}
+          dafKey={`${props.tractate}/${props.page}`}
+          introText={anchorTexts().introText}
+          overviewText={anchorTexts().overviewText}
+        />
       </Show>
       <Show when={props.synthesisResolved && groups().length === 0}>
         <p dir="auto" style={EMPTY_STATE_STYLE}>
@@ -3398,6 +4009,8 @@ export function instanceKeyForContent(
       return argumentInstanceKey(content.section);
     case 'argument-overview':
       return `${tractate}/${page}/overview`;
+    case 'argument-map':
+      return `${tractate}/${page}/argument-map`;
     // Whole-daf essay/background cards — match the old *Body instanceKeys.
     case 'tidbit':
       return `${tractate}/${page}/tidbit`;
@@ -3884,6 +4497,14 @@ interface CardExtrasCtx {
   dafSections: Section[];
   onOpenArgument?: (index: number) => void;
   onFocusSection?: (index: number) => void;
+  onOpenMap?: (focus?: number) => void;
+  physicalSummary?: DafPhysicalSummary;
+  weightLens?: WeightLens;
+  onWeightLensChange?: (lens: WeightLens) => void;
+  onOpenBackground?: () => void;
+  onOpenTidbit?: () => void;
+  onOpenHalacha?: (index: number, topic?: string) => void;
+  onOpenStory?: (index: number, title?: string) => void;
   /** The whole-daf geography card's model + interaction callbacks (the
    *  geography-map block's `extras`). */
   geography?: GeographyExtras;
@@ -3922,11 +4543,11 @@ export const CARD_DEFS: Partial<Record<SidebarContent['kind'], CardDef>> = {
     }),
   },
   'argument-overview': {
-    recipe: ARGUMENT_OVERVIEW_RECIPE,
+    recipe: ARGUMENT_OVERVIEW_BRIEF_RECIPE,
     recipeFor: (c) =>
       (c as Extract<SidebarContent, { kind: 'argument-overview' }>).mapFirst
         ? ARGUMENT_OVERVIEW_MAP_FIRST_RECIPE
-        : ARGUMENT_OVERVIEW_RECIPE,
+        : ARGUMENT_OVERVIEW_BRIEF_RECIPE,
     blocks: ARGUMENT_OVERVIEW_BLOCKS,
     // Whole-daf: the only display field is the localized "Overview" heading;
     // the daf's sections travel via extras (they aren't on the content). The
@@ -3948,6 +4569,26 @@ export const CARD_DEFS: Partial<Record<SidebarContent['kind'], CardDef>> = {
       focus: (ctx.content as Extract<SidebarContent, { kind: 'argument-overview' }>).focus,
       mapFirst: (ctx.content as Extract<SidebarContent, { kind: 'argument-overview' }>).mapFirst,
       onFocusSection: ctx.onFocusSection,
+      onOpenMap: ctx.onOpenMap,
+      physicalSummary: ctx.physicalSummary,
+      onOpenBackground: ctx.onOpenBackground,
+      onOpenTidbit: ctx.onOpenTidbit,
+      onOpenHalacha: ctx.onOpenHalacha,
+      onOpenStory: ctx.onOpenStory,
+    }),
+  },
+  'argument-map': {
+    recipe: ARGUMENT_MAP_RECIPE,
+    blocks: ARGUMENT_OVERVIEW_BLOCKS,
+    instance: () => ({ fields: { title: t('argmap.title') } }),
+    forwardHighlight: true,
+    extras: (ctx) => ({
+      sections: ctx.dafSections,
+      focus: (ctx.content as Extract<SidebarContent, { kind: 'argument-map' }>).focus,
+      onFocusSection: ctx.onFocusSection,
+      physicalSummary: ctx.physicalSummary,
+      weightLens: ctx.weightLens,
+      onWeightLensChange: ctx.onWeightLensChange,
     }),
   },
   // Whole-daf essay cards: header + synthesis only (the essay renders through
@@ -4237,6 +4878,14 @@ export function ArgumentSidebar(props: ArgumentSidebarProps): JSX.Element {
                       dafSections: props.dafSections ?? [],
                       onOpenArgument: props.onOpenArgument,
                       onFocusSection: props.onFocusSection,
+                      onOpenMap: props.onOpenMap,
+                      physicalSummary: props.physicalSummary,
+                      weightLens: props.weightLens,
+                      onWeightLensChange: props.onWeightLensChange,
+                      onOpenBackground: props.onOpenBackground,
+                      onOpenTidbit: props.onOpenTidbit,
+                      onOpenHalacha: props.onOpenHalacha,
+                      onOpenStory: props.onOpenStory,
                       geography: props.geography,
                     })}
                   />

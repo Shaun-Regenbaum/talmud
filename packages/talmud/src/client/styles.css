@@ -641,6 +641,10 @@ body.dev-panel-open .daf-page {
 .read-list + p {
   margin-top: 16px;
 }
+/* A list without numbers, such as the About page's sources. */
+.read-list.is-plain li {
+  grid-template-columns: 1fr;
+}
 .read-n {
   font-family: var(--read-mono);
   font-size: 12px;

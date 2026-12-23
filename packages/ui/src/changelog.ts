@@ -20,6 +20,50 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-23',
+    title: 'Sources on the About page',
+    body: 'The About page now lists the sources the app is built on: Sefaria for the texts and the English, HebrewBooks for each daf as printed, and TorahApp for where each printed line ends. The line under the daf crediting TorahApp is gone.',
+    pr: 1042,
+  },
+  {
+    date: '2026-12-23',
+    title: 'Halacha map distinguishes modern-day law from Temple and Sanhedrin eras',
+    body: 'On the Argument Map Halacha tab, rulings codified in Tur, Shulchan Aruch, or Rema now appear in blue as law that applies today, while Rambam-only rulings appear in distinct muted shades for Temple-era, Sanhedrin-era, and Land-of-Israel laws. The left margin bar matches the same split.',
+  },
+  {
+    date: '2026-12-23',
+    title: 'Argument Map opens with its connections already in place',
+    body: 'Opening Argument Map used to show every section in its own box for a moment before the arrows and topic groupings snapped in. It now waits until all connections are ready and reuses the saved page data right away so the map appears once, already connected.',
+  },
+  {
+    date: '2026-12-23',
+    title: 'A calmer Background tab with key concepts first',
+    body: 'On busy pages, the Background tab used to open with twenty or more definitions all expanded at once. It now puts the key concepts for the daf at the top and keeps the remaining legal terms, everyday details, and cited verses collapsed until you click to open them.',
+  },
+  {
+    date: '2026-12-23',
+    title: 'The daf follows the printed page, line by line',
+    body: 'On most pages each line of the Gemara, Rashi and Tosafot now ends on the same word as in the printed Vilna Shas, and the columns step in and out where the print does. A short line at a chapter’s end is centered, and the next page’s first word sits at the end of the last line, as in print. Rashi and Tosafot are a little smaller next to the Gemara, as in print. The line layout comes from TorahApp and is credited under the daf. Shekalim shows its two commentaries again.',
+    pr: 1038,
+  },
+  {
+    date: '2026-12-22',
+    title: 'A clearer Daf Overview and a dedicated Argument Map',
+    body: 'Overview and Argument Map are now two separate buttons above the daf. Overview pairs the short summary with one collapsed list of context for the page, and Argument Map opens straight to a visual shape of the daf where you can switch between structure, Rishonim, Halacha, and Aggadah weight. A thin bar along the left of the Gemara follows each part while all note icons sit cleanly on the right.',
+  },
+  {
+    date: '2026-12-22',
+    title: 'Tanach opens where this week’s parsha starts',
+    body: 'tanach.dev used to open at the top of the chapter, even when the parsha starts partway through it. It now scrolls to the first verse of the parsha and highlights it for a few seconds. The new parsha also appears as soon as it is Sunday where you are. Before, it could be hours late.',
+    pr: 1033,
+  },
+  {
+    date: '2026-12-22',
+    title: 'A simpler API tab on the Analytics page',
+    body: '"Who calls the API" is now one line a caller: its name, what kind of caller it is in two or three words, and whose network it came from. Everything about the MCP is in one box, with a switch between what assistants asked for, their latest runs, and failures. On the Study journeys tab the steps of a journey are named like the features: "Daf shown", "Next pressed".',
+    pr: 1032,
+  },
+  {
     date: '2026-12-22',
     title: 'New notes put the Hebrew first more often',
     body: 'Some notes on talmud.dev still read "permanent knots (קשר של קיימא)" instead of "קשר של קיימא (permanent knots)". New notes are now checked for this once, before they are saved, in English, French and Spanish.',

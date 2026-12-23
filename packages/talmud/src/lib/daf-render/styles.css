@@ -81,6 +81,42 @@
   height: var(--daf-outer);
 }
 
+/* Spacers read from the printed page (core/printed.ts). Unset, each falls
+   back to the measured spacer, so measured pages are unchanged. */
+.daf-root .daf-main .daf-start {
+  height: var(--daf-main-start, var(--daf-start));
+}
+.daf-root .daf-main .daf-inner-mid {
+  height: var(--daf-main-inner, var(--daf-inner));
+}
+.daf-root .daf-main .daf-outer-mid {
+  height: var(--daf-main-outer, var(--daf-outer));
+}
+/* A full-width pause in a commentary, where the Gemara crosses the page. */
+.daf-root .daf-inner .daf-gap,
+.daf-root .daf-outer .daf-gap {
+  width: 100%;
+  clear: both;
+  margin: 0;
+}
+.daf-root .daf-inner .daf-gap {
+  height: var(--daf-inner-gap, 0px);
+}
+.daf-root .daf-outer .daf-gap {
+  height: var(--daf-outer-gap, 0px);
+}
+.daf-root .daf-gap.daf-empty {
+  display: none;
+}
+/* The stretch below the narrow one: half width, or 70% beside the other
+   commentary's narrow column when the print sets it so. */
+.daf-root .daf-inner .daf-end {
+  width: var(--daf-inner-end-width, var(--daf-halfway-percent));
+}
+.daf-root .daf-outer .daf-end {
+  width: var(--daf-outer-end-width, var(--daf-halfway-percent));
+}
+
 /* Horizontal padding between spacers and text */
 .daf-root .daf-main .daf-inner-mid,
 .daf-root .daf-main .daf-outer-mid {
@@ -221,6 +257,42 @@
   font-family: var(--daf-font-outer);
 }
 
+/* A page laid out from the print: every printed line ends where the print's
+   does (a <br class="daf-pl"> after its last word), so each line is
+   justified edge to edge, and spaces are a little tighter, as in print. */
+.daf-root.daf-printed .daf-text {
+  text-align-last: justify;
+}
+.daf-root.daf-printed .daf-main .daf-text {
+  word-spacing: -0.08em;
+}
+/* Every line is exactly the print's line spacing tall: a smaller (squeezed)
+   or bold word must not push its line taller, or the lines below would drift
+   off the spacers. The column's own line height still sets each line. */
+.daf-root.daf-printed .daf-text > span {
+  line-height: 0;
+}
+.daf-root.daf-printed .daf-inner .daf-text,
+.daf-root.daf-printed .daf-outer .daf-text {
+  word-spacing: -0.15em;
+}
+/* A Gemara line the print sets short (a chapter's end, the column's last
+   line) is centered, not stretched edge to edge (core/printed.ts). */
+.daf-root.daf-printed .daf-pl-short {
+  display: block;
+  text-align: center;
+  text-align-last: center;
+  line-height: var(--daf-line-height-main);
+}
+.daf-root.daf-printed .daf-pl-short > span {
+  line-height: 0;
+}
+/* The catchword (the next page's first word) ends its line, as in print. */
+.daf-root.daf-printed .daf-pl-short.daf-pl-catchword {
+  text-align: end;
+  text-align-last: end;
+}
+
 /* HebrewBooks decorative markup classes preserved in the scraped text.
    `.gdropcap` wraps the first word of a masechet (daf 2a). Rendered as its
    own centered block line at ~3x size so the opening word reads as an
@@ -234,6 +306,14 @@
   font-weight: bold;
   line-height: 1.1;
   margin: 0.1em 0 0.3em;
+}
+/* On a page laid out from the print, the opening word fills the box the
+   print gives it, so the body starts on the printed line. */
+.daf-root.daf-printed .daf-main .daf-text .gdropcap {
+  height: var(--daf-incipit-height, auto);
+  line-height: var(--daf-incipit-height, 1.1);
+  font-size: calc(0.62 * var(--daf-incipit-height, 4.8em));
+  margin: 0;
 }
 .daf-root .daf-text .shastitle7 {
   font-weight: bold;

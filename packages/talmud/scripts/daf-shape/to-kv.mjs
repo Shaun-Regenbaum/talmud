@@ -1,6 +1,7 @@
 // Turns measure.mjs output into files for `wrangler kv bulk put`, each under
 // the bulk request limit:  node to-kv.mjs <in.ndjson> <out-prefix>
-import { readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
 import { dafShapeKey } from '../../src/lib/daf-shape.ts';
 
 const [input, prefix] = process.argv.slice(2);
@@ -16,7 +17,9 @@ const flush = () => {
   size = 0;
 };
 let skipped = 0;
-for (const line of readFileSync(input, 'utf8').split('\n').filter(Boolean)) {
+// Read line by line: a whole Shas of shapes is larger than one string can be.
+for await (const line of createInterface({ input: createReadStream(input) })) {
+  if (!line) continue;
   const r = JSON.parse(line);
   if (r.error) {
     skipped += 1;

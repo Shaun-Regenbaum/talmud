@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callerProfile, logoUrl } from '../src/lib/callerProfile';
+import { callerProfile, logoUrl, shortNetwork, shortNetworks } from '../src/lib/callerProfile';
 
 // The "Who calls the API" table shows each caller with a plain name, one line
 // saying what kind of caller it is, and a logo when it has a home site. These
@@ -81,6 +81,61 @@ describe('callerProfile', () => {
       what: 'browser',
     });
     expect(callerProfile({ label: 'No User-Agent', kind: 'silent' })).toEqual({ what: 'silent' });
+  });
+});
+
+describe('shortNetwork', () => {
+  it('calls one company by one name, however its networks are registered', () => {
+    expect(shortNetworks(['Cloudflare London, LLC', 'Cloudflare, Inc.', 'Google LLC'])).toEqual([
+      'Cloudflare',
+      'Google',
+    ]);
+    expect(
+      shortNetworks([
+        'Amazon Data Services Northern Virginia',
+        'Amazon Technologies Inc.',
+        'Amazon.com, Inc.',
+      ]),
+    ).toEqual(['Amazon']);
+    expect(shortNetwork('Amazon Asia-Pacific Resources Private Limited')).toBe('Amazon');
+    expect(shortNetwork('OVHcloud')).toBe('OVH');
+    expect(shortNetwork('Apple Distribution International Ltd.')).toBe('Apple');
+    expect(shortNetwork('Microsoft Corporation')).toBe('Microsoft');
+    expect(shortNetwork('Verizon Business')).toBe('Verizon');
+    expect(shortNetwork('Anthropic, PBC')).toBe('Anthropic');
+  });
+
+  it('does not credit a big company with a firm that only shares a word', () => {
+    expect(shortNetwork('Apple Inc.')).toBe('Apple');
+    expect(shortNetwork('Apple Bank for Savings')).toBe('Apple Bank for Savings');
+    expect(shortNetwork('Pineapple Networks Ltd')).toBe('Pineapple Networks');
+    expect(shortNetwork('AzureWave Technology Inc.')).toBe('AzureWave Technology');
+    expect(shortNetwork('Not Google Hosting LLC')).toBe('Not Google Hosting');
+    expect(shortNetwork('Amazonas Telecom')).toBe('Amazonas Telecom');
+    expect(shortNetwork('Amazon')).toBe('Amazon');
+    expect(shortNetworks(['Google LLC', 'Not Google Hosting LLC'])).toEqual([
+      'Google',
+      'Not Google Hosting',
+    ]);
+  });
+
+  it('drops the legal ending from a company it does not know', () => {
+    expect(shortNetwork('Hetzner Online GmbH')).toBe('Hetzner');
+    expect(shortNetwork('Example Hosting, Inc.')).toBe('Example Hosting');
+    expect(shortNetwork('Some Telecom Ltd')).toBe('Some Telecom');
+    expect(shortNetwork('Plain Name')).toBe('Plain Name');
+  });
+
+  it('lowers a registry handle written in capitals, and leaves initials alone', () => {
+    expect(shortNetwork('BROADBAND-CABLES')).toBe('Broadband-Cables');
+    expect(shortNetwork('CHINANET BACKBONE')).toBe('Chinanet Backbone');
+    expect(shortNetwork('DTAG')).toBe('DTAG');
+    expect(shortNetwork('KPN')).toBe('KPN');
+  });
+
+  it('never returns an empty name', () => {
+    expect(shortNetwork('LLC')).toBe('LLC');
+    expect(shortNetworks([])).toEqual([]);
   });
 });
 

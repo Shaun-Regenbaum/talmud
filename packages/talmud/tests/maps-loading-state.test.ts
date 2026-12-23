@@ -23,6 +23,13 @@ describe('mapsState — maps wait for the flow to resolve', () => {
     expect(mapsState(1, true)).toBe('ready');
   });
 
+  it('is loading while either the AI flow or derived connections have not resolved', () => {
+    expect(mapsState(6, false, false)).toBe('loading');
+    expect(mapsState(6, true, false)).toBe('loading');
+    expect(mapsState(6, false, true)).toBe('loading');
+    expect(mapsState(6, true, true)).toBe('ready');
+  });
+
   it('is empty when the daf has no sections, regardless of resolution', () => {
     expect(mapsState(0, false)).toBe('empty');
     expect(mapsState(0, true)).toBe('empty');

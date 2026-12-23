@@ -18,7 +18,10 @@ export default function UsagePage(props: Partial<RouteSectionProps>) {
     <DashboardRequest
       value={(path, init) => {
         if (path === '/api/usage/tanach-cost') return fetch('/api/usage', init);
-        return fetch(path === '/api/usage/study' ? path : `/usage/data${path}`, init);
+        // Tanach answers the study counts itself. On staging the page may ask
+        // for staging's own with `?own=1`, so match the path, not the address.
+        const own = path.split('?')[0] === '/api/usage/study';
+        return fetch(own ? path : `/usage/data${path}`, init);
       }}
     >
       <TopBar helpHref={`https://${talmudHost}${talmudPageHref('tutorial')}?lang=${lang()}`} />

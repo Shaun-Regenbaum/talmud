@@ -147,13 +147,13 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--graph-accent) 7%, var(--graph-card));
+  background: color-mix(in srgb, var(--badge-color, var(--graph-accent)) 14%, var(--graph-card));
   color: var(--badge-color, var(--graph-accent));
   font-weight: 600;
   font-size: 11px;
 }
 .selected .ui-graph-badge {
-  background: var(--graph-accent);
+  background: var(--badge-color, var(--graph-accent));
   color: var(--graph-card);
 }
 .ui-graph-disclose {

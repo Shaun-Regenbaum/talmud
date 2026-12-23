@@ -12,6 +12,7 @@
 const NAMES: Record<string, string> = {
   '/api/daf/:/:': 'dafText',
   '/api/daf-view/:/:': 'dafAll',
+  '/api/daf-layout/:/:': 'dafLayout',
   '/api/daf-generate/:/:': 'dafGenerate',
   '/api/dafyomi/:/:': 'dafyomi',
   '/api/context/:/:': 'dafSources',
