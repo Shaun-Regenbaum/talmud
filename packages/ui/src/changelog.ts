@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    title: 'Argument Map opens with its connections already in place',
+    body: 'Opening Argument Map used to show every section in its own box for a moment before the arrows and topic groupings snapped in. It now waits until all connections are ready and reuses the saved page data right away so the map appears once, already connected.',
+  },
+  {
+    date: '2026-12-23',
     title: 'A calmer Background tab with key concepts first',
     body: 'On busy pages, the Background tab used to open with twenty or more definitions all expanded at once. It now puts the key concepts for the daf at the top and keeps the remaining legal terms, everyday details, and cited verses collapsed until you click to open them.',
   },

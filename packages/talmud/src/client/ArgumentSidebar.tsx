@@ -1,3 +1,4 @@
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
 import { PersonConnections } from './PersonConnections';
 import { PersonEra } from './PersonEra';
@@ -960,9 +961,10 @@ export function groupSectionsBySugya(
 export function mapsState(
   sectionCount: number,
   flowResolved: boolean,
+  derivedFlowResolved = true,
 ): 'empty' | 'loading' | 'ready' {
   if (sectionCount <= 0) return 'empty';
-  return flowResolved ? 'ready' : 'loading';
+  return flowResolved && derivedFlowResolved ? 'ready' : 'loading';
 }
 
 // Fetch the daf's argument FLOW (section→section edges) directly. The maps need
@@ -984,6 +986,10 @@ async function fetchOverviewFlow(
     const parsed = (result as { parsed?: { connections?: FlowConnection[] } } | undefined)?.parsed;
     return parsed && Array.isArray(parsed.connections) ? parsed.connections : null;
   };
+  const fromView = read(
+    dafViewWholeDafResult('argument-overview.flow', tractate, page, langCode as ContentLang),
+  );
+  if (fromView !== null) return fromView;
   const r = await fetch('/api/run', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -1028,14 +1034,26 @@ interface DerivedFlowEdge {
   toSection: number;
   relation: string;
 }
+const derivedFlowCache = new Map<string, DerivedFlowEdge[]>();
+const DERIVED_FLOW_CACHE_MAX = 60;
+
 async function fetchDerivedFlow(tractate: string, page: string): Promise<DerivedFlowEdge[]> {
+  const key = `${tractate}|${page}`;
+  const cached = derivedFlowCache.get(key);
+  if (cached) return cached;
   try {
     const r = await fetch(
       `/api/derived-flow/${encodeURIComponent(tractate)}/${encodeURIComponent(page)}`,
     );
     if (!r.ok) return [];
     const j = (await r.json()) as { derived?: DerivedFlowEdge[] };
-    return Array.isArray(j.derived) ? j.derived : [];
+    const edges = Array.isArray(j.derived) ? j.derived : [];
+    if (derivedFlowCache.size >= DERIVED_FLOW_CACHE_MAX) {
+      const oldest = derivedFlowCache.keys().next().value;
+      if (oldest !== undefined) derivedFlowCache.delete(oldest);
+    }
+    derivedFlowCache.set(key, edges);
+    return edges;
   } catch {
     return [];
   }
@@ -1111,38 +1129,24 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
     },
   );
 
-  // The flow, fetched directly so the map doesn't wait on the synthesis prose
-  // (see fetchOverviewFlow). On warm dapim this is a cache hit; its result is a
-  // fallback used when the synthesis hasn't delivered its bundled flow yet.
+  // Synchronous hit when the daf's cached view already holds the flow leaf,
+  // avoiding a redundant /api/run round-trip on warm dapim.
+  const viewFlow = createMemo<FlowConnection[] | null>(() => {
+    void dafViewVersion();
+    const res = dafViewWholeDafResult('argument-overview.flow', props.tractate, props.page, lang());
+    const parsed = res?.parsed as { connections?: FlowConnection[] } | undefined;
+    return parsed && Array.isArray(parsed.connections) ? parsed.connections : null;
+  });
+
+  // The flow, fetched directly when not already in the daf view or bundled in
+  // synthesis deps.
   const [flowRun] = createResource(
-    () => `${props.tractate}|${props.page}|${lang()}`,
+    () =>
+      viewFlow() !== null || props.deps['argument-overview.flow']
+        ? false
+        : `${props.tractate}|${props.page}|${lang()}`,
     () => fetchOverviewFlow(props.tractate, props.page, lang()).catch(() => null),
   );
-  // The direct flow fetch has settled (resolved to edges OR to null on
-  // miss/error) — either way the map should stop waiting and render.
-  const flowResolved = (): boolean => flowRun.state === 'ready';
-
-  // Once the maps have rendered for THIS daf, never flicker back to the
-  // "Mapping the discussion…" spinner mid-interaction: a transient resource
-  // refresh (e.g. flowRun briefly leaving 'ready' while the synthesis is still
-  // pending, so the gate momentarily has neither input) must not re-hide a map
-  // the reader is already using. Latch readiness per daf-key; it resets when the
-  // daf or language actually changes (where a fresh load IS wanted).
-  const dafKey = (): string => `${props.tractate}|${props.page}|${lang()}`;
-  const [readyKey, setReadyKey] = createSignal<string | null>(null);
-  createEffect(
-    () =>
-      mapsState(sections().length, props.synthesisResolved || flowResolved()) === 'ready'
-        ? dafKey()
-        : null,
-    (key) => {
-      if (key) setReadyKey(key);
-    },
-  );
-  const mapsReady = (): boolean =>
-    readyKey() === dafKey() ||
-    mapsState(sections().length, props.synthesisResolved || flowResolved()) === 'ready';
-
   // Section connections derived from the statement dialectic — they CONNECT the
   // sections the AI flow producer left disconnected (often all of them on a long
   // technical sugya). Merged UNDER the AI flow below (AI keeps final say).
@@ -1151,17 +1155,45 @@ function ArgumentOverviewMaps(props: SpecialBlockProps): JSX.Element {
     () => fetchDerivedFlow(props.tractate, props.page),
   );
 
+  // Wait for BOTH the AI flow and the statement-derived connections to settle
+  // before rendering the map, so sections never flash disconnected and then
+  // jump together once arrows arrive. Note: a synthesis-less card (Argument Map)
+  // starts with `props.synthesisResolved === true` and no bundled flow dep, so
+  // we must require actual flow resolution rather than trusting synthesisResolved alone.
+  const aiFlowReady = (): boolean =>
+    viewFlow() !== null ||
+    Boolean(props.deps['argument-overview.flow']) ||
+    flowRun.state === 'ready' ||
+    flowRun.state === 'errored';
+  const derivedFlowReady = (): boolean =>
+    derivedFlow.state === 'ready' || derivedFlow.state === 'errored';
+
+  // Once the maps have rendered for THIS daf, never flicker back to the
+  // "Mapping the discussion…" spinner mid-interaction. Latch readiness per
+  // daf-key; it resets when the daf or language changes.
+  const dafKey = (): string => `${props.tractate}|${props.page}|${lang()}`;
+  const [readyKey, setReadyKey] = createSignal<string | null>(null);
+  createEffect(
+    () =>
+      mapsState(sections().length, aiFlowReady(), derivedFlowReady()) === 'ready' ? dafKey() : null,
+    (key) => {
+      if (key) setReadyKey(key);
+    },
+  );
+  const mapsReady = (): boolean =>
+    readyKey() === dafKey() ||
+    mapsState(sections().length, aiFlowReady(), derivedFlowReady()) === 'ready';
+
   // The daf-level flow leaf's section connections. Start from the AI flow — the
-  // bundled-in-synthesis copy (free once it resolves) or the direct fetch — then
+  // bundled-in-synthesis copy, the daf view copy, or the direct fetch — then
   // ADD the deterministic statement-derived edges for any section pair the AI flow
-  // didn't already cover (AI authoritative; deterministic fills its silence). Empty
-  // = a daf that legitimately has no section edges (see `mapsState`).
+  // didn't already cover (AI authoritative; deterministic fills its silence).
   const connections = createMemo<FlowConnection[]>(() => {
     const flow = props.deps['argument-overview.flow'] as
       | { connections?: FlowConnection[] }
       | undefined;
     const ai: FlowConnection[] =
-      flow && Array.isArray(flow.connections) ? flow.connections : (flowRun() ?? []);
+      flow && Array.isArray(flow.connections) ? flow.connections : (viewFlow() ?? flowRun() ?? []);
     const det: FlowConnection[] = (derivedFlow() ?? []).map((d) => ({
       from: d.fromSection,
       to: d.toSection,
