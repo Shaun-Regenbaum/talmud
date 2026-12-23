@@ -1,59 +1,36 @@
-import type { UsageEntry, UsageSummary } from '@corpus/core/telemetry/types';
-import { StatusMessage } from '@corpus/ui/Study';
-import { UsagePage as SharedUsagePage } from '@corpus/ui/UsagePage';
-import { createResource, createSignal, type JSX, Show } from 'solid-js';
-import { t } from './i18n';
+import { type RouteSectionProps, useNavigate } from '@solidjs/router';
+import { DashboardRequest } from '../../../talmud/src/client/dashboardRequest';
+import { lang, t } from '../../../talmud/src/client/i18n';
+import { setNavigator as setDashboardNavigator } from '../../../talmud/src/client/navigate';
+import { TopBar } from '../../../talmud/src/client/TopBar';
+import { UsagePage as Analytics } from '../../../talmud/src/client/UsagePage';
+import { pageHref as talmudPageHref } from '../../../talmud/src/lib/routes';
+import '@corpus/ui/worldbubblemap.css';
+import '@corpus/ui/page-layout.css';
 
-interface UsageLedger {
-  summary: UsageSummary;
-  recent: UsageEntry[];
-}
-async function fetchUsage(): Promise<UsageLedger> {
-  const response = await fetch('/api/usage');
-  if (!response.ok) throw new Error('Usage unavailable');
-  return response.json();
-}
-export function UsagePage(): JSX.Element {
-  const [lang, setLang] = createSignal<'en' | 'he'>(
-    new URLSearchParams(window.location.search).get('lang') === 'he' ? 'he' : 'en',
-  );
-  const [ledger, { refetch }] = createResource(fetchUsage);
+export default function UsagePage(props: Partial<RouteSectionProps>) {
+  // The dashboard is the Talmud app's page: it moves between its tabs
+  // (/usage/cost) through that app's goTo, which has to drive this router.
+  setDashboardNavigator(useNavigate());
+  const readerLang = () => (lang() === 'he' ? 'he' : 'en');
+  const talmudHost = location.hostname.startsWith('staging.') ? 'staging.talmud.dev' : 'talmud.dev';
   return (
-    <>
-      <Show when={ledger.loading || ledger.error}>
-        <div class="usage-page" dir={lang() === 'he' ? 'rtl' : 'ltr'}>
-          <Show when={ledger.loading}>
-            <StatusMessage tone="loading">{t('loading', lang())}</StatusMessage>
-          </Show>
-          <Show when={ledger.error}>
-            <StatusMessage
-              tone="error"
-              onRetry={() => void refetch()}
-              retryLabel={t('retry', lang())}
-            >
-              {t('unavailable', lang())}
-            </StatusMessage>
-          </Show>
-        </div>
-      </Show>
-      <Show when={!ledger.error && ledger()}>
-        {(data) => (
-          <SharedUsagePage
-            summary={data().summary}
-            recent={data().recent}
-            title={t('usage', lang())}
-            backHref={`/?lang=${lang()}`}
-            backLabel={t('title', lang())}
-            lang={lang()}
-            onLangChange={(value) => {
-              setLang(value);
-              const url = new URL(location.href);
-              url.searchParams.set('lang', value);
-              history.replaceState(null, '', url);
-            }}
-          />
-        )}
-      </Show>
-    </>
+    <DashboardRequest
+      value={(path, init) => {
+        if (path === '/api/usage/tanach-cost') return fetch('/api/usage', init);
+        // Tanach answers the study counts itself. On staging the page may ask
+        // for staging's own with `?own=1`, so match the path, not the address.
+        const own = path.split('?')[0] === '/api/usage/study';
+        return fetch(own ? path : `/usage/data${path}`, init);
+      }}
+    >
+      <TopBar helpHref={`https://${talmudHost}${talmudPageHref('tutorial')}?lang=${lang()}`} />
+      <Analytics
+        {...props}
+        backHref={`/?lang=${readerLang()}`}
+        backLabel={t('usage.tanach.back')}
+        reader="tanach"
+      />
+    </DashboardRequest>
   );
 }

@@ -1,7 +1,8 @@
 """Import rules for first readings of source people (name_reading records).
 
-The fixture holds two real frozen readings and the live records they point at,
-copied verbatim. The tests check the import rules only; the readings are proposals.
+The fixture holds real frozen readings, the live records they point at, one live reading
+whose reference repeats in the capture and one reading the reader fixed, copied verbatim. The tests check the
+import rules only; the readings are proposals.
 """
 import copy
 import json
@@ -21,7 +22,7 @@ RUN = 'missing-names-v18'
 
 
 REGISTRY = {r['record_id'].split(':', 1)[1]: r['payloadSha256'] for r in FIXTURE['records'] if r['kind'] == 'registry_person'}
-CASE_FILE_SHA = {c['case']['caseId']: c['sha256'] for c in FIXTURE['cases']}
+CASE_FILE_SHA = {c['case']['caseId']: c['sha256'] for c in FIXTURE['cases'] + [FIXTURE['flagged']['case'], FIXTURE['fixedReading']['case']]}
 
 
 def named_people(case):
@@ -87,7 +88,7 @@ class NameReadingTests(ReadingFixture):
             with self.subTest(field=field):
                 self.rejects('Screens must be new', [record])
         self.records.append(reading_record(self.local))
-        self.rejects('Screens must be new', [dict(reading_record(self.local), replacesSha256=digest(encode(reading_record(self.local)['data'])))])
+        self.rejects('can only gain a source reference warning', [dict(reading_record(self.local), replacesSha256=digest(encode(reading_record(self.local)['data'])))])
 
     def test_reading_stays_an_unresolved_initial_proposal(self):
         for path, value in [(('reading', 'historicalIdentityResolved'), True), (('reading', 'isInitialProposal'), False),
@@ -115,6 +116,12 @@ class NameReadingTests(ReadingFixture):
         case = copy.deepcopy(self.local)
         case['reading']['alternatives'][0]['registryId'] = 'no-such-person'
         self.rejects('unknown, duplicate or unbound registry person', [reading_record(case)])
+
+    def test_reference_correction_field_is_reserved(self):
+        for value in ({}, dict(resolvesSourceQualityWarning=True)):
+            case = copy.deepcopy(self.local)
+            case['referenceCorrection'] = value
+            self.rejects('reserved for a reference correction', [reading_record(case)])
 
     def test_reading_is_bound_to_the_current_source(self):
         for path in (('source', 'livePassagePayloadSha256'), ('source', 'sourceSha256'), ('original', 'livePersonPayloadSha256')):
@@ -217,6 +224,98 @@ class CorrectionTests(ReadingFixture):
                        lambda e: e.update(derivedFromClaimId='b407-p8/r6'), lambda e: e['observer'].update(named='name'),
                        lambda e: e['seen'].update(localId='b407-p8/ZZ'), lambda e: e['seen'].update(localId=None)):
             self.rejects('not a sourced proposal', self.mutated(lambda case, claim: change(claim['correctedEvent'])))
+
+
+class ReadingFixTests(ReadingFixture):
+    """A reading the reader fixed by a logged correction without touching any claim:
+    a duplicate registry row replaced by its main row."""
+
+    def fixed(self, change=None):
+        case = copy.deepcopy(FIXTURE['fixedReading']['case']['case'])
+        if change:
+            change(case)
+        return [reading_record(case)]
+
+    def test_fixed_reading_imports(self):
+        case = FIXTURE['fixedReading']['case']['case']
+        self.assertEqual(case['reading']['proposedRegistryId'], 'rabbi-yehoshua-b-hananyah')
+        self.assertFalse(any('correctedBy' in c or 'correctedEvent' in c for c in case['relationships']['claims']))
+        self.assertEqual(self.run_import(self.fixed())['changedRecords'], 1)
+
+    def test_correction_still_names_the_file_it_replaced(self):
+        own = FIXTURE['fixedReading']['case']['sha256']
+        for change in (lambda case: case['correction'].pop('supersededCopy'), lambda case: case['correction'].update(reviewFile=' '),
+                       lambda case: case['correction'].update(supersedesCaseFileSha256=own),
+                       lambda case: case['correction'].update(supersedesCaseFileSha256='7427c4f2868f'),
+                       lambda case: case['correction'].update(note='An extra field.')):
+            self.rejects('not bound to the file it replaced', self.fixed(change))
+
+
+class SourceQualityTests(ReadingFixture):
+    """A live reading whose reference repeats in the capture gains a warning inside its own record."""
+
+    def setUp(self):
+        super().setUp()
+        flagged = FIXTURE['flagged']
+        self.live = {k: v for k, v in flagged['liveReading'].items() if k != 'payloadSha256'}
+        self.records.append(copy.deepcopy(self.live))
+
+    def superseding(self, quality=None):
+        flagged = FIXTURE['flagged']
+        data = dict(copy.deepcopy(self.live['data']), sourceQuality=copy.deepcopy(quality or flagged['sourceQuality']))
+        return dict(copy.deepcopy(self.live), data=data, replacesSha256=flagged['liveReading']['payloadSha256'])
+
+    def test_live_reading_is_the_frozen_case(self):
+        flagged = FIXTURE['flagged']
+        self.assertEqual(digest(encode(self.live['data'])), flagged['liveReading']['payloadSha256'])
+        self.assertEqual(self.live['data']['caseSha256'], digest(encode(flagged['case']['case'])))
+        self.assertNotIn('sourceQuality', self.live['data'])
+
+    def test_live_reading_gains_the_warning(self):
+        self.assertEqual(self.run_import([self.superseding()])['changedRecords'], 1)
+
+    def test_nothing_else_can_change(self):
+        changed = self.superseding()
+        changed['data']['reading']['reason'] += ' Added later.'
+        self.rejects('can only gain a source reference warning', [changed])
+        moved = self.superseding()
+        moved['subject_id'] = 'local:' + moved['passage_id'] + '/ZZ'
+        self.rejects('can only gain a source reference warning|indexes differ', [moved])
+        unnamed = self.superseding()
+        unnamed.pop('replacesSha256')
+        self.rejects('Replacement must name the previous hash', [unnamed])
+        accepted = self.superseding()
+        accepted['decision'] = 'supported'
+        self.rejects('Screens must be new', [accepted])
+
+    def test_a_warning_is_not_replaced(self):
+        warned = self.superseding()
+        self.records[-1] = {k: v for k, v in warned.items() if k != 'replacesSha256'}
+        again = copy.deepcopy(warned)
+        again['data']['sourceQuality']['reason'] = 'A different reason.'
+        again['replacesSha256'] = digest(encode(warned['data']))
+        self.rejects('can only gain a source reference warning', [again])
+
+    def test_warning_is_complete_and_names_no_new_reference(self):
+        base = FIXTURE['flagged']['sourceQuality']
+        mutations = [lambda q: q.update(sourceReferenceVerified=True), lambda q: q.update(status='checked'),
+                     lambda q: q.update(ref=q['ref'].replace('3b', '4a')), lambda q: q.update(reason=' '),
+                     lambda q: q.update(grounds=[]), lambda q: q['grounds'][0].update(sha256='b8972b78'),
+                     lambda q: q.update(correctRef='Mekhilta DeRabbi Shimon Ben Yochai 17:8'),
+                     lambda q: q['repeatedText'].update(copies=1), lambda q: q['repeatedText']['segmentIds'].pop()]
+        for index, mutate in enumerate(mutations):
+            quality = copy.deepcopy(base)
+            mutate(quality)
+            with self.subTest(mutation=index):
+                self.rejects('warning is incomplete', [self.superseding(quality)])
+
+    def test_new_reading_can_carry_the_warning(self):
+        self.records.pop()
+        record = reading_record(copy.deepcopy(FIXTURE['flagged']['case']['case']))
+        record['data']['sourceQuality'] = copy.deepcopy(FIXTURE['flagged']['sourceQuality'])
+        self.assertEqual(self.run_import([record])['changedRecords'], 1)
+        record['data']['sourceQuality']['sourceReferenceVerified'] = None
+        self.rejects('warning is incomplete', [record])
 
 
 if __name__ == '__main__':

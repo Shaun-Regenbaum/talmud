@@ -24,5 +24,3 @@ export interface Artifact<Body = unknown> {
 export interface LinkBody {
   relation: string;
 }
-
-export type { LinkRelation } from '../context/link.ts';

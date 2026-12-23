@@ -1,7 +1,8 @@
 /**
- * The two read-only LLM diagnostics endpoints: GET /api/admin/ai-gateway-test
- * (gateway config, plus an optional live probe) and GET /api/admin/llm-settings
- * (the effective model config and the preset catalog).
+ * The two LLM diagnostics endpoints: GET /api/admin/ai-gateway-test (gateway
+ * config, plus an optional live probe that needs the studio secret) and
+ * GET /api/admin/llm-settings (the effective model config and the preset
+ * catalog, read-only).
  *
  * Moved here from index.ts unchanged. Registration order is preserved, and
  * tests/worker-route-table.test.ts pins it.
@@ -16,6 +17,7 @@ import {
   MODEL_PRESETS,
 } from '@corpus/core/llm/settings';
 import type { Hono } from 'hono';
+import { isTrustedRequest } from '../request-guards';
 import type { Bindings } from '../types';
 
 export function registerAdminLlmRoutes(app: Hono<{ Bindings: Bindings }>): void {
@@ -27,6 +29,9 @@ export function registerAdminLlmRoutes(app: Hono<{ Bindings: Bindings }>): void 
   app.get('/api/admin/ai-gateway-test', async (c) => {
     const status = gatewayStatus(c.env);
     if (c.req.query('run') !== '1') return c.json({ status, hint: 'append ?run=1 to invoke' });
+    // The live probe is a real model call on a model the caller names, so it
+    // needs the studio secret. The status read above stays open.
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     const explicitModel = c.req.query('model');
     const nonce = c.req.query('nonce') || '';
     try {

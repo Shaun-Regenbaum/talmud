@@ -62,10 +62,20 @@ export const MODEL_PRESETS: ModelPreset[] = [
   {
     id: 'openrouter/deepseek/deepseek-v4-flash',
     vendor: 'DeepSeek',
-    label: 'DeepSeek V4 Flash',
-    notes: '$0.14/$0.28 per 1M — cheapest frontier-adjacent option',
+    label: 'DeepSeek V4 Flash (older)',
+    notes:
+      'Replaced by V4.1 Flash everywhere in the app. Kept so older notes and cost records still show a price.',
     inputPer1M: 0.14,
     outputPer1M: 0.28,
+  },
+  {
+    id: 'openrouter/deepseek/deepseek-v4.1-flash-1017',
+    vendor: 'DeepSeek',
+    label: 'DeepSeek V4.1 Flash (Oct 17)',
+    notes:
+      'Newest Flash. OpenRouter hosts list $0.02-$0.30 in / $0.20-$1.20 out per 1M (Dec 2026); priced here at a mid host',
+    inputPer1M: 0.1,
+    outputPer1M: 0.4,
   },
   {
     id: 'openrouter/deepseek/deepseek-v4-pro',
@@ -109,7 +119,9 @@ export const MODEL_PRESETS: ModelPreset[] = [
 // code-marks.ts), so this governs only un-pinned calls. DeepSeek because that's
 // what actually runs in prod; never Kimi (dropped over Workers AI limits).
 export const DEFAULT_MODEL: LLMModelId = 'openrouter/deepseek/deepseek-v4-pro';
-export const DEFAULT_FALLBACK_CHAIN: LLMModelId[] = ['openrouter/deepseek/deepseek-v4-flash'];
+export const DEFAULT_FALLBACK_CHAIN: LLMModelId[] = [
+  'openrouter/deepseek/deepseek-v4.1-flash-1017',
+];
 
 /** Validate a string is one of the model-id shapes runLLM accepts. */
 export function isLLMModelId(s: unknown): s is LLMModelId {

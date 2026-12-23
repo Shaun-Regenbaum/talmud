@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
 import { Button } from '@corpus/ui/Button';
 import { LangToggle } from '@corpus/ui/LangToggle';
 import { PageNavigation } from '@corpus/ui/PageNavigation';
@@ -20,9 +21,14 @@ import { t } from './i18n';
 
 import type { RunTree } from '@corpus/ui/RunTree';
 import { RunTreeDag } from '@corpus/ui/RunTreeDag';
-import { createMemo, createResource, createSignal, For, type JSX, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { RouteSectionProps } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show, untrack } from 'solid-js';
 import { BOOKS, isBook, SECTIONS } from '../lib/books.ts';
+import { alignHref } from '../lib/routes.ts';
 import { anchorLabel, versesOf } from './align.ts';
+import { goTo } from './navigate.ts';
 
 interface Verse {
   n: number;
@@ -58,8 +64,12 @@ const fmtMs = (n: number | null) =>
 const fmtUsd = (u: number | null) =>
   u == null ? '' : u < 0.01 ? `$${u.toFixed(4)}` : `$${u.toFixed(3)}`;
 
-export function AlignPage(): JSX.Element {
-  const params = new URLSearchParams(window.location.search);
+export function AlignPage(props: Partial<RouteSectionProps> = {}): JSX.Element {
+  // The router's address, not window.location: on a move from another page the
+  // browser's address changes only after this page has opened.
+  const params = new URLSearchParams(
+    untrack(() => props.location?.search) ?? window.location.search,
+  );
   const initialBook = (() => {
     const b = params.get('book');
     return b && isBook(b) ? b : 'Genesis';
@@ -83,20 +93,19 @@ export function AlignPage(): JSX.Element {
       return n;
     });
 
-  const syncUrl = () => {
-    const u = new URL(window.location.href);
-    u.searchParams.set('lang', uiLang());
-    u.searchParams.set('book', book());
-    u.searchParams.set('chapter', String(chapter()));
-    window.history.replaceState(null, '', u);
+  // Writes land on the next flush, so callers pass the values they just set.
+  const syncUrl = (next: { lang?: 'en' | 'he'; book?: string; chapter?: number } = {}) => {
+    const to = alignHref(next.book ?? book(), next.chapter ?? chapter(), next.lang ?? uiLang());
+    goTo(to, { replace: true, scroll: false });
   };
   const nav = (nextBook: string, nextChapter: number) => {
+    const chapterValue = Number.isFinite(nextChapter) ? Math.max(1, Math.floor(nextChapter)) : 1;
     setPicked(null);
     setCat('all');
     setHl(new Set<number>());
     setBook(nextBook);
-    setChapter(Number.isFinite(nextChapter) ? Math.max(1, Math.floor(nextChapter)) : 1);
-    syncUrl();
+    setChapter(chapterValue);
+    syncUrl({ book: nextBook, chapter: chapterValue });
   };
 
   const ref = createMemo(() => ({ b: book(), c: chapter() }));
@@ -199,7 +208,7 @@ export function AlignPage(): JSX.Element {
           lang={uiLang()}
           onChange={(value) => {
             setUiLang(value);
-            syncUrl();
+            syncUrl({ lang: value });
           }}
         />
         <fieldset class="align-langs" aria-label={label('textLanguage')}>
@@ -236,17 +245,17 @@ export function AlignPage(): JSX.Element {
             </Show>
             <For each={verses()}>
               {(v) => (
-                <div class="align-verse" classList={{ hot: hl().has(v.n) }} data-verse={v.n}>
+                <div class={['align-verse', { hot: hl().has(v.n) }]} data-verse={v.n}>
                   <span class="align-vn">{v.n}</span>
                   {/* innerHTML: Sefaria verse text carries legitimate markup
-                      (nikud spans, emphasis, footnotes). This is the SAME trusted
-                      source the reader renders the same way (App.tsx scroll/comm). */}
+                      (nikud spans, emphasis, footnotes), so it is shown as HTML,
+                      after sanitizeHtml has removed everything but formatting. */}
                   <div class="align-vtext">
                     <Show when={lang() !== 'en'}>
-                      <div class="align-vhe" dir="rtl" innerHTML={v.he} />
+                      <div class="align-vhe" dir="rtl" innerHTML={sanitizeHtml(v.he)} />
                     </Show>
                     <Show when={lang() !== 'he'}>
-                      <div class="align-ven" innerHTML={v.en} />
+                      <div class="align-ven" innerHTML={sanitizeHtml(v.en)} />
                     </Show>
                   </div>
                 </div>

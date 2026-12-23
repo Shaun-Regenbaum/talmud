@@ -21,6 +21,8 @@
  * key changes, old entries become unreachable.
  */
 
+import { type ContentLang, langKeySeg } from './lang.ts';
+
 /** Enrichment cache scope — how broadly an enrichment's output is shared. */
 export type EnrichmentScope = 'global' | 'local' | 'spine';
 
@@ -228,9 +230,9 @@ export function keyForMark(
    *  segment after cache_version so marks whose title/summary differ by
    *  language get their own namespace. Marks with no `_he` prompt produce
    *  identical structure either way but are still keyed per-language. */
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ): string {
-  const langSeg = lang === 'he' ? ':he' : '';
+  const langSeg = langKeySeg(lang);
   return `mark:${def.id}:${def.cache_version}${langSeg}:${slugDaf(tractate, page)}`;
 }
 
@@ -249,10 +251,10 @@ export function keyForEnrichment(
    *  segment right after cache_version, giving Hebrew its own namespace
    *  (e.g. enrich:rabbi.bio:5:he:Abaye). keyForMark takes the same dimension
    *  so structural marks with a `_he` prompt cache Hebrew titles separately. */
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ): string {
   const scope = enrichmentScope(def);
-  const langSeg = lang === 'he' ? ':he' : '';
+  const langSeg = langKeySeg(lang);
   const head = `enrich:${def.id}:${def.cache_version}${langSeg}:${instance_id}`;
   // local  → keyed by instance + the whole daf (tractate:page)
   // spine  → keyed by instance + the tractate only (one shelf per tractate; the

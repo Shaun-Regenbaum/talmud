@@ -1,13 +1,13 @@
 /**
  * Deterministic linter for halacha-anchor prose against HEBREW_GLOSS_STYLE.
- * The render-time backstop (hebraize() in src/client/hebraize.ts) repairs the
+ * The formatter that draws prose (@corpus/core/text/prose) repairs the
  * parens / inverted forms it can see, but it can't conjure a Hebrew anchor for
  * a BARE transliteration the LLM drops mid-sentence ("performed lechatchila,
  * one may…"), and it never sees the raw output a generation-time guard would.
  * This linter catches the gloss-style violations deterministically.
  *
  * Intended use is primarily over RAW LLM output (a generation-time
- * reject-and-retry / quality signal): after hebraize() runs at render time the
+ * reject-and-retry / quality signal): once the prose is formatted for the reader the
  * parens forms are already fixed, so most of these won't survive to the user —
  * but a bare transliteration WILL, and linting the raw output also tells us
  * when the prompt is drifting out of compliance.

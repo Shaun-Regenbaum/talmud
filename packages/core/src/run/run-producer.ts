@@ -16,9 +16,10 @@
  * see {@link buildRunProvenance}.
  *
  * Divergences between the two legacy bodies, preserved per kind branch:
- *   - cache-key lang: marks namespace `:he` only when the extractor HAS a
- *     Hebrew prompt (identical EN output otherwise — no point fanning the
- *     cache); enrichments always key by request lang.
+ *   - cache-key lang: LLM marks and enrichments both key by the request lang
+ *     (`:he` / `:fr`). A language with no hand-written prompt reuses the English
+ *     prompt plus a language directive (see cache/lang.ts). Computed marks have
+ *     no language and stay on the English key.
  *   - section_range guard: enrichments only (marks key per-daf, no volatile
  *     title in the key).
  *   - recipe_hash: enrichments stamp it; marks never have (so far).
@@ -38,14 +39,16 @@
  */
 
 import { instanceIdOf, normalizeQualifier, qualifierHash } from '../cache/keys.ts';
+import { type ContentLang, langDirective } from '../cache/lang.ts';
 import type { CostStamp, InputRef, Provenance } from '../model/provenance.ts';
 import { authorityForTransport } from '../model/provenance.ts';
-import type { StoredArtifact } from '../store/envelope.ts';
+import { isStandIn, type StoredArtifact } from '../store/envelope.ts';
 import { buildDafPreamble, pointerizeDafVars } from './daf-preamble.ts';
 import { outputMatchesShallow, repairSuffix, validateOutput } from './output-validation';
+import { parseModelJson } from './parse-model-json';
 import type { ResolvedInputs, RunDependency } from './producer-run.ts';
 
-export type RunLang = 'en' | 'he';
+export type RunLang = ContentLang;
 
 /** The slice of an LLM call result the orchestration consumes — structurally
  *  satisfied by the host's LLMResult. */
@@ -170,6 +173,7 @@ export interface RunProducerPorts<
       usrTpl: string;
       vars: Record<string, unknown>;
       useHe: boolean;
+      lang: RunLang;
       tractate: string;
       page: string;
       bypassCache: boolean;
@@ -186,6 +190,7 @@ export interface RunProducerPorts<
       systemPrompt: string;
       userPrompt: string;
       useHe: boolean;
+      lang: RunLang;
       tractate: string;
       page: string;
       bypassCache: boolean;
@@ -470,18 +475,24 @@ export async function runProducer<
   let recipe_hash: string | undefined;
 
   if (isMark) {
-    // Only fan the cache out by language when this mark actually has a Hebrew
-    // prompt — otherwise the :he run would produce byte-identical English
-    // structure and just waste a cache slot + an LLM call.
-    useHe = lang === 'he' && !!mdef.extractor.system_prompt_he;
-    cacheKey = ports.markKey(mdef, tractate, page, useHe ? 'he' : 'en');
+    // Every LLM mark keys by the requested language. A language with no
+    // hand-written prompt (French always, Hebrew for some marks) reuses the
+    // English prompt plus a directive, so its output is genuinely different.
+    useHe = lang === 'he';
+    cacheKey = ports.markKey(mdef, tractate, page, lang);
     if (!bypassCache) {
       const hit = await ports.cacheRead(ctx, cacheKey);
       // A cached entry whose parsed output lost the extractor's top-level shape
       // (model drift stored before write-time validation existed) is served as
       // a MISS: the fresh write below overwrites it. Shallow on purpose — see
       // output-validation.ts.
-      if (hit && outputMatchesShallow(mdef.extractor.output_schema, hit.parsed)) {
+      // A translated stand-in is a miss too: it was shown while waiting, and
+      // the fresh write below replaces it with a note written from the source.
+      if (
+        hit &&
+        !isStandIn(hit) &&
+        outputMatchesShallow(mdef.extractor.output_schema, hit.parsed)
+      ) {
         return { ...hit, cache_hit: true };
       }
     }
@@ -508,6 +519,7 @@ export async function runProducer<
       // (covers both a drifted title AND legacy entries with no stamp).
       if (
         hit &&
+        !isStandIn(hit) &&
         (!sectionRange || hit.section_range === sectionRange) &&
         // Same healing rule as marks: a junk-shaped entry is a miss.
         outputMatchesShallow(edef.output_schema, hit.parsed)
@@ -605,16 +617,18 @@ export async function runProducer<
   let result: LLMResultLike;
   let systemPrompt: string;
   let userPrompt: string;
-  // The model call, re-runnable: the schema check below may call it ONCE more
-  // with a correction appended to the user side (see repairSuffix).
+  // The model call, re-runnable: the answer check below may call it ONCE more
+  // with a correction appended to the user side (see repairSuffix). That second
+  // call skips the AI gateway's 7-day cache, which would otherwise replay the
+  // same bad answer to every reader until it expired.
   let callModel: (
     suffix: string,
   ) => Promise<{ result: LLMResultLike; systemPrompt: string; userPrompt: string }>;
   if (isMark) {
     const ext = mdef.extractor;
-    const sysTpl = (
-      useHe && ext.system_prompt_he ? ext.system_prompt_he : ext.system_prompt
-    ) as string;
+    const sysTpl =
+      ((useHe && ext.system_prompt_he ? ext.system_prompt_he : ext.system_prompt) as string) +
+      langDirective(lang, !!ext.system_prompt_he);
     const usrTpl = (
       useHe && ext.user_prompt_template_he ? ext.user_prompt_template_he : ext.user_prompt_template
     ) as string;
@@ -625,13 +639,16 @@ export async function runProducer<
         usrTpl: usrTpl + suffix,
         vars,
         useHe,
+        lang,
         tractate,
         page,
-        bypassCache,
+        bypassCache: bypassCache || suffix !== '',
       });
     ({ result, systemPrompt, userPrompt } = await callModel(''));
   } else {
-    const sysTpl = useHe && edef.system_prompt_he ? edef.system_prompt_he : edef.system_prompt;
+    const sysTpl =
+      (useHe && edef.system_prompt_he ? edef.system_prompt_he : edef.system_prompt) +
+      langDirective(lang, !!edef.system_prompt_he);
     const usrTpl =
       useHe && edef.user_prompt_template_he
         ? edef.user_prompt_template_he
@@ -652,9 +669,10 @@ export async function runProducer<
         systemPrompt: baseSystem,
         userPrompt: user,
         useHe,
+        lang,
         tractate,
         page,
-        bypassCache,
+        bypassCache: bypassCache || suffix !== '',
         modelOverride: opts.modelOverride,
         contextPreamble,
       });
@@ -670,45 +688,39 @@ export async function runProducer<
   let parsed: unknown = null;
   let parse_error: string | null = null;
   if (outputSchema) {
-    try {
-      parsed = JSON.parse(result.content);
-    } catch (err) {
-      parse_error = String(err).slice(0, 200);
-    }
     // Shape check against the producer's own schema (lenient: the fields the
-    // app renders, with their types). JSON.parse alone let any object through,
+    // app renders, with their types). Parsing alone let any object through,
     // and on the cheap first-party route the schema is only prompt text, so
     // the model could drift to its own keys or echo its input and the junk
-    // got cached as a success. On a mismatch: ONE repair retry with the
-    // failure named; if that fails too the run ends with parse_error and is
-    // NOT cached (the next request tries again; nothing junk is pinned).
-    if (!parse_error) {
-      const first = validateOutput(outputSchema, parsed);
-      if (!first.ok) {
-        // The discarded attempt was still billed: keep the ledger honest.
-        ports.recordUsage(ctx, {
-          kind: isMark ? 'mark' : 'enrichment',
-          id: def.id,
-          tractate,
-          page,
-          result: { model: result.model, usage: result.usage, parse_error: first.error },
-        });
-        ({ result, systemPrompt, userPrompt } = await callModel(repairSuffix(first.error)));
-        parsed = null;
-        try {
-          parsed = JSON.parse(result.content);
-        } catch (err) {
-          parse_error = String(err).slice(0, 200);
-        }
-        if (!parse_error) {
-          const second = validateOutput(outputSchema, parsed);
-          if (!second.ok) {
-            parsed = null;
-            parse_error = second.error;
-          }
-        }
+    // got cached as a success. On an answer that cannot be read or has the
+    // wrong shape: ONE repair retry with the failure named; if that fails too
+    // the run ends with parse_error and is NOT cached (the next request tries
+    // again; nothing junk is pinned).
+    const read = (content: string): { parsed: unknown; error: string | null } => {
+      let value: unknown;
+      try {
+        value = parseModelJson(content);
+      } catch (err) {
+        return { parsed: null, error: String(err).slice(0, 200) };
       }
+      const check = validateOutput(outputSchema, value);
+      return check.ok ? { parsed: value, error: null } : { parsed: null, error: check.error };
+    };
+    let answer = read(result.content);
+    if (answer.error) {
+      // The discarded attempt was still billed: keep the ledger honest.
+      ports.recordUsage(ctx, {
+        kind: isMark ? 'mark' : 'enrichment',
+        id: def.id,
+        tractate,
+        page,
+        result: { model: result.model, usage: result.usage, parse_error: answer.error },
+      });
+      ({ result, systemPrompt, userPrompt } = await callModel(repairSuffix(answer.error)));
+      answer = read(result.content);
     }
+    parsed = answer.parsed;
+    parse_error = answer.error;
   }
 
   let checkIssues: unknown[] | undefined; // all severities → observation
@@ -774,7 +786,7 @@ export async function runProducer<
     },
     cache_hit: false,
   };
-  const cost = ports.costStamp(result.model, result.usage, useHe ? 'he' : 'en', def.cache_version);
+  const cost = ports.costStamp(result.model, result.usage, lang, def.cache_version);
   const out: StoredArtifact = isMark
     ? {
         ...head,

@@ -11,7 +11,8 @@
  * region-tuned one) keeps the whole-world framing honest.
  */
 
-import { createMemo, createSignal, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { WORLD_MAP } from './geo/worldmap.ts';
 
 export interface CountryTraffic {
@@ -109,8 +110,7 @@ export function WorldBubbleMap(props: WorldBubbleMapProps): JSX.Element {
             {(b) => (
               // biome-ignore lint/a11y/noStaticElementInteractions: the bubble is a hover-only visual affordance; its data (country + count) is conveyed accessibly by the <title> and by the map's aria-label
               <circle
-                class="wbmap-bubble"
-                classList={{ hot: hover()?.code === b.code }}
+                class={['wbmap-bubble', { hot: hover()?.code === b.code }]}
                 cx={b.x}
                 cy={b.y}
                 r={b.r}

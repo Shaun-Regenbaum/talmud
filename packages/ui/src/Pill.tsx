@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 /**
  * @corpus/ui — Pill.
  *
@@ -7,13 +8,13 @@
  * @corpus/ui/components.css once.
  */
 
-import type { JSX } from 'solid-js';
-
 export interface PillProps {
   /** Selected state (the open pill). */
   active?: boolean;
   onClick?: () => void;
   title?: string;
+  /** Optional data-tour marker for the guided tour. */
+  tour?: string;
   children: JSX.Element;
 }
 
@@ -21,10 +22,10 @@ export function Pill(props: PillProps): JSX.Element {
   return (
     <button
       type="button"
-      class="ui-pill"
-      classList={{ active: props.active }}
-      aria-pressed={props.active ?? false}
+      class={['ui-pill', { active: props.active }]}
+      aria-pressed={props.active ? 'true' : 'false'}
       title={props.title}
+      data-tour={props.tour}
       onClick={() => props.onClick?.()}
     >
       {props.children}

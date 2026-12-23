@@ -1,0 +1,23 @@
+/* Tanach's side of the guided tour: what rises above the tour's shield, and
+   what each step lets through. The card, ring and shield are
+   @corpus/ui/tourcoach.css. The coach sets `tour-on`, `tour-note-open` and
+   `data-tour-step` on <html>. */
+
+/* What the reader opens during the tour stays above the shield and the
+   dimming, so it is fully lit and its own controls work. */
+html.tour-on .lens-card,
+html.tour-on .xlate-pop,
+html.tour-on .note-pop,
+html.tour-note-open .ui-drawer {
+  z-index: 6001;
+}
+
+/* Each step lets through only what it asks for. The word step leaves the whole
+   text open, so the verse numbers stand down. The verse step rings one small
+   number, so the rare words around it stand down. */
+html[data-tour-step="word"] .vnum {
+  pointer-events: none;
+}
+html[data-tour-step="verse"] .rw {
+  pointer-events: none;
+}

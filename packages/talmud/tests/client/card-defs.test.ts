@@ -26,6 +26,7 @@ describe('CARD_DEFS registry', () => {
       [
         'aggadata',
         'argument',
+        'argument-map',
         'argument-overview',
         'biyun',
         'chart',
@@ -35,6 +36,7 @@ describe('CARD_DEFS registry', () => {
         'pesuk',
         'rabbi',
         'rishonim',
+        'questions',
         'tidbit',
         'yerushalmi',
       ].sort(),

@@ -10,7 +10,8 @@
  * state across reloads.
  */
 
-import { createEffect, createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
 import AIActivityPanel from './AIActivityPanel';
 import PipelinePanel from './PipelinePanel';
 import RecipePanel from './RecipePanel';
@@ -93,15 +94,18 @@ export default function DevModeShelf(props: Props) {
   // daf renders centered in the remaining viewport space instead of being
   // overlapped by the sidebar. We set a CSS variable on <body>; a global
   // CSS rule reads it.
-  createEffect(() => {
-    if (props.open) {
-      document.body.style.setProperty('--dev-shelf-width', `${width()}px`);
-      document.body.classList.add('dev-shelf-open');
-    } else {
-      document.body.classList.remove('dev-shelf-open');
-      document.body.style.removeProperty('--dev-shelf-width');
-    }
-  });
+  createEffect(
+    () => (props.open ? width() : null),
+    (w) => {
+      if (w !== null) {
+        document.body.style.setProperty('--dev-shelf-width', `${w}px`);
+        document.body.classList.add('dev-shelf-open');
+      } else {
+        document.body.classList.remove('dev-shelf-open');
+        document.body.style.removeProperty('--dev-shelf-width');
+      }
+    },
+  );
   onCleanup(() => {
     document.body.classList.remove('dev-shelf-open');
     document.body.style.removeProperty('--dev-shelf-width');

@@ -56,6 +56,9 @@ export interface ZoneWindow {
 export interface ZoneActivity {
   configured: boolean; // do we have a token + zone tag
   ok: boolean; // did the query succeed
+  /** Which site these numbers are for. The page checks it, so an answer from a
+   *  server that does not know about sites is never shown as Tanach's. */
+  site?: UsageSite;
   error?: string;
   windowStart?: string;
   windowEnd?: string;
@@ -68,7 +71,27 @@ interface ZoneEnv {
   CF_ANALYTICS_TOKEN?: string;
   CF_ZONE_ANALYTICS_TOKEN?: string;
   CF_ZONE_TAG?: string;
+  CF_ZONE_TAG_TANACH?: string;
+  /** A token that can read tanach.dev's zone. The main token was made for
+   *  Talmud's two zones and Cloudflare refuses it for this one. */
+  CF_ZONE_ANALYTICS_TOKEN_TANACH?: string;
 }
+
+/** The two readers the dashboard reports on. */
+export type UsageSite = 'talmud' | 'tanach';
+
+/** The site a dashboard request asks about. Anything but `tanach` is Talmud,
+ *  so every caller that sends no site keeps the numbers it always had. */
+export function usageSite(value: string | undefined): UsageSite {
+  return value === 'tanach' ? 'tanach' : 'talmud';
+}
+
+/** The var that lists each site's zones. tanach.dev is one zone. Its legacy
+ *  host, tanach.shaunregenbaum.com, sits in the shaunregenbaum.com zone, which
+ *  CF_ZONE_TAG counts whole for Talmud. Browsers are redirected off that host,
+ *  but /api and /mcp still answer on it, so those requests stay in Talmud's
+ *  total. The daily dataset has no hostname to split them by. */
+const ZONE_VAR = { talmud: 'CF_ZONE_TAG', tanach: 'CF_ZONE_TAG_TANACH' } as const;
 
 const GRAPHQL_URL = 'https://api.cloudflare.com/client/v4/graphql';
 
@@ -111,6 +134,16 @@ function ymd(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** What the Analytics page may say when Cloudflare refuses a zone read.
+ *  Cloudflare's own message names the API token and the zone by id, and the
+ *  page shows this text to anyone who opens it. So the page gets the reason
+ *  in plain words and the full message goes to the Worker's log. */
+export function publicZoneError(detail: string): string {
+  if (/does not have permission|not authori[sz]ed|unauthori[sz]ed|forbidden/i.test(detail))
+    return 'the analytics token is not allowed to read this zone (it needs Zone Analytics: Read on it)';
+  return 'Cloudflare refused the query (the Worker log has the details)';
+}
+
 // One zone's daily rows over [start, end]. Returns the raw groups so the caller
 // can merge across zones; an error string (instead of throwing) keeps one
 // zone's failure from sinking the others.
@@ -141,16 +174,12 @@ async function fetchOneZone(
       errors?: Array<{ message?: string }>;
     };
     if (json.errors && json.errors.length > 0) {
-      return {
-        zoneTag,
-        ok: false,
-        error: json.errors
-          .map((e) => e.message)
-          .filter(Boolean)
-          .join('; ')
-          .slice(0, 300),
-        groups: [],
-      };
+      const detail = json.errors
+        .map((e) => e.message)
+        .filter(Boolean)
+        .join('; ');
+      console.warn(`[zone-analytics] ${zoneTag}: ${detail.slice(0, 500)}`);
+      return { zoneTag, ok: false, error: publicZoneError(detail), groups: [] };
     }
     const zone = json.data?.viewer?.zones?.[0];
     if (!zone) {
@@ -172,14 +201,22 @@ async function fetchOneZone(
   }
 }
 
-export async function fetchZoneActivity(env: ZoneEnv, days = 30): Promise<ZoneActivity> {
-  const token = env.CF_ZONE_ANALYTICS_TOKEN || env.CF_ANALYTICS_TOKEN;
-  const zoneTags = (env.CF_ZONE_TAG ?? '')
+export async function fetchZoneActivity(
+  env: ZoneEnv,
+  days = 30,
+  site: UsageSite = 'talmud',
+): Promise<ZoneActivity> {
+  const token =
+    (site === 'tanach' && env.CF_ZONE_ANALYTICS_TOKEN_TANACH) ||
+    env.CF_ZONE_ANALYTICS_TOKEN ||
+    env.CF_ANALYTICS_TOKEN;
+  const zoneVar = ZONE_VAR[site];
+  const zoneTags = (env[zoneVar] ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
   if (!token || zoneTags.length === 0) {
-    const missing = [!token && 'CF_ZONE_ANALYTICS_TOKEN', zoneTags.length === 0 && 'CF_ZONE_TAG']
+    const missing = [!token && 'CF_ZONE_ANALYTICS_TOKEN', zoneTags.length === 0 && zoneVar]
       .filter(Boolean)
       .join(', ');
     return { configured: false, ok: false, error: `not configured (missing: ${missing})` };

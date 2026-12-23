@@ -16,6 +16,7 @@
  *   lintfail:counts:v1              Record<id,count> — per-enrichment totals
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { z } from 'zod';
 import { parseJSON, parseJSONAs } from './kv-json';
 import { recordListShape } from './kv-shapes';
@@ -43,7 +44,7 @@ export interface LintFailure {
   enrichmentId: string;
   tractate: string;
   page: string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   attempts: number;
   /** Compact human-readable summaries of the lint issues. */
   issues: string[];
@@ -53,7 +54,7 @@ interface LintAttemptMeta {
   enrichmentId: string;
   tractate: string;
   page: string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   /** Raw lint issues from the run (each carries a `kind` + a detail field). */
   issues: unknown[];
 }

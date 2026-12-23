@@ -1,4 +1,5 @@
-import { createEffect, createMemo, createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { computeLayout, type LayoutResult } from '../core/layout';
 import { type PartialDafOptions, resolveOptions } from '../core/options';
 import type { Amud } from '../core/types';
@@ -47,10 +48,15 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
     );
   });
 
-  createEffect(() => {
-    const result = layout();
-    if (result && props.onLayout) props.onLayout(result);
-  });
+  createEffect(
+    () => {
+      const result = layout();
+      return result ? { result, onLayout: props.onLayout } : null;
+    },
+    (v) => {
+      if (v?.onLayout) v.onLayout(v.result);
+    },
+  );
 
   const rootStyle = createMemo<JSX.CSSProperties>(() => {
     const opts = options();
@@ -123,8 +129,8 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
 
   let rootRef: HTMLDivElement | undefined;
 
-  createEffect(() => {
-    if (!layout() || !rootRef) return;
+  createEffect(layout, (result) => {
+    if (!result || !rootRef) return;
     queueMicrotask(() => {
       if (!rootRef) return;
       const q = (sel: string) => rootRef!.querySelector(sel) as HTMLElement | null;

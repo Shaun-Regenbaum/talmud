@@ -17,6 +17,7 @@
  * the enumerate-and-probe path for an un-indexed daf.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { instanceIdOf, keyForDafIndex } from './cache-keys';
 import { type InspectEntry, inspectorCostOf, tokensOfEntry } from './inspect';
 
@@ -30,7 +31,7 @@ export interface DafIndexCache {
 export interface DafIndexMeta {
   /** producer id */ p: string;
   /** kind */ k: 'mark' | 'enrichment';
-  /** lang */ l: 'en' | 'he';
+  /** lang */ l: ContentLang;
   /** instance_id (omitted for whole-daf marks) */ i?: string;
   /** model */ m?: string;
   /** cost USD (billed-or-estimated) */ c?: number;
@@ -44,7 +45,7 @@ export interface DafIndexMeta {
 export function dafIndexMetaOf(o: {
   producerId: string;
   kind: 'mark' | 'enrichment';
-  lang: 'en' | 'he';
+  lang: ContentLang;
   instanceId?: string;
   model?: string;
   cost?: number | null;
@@ -78,7 +79,7 @@ export async function recordMarkDafIndex(
   producerId: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
   res: IndexableResult,
 ): Promise<void> {
   const meta = dafIndexMetaOf({
@@ -102,7 +103,7 @@ export async function recordEnrichmentDafIndex(
   tractate: string,
   page: string,
   markInput: unknown,
-  lang: 'en' | 'he',
+  lang: ContentLang,
   res: IndexableResult,
 ): Promise<void> {
   const instanceId = await instanceIdOf(markInput);

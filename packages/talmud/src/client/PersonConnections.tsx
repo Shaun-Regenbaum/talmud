@@ -1,5 +1,6 @@
+import { createResource } from '@corpus/ui/resource';
 import { SourceCard } from '@corpus/ui/Study';
-import { createMemo, createResource, For, Show } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 import { canonicalSlug } from '../lib/rabbi/identity';
 import type { CheckedConnection, CheckedGraph } from '../lib/sage-graph/types';
 import { fetchCheckedGraph } from './checkedGraph';
@@ -13,6 +14,8 @@ import {
   sefariaUrl,
 } from './sageInteractions';
 import './personCard.css';
+import { pageHref } from '../lib/routes';
+import { graphPins, type ReadingPins, sourcePersonHref } from '../lib/sage-graph/reading-pins';
 
 export function mergePersonConnections(
   subject: string,
@@ -92,38 +95,52 @@ export function PersonConnections(props: {
   id: string;
   name?: string;
   revision?: string;
+  /** The revisions the card above was read with; its person links read the same ones. */
+  pins?: ReadingPins;
   onPerson?: (id: string) => void;
 }) {
-  const [data, { refetch }] = createResource(
+  const [graph, { refetch: retryGraph }] = createResource(
     () => ({ id: canonicalSlug(props.id), revision: props.revision }),
     async ({ id, revision }) => {
-      const graphJob = async () => {
-        let g = await fetchCheckedGraph({ person: id }, '', revision ?? '', true);
-        const visited = new Set<string>();
-        while (g.nextCursor) {
-          if (visited.has(g.nextCursor)) throw Error('Repeated graph cursor');
-          visited.add(g.nextCursor);
-          const p = await fetchCheckedGraph({ person: id }, g.nextCursor, g.revision, true);
-          g = {
-            ...p,
-            connections: [...g.connections, ...p.connections],
-            supporting: [...g.supporting, ...p.supporting],
-            nodes: [...new Map([...g.nodes, ...p.nodes].map((n) => [n.id, n])).values()],
-          };
-        }
-        return g;
-      };
-      const [g, s] = await Promise.allSettled([
-        graphJob(),
-        id.startsWith('local:') ? Promise.resolve(null) : fetchSageInteractions(id, true),
-      ]);
-      return {
-        graph: g.status === 'fulfilled' ? g.value : null,
-        summary: s.status === 'fulfilled' ? s.value : null,
-        failed: g.status === 'rejected' || s.status === 'rejected',
-      };
+      let g = await fetchCheckedGraph({ person: id }, '', revision ?? '', true);
+      const visited = new Set<string>();
+      while (g.nextCursor) {
+        if (visited.has(g.nextCursor)) throw Error('Repeated graph cursor');
+        visited.add(g.nextCursor);
+        const p = await fetchCheckedGraph({ person: id }, g.nextCursor, g.revision, true);
+        g = {
+          ...p,
+          connections: [...g.connections, ...p.connections],
+          supporting: [...g.supporting, ...p.supporting],
+          nodes: [...new Map([...g.nodes, ...p.nodes].map((n) => [n.id, n])).values()],
+        };
+      }
+      return { id, requestedRevision: revision, value: g };
     },
   );
+  const [summary, { refetch: retrySummary }] = createResource(
+    () => canonicalSlug(props.id),
+    async (id) => ({
+      id,
+      value: id.startsWith('local:') ? null : await fetchSageInteractions(id, true),
+    }),
+  );
+  const data = () => ({
+    graph:
+      graph.error ||
+      graph()?.id !== canonicalSlug(props.id) ||
+      graph()?.requestedRevision !== props.revision
+        ? null
+        : graph()?.value,
+    summary: summary.error || summary()?.id !== canonicalSlug(props.id) ? null : summary()?.value,
+    failed: Boolean(graph.error || summary.error),
+  });
+  const loading = () => graph.loading || summary.loading;
+  const refetch = () => {
+    if (loading()) return;
+    if (graph.error) void retryGraph();
+    if (summary.error) void retrySummary();
+  };
   const combined = createMemo(() =>
     mergePersonConnections(canonicalSlug(props.id), data()?.graph ?? null, data()?.summary ?? null),
   );
@@ -131,8 +148,8 @@ export function PersonConnections(props: {
     (data()?.graph?.connections ?? []).filter((c) => c.a === p.slug || c.b === p.slug);
   const personLink = (id: string) =>
     id.startsWith('local:')
-      ? `#source-person/${encodeURIComponent(id)}`
-      : `#sages/${encodeURIComponent(id)}`;
+      ? sourcePersonHref(id, props.pins ?? graphPins(data()?.graph?.revision ?? props.revision))
+      : pageHref('sages', id);
   const label = (id: string) => {
     const n = data()?.graph?.nodes.find((n) => n.id === id);
     return n ? (lang() === 'he' ? n.nameHe : n.name) : id;
@@ -149,19 +166,19 @@ export function PersonConnections(props: {
       : relation(row);
   return (
     <section class="person-connections">
-      <Show when={data.loading}>
+      <Show when={loading()}>
         <PersonStatus>{t('person.connectionsLoading')}</PersonStatus>
       </Show>
-      <Show when={!data.loading}>
+      <Show when={combined().partners.length > 0 || !loading()}>
         <Show when={data()?.failed}>
-          <PersonStatus error onRetry={() => void refetch()}>
+          <PersonStatus error onRetry={loading() ? undefined : refetch}>
             {t('person.connectionsError')}
           </PersonStatus>
         </Show>
         <Show
           when={combined().partners.length}
           fallback={
-            <Show when={!data()?.failed}>
+            <Show when={!data()?.failed && !loading()}>
               <PersonStatus>{t('person.connectionsEmpty')}</PersonStatus>
             </Show>
           }

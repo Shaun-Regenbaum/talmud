@@ -1,18 +1,21 @@
 import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
 import { Button } from '@corpus/ui/Button';
+import { createResource } from '@corpus/ui/resource';
 import { revealInPanel } from '@corpus/ui/reveal';
 import { ChoiceCard, SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
 import { StudyOverview } from '@corpus/ui/StudyOverview';
-import { createEffect, createResource, createSignal, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, Show } from 'solid-js';
 import { localizeRef } from '../lib/books.ts';
-import { generatedTextFor } from '../lib/displayText';
 import {
   type ParshaFlowSection,
   type ParshaSectionStudy,
   type ParshaStudy,
   type ParshaThread,
+  parshaQuery,
   sanitizeParshaTerms,
 } from '../lib/parsha.ts';
+import { proseIn } from '../lib/prose';
 import { PARSHA_KIND_LABEL, ParshaMap } from './ParshaMap.tsx';
 import { TermedProse } from './TermedProse.tsx';
 
@@ -35,12 +38,14 @@ function sourceUrl(ref: string): string {
 
 export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
   const textFor = (language: 'en' | 'he', en: string, he: string) =>
-    generatedTextFor(language, en, he, props.study.terms ?? []);
+    proseIn(language, en, he, props.study.terms ?? []);
   const [selected, setSelected] = createSignal<number | null>(null);
   const [threadRequest, setThreadRequest] = createSignal<{ index: number } | null>(null);
   const [copied, setCopied] = createSignal(false);
   const [thread] = createResource(threadRequest, async ({ index }) => {
-    const response = await fetch(`/api/parsha-thread/${index}?loc=${props.location}`);
+    const response = await fetch(
+      `/api/parsha-thread/${index}?${parshaQuery(props.location, props.study.ref)}`,
+    );
     if (response.ok) {
       noteAiSuccess();
       return (await response.json()) as ParshaThread;
@@ -53,7 +58,9 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
   const [deep] = createResource(
     () => (selected() === null ? null : { index: selected() as number }),
     async ({ index }) => {
-      const response = await fetch(`/api/parsha-section/${index}?loc=${props.location}`);
+      const response = await fetch(
+        `/api/parsha-section/${index}?${parshaQuery(props.location, props.study.ref)}`,
+      );
       if (response.ok) {
         noteAiSuccess();
         return (await response.json()) as ParshaSectionStudy;
@@ -63,8 +70,8 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
     },
   );
   let threadPanel: HTMLElement | undefined;
-  createEffect(() => {
-    if (!threadRequest()) return;
+  createEffect(threadRequest, (request) => {
+    if (!request) return;
     requestAnimationFrame(() =>
       threadPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
     );
@@ -74,8 +81,8 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
   // fold. Center it in the drawer and pulse it once, so the reader sees which
   // text describes the move they picked (the same reveal the Talmud map uses).
   let openMove: HTMLElement | undefined;
-  createEffect(() => {
-    if (selected() === null) return;
+  createEffect(selected, (index) => {
+    if (index === null) return;
     requestAnimationFrame(() => {
       if (openMove) revealInPanel(openMove);
     });

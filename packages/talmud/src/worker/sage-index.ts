@@ -27,6 +27,7 @@
  * reader's public copy of the file (DEFAULT_PUBLIC_ORIGIN / PUBLIC_ORIGIN).
  */
 
+import { isNonSageTopic } from '../lib/nonSageTopics';
 import { canonicalSlug, slugToName } from './rabbi-graph';
 
 export interface SageIndexRow {
@@ -137,6 +138,7 @@ export function unpackRows(rows: readonly PackedRow[] | undefined): SageIndexRow
     if (!Array.isArray(r) || r.length < 6) continue;
     const [seg, wordIdx, surface, slug, p, method] = r;
     if (typeof seg !== 'number' || typeof slug !== 'string' || typeof p !== 'number') continue;
+    if (isNonSageTopic(slug)) continue;
     if (method !== 'u' && method !== 'j' && method !== 'l') continue;
     out.push({ seg, wordIdx, surface: String(surface), slug: canonicalSlug(slug), p, method });
   }

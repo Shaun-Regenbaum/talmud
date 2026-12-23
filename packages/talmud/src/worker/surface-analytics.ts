@@ -17,7 +17,22 @@
  * (modulo Analytics Engine sampling, which _sample_interval corrects for).
  */
 
-import type { Surface } from '@corpus/core/telemetry/surface';
+import type { McpCall } from '@corpus/core/mcp/code-mode';
+import {
+  type Surface,
+  shownToolError,
+  shownToolName,
+  unpackMcpCalls,
+} from '@corpus/core/telemetry/surface';
+import {
+  assistantHashMap,
+  type CallerGroup,
+  type CallerLabel,
+  distinctAddresses,
+  groupCallers,
+  KNOWN_CALLERS_KEY,
+  parseKnownCallers,
+} from './caller-labels';
 
 const SQL_URL = (account: string) =>
   `https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`;
@@ -71,8 +86,35 @@ export interface McpErrorRow {
   error: string;
 }
 
+/** One app's usage as it reported it itself (POST /api/usage-report). */
+export interface ReportedAppRow {
+  app: string;
+  calls: number;
+  routes: number;
+  last: string;
+}
+
+export interface OverLimitRow {
+  app: string;
+  bucket: string;
+  count: number;
+}
+
+/** Who calls the API directly, with reported use next to it. Measured and
+ *  reported are separate lists on purpose: one is counted here, one is the
+ *  caller's own word. */
+export interface ApiCallersUsage {
+  callers: CallerGroup[];
+  /** Different addresses across all callers. Absent on an answer kept from
+   *  before it was counted. */
+  addresses?: number;
+  reported: ReportedAppRow[];
+  overLimit: OverLimitRow[];
+}
+
 export interface AppSurfaceUsage {
   ok: boolean;
+  api?: ApiCallersUsage;
   error?: string;
   byDay: SurfaceDayRow[];
   hits: Record<Surface, Window3>;
@@ -85,8 +127,28 @@ export interface AppSurfaceUsage {
     byDay: McpDayRow[];
     byTool: McpToolRow[];
     topRoutes: McpRouteRow[];
+    /** API requests made through the MCP over the same days as `topRoutes`,
+     *  counting the routes that list leaves out. Absent on an older answer. */
+    routeRequests?: number;
     recentErrors: McpErrorRow[];
+    /** The latest tool calls, newest first. Absent on an answer kept from
+     *  before runs were listed. */
+    recentRuns?: McpRunRow[];
   };
+}
+
+/** One MCP tool call and what its code asked the API for. */
+export interface McpRunRow {
+  ts: string;
+  tool: string;
+  outcome: string;
+  ms: number;
+  /** API requests the code made. */
+  requests: number;
+  failed: number;
+  /** Route by route. `null` when the call is from before this was recorded;
+   *  empty when the code asked for nothing. */
+  calls: McpCall[] | null;
 }
 
 export interface SurfaceUsage {
@@ -100,6 +162,17 @@ export interface SurfaceUsage {
 interface SurfaceEnv {
   CLOUDFLARE_ACCOUNT_ID?: string;
   CF_ANALYTICS_TOKEN?: string;
+  /** Holds the private list of confirmed callers (KNOWN_CALLERS_KEY). */
+  CACHE?: { get(key: string): Promise<string | null> };
+}
+
+async function readKnownCallers(env: SurfaceEnv): Promise<Record<string, CallerLabel>> {
+  try {
+    const raw = await env.CACHE?.get(KNOWN_CALLERS_KEY);
+    return raw ? parseKnownCallers(JSON.parse(raw)) : {};
+  } catch {
+    return {}; // a bad list must not break the page: labels fall back to the rules
+  }
 }
 
 type Row = Record<string, unknown>;
@@ -115,6 +188,9 @@ const dayOf = (v: unknown): string => str(v).slice(0, 10);
 // SQL (Analytics Engine dialect). Kept as functions of the dataset name so the
 // same six queries serve both workers.
 // ---------------------------------------------------------------------------
+
+/** How many of the latest tool calls the dashboard lists. */
+export const RUNS_LISTED = 25;
 
 export const SQL = {
   hitsByDay: (ds: string, days: number) =>
@@ -132,10 +208,27 @@ export const SQL = {
     `FROM ${ds} WHERE index1 = 'mcp' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY day, client LIMIT 5000`,
   mcpRoutes: (ds: string, days: number) =>
     `SELECT blob3 AS route, blob5 AS status, SUM(_sample_interval) AS hits, quantileWeighted(0.95)(double1, _sample_interval) AS p95 ` +
-    `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'mcp' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY route, status ORDER BY hits DESC LIMIT 200`,
+    `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'mcp' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY route, status ORDER BY hits DESC LIMIT 2000`,
+  apiCallers: (ds: string, days: number) =>
+    `SELECT blob8 AS app, blob6 AS ua, blob7 AS client, blob9 AS site, blob10 AS network, ` +
+    `SUM(_sample_interval) AS hits, MIN(timestamp) AS first, MAX(timestamp) AS last ` +
+    `FROM ${ds} WHERE index1 = 'hit' AND blob2 = 'api' AND timestamp > NOW() - INTERVAL '${days}' DAY ` +
+    // A caller is now split by website and network too, so there are more
+    // rows than callers. The limit leaves room: past it, the smallest rows
+    // would drop out of the table while the headline still counted them.
+    `GROUP BY app, ua, client, site, network ORDER BY hits DESC LIMIT 8000`,
+  reported: (ds: string, days: number) =>
+    `SELECT blob2 AS app, blob3 AS route, SUM(double1 * _sample_interval) AS calls, MAX(timestamp) AS last ` +
+    `FROM ${ds} WHERE index1 = 'reported' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY app, route LIMIT 2000`,
+  overLimit: (ds: string, days: number) =>
+    `SELECT blob4 AS app, blob6 AS bucket, SUM(_sample_interval) AS n ` +
+    `FROM ${ds} WHERE index1 = 'limit' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY app, bucket ORDER BY n DESC LIMIT 50`,
+  mcpRuns: (ds: string) =>
+    `SELECT timestamp, blob3 AS tool, blob4 AS outcome, double1 AS ms, blob9 AS calls, double4 AS requests, double5 AS failed ` +
+    `FROM ${ds} WHERE index1 = 'mcp' AND blob2 = 'tools/call' AND timestamp > NOW() - INTERVAL '7' DAY ORDER BY timestamp DESC LIMIT ${RUNS_LISTED}`,
   mcpErrors: (ds: string) =>
     `SELECT timestamp, blob2 AS method, double3 AS status, blob3 AS tool, blob4 AS outcome, blob8 AS error ` +
-    `FROM ${ds} WHERE index1 = 'mcp' AND blob4 <> 'ok' AND timestamp > NOW() - INTERVAL '7' DAY ORDER BY timestamp DESC LIMIT 20`,
+    `FROM ${ds} WHERE index1 = 'mcp' AND blob4 NOT IN ('ok', 'version-probe') AND timestamp > NOW() - INTERVAL '7' DAY ORDER BY timestamp DESC LIMIT 20`,
 };
 
 // ---------------------------------------------------------------------------
@@ -197,7 +290,7 @@ export function aggregateMcpByDay(rows: Row[]): {
     row.calls += calls;
     const outcome = str(r.outcome);
     if (outcome === 'timeout') row.timeouts += calls;
-    else if (outcome !== 'ok') row.errors += calls;
+    else if (outcome !== 'ok' && outcome !== 'version-probe') row.errors += calls;
     byDay.set(date, row);
   }
   return {
@@ -209,7 +302,7 @@ export function aggregateMcpByDay(rows: Row[]): {
 export function aggregateTools(rows: Row[]): McpToolRow[] {
   const byTool = new Map<string, McpToolRow>();
   for (const r of rows) {
-    const tool = str(r.tool) || '(none)';
+    const tool = shownToolName(str(r.tool)) || '(none)';
     const row = byTool.get(tool) ?? {
       tool,
       calls: 0,
@@ -272,9 +365,49 @@ export function recentErrors(rows: Row[]): McpErrorRow[] {
     ts: str(r.timestamp),
     method: str(r.method),
     status: num(r.status),
-    tool: str(r.tool),
+    tool: shownToolName(str(r.tool)),
     outcome: str(r.outcome),
-    error: str(r.error),
+    error: shownToolError(str(r.tool), str(r.error)),
+  }));
+}
+
+export function recentRuns(rows: Row[]): McpRunRow[] {
+  return rows.map((r) => {
+    const calls = unpackMcpCalls(str(r.calls));
+    return {
+      ts: str(r.timestamp),
+      tool: shownToolName(str(r.tool)),
+      outcome: str(r.outcome),
+      ms: num(r.ms),
+      // The list is cut off after its busiest routes, so the totals come from
+      // their own columns when the row has them.
+      requests: num(r.requests) || (calls ?? []).reduce((sum, c) => sum + c.requests, 0),
+      failed: num(r.failed) || (calls ?? []).reduce((sum, c) => sum + c.failed, 0),
+      calls,
+    };
+  });
+}
+
+export function aggregateReported(rows: Row[]): ReportedAppRow[] {
+  const byApp = new Map<string, ReportedAppRow>();
+  for (const r of rows) {
+    const app = str(r.app);
+    if (!app) continue;
+    const row = byApp.get(app) ?? { app, calls: 0, routes: 0, last: '' };
+    row.calls += num(r.calls);
+    row.routes += 1;
+    const last = str(r.last);
+    if (last > row.last) row.last = last;
+    byApp.set(app, row);
+  }
+  return [...byApp.values()].sort((a, b) => b.calls - a.calls);
+}
+
+export function aggregateOverLimit(rows: Row[]): OverLimitRow[] {
+  return rows.map((r) => ({
+    app: str(r.app) || '(no app name)',
+    bucket: str(r.bucket),
+    count: num(r.n),
   }));
 }
 
@@ -286,6 +419,7 @@ export function assembleApp(
     clients: Row[];
     routes: Row[];
     errors: Row[];
+    runs?: Row[];
   },
   now: number = Date.now(),
 ): AppSurfaceUsage {
@@ -330,7 +464,9 @@ export function assembleApp(
       byDay: mcpByDay,
       byTool: aggregateTools(q.tools),
       topRoutes: aggregateRoutes(q.routes),
+      routeRequests: q.routes.reduce((sum, r) => sum + num(r.hits), 0),
       recentErrors: recentErrors(q.errors),
+      recentRuns: recentRuns(q.runs ?? []),
     },
   };
 }
@@ -369,7 +505,9 @@ const EMPTY_APP = (error: string): AppSurfaceUsage => ({
     byDay: [],
     byTool: [],
     topRoutes: [],
+    routeRequests: 0,
     recentErrors: [],
+    recentRuns: [],
   },
 });
 
@@ -378,17 +516,52 @@ async function fetchApp(
   token: string,
   ds: string,
   days: number,
+  known: Record<string, CallerLabel> = {},
 ): Promise<AppSurfaceUsage> {
   try {
-    const [hits, mcp, tools, clients, routes, errors] = await Promise.all([
+    const [
+      hits,
+      mcp,
+      tools,
+      clients,
+      routes,
+      errors,
+      runs,
+      callerRows,
+      reportedRows,
+      limitRows,
+      assistants,
+    ] = await Promise.all([
       runSql(account, token, SQL.hitsByDay(ds, days)),
       runSql(account, token, SQL.mcpByDay(ds, days)),
       runSql(account, token, SQL.mcpTools(ds, days)),
       runSql(account, token, SQL.mcpClients(ds, days)),
       runSql(account, token, SQL.mcpRoutes(ds, days)),
       runSql(account, token, SQL.mcpErrors(ds)),
+      runSql(account, token, SQL.mcpRuns(ds)),
+      runSql(account, token, SQL.apiCallers(ds, days)),
+      runSql(account, token, SQL.reported(ds, days)),
+      runSql(account, token, SQL.overLimit(ds, days)),
+      assistantHashMap(),
     ]);
-    return assembleApp({ hits, mcp, tools, clients, routes, errors });
+    const usage = assembleApp({ hits, mcp, tools, clients, routes, errors, runs });
+    const callers = callerRows.map((r) => ({
+      app: str(r.app),
+      ua: str(r.ua),
+      client: str(r.client),
+      site: str(r.site),
+      network: str(r.network),
+      hits: num(r.hits),
+      first: str(r.first),
+      last: str(r.last),
+    }));
+    usage.api = {
+      callers: groupCallers(callers, assistants, known),
+      addresses: distinctAddresses(callers),
+      reported: aggregateReported(reportedRows),
+      overLimit: aggregateOverLimit(limitRows),
+    };
+    return usage;
   } catch (err) {
     return EMPTY_APP(err instanceof Error ? err.message : String(err));
   }
@@ -410,9 +583,10 @@ export async function fetchSurfaceUsage(env: SurfaceEnv, days = 30): Promise<Sur
       apps: { talmud: EMPTY_APP(err), tanach: EMPTY_APP(err) },
     };
   }
+  const known = await readKnownCallers(env);
   const [talmud, tanach] = await Promise.all([
-    fetchApp(account, token, SURFACE_DATASETS.talmud, days),
-    fetchApp(account, token, SURFACE_DATASETS.tanach, days),
+    fetchApp(account, token, SURFACE_DATASETS.talmud, days, known),
+    fetchApp(account, token, SURFACE_DATASETS.tanach, days, known),
   ]);
   const ok = talmud.ok || tanach.ok;
   return {

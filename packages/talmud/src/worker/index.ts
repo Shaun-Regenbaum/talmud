@@ -1,8 +1,16 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers';
 import { slugTractate } from '@corpus/core/cache/keys';
+import {
+  CONTENT_LANGS,
+  type ContentLang,
+  isContentLang,
+  langDirective,
+  parseLang,
+} from '@corpus/core/cache/lang';
 import { releaseResponse, stagingGalleryRequest, withStaging } from '@corpus/core/cache/staging';
 import { continuationLink, type FlowEdge } from '@corpus/core/context/link';
 import { coordLabel } from '@corpus/core/context/types';
+import { securityHeaders } from '@corpus/core/http/security-headers';
 import { wrapEnv } from '@corpus/core/llm/ai-gateway';
 import { aiUnavailableMessage, classifyAiUnavailable } from '@corpus/core/llm/ai-status';
 import { type BudgetScope, checkBudget, isBudgetPaused } from '@corpus/core/llm/budget';
@@ -16,7 +24,12 @@ import {
 } from '@corpus/core/llm/llm';
 import { costSplitUsd, normalizeUsage, costUsd as priceCostUsd } from '@corpus/core/llm/pricing';
 import { isLLMModelId } from '@corpus/core/llm/settings';
-import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
+import {
+  apiRequestBridge,
+  type McpEvent,
+  mcpCallLog,
+  serveCodeModeMcp,
+} from '@corpus/core/mcp/code-mode';
 import { rawDependenciesOf } from '@corpus/core/model/compat';
 import type { Authority } from '@corpus/core/model/provenance';
 import {
@@ -32,6 +45,7 @@ import {
   prependPreamble,
 } from '@corpus/core/run/daf-preamble';
 import { outputMatchesShallow } from '@corpus/core/run/output-validation';
+import { parseModelJson } from '@corpus/core/run/parse-model-json';
 import {
   type ResolvedInputs,
   type ResolveInputsPorts,
@@ -45,9 +59,16 @@ import {
 import { ArtifactStore, type KVStore, type Staleness } from '@corpus/core/store/artifact-store';
 import { authorityOf, type StoredArtifact } from '@corpus/core/store/envelope';
 import { producerKeyInfo, talmudLegacyKeyScheme } from '@corpus/core/store/key-schemes';
-import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
+import { reconcileBilling } from '@corpus/core/telemetry/billing';
+import { rateLimitMiddleware } from '@corpus/core/telemetry/rate-limit';
+import {
+  recordStudyRequest,
+  recordStudyTool,
+  studyReportResponse,
+} from '@corpus/core/telemetry/study-store';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { GENERATION_ID_SET, type GenerationId } from '../client/generations';
 import type { ParallelCandidate } from '../lib/aggadata/parallels';
@@ -60,6 +81,7 @@ import { dafSpine } from '../lib/context/spine';
 import heAliasData from '../lib/data/rabbi-he-aliases.json';
 import { buildGeoModel, type GeoEnrichment, type RabbiGeoSource } from '../lib/geographyModel';
 import type { TopicCodifier } from '../lib/halacha/codifiers';
+import { localizeGeography } from '../lib/localizedGeography';
 import {
   mergeRebuiltMoves,
   pickFanOutInstances,
@@ -67,11 +89,19 @@ import {
   remapMoveSections,
   repairArgumentSections,
 } from '../lib/place/repair';
+import type { PoolEntry } from '../lib/questions/pool';
 import { filterRabbiBoundaries, nameCrossesBoundary } from '../lib/rabbi/nameBoundaries';
 import type { EntityPiece } from '../lib/registry/entity';
+import { legacyPath } from '../lib/routes';
 import type { ReviewedEra } from '../lib/sage-graph/types';
 import { adjacentAmud, sefariaAPI, TRACTATE_OPTIONS } from '../lib/sefref';
 import { isValidAmud, iterAmudim, TRACTATE_END_AMUD } from '../lib/sefref/amudim';
+import { TRACTATE_IDS } from '../lib/sefref/hebrewbooks/client';
+import {
+  isYerushalmiTractate,
+  looksLikeYerushalmi,
+  YERUSHALMI_TRACTATE_OPTIONS,
+} from '../lib/sefref/tractates';
 import {
   type BridgeSection,
   buildBridgeJevRequest,
@@ -100,6 +130,7 @@ import {
 } from '../lib/typing/profile';
 import { buildStatementSpine, crossSectionStatementFlow } from '../lib/typing/statementSpine';
 import { deriveVoiceEdges } from '../lib/typing/voices';
+import { notesRefusal } from '../lib/yerushalmi-trial';
 import {
   alignOutlineToSegments,
   flattenYerushalmiOutline,
@@ -109,7 +140,7 @@ import { type CuratedYerushalmiParallel, curatedParallelsForDaf } from '../lib/y
 import { resolveAiDown } from './ai-credits';
 import { clearAiDown, isHardAiPause, noteAiDown, readAiDown, transportProvesAiUp } from './ai-down';
 import { runBacklogBackfill } from './backfill-backlog';
-import { registerBilingualRoutes } from './bilingual-route';
+import { keptSpendSummary, spendSummary } from './billing-read';
 import {
   instanceIdOf,
   keyForBridge,
@@ -134,6 +165,7 @@ import { coalesce } from './coalesce';
 import {
   CODE_ENRICHMENTS,
   CODE_MARKS,
+  FLASH_LATEST_MODEL,
   findCodeEnrichment,
   findCodeMark,
   RABBI_PIN_OUTPUT_SCHEMA,
@@ -144,9 +176,17 @@ import { collectContext } from './context-providers';
 import { cronHeavyPhase } from './cron-schedule';
 import { recordEnrichmentDafIndex, recordMarkDafIndex } from './daf-index';
 import {
+  allowServerDafScripts,
+  savedShapeFor,
+  serverDafScriptHashes,
+  withDafPreload,
+  withServerDaf,
+} from './daf-shell';
+import {
   type DafViewPiece,
   dafViewCacheControl,
   dafViewCompleteness,
+  dafViewResultFields,
   type EnumeratedPiece,
   pieceKey,
 } from './daf-view';
@@ -157,7 +197,7 @@ import {
   pesukimViewUrl,
   RUN_RETRY_AFTER_S,
 } from './follow-up';
-import { registerHebraizeRoutes } from './hebraize-route';
+import { aliasRedirect } from './host-redirect';
 import { stripHtmlServer } from './html-text';
 import { readJsonBody } from './http-helpers';
 import {
@@ -208,7 +248,19 @@ import {
   loadMarkDef,
 } from './producer-registry';
 import {
+  ASK_ENRICHMENT,
+  ASK_MAX_CHARS,
+  ASK_MIN_CHARS,
+  askDisabled,
+  gateAsk,
+  isCustomQuestionEnrichment,
+  newSessionCookie,
+  type Quota,
+  readSessionId,
+} from './question-limits';
+import {
   canonicalSlug,
+  generationOf,
   groundRabbiInstances,
   groundRabbiNames,
   lookupRelationships,
@@ -233,7 +285,9 @@ import { type Movement, RABBI_PLACES, type RabbiPlacesEntry, resolveRabbi } from
 import { classificationFromProfile } from './rabbi-profile';
 import { recordRecentJobError } from './recent-errors';
 import {
+  isGenerationRequest,
   isTrustedRequest,
+  mcpBridgeEnv,
   pausedAiFields,
   pauseErrorMessage,
   pauseRetryAfterSec,
@@ -250,10 +304,13 @@ import { registerEnrichmentDefRoutes, registerMarkDefRoutes } from './routes/def
 import { registerHalachaRoutes } from './routes/halacha';
 import { registerObservationRoutes } from './routes/observations';
 import { registerQaRoutes } from './routes/qa';
+import { clientIp as questionsClientIp, registerQuestionsRoutes } from './routes/questions';
 import { readEnrichedForPerson, registerRabbiAdminRoutes } from './routes/rabbi-admin';
 import { registerRegionMesorahRoutes } from './routes/region-mesorah';
 import { registerTranslateRoutes } from './routes/translate';
 import { registerUsageRoutes } from './routes/usage';
+import { registerUsageReportRoutes } from './routes/usage-report';
+import { registerWordInfoRoutes } from './routes/word-info';
 import { enqueueTsFromRunId, makeRunId } from './run-id';
 import { buildSourceResolvers, type CommentariesSlice, type GemaraSlice } from './run-sources';
 import { sageGraph } from './sage-graph';
@@ -272,7 +329,14 @@ import {
   readCachedTalmudParallels,
   readCachedYerushalmi,
 } from './source-cache';
+import { correctServedResult } from './source-corrections';
 import { computeCoverage, isKnownTractate } from './spine-coverage';
+import {
+  isStagingOnlyId,
+  StagingOnlyProducerError,
+  stagingOnlyBlockedInRun,
+  stagingOnlyHidden,
+} from './staging-only';
 import {
   type EnrichmentDefinition,
   listEnrichments,
@@ -288,6 +352,19 @@ import type {
   MarkDefinition as SchemaMarkDefinition,
 } from './studio-schema';
 import { recordTelemetry, runTelemetryRec } from './telemetry';
+import {
+  FILL_CURSOR_KEY,
+  type FillLang,
+  type NoteRef as FillNoteRef,
+  type FillPorts,
+  type StoredNote as FillStoredNote,
+  fillDaf,
+  fillSpendKey,
+  isStandIn,
+  matchFillInstances,
+  translateFillTick,
+  translatePrompt,
+} from './translate-fill';
 import type { Bindings, JobMessage, WaitUntilCtx } from './types';
 import { recordObservedConcept, recordObservedPlace, recordUnknownRabbi } from './unknown-registry';
 import { recordUsage } from './usage-rollup';
@@ -305,7 +382,11 @@ import {
   topoTiers,
   wholeDafEnrichmentIds,
 } from './workflow-warm';
+import { yerushalmiRoutes } from './yerushalmi';
+import { yerushalmiDafRoutes } from './yerushalmi-daf';
+import { readSavedYerushalmiPage, yerushalmiSegments } from './yerushalmi-source';
 import { runYomiWarmCron } from './yomi-cron';
+import { yomiRedirectUrl } from './yomi-redirect';
 
 // `Bindings` and `JobMessage` now live in ./types (a neutral module so route
 // slices / telemetry / crons can import them without cycling through this entry
@@ -335,12 +416,36 @@ async function fetchPasukHebrewForPrompt(env: Bindings, ref: string): Promise<st
 // so that list is part of the worker's behaviour.
 export const app = new Hono<{ Bindings: Bindings }>();
 
+// First, so it wraps every route below: the browser-hardening response headers.
+// Files the asset pipeline serves on its own get theirs from static/_headers.
+app.use('*', securityHeaders());
+
+/** Send an Analytics read on staging to the live site. Staging's own numbers
+ *  are thin and would make the page look empty or wrong. */
+async function readFromProduction(url: string): Promise<Response> {
+  const { pathname, search } = new URL(url);
+  const prod = await fetch(`https://talmud.dev${pathname}${search}`, {
+    headers: { accept: 'application/json' },
+  });
+  return new Response(prod.body, {
+    status: prod.status,
+    headers: { 'content-type': prod.headers.get('content-type') ?? 'application/json' },
+  });
+}
+
 app.get('/api/billing', async (c) => {
+  // The Analytics page's spend comes from here. On staging it shows the live
+  // site's, like every other number on that page. Staging still keeps its own
+  // billing database; `?own=1` reads it.
+  if (c.env.APP_ENV === 'staging' && c.req.query('own') !== '1')
+    return readFromProduction(c.req.url);
   if (!c.env.BILLING_DB || !c.env.BILLING_APP)
     return c.json({ error: 'Billing ledger unavailable' }, 503);
   const today = new Date().toISOString().slice(0, 10);
+  const asked = c.req.query('from') !== undefined || c.req.query('through') !== undefined;
+  // Thirty days with today as the last: today and the 29 before it.
   const from =
-    c.req.query('from') ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    c.req.query('from') ?? new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
   const through = c.req.query('through') ?? today;
   if (
     ![from, through].every(
@@ -354,32 +459,58 @@ app.get('/api/billing', async (c) => {
   ) {
     return c.json({ error: 'Use valid dates spanning at most 366 days' }, 400);
   }
-  return c.json(await billingSummary(c.env.BILLING_DB, c.env.BILLING_APP, from, through));
+  // Both readers record into this one database. `?site=tanach` reads Tanach's
+  // rows for the analytics page's site switch, the same rows tanach.dev's own
+  // /api/billing returns.
+  const app = c.req.query('site') === 'tanach' ? 'tanach' : c.env.BILLING_APP;
+  // Counted one day at a time and kept: a whole month in one query stops
+  // every other use of the billing database while it runs (billing-read.ts).
+  // Staging's storage answers a key it lacks with the live site's value, so
+  // its own records are counted fresh, with nothing kept or read from KV.
+  const kv = c.env.APP_ENV === 'staging' ? undefined : c.env.CACHE;
+  if (asked || !kv) return c.json(await spendSummary(c.env.BILLING_DB, kv, app, from, through));
+  // The MCP bridge calls this app with no execution context. Then the
+  // refresh simply runs on while the bridge's own request is still open.
+  const later = (work: Promise<unknown>) => {
+    try {
+      c.executionCtx.waitUntil(work);
+    } catch {
+      void work;
+    }
+  };
+  return c.json(await keptSpendSummary(c.env.BILLING_DB, kv, app, from, through, later));
 });
 
 /** The public name. Every other hostname on this worker is an alias for it. */
 const CANONICAL_HOST = new URL(PUBLIC_ORIGIN).hostname;
-/** Aliases that redirect to CANONICAL_HOST. www.talmud.dev is deliberately
- *  absent — it is served as-is, same as it was before. */
-const LEGACY_HOSTS = new Set(['talmud.shaunregenbaum.com']);
 
 /**
- * Send browsers on a legacy hostname to the canonical one, path and query
- * intact, so the app has a single public name.
- *
- * The machine surfaces are exempt and keep answering on every hostname: /mcp
- * is POST-based (a redirect asks the client to re-issue the POST, which not
- * every MCP client does) and /api/* has callers — the OpenAPI spec still
- * advertises the legacy host as its server. Redirecting those would break
- * live clients to buy nothing; only the browsing surface needs one name.
+ * Send browsers on an alias hostname to the canonical one, path and query
+ * intact, so the app has a single public name. francais.talmud.dev arrives with
+ * French turned on. See host-redirect.ts for what is exempt and why.
  */
 app.use('*', async (c, next) => {
-  const url = new URL(c.req.url);
-  if (!LEGACY_HOSTS.has(url.hostname)) return next();
-  if (url.pathname === '/mcp' || url.pathname.startsWith('/api/')) return next();
-  url.hostname = CANONICAL_HOST;
-  return c.redirect(url.toString(), 301);
+  const to = aliasRedirect(c.req.url, c.req.method, CANONICAL_HOST);
+  if (!to) return next();
+  return c.redirect(to, 301);
 });
+
+// Handle counts before general request logging so this route never creates a caller hash.
+app.use('/api/study-event', bodyLimit({ maxSize: 512 }));
+app.post('/api/study-event', async (c) => {
+  const limit = c.env.STUDY_LIMITER;
+  if (limit && !(await limit.limit({ key: c.req.header('cf-connecting-ip') ?? 'unknown' })).success)
+    return c.body(null, 429);
+  return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'talmud');
+});
+// On staging the report shows the live site's counts, like every other number
+// on the Analytics page. Staging's own are mostly automated test visits and
+// read as wrong. `?own=1` reads them, to check a new counter before release.
+app.get('/api/usage/study', (c) =>
+  c.env.APP_ENV === 'staging' && c.req.query('own') !== '1'
+    ? readFromProduction(c.req.url)
+    : studyReportResponse(c.env.BILLING_DB),
+);
 
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client), written to Analytics Engine
@@ -389,7 +520,43 @@ app.use(
   surfaceMiddleware<Bindings>((env) => env.SURFACE),
 );
 
+// A per-caller speed limit for direct API clients (not the browser app, not the
+// MCP bridge). Starts in `report` mode: it logs who went over and refuses no
+// one. API_RATE_LIMIT_MODE=enforce turns on the 429s. A trusted operator is
+// never limited.
+app.use(
+  '/api/*',
+  rateLimitMiddleware<Bindings>({
+    getLimiter: (env) => env.API_LIMITER,
+    getGenerationLimiter: (env) => env.API_GEN_LIMITER,
+    getMode: (env) => env.API_RATE_LIMIT_MODE,
+    getSink: (env) => env.SURFACE,
+    isGeneration: (c) => isGenerationRequest(c.req.method, c.req.url),
+    isExempt: (c) => isTrustedRequest(c),
+  }),
+);
+
+// Read the chapter ledger from the Tanach reader in this environment.
+app.get('/api/usage/tanach-cost', (c) => {
+  if (!c.env.TANACH) return c.json({ error: 'Tanach costs unavailable' }, 503);
+  const target = new URL('/api/usage', c.req.url);
+  const site = c.req.header('sec-fetch-site');
+  return c.env.TANACH.fetch(target.toString(), { headers: site ? { 'sec-fetch-site': site } : {} });
+});
+
+// Staging shows production's numbers. Analytics pages read prod, so staging
+// forwards those reads to talmud.dev. Staging's own usage is thin and would
+// make every chart look empty.
+const PROD_USAGE_READS = /^\/api\/(usage(\/|$)|admin\/(cache-stats|llm-cost)$)/;
+app.use('/api/*', async (c, next) => {
+  if (c.env.APP_ENV !== 'staging' || c.req.method !== 'GET') return next();
+  const { pathname } = new URL(c.req.url);
+  if (!PROD_USAGE_READS.test(pathname)) return next();
+  return readFromProduction(c.req.url);
+});
+
 app.get('/api/health', (c) => c.json({ ok: true }));
+registerUsageReportRoutes(app);
 
 // Serve the SPA shell for the bare domain. wrangler's run_worker_first = ["/"]
 // routes "/" through the Worker (so the redirect middleware above can see it on
@@ -397,7 +564,45 @@ app.get('/api/health', (c) => c.json({ ok: true }));
 // and we hand "/" back to the asset pipeline. Only "/" is affected — every
 // other path keeps its existing behaviour (assets from the CDN, unknown paths
 // still 404 through the router, not an SPA catch-all).
-app.get('/', (c) => c.env.ASSETS.fetch(c.req.raw));
+app.get('/', async (c) => {
+  // An old daf link (/?tractate=Berakhot&page=2a) moves for good to its
+  // current address (/daf/Berakhot/2a). Old # links never reach the server;
+  // the app moves those itself.
+  const moved = legacyPath(new URL(c.req.url));
+  if (moved) return c.redirect(moved, 301);
+  // A bare visit opens today's Daf Yomi. The redirect is per visitor (their
+  // timezone), so it must never be cached.
+  const to = await yomiRedirectUrl(c.req.raw);
+  if (to)
+    return new Response(null, {
+      status: 302,
+      headers: { location: to, 'cache-control': 'private, no-store' },
+    });
+  return c.env.ASSETS.fetch(c.req.raw);
+});
+
+// A daf page is the same app shell, plus a hint to start fetching that daf's
+// text right away (daf-shell.ts). wrangler's run_worker_first lists /daf/* so
+// these requests reach the Worker; everything else about the shell is the
+// asset pipeline's.
+app.get('/daf/*', async (c) => {
+  const pathname = new URL(c.req.url).pathname;
+  const [shell, saved] = await Promise.all([
+    c.env.ASSETS.fetch(new Request(new URL('/', c.req.url))),
+    savedShapeFor(c.env, pathname),
+  ]);
+  if (!shell.ok || !shell.headers.get('content-type')?.includes('text/html')) return shell;
+  const headers = new Headers(shell.headers);
+  headers.delete('content-length');
+  headers.delete('etag');
+  let html = withDafPreload(await shell.text(), pathname);
+  if (saved) {
+    // With SERVER_DAF on and a saved shape, the daf arrives already drawn.
+    html = withServerDaf(html, saved, new URL(c.req.url).searchParams.get('lang') ?? 'en');
+    allowServerDafScripts(headers, await serverDafScriptHashes());
+  }
+  return new Response(html, { status: 200, headers });
+});
 
 /**
  * Code-mode MCP server (Streamable HTTP) at /mcp. Exposes two tools — `search`
@@ -407,22 +612,47 @@ app.get('/', (c) => c.env.ASSETS.fetch(c.req.raw));
  * (env.LOADER) whose only outside access is the request bridge, which re-enters
  * this Hono app in-process for any /api/* path. The endpoint is public and gets
  * the untrusted safe subset; a trusted operator can forward an `x-studio-secret`
- * header on their MCP client to unlock the privileged /api/run knobs.
+ * header on their MCP client to unlock the privileged /api/run knobs. The
+ * owner reads reader bug reports this way and no other (GET /api/admin/reports,
+ * which checks isOwnerViaMcp).
  */
+/**
+ * The MCP event as the public MCP statistics record it. A connection holding
+ * the studio secret can read reader bug reports, and an error its script
+ * throws may quote one, so a tool call's error text is replaced. The call
+ * still counts as failed, or timed out. Protocol-level errors (version
+ * negotiation and the like) never carry script output and are kept as they
+ * are, since the statistics classify them by their text.
+ */
+export function publicMcpEvent(ev: McpEvent, ownerConnection: boolean): McpEvent {
+  if (!ownerConnection || !ev.error || ev.method !== 'tools/call') return ev;
+  return { ...ev, error: 'error in an owner session (text not recorded)' };
+}
+
 app.all('/mcp', async (c) => {
   if (!c.env.LOADER) {
     return c.json({ error: 'MCP unavailable: worker_loaders LOADER binding not configured' }, 503);
   }
   const studioSecret = c.req.header('x-studio-secret');
+  const ownerConnection = isTrustedRequest(c);
+  const calls = mcpCallLog(TALMUD_OPENAPI);
   return serveCodeModeMcp(c, {
     loader: c.env.LOADER,
     spec: TALMUD_OPENAPI,
     name: 'talmud',
     timeoutMs: MCP_EXECUTE_TIMEOUT_MS,
-    onEvent: (ev) => c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev)),
+    calls,
+    onEvent: (ev) => {
+      c.executionCtx.waitUntil(
+        recordMcpEvent(c.env.SURFACE, c.req.raw, publicMcpEvent(ev, ownerConnection)),
+      );
+      c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'talmud', ev));
+    },
     request: apiRequestBridge({
       app,
-      env: c.env,
+      // Marks these requests as coming through the MCP (see isOwnerViaMcp).
+      env: mcpBridgeEnv(c.env),
+      calls,
       waitUntil: (p) => c.executionCtx.waitUntil(p),
       ...(studioSecret ? { headers: { 'x-studio-secret': studioSecret } } : {}),
     }),
@@ -458,7 +688,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 app.get('/api/marks/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   const marks = [] as unknown[];
   const metaOf = (hit: RunResult | null) =>
     hit
@@ -477,7 +707,10 @@ app.get('/api/marks/:tractate/:page', async (c) => {
   for (const am of ALIGN_MARKS) {
     const def = findCodeMark(am.id);
     if (!def) continue;
-    const hit = await readCachedResult(c.env, keyForMark(def, tractate, page, lang));
+    const hit = await readCachedResult(
+      c.env,
+      keyForMark(def, tractate, page, markKeyLang(def, lang)),
+    );
     const parsed = hit?.parsed as { instances?: unknown } | null;
     const base = {
       id: am.id,
@@ -529,7 +762,7 @@ app.get('/api/marks/:tractate/:page', async (c) => {
 app.get('/api/checks/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   const marks = CODE_MARKS.filter((m) => (m.passes?.length ?? 0) > 0);
   if (marks.length === 0) return c.json({ tractate, page, results: [], total_issues: 0 });
 
@@ -537,7 +770,10 @@ app.get('/api/checks/:tractate/:page', async (c) => {
   const results: { mark_id: string; cached: boolean; issues: unknown[] }[] = [];
   let total = 0;
   for (const def of marks) {
-    const hit = await readCachedResult(c.env, keyForMark(def, tractate, page, lang));
+    const hit = await readCachedResult(
+      c.env,
+      keyForMark(def, tractate, page, markKeyLang(def, lang)),
+    );
     if (!hit || hit.parsed == null) {
       results.push({ mark_id: def.id, cached: false, issues: [] });
       continue;
@@ -586,11 +822,11 @@ async function readMarkInstances(
   markId: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ): Promise<RawInstance[]> {
   const def = findCodeMark(markId);
   if (!def) return [];
-  const hit = await readCachedResult(env, keyForMark(def, tractate, page, lang));
+  const hit = await readCachedResult(env, keyForMark(def, tractate, page, markKeyLang(def, lang)));
   // A mark whose cached output lost its shape reads as empty here (and as
   // cold in daf-view), so nothing builds on junk instances.
   if (hit && !outputMatchesShallow(markOutputSchema(def), hit.parsed)) return [];
@@ -757,7 +993,7 @@ async function computeDafBridge(env: Bindings, tractate: string, page: string): 
       if (!judged && !paused) {
         try {
           const res = await runLLM(env, {
-            model: 'openrouter/deepseek/deepseek-v4-flash' as LLMModelId,
+            model: 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId,
             messages: [
               {
                 role: 'system',
@@ -775,7 +1011,7 @@ async function computeDafBridge(env: Bindings, tractate: string, page: string): 
           });
           let verdict: { continues?: unknown; note?: unknown } = {};
           try {
-            verdict = JSON.parse(res.content);
+            verdict = parseModelJson(res.content) as typeof verdict;
           } catch {
             /* fall through */
           }
@@ -803,6 +1039,8 @@ async function computeDafBridge(env: Bindings, tractate: string, page: string): 
 // statement grain. Read-only, from the bundled static file; an empty list
 // means the tractate has no index or the page has no indexed mention.
 app.route('/api/sage-graph', sageGraph);
+app.route('/api/yerushalmi', yerushalmiRoutes);
+app.route('/api/yerushalmi-daf', yerushalmiDafRoutes);
 
 app.get('/api/sage-index/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
@@ -1228,7 +1466,7 @@ async function computeCrossFlow(env: Bindings, tractate: string, page: string): 
   let edges: CrossFlowEdge[] = [];
   try {
     const res = await runLLM(env, {
-      model: 'openrouter/deepseek/deepseek-v4-flash' as LLMModelId,
+      model: 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId,
       messages: [
         {
           role: 'system',
@@ -1251,7 +1489,7 @@ async function computeCrossFlow(env: Bindings, tractate: string, page: string): 
     });
     let parsed: unknown = {};
     try {
-      parsed = JSON.parse(res.content);
+      parsed = parseModelJson(res.content);
     } catch {
       /* leave empty */
     }
@@ -1443,7 +1681,10 @@ function sectionExitMarks(
  *  keyed under. Falls back to the input when unknown. */
 function canonicalTractateName(slug: string): string {
   const s = slugTractate(slug);
-  return TRACTATE_OPTIONS.find((o) => slugTractate(o.value) === s)?.value ?? slug;
+  return (
+    [...TRACTATE_OPTIONS, ...YERUSHALMI_TRACTATE_OPTIONS].find((o) => slugTractate(o.value) === s)
+      ?.value ?? slug
+  );
 }
 
 // Hard cap on dapim swept per LIVE /api/spine-view build: each warmed daf costs
@@ -1550,15 +1791,15 @@ async function readStatementSpineData(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ) {
   // Hebrew reads the Hebrew sections, moves and voices so the map's labels match
   // the language of the rest of the card. Section indices come from the same
   // language's section list, which is also what the reader shows. When the
   // Hebrew moves are not warmed yet the whole read falls back to English
   // (a map in English beats no map).
-  if (lang === 'he') {
-    const heMoves = await readMarkInstances(env, 'argument-move', tractate, page, 'he');
+  if (lang !== 'en') {
+    const heMoves = await readMarkInstances(env, 'argument-move', tractate, page, lang);
     if (heMoves.length === 0) return readStatementSpineData(env, tractate, page, 'en');
   }
   const sections = (await readMarkInstances(env, 'argument', tractate, page, lang))
@@ -1623,7 +1864,7 @@ app.get('/api/statement-spine/:tractate/:page', async (c) => {
   if (!isKnownTractate(tractate)) return c.json({ error: `unknown tractate: ${tractate}` }, 404);
   if (!c.env.CACHE) return c.json({ error: 'no CACHE binding in this environment' }, 503);
   return c.json(
-    await readStatementSpineData(c.env, tractate, page, c.req.query('lang') === 'he' ? 'he' : 'en'),
+    await readStatementSpineData(c.env, tractate, page, parseLang(c.req.query('lang'))),
   );
 });
 
@@ -1868,6 +2109,7 @@ const SOURCE_DEP_KEYS = new Set([
   'context-light',
   'halacha-refs',
   'parallel-sources',
+  'question-sources',
   'yerushalmi-text',
   'incoming',
 ]);
@@ -1888,7 +2130,7 @@ app.get('/api/run-tree/:tractate/:page/:id', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
   const id = c.req.param('id');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   // Optional instance (mark_input JSON) for a per-instance ROOT — e.g. one
   // section's synthesis. Applied to the root only; whole-daf deps keep {fields:{}}.
   let rootInstance: unknown = { fields: {} };
@@ -1960,7 +2202,7 @@ app.get('/api/run-tree/:tractate/:page/:id', async (c) => {
   const instancesForMark = (mid: string): Promise<RawInstance[]> => {
     let p = instCache.get(mid);
     if (!p) {
-      p = readMarkInstances(c.env, mid, tractate, page);
+      p = readMarkInstances(c.env, mid, tractate, page, lang);
       instCache.set(mid, p);
     }
     return p;
@@ -2190,7 +2432,7 @@ async function backfillDafIndex(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<number> {
   if (!env.CACHE) return 0;
   const cache = env.CACHE;
@@ -2202,8 +2444,7 @@ async function backfillDafIndex(
   // shares the 'en' key, so probe the lang the run would actually have written).
   await Promise.all(
     CODE_MARKS.map(async (def) => {
-      const ext = def.extractor as { system_prompt_he?: string } | undefined;
-      const markLang = lang === 'he' && ext?.system_prompt_he ? 'he' : 'en';
+      const markLang = markKeyLang(def, lang);
       const res = await readCachedResult(env, keyForMark(def, tractate, page, markLang));
       if (res) {
         await recordMarkDafIndex(cache, def.id, tractate, page, markLang, res);
@@ -2222,7 +2463,7 @@ async function backfillDafIndex(
     localEnrichments.map(async (def) => {
       const targetMark = (def as { target_mark?: string }).target_mark;
       if (targetMark && markAnchorById.get(targetMark) !== 'whole-daf') {
-        const insts = await readMarkInstances(env, targetMark, tractate, page);
+        const insts = await readMarkInstances(env, targetMark, tractate, page, lang);
         await Promise.all(
           insts.map(async (inst) => {
             const res = await readCachedResult(
@@ -2281,6 +2522,7 @@ async function buildProducerSpecs(
   env: Bindings,
   tractate: string,
   page: string,
+  lang: ContentLang,
 ): Promise<ProducerSpec[]> {
   const markAnchorById = new Map(CODE_MARKS.map((m) => [m.id, (m as { anchor?: string }).anchor]));
   const localEnrichments = CODE_ENRICHMENTS.filter(
@@ -2294,7 +2536,7 @@ async function buildProducerSpecs(
   const totalByMark = new Map<string, number>();
   await Promise.all(
     [...perInstanceTargets].map(async (mid) => {
-      totalByMark.set(mid, (await readMarkInstances(env, mid, tractate, page)).length);
+      totalByMark.set(mid, (await readMarkInstances(env, mid, tractate, page, lang)).length);
     }),
   );
   const specOf = (
@@ -2338,11 +2580,11 @@ async function dafRunsFromIndexRows(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<DafRunRow[]> {
   const [raw, specs] = await Promise.all([
     listDafIndexRaw(env, tractate, page),
-    buildProducerSpecs(env, tractate, page),
+    buildProducerSpecs(env, tractate, page, lang),
   ]);
   const metas = raw
     .map((e) => e.meta as DafIndexEntryMeta & { l?: string })
@@ -2360,7 +2602,7 @@ async function dafGroupsFromIndex(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<{ groups: AnchorGroup[]; marks: Record<string, AnchorPiece> }> {
   const raw = await listDafIndexRaw(env, tractate, page);
   const metas = raw
@@ -2411,7 +2653,7 @@ async function dafGroupsFromIndex(
   const anchorsByMark = new Map<string, AnchorRef[]>();
   await Promise.all(
     [...byTarget.keys()].map(async (mid) => {
-      const insts = await readMarkInstances(env, mid, tractate, page);
+      const insts = await readMarkInstances(env, mid, tractate, page, lang);
       anchorsByMark.set(mid, await Promise.all(insts.map((inst) => anchorRefOf(mid, inst))));
     }),
   );
@@ -2489,7 +2731,7 @@ async function dafGroupsFromIndex(
 app.get('/api/daf-view/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
 
   // Sections whose range was repaired get their stale notes dropped once, so the
   // cold path below regenerates them from the corrected text.
@@ -2508,7 +2750,10 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // counting them would wrongly mark a daf incomplete (e.g. argument.narrative is
   // dev-only on-demand) and deny it the hard edge cache.
   const localEnrichments = CODE_ENRICHMENTS.filter(
-    (e) => e.scope === 'local' && (e.target_mark !== 'argument' || e.id === 'argument.synthesis'),
+    (e) =>
+      e.scope === 'local' &&
+      (e.target_mark !== 'argument' || e.id === 'argument.synthesis') &&
+      producerRunsOn(e.id, tractate),
   );
   const perInstanceTargets = new Set(
     localEnrichments
@@ -2518,39 +2763,56 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   const instancesByMark = new Map<string, RawInstance[]>();
   await Promise.all(
     [...perInstanceTargets].map(async (mid) => {
-      instancesByMark.set(mid, await readMarkInstances(c.env, mid, tractate, page));
+      instancesByMark.set(mid, await readMarkInstances(c.env, mid, tractate, page, lang));
     }),
   );
 
   const pieces: Record<string, DafViewPiece> = {};
   const enumerated: EnumeratedPiece[] = [];
+  // Translated stand-ins shown in `pieces` but not yet done; kept out of the
+  // `cached` count so the reader's stall check sees progress when the real
+  // notes replace them.
+  let standIns = 0;
   const markCached = new Map<string, boolean>();
-  const depsOf = (res: RunResult | null) =>
-    (res as { deps_resolved?: Record<string, unknown> } | null)?.deps_resolved;
+  // How many instances each mark had in THIS read. The per-instance lists
+  // above were read a moment earlier; if a mark finished in between, the
+  // earlier list is empty while this read has instances, and the enrichments
+  // must count as missing, not as "nothing on this daf".
+  const markInstanceCount = new Map<string, number>();
 
   // Marks — one cache entry each. (Awaited before the enrichments pass below, so
   // markCached is populated when the per-instance cold check reads it.)
   await Promise.all(
-    CODE_MARKS.map(async (def) => {
-      const raw = await readCachedResult(c.env, keyForMark(def, tractate, page, lang));
+    CODE_MARKS.filter((def) => producerRunsOn(def.id, tractate)).map(async (def) => {
+      const raw = await readCachedResult(
+        c.env,
+        keyForMark(def, tractate, page, markKeyLang(def, lang)),
+      );
       // An entry whose parsed output lost the producer's top-level shape (model
       // drift stored before write-time validation existed) counts as COLD: the
       // reader re-runs it and the fresh write overwrites the junk.
       const res = raw && outputMatchesShallow(markOutputSchema(def), raw.parsed) ? raw : null;
       markCached.set(def.id, !!res);
+      const parsedInstances = (res?.parsed as { instances?: unknown } | null)?.instances;
+      markInstanceCount.set(def.id, Array.isArray(parsedInstances) ? parsedInstances.length : 0);
+      // A translated stand-in is shown, but the daf still counts as missing it,
+      // so opening the page writes the real note over it.
+      if (res && isStandIn(res)) standIns += 1;
       // An experimental (dev-only) mark is never warmed, so an uncached one is
       // expected and must not hold the daf out of "complete".
       enumerated.push({
         producerId: def.id,
-        cold: !res,
-        demandDriven: isExperimentalProducer(def.id),
+        cold: !res || isStandIn(res),
+        demandDriven: notWarmedHere(def.id, c.env),
       });
       if (res) {
         pieces[pieceKey(def.id)] = {
           producerId: def.id,
           kind: 'mark',
           label: def.label ?? def.id,
-          parsed: res.parsed,
+          // Correct parsed output and its JSON content together, without
+          // rewriting the cache or dropping rendering metadata.
+          ...dafViewResultFields(await correctServedResult(res)),
         };
       }
     }),
@@ -2566,15 +2828,18 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
       // view completeness (which gates the hard edge cache).
       // Experimental (dev-only) enrichments are treated the same way: never warmed.
       const demandDriven =
-        (def as { demand_driven?: boolean }).demand_driven === true ||
-        isExperimentalProducer(def.id);
+        (def as { demand_driven?: boolean }).demand_driven === true || notWarmedHere(def.id, c.env);
       if (perInstance) {
         const insts = instancesByMark.get(targetMark as string) ?? [];
         // Zero instances is "cold" ONLY if the parent mark itself isn't cached
         // yet (still warming). A cached-but-empty mark (this daf genuinely has no
         // pesukim/aggadata/…) is COMPLETE — nothing to render — so it must not
         // hold the whole view in the soft-cache tier forever.
-        let anyCold = insts.length === 0 ? !markCached.get(targetMark as string) : false;
+        let anyCold =
+          insts.length === 0
+            ? !markCached.get(targetMark as string) ||
+              (markInstanceCount.get(targetMark as string) ?? 0) > 0
+            : false;
         await Promise.all(
           insts.map(async (inst) => {
             const instanceId = await instanceIdOf(inst);
@@ -2584,6 +2849,10 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
             );
             const res =
               raw && outputMatchesShallow(enrichOutputSchema(def), raw.parsed) ? raw : null;
+            if (res && isStandIn(res)) {
+              standIns += 1;
+              anyCold = true;
+            }
             if (res) {
               pieces[pieceKey(def.id, instanceId)] = {
                 producerId: def.id,
@@ -2591,9 +2860,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
                 label: def.label,
                 instanceId,
                 instanceLabel: instanceLabel((inst as { fields?: Record<string, unknown> }).fields),
-                parsed: res.parsed,
-                content: res.content,
-                deps_resolved: depsOf(res),
+                ...dafViewResultFields(await correctServedResult(res)),
               };
             } else {
               anyCold = true;
@@ -2607,15 +2874,14 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
           keyForEnrichment(def, iid, { tractate, page }, undefined, lang),
         );
         const res = raw && outputMatchesShallow(enrichOutputSchema(def), raw.parsed) ? raw : null;
-        enumerated.push({ producerId: def.id, cold: !res, demandDriven });
+        if (res && isStandIn(res)) standIns += 1;
+        enumerated.push({ producerId: def.id, cold: !res || isStandIn(res), demandDriven });
         if (res) {
           pieces[pieceKey(def.id)] = {
             producerId: def.id,
             kind: 'enrichment',
             label: def.label,
-            parsed: res.parsed,
-            content: res.content,
-            deps_resolved: depsOf(res),
+            ...dafViewResultFields(await correctServedResult(res)),
           };
         }
       }
@@ -2672,17 +2938,18 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // suspiciously large one is logged at WARN (`[mem] daf-view-large`) for a
   // trivial filter. Pure observability — no behaviour change.
   const pieceCount = Object.keys(pieces).length;
+  const outPieces = lang === 'fr' || lang === 'es' ? localizeGeography(pieces, lang) : pieces;
   const payload = JSON.stringify({
     tractate,
     page,
     lang,
     complete,
     total: enumerated.length,
-    cached: pieceCount,
+    cached: pieceCount - standIns,
     cold,
     ...progress,
     ...generation,
-    pieces,
+    pieces: outPieces,
     ...(viewDown ? { aiUnavailable: true as const, reason: viewDown.reason } : {}),
   });
   const bytes = payload.length;
@@ -2707,7 +2974,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
 app.get('/api/daf-runs/:tractate/:page', async (c) => {
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
 
   // FAST PATH: when a full backfill has marked this (daf, lang) complete (the
   // sentinel), serve from the daf-index — ONE list() + the per-instance mark
@@ -2748,7 +3015,7 @@ app.get('/api/daf-runs/:tractate/:page', async (c) => {
   // (pesukim, aggadata, halacha, argument-move, rabbi, places) round-trips
   // cleanly (the reader reshape preserves the fields instanceIdOf hashes).
   const localEnrichments = CODE_ENRICHMENTS.filter(
-    (e) => e.scope === 'local' && e.target_mark !== 'argument',
+    (e) => e.scope === 'local' && e.target_mark !== 'argument' && producerRunsOn(e.id, tractate),
   );
   // The whole-daf instance id is the same for every whole-daf enrichment
   // ({fields:{}}), so hash it ONCE rather than per producer.
@@ -2766,11 +3033,14 @@ app.get('/api/daf-runs/:tractate/:page', async (c) => {
   const instancesByMark = new Map<string, RawInstance[]>();
   await Promise.all(
     [...perInstanceTargets].map(async (mid) => {
-      instancesByMark.set(mid, await readMarkInstances(c.env, mid, tractate, page));
+      instancesByMark.set(mid, await readMarkInstances(c.env, mid, tractate, page, lang));
     }),
   );
   const producers = [
-    ...CODE_MARKS.map((def) => ({ def, isMark: true as const })),
+    ...CODE_MARKS.filter((def) => producerRunsOn(def.id, tractate)).map((def) => ({
+      def,
+      isMark: true as const,
+    })),
     ...localEnrichments.map((def) => ({ def, isMark: false as const })),
   ];
   // KV-overridden defs (Studio-authored, KV wins over code) change BOTH the
@@ -2827,12 +3097,7 @@ app.get('/api/daf-runs/:tractate/:page', async (c) => {
         };
       }
       const key = isMark
-        ? keyForMark(
-            kvMark ?? def,
-            tractate,
-            page,
-            lang === 'he' && ext?.system_prompt_he ? 'he' : 'en',
-          )
+        ? keyForMark(kvMark ?? def, tractate, page, markKeyLang(kvMark ?? def, lang))
         : keyForEnrichment(kvEnrich ?? def, iid, { tractate, page }, undefined, lang);
       const res = await readCachedResult(c.env, key);
       // Additive provenance fields for the waterfall dots — cheap (no extra KV
@@ -3017,7 +3282,7 @@ app.get('/api/stale/:id/:tractate/:page', async (c) => {
   const id = c.req.param('id');
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang = parseLang(c.req.query('lang'));
   const def = await loadEnrichmentDef(c.env, id);
   if (!def) return c.json({ error: 'unknown enrichment' }, 404);
   // recipeHash is lang-agnostic (it spans both prompt sets), so comparing an EN
@@ -3090,7 +3355,7 @@ app.post('/api/admin/rewarm/:id/:tractate/:page', async (c) => {
   const id = c.req.param('id');
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   const rev = reverseDependencyIndex(await liveProducerNodes(c.env));
   const cascade = [id, ...transitiveDependents(rev, id)];
   const runId = `rewarm:${id}:${tractate}:${page}:${lang}:${Math.floor(Date.now() / 1000)}`
@@ -3102,7 +3367,7 @@ app.post('/api/admin/rewarm/:id/:tractate/:page', async (c) => {
     rewarm_only: cascade,
     tractate,
     page,
-    ...(lang === 'he' ? { lang } : {}),
+    ...(lang !== 'en' ? { lang } : {}),
   });
   return c.json({ status: 'pending', runId, id, tractate, page, lang, cascade });
 });
@@ -3149,10 +3414,18 @@ function getGemaraSlice(
   bypass: boolean,
 ): Promise<GemaraSlice> {
   return coalesce(`slice:gemara:${tractate}:${page}:${bypass}`, async () => {
+    // The key lowercases the tractate, so a lookalike of a Yerushalmi name
+    // would read and write the real Yerushalmi page's slice.
+    if (looksLikeYerushalmi(tractate) && !isYerushalmiTractate(tractate)) {
+      throw new Error(`unknown tractate: ${tractate}`);
+    }
     const cache = env.CACHE;
+    // A Yerushalmi slice is built from the saved page each time (a cheap read),
+    // never saved itself: a saved slice would keep stale text for 30 days.
+    const sliceCache = isYerushalmiTractate(tractate) ? undefined : cache;
     const key = keyForGemara(tractate, page);
-    if (cache && !bypass) {
-      const cached = await kvGetJSONAs<GemaraSlice>(cache, key, gemaraSliceShape);
+    if (sliceCache && !bypass) {
+      const cached = await kvGetJSONAs<GemaraSlice>(sliceCache, key, gemaraSliceShape);
       if (cached) return cached;
     }
     const [hb, sef, segs] = await Promise.all([
@@ -3160,6 +3433,11 @@ function getGemaraSlice(
       getSefariaPageCached(cache, tractate, page),
       getSefariaSegmentsCached(cache, tractate, page),
     ]);
+    // A Yerushalmi page has one source. If it could not be read, fail the run
+    // (it retries) rather than write notes about empty text.
+    if (isYerushalmiTractate(tractate) && !sef?.mainText.hebrew) {
+      throw new Error(`${tractate} ${page}: the page text could not be read`);
+    }
     const slice: GemaraSlice = {
       tractate,
       page,
@@ -3168,7 +3446,9 @@ function getGemaraSlice(
       segments_he: (segs?.he ?? []).map(stripHtmlServer),
       segments_en: (segs?.en ?? []).map(stripHtmlServer),
     };
-    if (cache) await cache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    if (sliceCache) {
+      await sliceCache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    }
     return slice;
   });
 }
@@ -3185,9 +3465,11 @@ function getCommentariesSlice(
 ): Promise<CommentariesSlice> {
   return coalesce(`slice:commentaries:${tractate}:${page}:${bypass}`, async () => {
     const cache = env.CACHE;
+    // As in getGemaraSlice: a Yerushalmi slice is rebuilt from the saved page.
+    const sliceCache = isYerushalmiTractate(tractate) ? undefined : cache;
     const key = keyForCommentaries(tractate, page);
-    if (cache && !bypass) {
-      const cached = await kvGetJSONAs<CommentariesSlice>(cache, key, commentariesSliceShape);
+    if (sliceCache && !bypass) {
+      const cached = await kvGetJSONAs<CommentariesSlice>(sliceCache, key, commentariesSliceShape);
       if (cached) return cached;
     }
     // Rishonim now arrive as per-comment, segment-anchored entries; collapse them
@@ -3205,7 +3487,9 @@ function getCommentariesSlice(
       }
     }
     const slice: CommentariesSlice = { tractate, page, by_commentator };
-    if (cache) await cache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    if (sliceCache) {
+      await sliceCache.put(key, JSON.stringify(slice), { expirationTtl: SLICE_TTL_S });
+    }
     return slice;
   });
 }
@@ -3415,7 +3699,7 @@ interface RunCtx {
    *  JobMessage through the whole dependency tree so a Hebrew bio's upstream
    *  (relationships, geography, …) are generated in Hebrew too. Marks ignore
    *  it. Defaults to 'en' at every construction site. */
-  lang: 'en' | 'he';
+  lang: ContentLang;
   /** Partial rebuild of `markId`: fan its parent mark out over ONLY these
    *  sections (`start-end`), skip reading `markId`'s own stored entry, and do not
    *  persist the result (it is a fragment; the caller merges it). Every OTHER
@@ -3530,7 +3814,7 @@ interface CostStamp {
   costOutUsd: number | null;
   tokensIn: number;
   tokensOut: number;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   cacheVersion: string;
   computedAt: number;
 }
@@ -3541,7 +3825,7 @@ interface CostStamp {
 function costStampOf(
   model: string | undefined,
   usage: LLMUsage | null | undefined,
-  lang: 'en' | 'he',
+  lang: ContentLang,
   cacheVersion: string,
 ): CostStamp {
   const { input, output } = normalizeUsage(usage as Parameters<typeof normalizeUsage>[0]);
@@ -3603,6 +3887,12 @@ function artifactStore(env: Bindings): ArtifactStore {
  *  the extractor's system_prompt_he, which is what applies the production
  *  he-collapse rule (a lang='he' request keys onto ':he' only when the mark
  *  has a Hebrew prompt; otherwise it collapses to the English key). */
+/** The language a mark's cache entry is keyed under. An LLM mark keys by the
+ *  requested language; a computed mark has no language and stays on 'en'. */
+export function markKeyLang(def: { extractor?: unknown }, lang: ContentLang): ContentLang {
+  return (def.extractor as { kind?: string } | undefined)?.kind === 'computed' ? 'en' : lang;
+}
+
 function markKeyInfo(def: SchemaMarkDefinition) {
   return {
     id: def.id,
@@ -3632,6 +3922,11 @@ async function cachedSegmentsHe(
   tractate: string,
   page: string,
 ): Promise<string[] | null> {
+  // A Yerushalmi slice is not saved (see getGemaraSlice); read the saved page.
+  if (isYerushalmiTractate(tractate)) {
+    const saved = await readSavedYerushalmiPage(env.CACHE, tractate, page);
+    return saved ? yerushalmiSegments(saved).he.map(stripHtmlServer) : null;
+  }
   const source = await kvGetJSONAs<GemaraSlice>(
     env.CACHE,
     keyForGemara(tractate, page),
@@ -3669,8 +3964,10 @@ async function repairSectionRangesOnRead(
     // argument-move: derive the range changes from the stored argument sections.
     const argDef = CODE_MARKS.find((d) => d.id === 'argument');
     if (!argDef) return stored;
-    const lang = m[0].includes(':he:') ? 'he' : 'en';
-    const arg = await artifactStore(env).get(keyForMark(argDef, tractate, page, lang));
+    const lang = parseLang(m[0].split(':')[3]);
+    const arg = await artifactStore(env).get(
+      keyForMark(argDef, tractate, page, markKeyLang(argDef, lang)),
+    );
     if (!arg || authorityOf(arg) === 'human') return stored;
     ({ changes } = repairArgumentSections((arg as RunResult).parsed, segments));
     parsed = remapMoveSections(stored.parsed, changes);
@@ -3693,7 +3990,7 @@ async function rebuildSectionMoves(
   const def = await loadMarkDef(rc.env, 'argument-move');
   if (!def) return { rebuilt: 0, skipped: 'no argument-move definition' };
   if (changes.length === 0) return { rebuilt: 0, skipped: 'no changes' };
-  const key = keyForMark(def, tractate, page, rc.lang);
+  const key = keyForMark(def, tractate, page, markKeyLang(def, rc.lang));
   const stored = await artifactStore(rc.env).get(key);
   if (!stored) return { rebuilt: 0, skipped: `no stored moves at ${key}` };
   if (authorityOf(stored) === 'human')
@@ -3737,13 +4034,13 @@ export async function settleRepairedSections(
   env: Bindings,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<number> {
   if (!env.CACHE) return 0;
   const argDef = CODE_MARKS.find((d) => d.id === 'argument');
   if (!argDef) return 0;
   const store = artifactStore(env);
-  const stored = await store.get(keyForMark(argDef, tractate, page, lang));
+  const stored = await store.get(keyForMark(argDef, tractate, page, markKeyLang(argDef, lang)));
   if (!stored || authorityOf(stored) === 'human') return 0;
   const segments = await cachedSegmentsHe(env, tractate, page);
   if (!segments) return 0;
@@ -3782,7 +4079,7 @@ export async function settleRepairedSections(
       rebuild_moves: { changes },
       tractate,
       page,
-      ...(lang === 'he' ? { lang } : {}),
+      ...(lang !== 'en' ? { lang } : {}),
     }).catch(() => undefined);
   }
   return evicted;
@@ -3794,7 +4091,8 @@ export async function readCachedResult(env: Bindings, key: string): Promise<RunR
   // Repair old stored output on read without rewriting the cache or its recipe.
   // Human corrections remain authoritative, including on this read path.
   if (!stored || authorityOf(stored) === 'human') return stored as RunResult | null;
-  const sectionKey = /^mark:(argument|argument-move):[^:]+:(?:he:)?([^:]+):(\d+[ab])$/.exec(key);
+  const sectionKey =
+    /^mark:(argument|argument-move):[^:]+:(?:(?:he|fr|es):)?([^:]+):(\d+[ab])$/.exec(key);
   if (sectionKey) {
     try {
       return await repairSectionRangesOnRead(env, stored as RunResult, sectionKey);
@@ -3802,14 +4100,15 @@ export async function readCachedResult(env: Bindings, key: string): Promise<RunR
       return stored as RunResult; // a repair failure must not make a warm mark unreadable
     }
   }
-  const rabbiKey = /^mark:rabbi:[^:]+:(?:he:)?([^:]+):(\d+[ab])$/.exec(key);
+  const rabbiKey = /^mark:rabbi:[^:]+:(?:(?:he|fr|es):)?([^:]+):(\d+[ab])$/.exec(key);
   if (!rabbiKey) return stored as RunResult | null;
   try {
     // Stay cache-only: a source miss must not add remote fetches to a warm read.
     const tractate = canonicalTractateName(rabbiKey[1]);
     const segments = await cachedSegmentsHe(env, tractate, rabbiKey[2]);
     if (!segments) return stored as RunResult;
-    const parsed = filterRabbiBoundaries(stored.parsed, segments.join('\n'));
+    let parsed = filterRabbiBoundaries(stored.parsed, segments.join('\n'));
+    if (isYerushalmiTractate(tractate)) parsed = repairYerushalmiRabbis(parsed, segments);
     if (parsed !== stored.parsed) {
       return { ...stored, parsed, content: JSON.stringify(parsed) } as RunResult;
     }
@@ -4130,6 +4429,7 @@ async function runExtractorFannedOut(
     anchorsOverride: Record<string, unknown>,
     maxTokens: number,
     segRange?: { start: number; end: number },
+    skipGatewayCache = false,
   ) => {
     const callVars: Record<string, unknown> = { ...pointeredBase, anchors: anchorsOverride };
     // Fan-out scoping: when this call covers a single section, send that
@@ -4154,6 +4454,7 @@ async function runExtractorFannedOut(
         { role: 'user', content: userPrompt },
       ]),
       max_tokens: maxTokens,
+      ...(skipGatewayCache ? { bypass_cache: true } : {}),
     } as Parameters<typeof runLLM>[1]);
     return { r, systemPrompt, userPrompt };
   };
@@ -4174,11 +4475,30 @@ async function runExtractorFannedOut(
   let reasoning = '';
   let sysSample = '';
   let userSample = '';
+  const addUsage = (u: LLMResult['usage']) => {
+    if (!u) return;
+    usage.prompt_tokens = (usage.prompt_tokens ?? 0) + (u.prompt_tokens ?? 0);
+    usage.completion_tokens = (usage.completion_tokens ?? 0) + (u.completion_tokens ?? 0);
+    usage.total_tokens = (usage.total_tokens ?? 0) + (u.total_tokens ?? 0);
+    // Sum the billed cost too, so the synthesized result (and the cache
+    // entry's cost stamp built from it) reflects what the fanned-out
+    // subcalls actually cost — not null, which would force a list-price
+    // fallback and drop the prompt-cache discount. (Budget + per-call ledger
+    // already saw each subcall's cost inside runLLM; this is for the stamp.)
+    // NOTE: the synthesized `model` is the LAST subcall's, so the stamp's
+    // list-price *estimate* assumes one model. That estimate is only a
+    // fallback used when billed cost is absent — and the only fanned-out
+    // models (OpenRouter deepseek) DO report billed cost (summed here, and
+    // preferred over the estimate), while Workers AI models have no list
+    // price at all. So a mixed-model fan-out never produces a wrong dollar
+    // figure in practice; billed wins.
+    if (typeof u.cost === 'number') usage.cost = (usage.cost ?? 0) + u.cost;
+  };
 
   for (let i = 0; i < instances.length; i += FAN_OUT_CONCURRENCY) {
     const wave = instances.slice(i, i + FAN_OUT_CONCURRENCY);
     const settled = await Promise.all(
-      wave.map((inst) => {
+      wave.map(async (inst) => {
         // Type-check BEFORE any coercion: Number(null) / Number('') === 0, which
         // would turn a malformed section into a bogus 0-0 range and silently
         // send only segment 0. A non-number index falls back to full-daf text.
@@ -4193,7 +4513,18 @@ async function runExtractorFannedOut(
           rawEnd >= rawStart
             ? { start: rawStart, end: rawEnd }
             : undefined;
-        return renderAndCall({ ...anchors, [fanOutMarkId]: [inst] }, 8000, segRange);
+        const ask = (skipGatewayCache: boolean) =>
+          renderAndCall({ ...anchors, [fanOutMarkId]: [inst] }, 8000, segRange, skipGatewayCache);
+        const first = await ask(false);
+        try {
+          parseModelJson(first.r.content);
+          return first;
+        } catch {
+          // One fresh try, past the gateway's cache: it keeps a broken answer
+          // for seven days and would hand it back on every later attempt.
+          addUsage(first.r.usage);
+          return ask(true);
+        }
       }),
     );
     for (const { r, systemPrompt, userPrompt } of settled) {
@@ -4205,7 +4536,7 @@ async function runExtractorFannedOut(
       // isn't cached with a section's moves silently missing.
       let p: { instances?: unknown[] };
       try {
-        p = JSON.parse(r.content) as { instances?: unknown[] };
+        p = parseModelJson(r.content) as { instances?: unknown[] };
       } catch (err) {
         // finish_reason distinguishes a max_tokens truncation ('length' — the
         // section's moves outgrew the per-section cap) from model garbage.
@@ -4219,24 +4550,7 @@ async function runExtractorFannedOut(
       model = r.model;
       transport = r.transport;
       if (r.reasoning_content) reasoning = r.reasoning_content;
-      if (r.usage) {
-        usage.prompt_tokens = (usage.prompt_tokens ?? 0) + (r.usage.prompt_tokens ?? 0);
-        usage.completion_tokens = (usage.completion_tokens ?? 0) + (r.usage.completion_tokens ?? 0);
-        usage.total_tokens = (usage.total_tokens ?? 0) + (r.usage.total_tokens ?? 0);
-        // Sum the billed cost too, so the synthesized result (and the cache
-        // entry's cost stamp built from it) reflects what the fanned-out
-        // subcalls actually cost — not null, which would force a list-price
-        // fallback and drop the prompt-cache discount. (Budget + per-call ledger
-        // already saw each subcall's cost inside runLLM; this is for the stamp.)
-        // NOTE: the synthesized `model` is the LAST subcall's, so the stamp's
-        // list-price *estimate* assumes one model. That estimate is only a
-        // fallback used when billed cost is absent — and the only fanned-out
-        // models (OpenRouter deepseek) DO report billed cost (summed here, and
-        // preferred over the estimate), while Workers AI models have no list
-        // price at all. So a mixed-model fan-out never produces a wrong dollar
-        // figure in practice; billed wins.
-        if (typeof r.usage.cost === 'number') usage.cost = (usage.cost ?? 0) + r.usage.cost;
-      }
+      addUsage(r.usage);
     }
   }
 
@@ -4291,6 +4605,117 @@ export function postProcessRabbi(
       },
     })),
   };
+}
+
+/**
+ * Plain names the Yerushalmi's own discussion uses for a different sage than
+ * the Bavli does. Each entry names its source. Used only on Yerushalmi pages.
+ */
+const YERUSHALMI_USAGE: ReadonlyArray<{ he: string; slug: string }> = [
+  // Sefaria, topic "rabbi-yose-b-zevida" (read 2026-12-20): "It has been
+  // suggested that when the Talmud Yerushalmi says R. Yose, it is referring to
+  // him." Sefaria also lists "Rabbi Yose" / "רבי יוסי" among his names. The
+  // Bavli's plain "Rabbi Yose" is Rabbi Yose b. Chalafta, the tanna.
+  { he: 'רבי יוסי', slug: 'rabbi-yosei-bar-zevida' },
+];
+// Words that mark a mention as quoted tannaitic material (a Mishnah or a
+// baraita) rather than the Yerushalmi's own discussion.
+const TANNAITIC_BEFORE: ReadonlySet<string> = new Set([
+  'תני',
+  'ותני',
+  'דתני',
+  'תנא',
+  'תניא',
+  'דברי',
+  'כדברי',
+  'מתניתא',
+]);
+const TANNAITIC_AFTER: ReadonlySet<string> = new Set(['אומר', 'אומרים']);
+
+/**
+ * Count the standalone mentions of `name` on a Yerushalmi page by layer: in the
+ * discussion, or in tannaitic material (a passage that opens "משנה", a mention
+ * shortly after "תני" / "דברי" and the like, or "X אומר"). Mentions inside a
+ * longer name, or followed by a patronymic, are not counted. Names are
+ * normalized Hebrew.
+ */
+function yerushalmiMentionLayers(
+  segmentsHe: readonly string[],
+  name: string,
+  longer: readonly string[],
+): { discussion: number; tannaitic: number } {
+  const out = { discussion: 0, tannaitic: 0 };
+  for (const segment of segmentsHe) {
+    const text = normalizeHe(expandAbbreviations(segment));
+    const mishnah = /^משנה(\s|$)/.test(text);
+    for (const at of standaloneMentions(text, name, longer, { patronymic: true })) {
+      // A few words back, so "תני אמר רבי יוסי" still reads as a baraita.
+      const before = text.slice(0, at).trim().split(/\s+/).slice(-3);
+      const after =
+        text
+          .slice(at + name.length)
+          .trim()
+          .split(/\s+/, 1)[0] ?? '';
+      const quoted = before.some((w) => TANNAITIC_BEFORE.has(w)) || TANNAITIC_AFTER.has(after);
+      if (mishnah || quoted) out.tannaitic++;
+      else out.discussion++;
+    }
+  }
+  return out;
+}
+
+/**
+ * Yerushalmi corrections to a rabbi mark, after grounding and on every read of
+ * a saved one (so pages already written are corrected without rewriting them):
+ * - drop a sage whose name appears on the page only inside a longer name of
+ *   another sage here ("רבי יוסי" only inside "רבי יוסי בר בון");
+ * - a plain name the Yerushalmi uses for another sage (YERUSHALMI_USAGE), seen
+ *   only in the page's own discussion, becomes that sage: name, slug, canonical
+ *   and generation follow him, so his card and notes are his. The printed
+ *   Hebrew (nameHe) stays, so the underline still finds it.
+ * Returns the same object when nothing changes.
+ */
+export function repairYerushalmiRabbis(parsed: unknown, segmentsHe: readonly string[]): unknown {
+  const p = parsed as { instances?: Array<{ fields?: Record<string, unknown> }> } | null;
+  if (!p || !Array.isArray(p.instances)) return parsed;
+  const names = p.instances.map((i) =>
+    normalizeHe(expandAbbreviations(String(i.fields?.nameHe ?? ''))),
+  );
+  const page = segmentsHe.map((seg) => normalizeHe(expandAbbreviations(seg))).join(' ');
+  let changed = false;
+  const instances: typeof p.instances = [];
+  p.instances.forEach((inst, i) => {
+    const name = names[i];
+    const others = name ? names.filter((other) => other && other !== name) : [];
+    // Named on the page, but never on his own: only inside another sage's name.
+    const mentioned = name ? standaloneMentions(page, name, []).length > 0 : false;
+    if (mentioned && standaloneMentions(page, name, others, { patronymic: true }).length === 0) {
+      changed = true;
+      return;
+    }
+    const usage = name ? YERUSHALMI_USAGE.find((u) => normalizeHe(u.he) === name) : undefined;
+    if (usage && inst.fields?.slug !== usage.slug) {
+      const layers = yerushalmiMentionLayers(segmentsHe, name, others);
+      if (layers.discussion > 0 && layers.tannaitic === 0) {
+        const canonical = slugToName(usage.slug);
+        instances.push({
+          ...inst,
+          fields: {
+            ...inst.fields,
+            name: canonical,
+            slug: usage.slug,
+            canonical,
+            generation: generationOf(usage.slug) ?? inst.fields?.generation,
+            genSource: 'yerushalmi-usage',
+          },
+        });
+        changed = true;
+        return;
+      }
+    }
+    instances.push(inst);
+  });
+  return changed ? { ...p, instances } : parsed;
 }
 
 // After grounding: fill an 'unknown' generation from the rabbi-places registry
@@ -4393,7 +4818,7 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         producerId: a.def.id,
         tractate: a.tractate,
         page: a.page,
-        lang: a.useHe ? ('he' as const) : ('en' as const),
+        lang: a.lang,
         cache_version: a.def.cache_version,
       },
     };
@@ -4448,21 +4873,21 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
       bypass_cache: a.bypassCache,
       tag: `enrich:${def.id}`,
       attribution: {
-        kind: def.id.endsWith('.qa') ? ('qa' as const) : ('enrichment' as const),
+        kind: isCustomQuestionEnrichment(def.id) ? ('qa' as const) : ('enrichment' as const),
         producerId: def.id,
         tractate: a.tractate,
         page: a.page,
-        lang: a.useHe ? ('he' as const) : ('en' as const),
+        lang: a.lang,
         cache_version: def.cache_version,
       },
       // Custom Q&A enrichments (<mark>.qa) count against the hourly custom-question
       // budget; everything else only against the daily total. See ./budget.
-      cost_class: def.id.endsWith('.qa') ? 'custom-question' : undefined,
+      cost_class: isCustomQuestionEnrichment(def.id) ? 'custom-question' : undefined,
       // .qa prompts carry the reader's typed question — the one producer path
       // with user content. Keep those requests off providers that may retain
       // or train on inputs (the account-level OpenRouter privacy setting
       // allows training providers for the public-domain enrichment traffic).
-      data_collection: def.id.endsWith('.qa') ? ('deny' as const) : undefined,
+      data_collection: isCustomQuestionEnrichment(def.id) ? ('deny' as const) : undefined,
     });
   },
   // Post-generation processing via the standardized check layer
@@ -4502,6 +4927,8 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
       commentaryHe,
       // halacha-ground drops cited code refs Sefaria does not link to the topic.
       halachaCodes: a.inputs.vars.__halachaCodes as TopicCodifier[] | undefined,
+      // questions-ground checks every citation against the numbered passages.
+      questionPool: a.inputs.vars.__questionPool as PoolEntry[] | undefined,
       // aggadata-ground drops parallels Sefaria does not link to the story.
       parallelCandidates: a.inputs.vars.__parallelCandidates as ParallelCandidate[] | undefined,
       defId: a.def.id,
@@ -4588,6 +5015,9 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
         // grounding had no opinion on (genSource 'none') from rabbi-places.
         parsed = groundRabbiInstances(parsed);
         parsed = fillUngroundedGenerations(parsed);
+        if (isYerushalmiTractate(a.tractate)) {
+          parsed = repairYerushalmiRabbis(parsed, slice.segments_he);
+        }
       } else if (parsed && a.def.id === 'places') {
         // Places have no global gazetteer — log every observed location to the
         // "needs global enrichment" backlog so we can see what to add over time.
@@ -4923,6 +5353,15 @@ async function runMarkOnce(
   page: string,
   bypassCache: boolean,
 ): Promise<RunResult> {
+  // Staging-only marks never spend on production, whatever path asked for them
+  // (reader run, queue, workflow, neighbour warm).
+  if (isStagingOnlyId(def.id) && stagingOnlyBlockedInRun(rc.env)) {
+    throw new StagingOnlyProducerError(def.id);
+  }
+  if (!producerRunsOn(def.id, tractate)) {
+    throw new Error(`mark ${def.id} does not apply to ${tractate}`);
+  }
+  assertNotesAllowed(def.id, tractate, page);
   const res = (await runProducer(RUN_PORTS, rc, 'mark', def, tractate, page, undefined, {
     bypassCache,
     lang: rc.lang,
@@ -5028,6 +5467,12 @@ async function runEnrichmentOnce(
   // dozens of redundant runs/daf of the identical whole-daf result (e.g.
   // daf-background.concepts fired ~22x/daf). Keying every caller to one instance
   // makes them share one cache entry; idempotent for callers already passing it.
+  // Staging-only producers (Questions, every *.qa answer, archived marks) never
+  // spend on production, whatever path asked for them.
+  if (isStagingOnlyId(def.id) && stagingOnlyBlockedInRun(rc.env)) {
+    throw new StagingOnlyProducerError(def.id);
+  }
+  assertNotesAllowed(def.id, tractate, page);
   const effInput = isWholeDafEnrichment(def) ? { fields: {} } : markInput;
   const res = (await runProducer(RUN_PORTS, rc, 'enrich', def, tractate, page, effInput, {
     bypassCache,
@@ -5259,7 +5704,7 @@ export async function cacheKeyForRunBody(
     return {
       key: artifactStore(env).keyFor(markKeyInfo(def), {
         unit: { work: body.tractate, unit: body.page },
-        lang: body.lang === 'he' ? 'he' : 'en',
+        lang: parseLang(body.lang),
       }),
       defKind: 'mark',
     };
@@ -5299,6 +5744,40 @@ export async function cacheKeyForRunBody(
  * workflow skips them and the daf-view does not count them as missing. They run
  * only from an explicit, trusted warm (the studio, a dev with the secret).
  */
+/**
+ * Producers that only make sense on a Bavli page. `yerushalmi` compares a Bavli
+ * page with its Yerushalmi parallel. A Yerushalmi page never lists, warms or
+ * runs these (nor anything built on them); every other producer runs on it.
+ */
+const BAVLI_ONLY_PRODUCERS = new Set(['yerushalmi']);
+
+/** The generation chokepoint for the Yerushalmi trial: only the trial pages,
+ *  and never a lookalike name (see yerushalmi-trial.ts). Bavli pages always
+ *  pass. Who may start notes is decided at the door, not here. */
+function assertNotesAllowed(id: string, tractate: string, page: string): void {
+  const refusal = notesRefusal(tractate, page);
+  if (refusal) throw new Error(`${id}: ${refusal}`);
+}
+export function producerRunsOn(id: string, tractate: string): boolean {
+  if (!isYerushalmiTractate(tractate)) return true;
+  const target = findCodeEnrichment(id)?.target_mark ?? id;
+  return !BAVLI_ONLY_PRODUCERS.has(id) && !BAVLI_ONLY_PRODUCERS.has(target);
+}
+
+/**
+ * Producers this environment never generates in the background: experimental
+ * (dev-only) ones everywhere, and staging-only ones (Questions, every
+ * suggested-questions and Q&A producer, archived marks) wherever they are
+ * blocked, which is production. The warm workflow skips them, and the daf view
+ * does not count them as missing. Without this, production scheduled the
+ * staging-only `questions` mark, which refuses to run there, so the workflow
+ * stopped partway, and every new daf stayed "partial" waiting for notes that
+ * can never be written.
+ */
+export function notWarmedHere(id: string, env: { APP_ENV?: string }): boolean {
+  return isExperimentalProducer(id) || (isStagingOnlyId(id) && stagingOnlyBlockedInRun(env));
+}
+
 export function isExperimentalProducer(id: string): boolean {
   const m = findCodeMark(id);
   if (m) return m.experimental === true;
@@ -5322,36 +5801,13 @@ export function isExperimentalLlmWarm(job: { mark_id?: string; enrichment_id?: s
 }
 
 /**
- * Cost-control pause: a configurable set of expensive producers (the
- * `PAUSED_PRODUCERS` env var — comma/space-separated mark/enrichment ids) is
- * held back from generating on cold, non-explicit reader loads to cap spend
- * while the project is self-funded. Cached results still serve; a trusted
- * explicit warm (bypass_cache / studio) still runs. Fully reversible: clear the
- * env var to resume full generation. Kept in sync across wrangler.toml (reader)
- * and wrangler.generator.toml (queue consumer).
+ * HTTP status for a deliberate "AI is paused" refusal on /api/run. It is 429,
+ * not 503, to match the budget pause: Cloudflare counts every 503 as a server
+ * failure, so a credits pause (a chosen state, not an outage)
+ * made the edge 5xx alert fire when a cold page fanned out many runs. The
+ * client reads `paused` / `aiUnavailable` from the body, never this status.
  */
-export function parsePausedProducers(env: { PAUSED_PRODUCERS?: string }): Set<string> {
-  const raw = env.PAUSED_PRODUCERS;
-  if (!raw) return new Set();
-  return new Set(
-    raw
-      .split(/[\s,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean),
-  );
-}
-
-/** The paused producer id for a job (enrichment id takes precedence over mark
- *  id), or null when nothing about the job is paused / nothing is configured. */
-export function costPausedProducerId(
-  env: { PAUSED_PRODUCERS?: string },
-  job: { mark_id?: string; enrichment_id?: string },
-): string | null {
-  const paused = parsePausedProducers(env);
-  if (paused.size === 0) return null;
-  const id = job.enrichment_id ?? job.mark_id;
-  return id && paused.has(id) ? id : null;
-}
+const AI_PAUSED_STATUS = 429;
 
 /**
  * POST /api/run — async producer.
@@ -5374,11 +5830,24 @@ app.post('/api/run', async (c) => {
   const raw = parsed.value;
   const body = raw as Partial<JobMessage>;
   if (!body.tractate || !body.page) return c.json({ error: 'tractate and page required' }, 400);
+  // Kept off production on purpose (see staging-only.ts): never start paid work for it.
+  if (
+    (isStagingOnlyId(body.mark_id) || isStagingOnlyId(body.enrichment_id)) &&
+    stagingOnlyHidden(c.env, c.req.url)
+  ) {
+    return c.json({ error: 'not available here' }, 404);
+  }
   // Same daf-extent gate as /api/daf-generate: a producer run on a page that
   // doesn't exist is a doomed queue job (permanent Sefaria ref error on every
   // retry) — refuse it at the entrance instead.
   if (!isValidAmud(body.tractate, body.page)) {
     return c.json({ error: `unknown daf: ${body.tractate} ${body.page}` }, 404);
+  }
+  const refusal = notesRefusal(body.tractate, body.page);
+  if (refusal) return c.json({ error: refusal }, 404);
+  const askedFor = body.mark_id ?? body.enrichment_id;
+  if (askedFor && !producerRunsOn(askedFor, body.tractate)) {
+    return c.json({ error: `${askedFor} does not apply to ${body.tractate}` }, 404);
   }
 
   // Hijack lockdown: the privileged knobs let a caller run arbitrary prompts
@@ -5414,8 +5883,32 @@ app.post('/api/run', async (c) => {
       typeof body.user_question === 'string' && body.user_question.trim().length > 0
         ? body.user_question
         : undefined,
-    lang: body.lang === 'he' ? 'he' : undefined,
+    lang: isContentLang(body.lang) && body.lang !== 'en' ? body.lang : undefined,
   };
+
+  // A typed question: tidy it, and refuse one that is empty or too long before
+  // anything is looked up or charged. Studio callers are exempt from the limits
+  // below, not from this.
+  if (job.enrichment_id === ASK_ENRICHMENT) {
+    const clean = [...(job.user_question ?? '').replace(/\s+/g, ' ')]
+      .filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127)
+      .join('')
+      .trim();
+    if (clean.length < ASK_MIN_CHARS) {
+      return c.json({ status: 'error', error: 'Type a question first.', refused: 'empty' }, 400);
+    }
+    if (clean.length > ASK_MAX_CHARS) {
+      return c.json(
+        {
+          status: 'error',
+          error: `Keep the question under ${ASK_MAX_CHARS} characters.`,
+          refused: 'too-long',
+        },
+        400,
+      );
+    }
+    job.user_question = clean;
+  }
 
   // Whole-daf enrichments have exactly ONE instance per daf: collapse whatever
   // mark_input the caller sent (usually none) to the canonical {fields:{}}
@@ -5451,7 +5944,10 @@ app.post('/api/run', async (c) => {
           const sectionRange = sectionRangeOf(def, job.mark_input);
           // A junk-shaped entry is a miss: fall through to enqueue, and the
           // consumer's runProducer regenerates + overwrites it.
+          // A translated stand-in is not served as final here: fall through
+          // so a note written from the source is generated to replace it.
           if (
+            !isStandIn(result) &&
             (!sectionRange || result.section_range === sectionRange) &&
             outputMatchesShallow(schema, result.parsed)
           ) {
@@ -5460,7 +5956,9 @@ app.post('/api/run', async (c) => {
             // total_ms isn't stored in the cached payload (only added at run
             // exit), so inject it on cache-hits — the panel renders it as the
             // run badge and shows "undefinedms" otherwise.
-            return c.json({ status: 'ok', result: { ...result, cache_hit: true, total_ms: 0 } });
+            // Source typo fixes apply to what is sent, never to what is cached.
+            const served = await correctServedResult(result);
+            return c.json({ status: 'ok', result: { ...served, cache_hit: true, total_ms: 0 } });
           }
         } catch {
           /* def load failed; fall through to enqueue */
@@ -5481,12 +5979,6 @@ app.post('/api/run', async (c) => {
   // the ai-down circuit breaker end-to-end (route gate AND consumer gate).
   if (explicitWarm) job.explicit = true;
   const skipExperimentalWarm = !explicitWarm && isExperimentalLlmWarm(job);
-  // Cost-control pause (PAUSED_PRODUCERS): like the experimental gate, but
-  // config-driven and reader-facing. On a cold, non-explicit load of a paused
-  // producer we serve any cached/stale value (the hot + SWR paths above/below)
-  // but never START a paid run — and surface the shared AI-paused banner
-  // (reason 'cost-control'). A trusted explicit warm still runs.
-  const costPaused = !explicitWarm ? costPausedProducerId(c.env, job) : null;
 
   // Stale-while-revalidate: on a version-bump miss, serve the PREVIOUS version's
   // cached value (tagged refreshing) while the new one recomputes in the
@@ -5527,12 +6019,11 @@ app.post('/api/run', async (c) => {
         // client polls a run that will never start and keeps the updating
         // marker up (experimental cards stay stale until explicitly warmed;
         // budget-paused stays stale until budget frees).
-        const customRun = !!(job.enrichment_id.endsWith('.qa') && job.user_question);
+        const customRun = isCustomQuestionEnrichment(job.enrichment_id) && !!job.user_question;
         let refreshing = false;
         if (
           c.env.ENRICHMENT_QUEUE &&
           !skipExperimentalWarm &&
-          !costPaused &&
           (explicitWarm || !(await readAiDown(c.env.CACHE))) &&
           (await checkBudget(c.env, { custom: customRun })).ok
         ) {
@@ -5541,9 +6032,11 @@ app.post('/api/run', async (c) => {
           refreshing = true;
         }
         recordTelemetry(c, runTelemetryRec(job, { ...result, cache_hit: true }, 0));
+        // Source typo fixes apply to what is sent, never to what is cached.
+        const served = await correctServedResult(result);
         return c.json({
           status: 'ok',
-          result: { ...result, cache_hit: true, total_ms: 0, stale: true, refreshing },
+          result: { ...served, cache_hit: true, total_ms: 0, stale: true, refreshing },
         });
       }
     }
@@ -5554,25 +6047,6 @@ app.post('/api/run', async (c) => {
   // "not generated" rather than polling a run that will never start.
   if (skipExperimentalWarm) {
     return c.json({ status: 'skipped', reason: 'experimental', experimental: true, warmed: false });
-  }
-
-  // Cold miss on a cost-paused producer: refuse the paid run and return the
-  // shared AI-paused envelope so the reader's banner explains why (reason
-  // 'cost-control'). `paused: true` routes it through the client's existing
-  // budget-pause handling (the card shows the paused state); cached hits above
-  // already served, and a trusted explicit warm bypassed this. Reversible via
-  // the PAUSED_PRODUCERS env var.
-  if (costPaused) {
-    return c.json(
-      {
-        status: 'error',
-        error: aiUnavailableMessage('cost-control'),
-        paused: true,
-        aiUnavailable: true as const,
-        reason: 'cost-control' as const,
-      },
-      503,
-    );
   }
 
   // Provider-down circuit breaker: while AI spending is unavailable (out of
@@ -5593,7 +6067,56 @@ app.post('/api/run', async (c) => {
           aiUnavailable: true as const,
           reason: down.reason,
         },
+        AI_PAUSED_STATUS,
+      );
+    }
+  }
+
+  // Typed questions: the cache hit above was free. A NEW question is limited per
+  // session, per IP and per minute, and can be switched off with one env var.
+  // Runs after the paused checks so a paused request does not use up a question.
+  let askQuota: Quota | undefined;
+  if (job.enrichment_id === ASK_ENRICHMENT && !trusted) {
+    if (askDisabled(c.env)) {
+      return c.json(
+        {
+          status: 'error',
+          error: 'Questions are paused for now. Please try again later.',
+          disabled: true,
+        },
         503,
+      );
+    }
+    let sid = readSessionId(c.req.header('cookie'));
+    if (!sid) {
+      const fresh = newSessionCookie();
+      sid = fresh.id;
+      c.header('Set-Cookie', fresh.header);
+    }
+    const gate = await gateAsk(
+      c.env,
+      sid,
+      questionsClientIp(c),
+      await qualifierHash(job.user_question ?? ''),
+    );
+    askQuota = gate.quota;
+    if (!gate.ok) {
+      const why =
+        gate.scope === 'burst'
+          ? 'You are asking quickly. Wait a minute and try again.'
+          : gate.scope === 'session'
+            ? "You've used today's questions. They reset at midnight UTC. Questions others have already asked still open instantly."
+            : 'Too many questions came from this network today. Please try again tomorrow.';
+      return c.json(
+        {
+          status: 'error',
+          error: why,
+          rateLimited: true,
+          scope: gate.scope,
+          retryAfter: gate.retryAfter,
+          quota: gate.quota,
+        },
+        429,
       );
     }
   }
@@ -5601,7 +6124,7 @@ app.post('/api/run', async (c) => {
   // Budget gate before enqueueing real LLM work. Cache hits already returned
   // above (free, ungated). The queue consumer re-checks at the runLLM
   // chokepoint, but failing here gives the client an immediate paused signal.
-  const customRun = !!(job.enrichment_id?.endsWith('.qa') && job.user_question);
+  const customRun = isCustomQuestionEnrichment(job.enrichment_id) && !!job.user_question;
   const gate = await checkBudget(c.env, { custom: customRun });
   if (!gate.ok) {
     return c.json(
@@ -5637,6 +6160,7 @@ app.post('/api/run', async (c) => {
       status: 'pending',
       runId: job.runId,
       cacheKey: cacheKey ?? undefined,
+      ...(askQuota ? { quota: askQuota } : {}),
       ...pendingRunFollowUp(job.runId, cacheKey),
     },
     202,
@@ -5688,7 +6212,7 @@ app.post('/api/run-sources', async (c) => {
     env: c.env,
     url: c.req.url,
     ctx: c.executionCtx,
-    lang: body.lang === 'he' ? 'he' : 'en',
+    lang: parseLang(body.lang),
   };
   const inputs = await resolveDependencies(
     rc,
@@ -5716,6 +6240,8 @@ app.post('/api/warm-daf', async (c) => {
   const raw = parsed.value;
   const body = raw as { tractate?: string; page?: string; lang?: string };
   if (!body.tractate || !body.page) return c.json({ error: 'tractate and page required' }, 400);
+  const refusal = notesRefusal(body.tractate, body.page);
+  if (refusal) return c.json({ error: refusal }, 404);
   if (!c.env.ENRICHMENT_QUEUE)
     return c.json({ error: 'ENRICHMENT_QUEUE binding not available' }, 503);
   // Don't fan out a deep-warm storm once the daily budget is paused.
@@ -5732,7 +6258,7 @@ app.post('/api/warm-daf', async (c) => {
       429,
     );
   }
-  const lang: 'en' | 'he' = body.lang === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(body.lang);
   const runId = `warm-deep:${body.tractate}:${body.page}:${lang}:${Math.floor(Date.now() / 1000)}`
     .replace(/[^a-zA-Z0-9._:-]+/g, '_')
     .slice(0, 200);
@@ -5741,7 +6267,7 @@ app.post('/api/warm-daf', async (c) => {
     warm_deep: true,
     tractate: body.tractate,
     page: body.page,
-    ...(lang === 'he' ? { lang } : {}),
+    ...(lang !== 'en' ? { lang } : {}),
   });
   return c.json({ status: 'pending', runId }, 202);
 });
@@ -5754,7 +6280,11 @@ app.post('/api/warm-daf', async (c) => {
  * Optional `?k=<cacheKey>` query: if `job:{runId}` is missing, falls back
  * to the canonical cache key. Covers the gap where the queue consumer
  * wrote canonical cache but was terminated before writing the job key.
+ * Only a producer result key (`mark:` / `enrich:`, the only keys /api/run
+ * hands out) is read. Any other key is treated as a miss: the fallback once
+ * read whatever key it was given, including the private reader bug reports.
  */
+const RUN_RESULT_KEY = /^(mark|enrich):/;
 app.get('/api/run-status/:runId', async (c) => {
   const runId = c.req.param('runId');
   const cache = c.env.CACHE;
@@ -5767,15 +6297,18 @@ app.get('/api/run-status/:runId', async (c) => {
     // started yet would leave it polling forever.
     const job = parseJSONAs<object>(raw, storedObjectShape, jobKey);
     if (!job) return c.json({ status: 'error', error: 'corrupt job record' }, 500);
-    return c.json(job);
+    const jobResult = (job as { result?: unknown }).result;
+    if (!jobResult) return c.json(job);
+    return c.json({ ...job, result: await correctServedResult(jobResult) });
   }
   const cacheKey = c.req.query('k');
-  if (cacheKey) {
+  if (cacheKey && RUN_RESULT_KEY.test(cacheKey)) {
     // store.get maps a corrupt canonical entry to a miss — same fall-through
     // to pending the old inline parse had.
     const result = await readCachedResult(c.env, cacheKey);
     if (result) {
-      return c.json({ status: 'ok', result: { ...result, cache_hit: true, total_ms: 0 } });
+      const served = await correctServedResult(result);
+      return c.json({ status: 'ok', result: { ...served, cache_hit: true, total_ms: 0 } });
     }
   }
   return c.json({ status: 'pending', retryAfterSeconds: RUN_RETRY_AFTER_S }, 202);
@@ -5797,6 +6330,12 @@ registerAdminCostRoutes(app);
 // (LLM-free); pass ?ai=1 to also run the cached AI fallback (one LLM call + KV
 // write on a cold daf). Needs the daf's `argument` mark + dafyomi warm.
 app.get('/api/admin/revach-check/:tractate/:page', async (c) => {
+  // ?ai=1 is a paid model call started by the caller, so it needs the studio
+  // secret. The plain read below stays open.
+  const withAi = c.req.query('ai') === '1';
+  if (withAi && !isTrustedRequest(c)) {
+    return c.json({ error: 'studio auth required (?ai=1)' }, 403);
+  }
   const tractate = c.req.param('tractate');
   const page = c.req.param('page');
   const sections = (await readMarkInstances(c.env, 'argument', tractate, page))
@@ -5810,7 +6349,7 @@ app.get('/api/admin/revach-check/:tractate/:page', async (c) => {
   const items = await collectContext(c.env, tractate, page, { sections });
   // Deterministic by default (LLM-free); pass ?ai=1 to also run the cached AI
   // fallback (may make one LLM call + write KV on a cold daf).
-  if (c.req.query('ai') === '1') await placeRevachWithAi(c.env, tractate, page, items);
+  if (withAi) await placeRevachWithAi(c.env, tractate, page, items);
   const sectionTitleForSeg = (seg: number) =>
     sections.find((s) => seg >= s.startSegIdx && seg <= s.endSegIdx)?.title ?? null;
   const revach = items
@@ -5841,6 +6380,7 @@ registerAdminOpsRoutes(app);
 // --- Q&A on a move ------------------------------------------------------
 // The /api/qa/* endpoints and their KV registry now live in ./routes/qa.
 registerQaRoutes(app);
+registerQuestionsRoutes(app);
 
 // --- Telemetry + /usage dashboard ---------------------------------------
 //
@@ -6033,6 +6573,9 @@ registerDafSourcesRoutes(app);
 // POST /api/translate and its Sefaria context helpers now live in
 // ./routes/translate.
 registerTranslateRoutes(app);
+// POST /api/word-info: the language and shoresh line under a one-word
+// translation. See ./routes/word-info.
+registerWordInfoRoutes(app);
 
 interface GenerationsResult {
   rabbis: Array<{
@@ -6304,6 +6847,53 @@ export function sanitizeNameHe(nameHe: string): string {
   return keep.join(' ').trim();
 }
 
+/** Words after a name that make it someone else's: a patronymic ("רבי יוסי בר בון"). */
+const NAME_PATRONYMIC: ReadonlySet<string> = new Set(['בר', 'בן', 'ברבי', 'בריה', 'בי']);
+/** One or two letters fused to the front of a name ("ורבי", "דרבי"). */
+const NAME_PREFIX = /^[ודלכשבמה]{1,2}$/;
+
+/**
+ * Start positions of the mentions of `name` on its own in normalized Hebrew
+ * `text`, one per occurrence, so overlapping longer names never double-count.
+ * A mention may carry a fused prefix ("ורבי יוסי"). It is not on its own when
+ * it begins a longer name in `longer` that continues the same person's name
+ * ("רבי יוסי בר בון"; a pair like "רבי אמי ורבי אסי" names two people and does
+ * not count), or is itself a son's patronymic ("ברבי יוסי", "בר רבי יוסי").
+ * With `patronymic`, a mention followed by a patronymic word ("רבי יוסי בר ...")
+ * is also not on its own, even when that longer name is not in `longer`.
+ */
+export function standaloneMentions(
+  text: string,
+  name: string,
+  longer: Iterable<string>,
+  opts: { patronymic?: boolean } = {},
+): number[] {
+  if (!name) return [];
+  const covering = [...longer].filter(
+    (l) => l.startsWith(`${name} `) && !/^ו(רבי|רב|רבן|רבנן)(\s|$)/.test(l.slice(name.length + 1)),
+  );
+  const out: number[] = [];
+  for (let from = 0; ; ) {
+    const at = text.indexOf(name, from);
+    if (at < 0) break;
+    from = at + 1;
+    const end = at + name.length;
+    if (end < text.length && !/\s/.test(text[end])) continue;
+    let wordStart = at;
+    while (wordStart > 0 && !/\s/.test(text[wordStart - 1])) wordStart--;
+    const prefix = text.slice(wordStart, at);
+    if (prefix && !NAME_PREFIX.test(prefix)) continue;
+    if (prefix.endsWith('ב') && name.startsWith('רבי')) continue; // "ברבי X": son of X
+    const before = text.slice(0, wordStart).trim().split(/\s+/).pop() ?? '';
+    if (before === 'בר' || before === 'בן' || before === 'בריה') continue;
+    if (covering.some((l) => text.startsWith(l, at))) continue;
+    const next = text.slice(end).trim().split(/\s+/, 1)[0] ?? '';
+    if (opts.patronymic && NAME_PATRONYMIC.has(next)) continue;
+    out.push(at);
+  }
+  return out;
+}
+
 // Scan the daf's Hebrew text for canonical rabbi forms and return any that
 // don't already appear in the model's output. Generation is left 'unknown'
 // for now — they still get a grey underline and show up in the timeline.
@@ -6328,6 +6918,11 @@ export function augmentWithKnownRabbis(
     if (seenHe.has(k.nameHeNorm)) continue;
     if (crossesBoundary(k.nameHe)) continue;
     if (countGuardedMatches(textNorm, k.nameHeNorm, k.guard) === 0) continue;
+    // Some full names are short ("רבי יוסי" is Rabbi Yose b. Chalafta's whole
+    // name). When every occurrence sits inside a longer name already found
+    // ("רבי יוסי בר בון"), that sage is not on the daf.
+    if (standaloneMentions(textNorm, k.nameHeNorm, seenHe, { patronymic: true }).length === 0)
+      continue;
     added.push({ name: k.name, nameHe: k.nameHe, generation: 'unknown' });
     seenHe.add(k.nameHeNorm);
   }
@@ -6339,23 +6934,12 @@ export function augmentWithKnownRabbis(
   for (const [short, entries] of KNOWN_RABBIS_HE_SHORT) {
     if (seenHe.has(short)) continue;
     if (crossesBoundary(short)) continue;
-    const shortCount = countHebrewWordBoundaryMatches(textNorm, short);
-    if (shortCount === 0) continue;
+    if (countHebrewWordBoundaryMatches(textNorm, short, 1) === 0) continue;
     // Skip the occurrences that are just the inside of a longer already-seen
     // name (the daf says "רבי תנחום בר חנילאי", which the full pass already
-    // added) — OCCURRENCE-AWARE: each occurrence of a covering longer form
-    // accounts for exactly one short-form occurrence (the longer form's own
-    // word-boundary match contains one). Only skip the short form entirely
-    // when EVERY short occurrence is accounted for; a daf that carries
-    // "רבן יוחנן בן זכאי" AND a later standalone "רבן יוחנן" still gets the
-    // standalone mention.
-    let coveredCount = 0;
-    for (const s of seenHe) {
-      if (!s.startsWith(`${short} `)) continue;
-      coveredCount += countHebrewWordBoundaryMatches(textNorm, s, shortCount - coveredCount);
-      if (coveredCount >= shortCount) break;
-    }
-    if (coveredCount >= shortCount) continue;
+    // added). A daf that carries "רבן יוחנן בן זכאי" AND a later standalone
+    // "רבן יוחנן" still gets the standalone mention.
+    if (standaloneMentions(textNorm, short, seenHe).length === 0) continue;
     const unique = entries.length === 1 ? entries[0] : null;
     added.push({
       // Unique mapping → the registry entry's canonical name (this IS that
@@ -6689,7 +7273,7 @@ export async function computeRabbiPin(
     let pick: { slug?: unknown; confidence?: unknown; reason?: unknown } | null = null;
     try {
       const res = await runLLM(env, {
-        model: 'openrouter/deepseek/deepseek-v4-flash' as LLMModelId,
+        model: 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId,
         messages: [
           { role: 'system', content: RABBI_PIN_SYSTEM_PROMPT },
           { role: 'user', content: buildRabbiPinPrompt(inst, cands, cast, tractate, page) },
@@ -6701,7 +7285,11 @@ export async function computeRabbiPin(
         tag: 'rabbi.identity.pin',
         attribution,
       });
-      pick = JSON.parse(res.content);
+      pick = parseModelJson(res.content) as {
+        slug?: unknown;
+        confidence?: unknown;
+        reason?: unknown;
+      } | null;
     } catch {
       return declined; // budget-gated / parse failure → stay honest
     }
@@ -6870,7 +7458,7 @@ app.get('/api/pesukim/:tractate/:page', async (c) => {
   if (!isValidAmud(tractate, page)) {
     return c.json({ error: `unknown daf: ${tractate} ${page}` }, 404);
   }
-  const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang: ContentLang = parseLang(c.req.query('lang'));
   const wantGenerate = c.req.query('generate') === '1';
 
   // Instances come from the EN mark and enrichments are keyed by lang — the
@@ -6975,9 +7563,6 @@ app.get('/api/pesukim/:tractate/:page', async (c) => {
   });
 });
 
-registerHebraizeRoutes(app);
-registerBilingualRoutes(app);
-
 app.get('/api/admin/rabbi-enriched/:slug', async (c) => {
   const slug = canonicalSlug(c.req.param('slug'));
   // The card falls back to /api/rabbi when record is null. Do not let an older
@@ -7001,6 +7586,212 @@ app.get('/api/admin/rabbi-enriched/:slug', async (c) => {
 // ============================================================================
 
 const YOMI_WARM_CRON = '0 3 * * *';
+// Translation fill runs every 2 minutes from 04:00 to 10:58 UTC: the quietest
+// stretch of reader traffic (US night), clear of the 03:00 Daf Yomi warm.
+const TRANSLATE_FILL_CRON = '*/2 4-10 * * *';
+const FILL_LAST_RUN_KEY = 'translate-fill:v1:last-run';
+const FILL_TOTALS_KEY = 'translate-fill:v1:totals';
+
+/** Every amud of Shas, in tractate order: the translation fill's walk. */
+const SHAS_AMUDIM: ReadonlyArray<readonly [string, string]> = Object.keys(TRACTATE_IDS).flatMap(
+  (t) => [...iterAmudim(t)].map((p) => [t, p] as const),
+);
+
+/** The English notes a reader page shows for this daf — the same enumeration
+ *  as /api/daf-view (marks + whole-daf + per-instance local enrichments),
+ *  minus what never reaches a production reader (staging-only, experimental,
+ *  demand-driven) and computed marks (they have one key for every language). */
+async function listFillNotes(
+  env: Bindings,
+  tractate: string,
+  page: string,
+  lang: FillLang,
+): Promise<FillNoteRef[]> {
+  const out: FillNoteRef[] = [];
+  const skip = (id: string) => isStagingOnlyId(id) || isExperimentalProducer(id);
+  for (const def of CODE_MARKS) {
+    if (skip(def.id) || markKeyLang(def, lang) === 'en') continue;
+    out.push({ key: keyForMark(def, tractate, page, 'en'), producerId: def.id, kind: 'mark' });
+  }
+  const markAnchorById = new Map(CODE_MARKS.map((m) => [m.id, (m as { anchor?: string }).anchor]));
+  const iid = await instanceIdOf({ fields: {} });
+  const instCache = new Map<string, RawInstance[]>();
+  const targetIds = new Map<string, Promise<Map<string, string>>>();
+  for (const def of CODE_ENRICHMENTS) {
+    if (def.scope !== 'local') continue;
+    if (def.target_mark === 'argument' && def.id !== 'argument.synthesis') continue;
+    if (skip(def.id) || (def as { demand_driven?: boolean }).demand_driven === true) continue;
+    const target = def.target_mark;
+    if (!target || markAnchorById.get(target) === 'whole-daf') {
+      out.push({
+        key: keyForEnrichment(def, iid, { tractate, page }, undefined, 'en'),
+        producerId: def.id,
+        kind: 'enrichment',
+      });
+      continue;
+    }
+    let insts = instCache.get(target);
+    if (!insts) {
+      insts = await readMarkInstances(env, target, tractate, page);
+      instCache.set(target, insts);
+    }
+    const sourceInstances = insts;
+    for (const inst of insts) {
+      const sourceId = await instanceIdOf(inst);
+      out.push({
+        key: keyForEnrichment(def, sourceId, { tractate, page }, undefined, 'en'),
+        targetKey: async () => {
+          let ids = targetIds.get(target);
+          if (!ids) {
+            ids = readMarkInstances(env, target, tractate, page, lang).then((localized) =>
+              matchFillInstances(sourceInstances, localized),
+            );
+            targetIds.set(target, ids);
+          }
+          const localId = (await ids).get(sourceId);
+          return localId
+            ? keyForEnrichment(def, localId, { tractate, page }, undefined, lang)
+            : null;
+        },
+        producerId: def.id,
+        kind: 'enrichment',
+      });
+    }
+  }
+  return out;
+}
+
+function translateFillPorts(env: Bindings): FillPorts {
+  return {
+    listNotes: (tractate, page, lang) => listFillNotes(env, tractate, page, lang),
+    readSource: async (ref) => {
+      const raw = await readCachedResult(env, ref.key);
+      if (!raw || authorityOf(raw) === 'human') return null;
+      const mdef = ref.kind === 'mark' ? findCodeMark(ref.producerId) : undefined;
+      const edef = ref.kind === 'enrichment' ? findCodeEnrichment(ref.producerId) : undefined;
+      const schema = mdef ? markOutputSchema(mdef) : edef ? enrichOutputSchema(edef) : undefined;
+      if (!outputMatchesShallow(schema, raw.parsed)) return null;
+      return raw as unknown as FillStoredNote;
+    },
+    exists: async (key) => !!(await env.CACHE?.get(key)),
+    write: (key, value) => writeCachedResult(env, key, value as unknown as RunResult),
+    translate: async (lang, items, ctx) => {
+      const res = await runLLM(env, {
+        model: FLASH_LATEST_MODEL,
+        messages: [
+          {
+            role: 'system',
+            content: translatePrompt(lang, langDirective(lang, false)),
+          },
+          { role: 'user', content: JSON.stringify({ items }) },
+        ],
+        max_tokens: 8000,
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
+        thinking: false,
+        tag: 'translate-fill',
+        attribution: {
+          kind: 'translate',
+          producerId: ctx.producerId,
+          tractate: ctx.tractate,
+          page: ctx.page,
+          lang,
+        },
+      });
+      const usd = Number((res.usage as { cost?: unknown } | null)?.cost ?? 0) || 0;
+      try {
+        const parsed = parseModelJson(res.content) as { items?: unknown };
+        const got = parsed.items;
+        if (
+          Array.isArray(got) &&
+          got.length === items.length &&
+          got.every((s) => typeof s === 'string' && s.trim().length > 0)
+        ) {
+          return { items: got as string[], usd, model: res.model };
+        }
+      } catch {
+        /* fall through: not a usable list */
+      }
+      return { items: null, usd, model: res.model };
+    },
+  };
+}
+
+async function runTranslateFillTick(env: Bindings): Promise<void> {
+  if (env.TRANSLATE_FILL !== '1' || !env.CACHE) return;
+  const cap = Number(env.TRANSLATE_FILL_NIGHT_USD ?? '10') || 10;
+  const s = await translateFillTick(translateFillPorts(env), env.CACHE, SHAS_AMUDIM, {
+    nightCapUsd: cap,
+    now: new Date(),
+  });
+  console.log('[translate-fill]', JSON.stringify(s));
+  // Leave a note for GET /api/admin/translate-fill. That route runs on the
+  // reader, which cannot see this worker's settings, so it reports what the
+  // generator actually did instead of guessing from its own env.
+  await env.CACHE.put(
+    FILL_LAST_RUN_KEY,
+    JSON.stringify({ at: new Date().toISOString(), nightCapUsd: cap, ...s }),
+    { expirationTtl: 30 * 86400 },
+  );
+  if (s.ran && (s.written || s.failed || s.usd)) {
+    const prev = JSON.parse((await env.CACHE.get(FILL_TOTALS_KEY)) ?? '{}') as {
+      written?: number;
+      failed?: number;
+      usd?: number;
+    };
+    await env.CACHE.put(
+      FILL_TOTALS_KEY,
+      JSON.stringify({
+        written: (prev.written ?? 0) + s.written,
+        failed: (prev.failed ?? 0) + s.failed,
+        usd: (prev.usd ?? 0) + s.usd,
+      }),
+    );
+  }
+}
+
+// POST /api/admin/translate-fill/:tractate/:page?lang=fr|he|es — fill one daf now
+// (studio auth). For checking the fill on staging before the cron runs it.
+app.post('/api/admin/translate-fill/:tractate/:page', async (c) => {
+  if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
+  const tractate = c.req.param('tractate');
+  const page = c.req.param('page');
+  if (!isValidAmud(tractate, page))
+    return c.json({ error: `unknown daf: ${tractate} ${page}` }, 404);
+  const refusal = notesRefusal(tractate, page);
+  if (refusal) return c.json({ error: refusal }, 404);
+  const requested = parseLang(c.req.query('lang'));
+  const lang = requested === 'en' ? 'fr' : requested;
+  const r = await fillDaf(translateFillPorts(c.env), tractate, page, lang, {
+    opBudget: 900,
+    spendLeftUsd: 1,
+  });
+  return c.json({ tractate, page, lang, ...r });
+});
+
+// GET /api/admin/translate-fill — where the night walk is and what it spent today.
+app.get('/api/admin/translate-fill', async (c) => {
+  const kv = c.env.CACHE;
+  if (!kv) return c.json({ error: 'no cache' }, 503);
+  const day = new Date().toISOString().slice(0, 10);
+  const cursor = JSON.parse((await kv.get(FILL_CURSOR_KEY)) ?? 'null') as {
+    idx?: number;
+  } | null;
+  const at = cursor?.idx != null ? SHAS_AMUDIM[cursor.idx] : undefined;
+  // `lastRun` is written by the generator after every tick (it runs every 2
+  // minutes, 04:00-10:58 UTC). Null means it has not run yet.
+  const lastRun = JSON.parse((await kv.get(FILL_LAST_RUN_KEY)) ?? 'null');
+  const totals = JSON.parse((await kv.get(FILL_TOTALS_KEY)) ?? 'null');
+  return c.json({
+    schedule: 'every 2 minutes, 04:00-10:58 UTC, on the generator',
+    lastRun,
+    totals,
+    cursor,
+    at: at ? `${at[0]} ${at[1]}` : null,
+    totalAmudim: SHAS_AMUDIM.length,
+    spentTodayUsd: Number((await kv.get(fillSpendKey(day))) ?? '0') || 0,
+  });
+});
 
 // Mark → per-instance enrichments to warm. Mirrors the client's SECTION_PREFETCH
 // (src/client/dafPrefetch.ts) so an adjacent-daf deep-warm lands the exact cache
@@ -7062,8 +7853,8 @@ async function evictCascadeEntries(
   for (const id of ids) {
     const def = await loadEnrichmentDef(env, id);
     if (!def) continue;
-    // Whole-daf instance ({fields:{}}) — id is lang-safe, so evict both langs.
-    for (const lang of ['en', 'he'] as const) {
+    // Whole-daf instance ({fields:{}}) — id is lang-safe, so evict every lang.
+    for (const lang of CONTENT_LANGS) {
       const key = store.keyFor(enrichKeyInfo(def), { instanceId: wholeIid, unit, lang });
       if (key) {
         await store.evict(key);
@@ -7099,7 +7890,7 @@ async function deepWarmDaf(
   rc: RunCtx,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
   /** When set, only warm enrichments in this set (the re-warm cascade from the
    *  reverse-dependency index). Marks are still run cache-respecting to get
    *  instances, but only when one of their enrichments is wanted. The caller
@@ -7120,7 +7911,10 @@ async function deepWarmDaf(
   let marks = 0,
     enqueued = 0,
     skipped = 0;
-  const wanted = (eid: string): boolean => !only || only.has(eid);
+  // A note kept off this environment (see staging-only.ts) would only be queued
+  // to be refused: that was nine in ten of production's recorded job failures.
+  const wanted = (eid: string): boolean =>
+    (!only || only.has(eid)) && !(isStagingOnlyId(eid) && stagingOnlyBlockedInRun(rc.env));
 
   for (const [markId, enrichmentIds] of Object.entries(DEEP_WARM_PLAN)) {
     if (!enrichmentIds.some(wanted)) continue; // no cascade enrichment uses this mark
@@ -7158,7 +7952,7 @@ async function deepWarmDaf(
             tractate,
             page,
             mark_input: inst,
-            ...(lang === 'he' ? { lang } : {}),
+            ...(lang !== 'en' ? { lang } : {}),
           });
           enqueued++;
         } catch {
@@ -7179,7 +7973,7 @@ async function deepWarmDaf(
       : null;
     if (narrativeDef) {
       const profiles = await buildDafTypeProfiles(rc.env, tractate, page);
-      const sections = await readMarkInstances(rc.env, 'argument', tractate, page);
+      const sections = await readMarkInstances(rc.env, 'argument', tractate, page, lang);
       for (const prof of profiles) {
         if (prof.primary !== 'aggadata') continue;
         const sec = sections.find(
@@ -7203,7 +7997,7 @@ async function deepWarmDaf(
             tractate,
             page,
             mark_input: sec,
-            ...(lang === 'he' ? { lang } : {}),
+            ...(lang !== 'en' ? { lang } : {}),
           });
           enqueued++;
         } catch {
@@ -7251,7 +8045,7 @@ async function deepWarmDaf(
         tractate,
         page,
         mark_input: { fields: {} },
-        ...(lang === 'he' ? { lang } : {}),
+        ...(lang !== 'en' ? { lang } : {}),
       });
       enqueued++;
     } catch {
@@ -7322,12 +8116,21 @@ async function processEnrichmentJob(
     env: wrapped,
     url: 'https://localhost/internal',
     ctx,
-    lang: job.lang === 'he' ? 'he' : 'en',
+    lang: parseLang(job.lang),
   };
   const t0 = Date.now();
 
   const writeResult = (payload: unknown) =>
     cache.put(jobKey, JSON.stringify(payload), { expirationTtl: 3600 });
+
+  // A queued job for a Yerushalmi page outside the trial (or on production),
+  // or for a lookalike name, does no work at all, not even the deep warm's
+  // links and bridges.
+  const refusal = notesRefusal(job.tractate, job.page);
+  if (refusal) {
+    await writeResult({ status: 'error', error: refusal });
+    return;
+  }
 
   try {
     // Circuit breaker: under a HARD spend pause (credits / key limit) the LLM
@@ -7378,17 +8181,6 @@ async function processEnrichmentJob(
       });
       console.log(
         `[queue] deep-warm ${job.tractate}/${job.page} lang=${rc.lang} marks=${stats.marks} enqueued=${stats.enqueued} skipped=${stats.skipped} bridges=${stats.bridges} cross=${stats.cross}`,
-      );
-      return;
-    }
-    // Cost-control backstop: never spend on a paused producer from a background
-    // enqueue (the adjacent-daf idle prefetch, deep-warm sub-jobs). The reader's
-    // on-demand path is already gated at /api/run (with the banner); these
-    // background jobs have no poller, so we just skip silently. A trusted
-    // bypass_cache warm still runs. Reversible via PAUSED_PRODUCERS.
-    if (!job.bypass_cache && costPausedProducerId(wrapped, job)) {
-      console.log(
-        `[queue] skip cost-paused ${job.enrichment_id ?? job.mark_id} ${job.tractate}/${job.page}`,
       );
       return;
     }
@@ -7519,14 +8311,22 @@ async function processEnrichmentJob(
 export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams> {
   override async run(event: WorkflowEvent<DafWarmParams>, step: WorkflowStep): Promise<void> {
     const { tractate, page } = event.payload;
-    const lang: 'en' | 'he' = event.payload.lang === 'he' ? 'he' : 'en';
+    const lang: ContentLang = parseLang(event.payload.lang);
+    // Whoever started it, a Yerushalmi page outside the trial (or a lookalike
+    // name) generates nothing.
+    if (notesRefusal(tractate, page)) return;
     const wrapped = wrapEnv(withStaging(this.env));
-    // Experimental (dev-only) producers are never generated in the background.
-    const marksLite = CODE_MARKS.filter((m) => !isExperimentalProducer(m.id)).map((m) => ({
+    // Experimental (dev-only) producers, and staging-only ones where they are
+    // blocked, are never generated in the background (see notWarmedHere).
+    const marksLite = CODE_MARKS.filter(
+      (m) => !notWarmedHere(m.id, this.env) && producerRunsOn(m.id, tractate),
+    ).map((m) => ({
       id: m.id,
       anchor: (m as { anchor?: string }).anchor,
     }));
-    const enrichLite = CODE_ENRICHMENTS.filter((e) => !isExperimentalProducer(e.id)).map((e) => ({
+    const enrichLite = CODE_ENRICHMENTS.filter(
+      (e) => !notWarmedHere(e.id, this.env) && producerRunsOn(e.id, tractate),
+    ).map((e) => ({
       id: e.id,
       scope: e.scope,
       target_mark: e.target_mark,
@@ -7651,7 +8451,7 @@ export class DafWarmWorkflow extends WorkflowEntrypoint<Bindings, DafWarmParams>
     const addUnitsForMark = async (mid: string): Promise<void> => {
       const eids = perInstByMark.get(mid);
       if (!eids || eids.length === 0) return;
-      const insts = await readMarkInstances(wrapped, mid, tractate, page);
+      const insts = await readMarkInstances(wrapped, mid, tractate, page, lang);
       // Dedupe by instance id: the same iid can surface from two sections (a
       // pasuk cited twice), and fanning out a second `<eid>::<iid>` node would
       // throw `dag: duplicate node` and abort the whole daf's warm.
@@ -7761,6 +8561,10 @@ export default {
     // Generator role: all the heavy warming, on talmud-gen's own isolates.
     if (controller.cron === YOMI_WARM_CRON) {
       ctx.waitUntil(runYomiWarmCron(wrapped));
+    } else if (controller.cron === TRANSLATE_FILL_CRON) {
+      ctx.waitUntil(
+        runTranslateFillTick(wrapped).catch((e) => console.warn('[translate-fill] tick failed', e)),
+      );
     } else {
       // When a backlog backfill is enabled (KV flag `backfill-backlog:state`),
       // run it INSTEAD of the warm cron this tick so it gets the full

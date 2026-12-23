@@ -1,0 +1,70 @@
+/* Talmud's side of the guided tour: what each step lets through, and the
+   legends on its cards. The card, ring and shield are @corpus/ui/tourcoach.css.
+   The coach sets `tour-on` and `data-tour-step` on <html>. */
+
+/* A popup the reader opened during the tour stays above the tour's shield and
+   dimming, so it is fully lit and its own buttons work. */
+html.tour-on {
+  --translation-popup-z: 6001;
+}
+
+/* Each step lets through only what it asks for. The word step leaves the whole
+   page of text open, so the margin icons stand down; the note and name steps
+   ring one small control, so the words around it stand down. */
+html[data-tour-step="word"] .margin-pod,
+html[data-tour-step="names"] .margin-pod {
+  pointer-events: none;
+}
+html[data-tour-step="note"] .daf-word,
+html[data-tour-step="names"] .daf-word {
+  pointer-events: none;
+}
+html[data-tour-step="names"] .rabbi-underline .daf-word {
+  pointer-events: auto;
+}
+
+/* Legends inside the card. */
+.tour-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: #374151;
+}
+.tour-kinds li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tour-kind-dot {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+}
+.tour-eras {
+  display: grid;
+  max-width: 360px;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted, #6b6b6b);
+}
+.tour-era-bar {
+  display: flex;
+  gap: 3px;
+}
+.tour-era-bar span {
+  flex: 1 1 0;
+  height: 12px;
+  border-radius: 2px;
+}

@@ -1,7 +1,14 @@
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
-import { apiRequestBridge, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
+import { securityHeaders } from '@corpus/core/http/security-headers';
+import { apiRequestBridge, mcpCallLog, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
 import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing';
+import {
+  recordStudyRequest,
+  recordStudyTool,
+  studyReportResponse,
+} from '@corpus/core/telemetry/study-store';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
+import { bodyLimit } from 'hono/body-limit';
 /**
  * Tanach worker — Hono on Cloudflare Workers.
  *
@@ -19,6 +26,7 @@ import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surfac
 import { aiUnavailableMessage, classifyAiUnavailable } from '@corpus/core/llm/ai-status';
 import { costSplitUsd } from '@corpus/core/llm/pricing';
 import { flattenPieces } from '@corpus/core/sefaria/client';
+import { visitorTimeZone } from '@corpus/core/sefaria/local-day';
 import type { StoredArtifact } from '@corpus/core/store/envelope';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
@@ -36,6 +44,7 @@ import {
   sanitizeParshaTerms,
   type WeeklyParsha,
 } from '../lib/parsha.ts';
+import { legacyPath } from '../lib/routes.ts';
 import { lookupPlace } from './gazetteer.ts';
 import { chapterRuns, chapterRunTree } from './inspect.ts';
 import { TANACH_OPENAPI } from './mcp-openapi.ts';
@@ -52,10 +61,11 @@ import {
   sefaria,
 } from './sefaria-sources.ts';
 import { computeSourcesIndex } from './sources-index.ts';
-import { readUsage, recordUsage } from './usage.ts';
-import { runTanachWarm } from './warm-cron.ts';
+import { foldByChapter, readUsage, recordUsage } from './usage.ts';
+import { runTanachWarm, warmStatus } from './warm-cron.ts';
 
 interface Env extends TanachEnv, Omit<StagingEnv, 'CACHE'> {
+  STUDY_LIMITER?: RateLimit;
   ASSETS: Fetcher;
   // Dynamic Worker Loader binding (wrangler.toml `worker_loaders`). Spins up the
   // isolated sandbox the code-mode MCP `execute` tool runs in. Optional: when
@@ -69,12 +79,17 @@ interface Env extends TanachEnv, Omit<StagingEnv, 'CACHE'> {
 
 const app = new Hono<{ Bindings: Env }>();
 
+// First, so it wraps every route below: the browser-hardening response headers.
+// Files the asset pipeline serves on its own get theirs from static/_headers.
+app.use('*', securityHeaders());
+
 app.get('/api/billing', async (c) => {
   if (!c.env.BILLING_DB || !c.env.BILLING_APP)
     return c.json({ error: 'Billing ledger unavailable' }, 503);
   const today = new Date().toISOString().slice(0, 10);
   const from =
-    c.req.query('from') ?? new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    // Thirty days with today as the last, the same span talmud.dev answers with.
+    c.req.query('from') ?? new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
   const through = c.req.query('through') ?? today;
   if (
     ![from, through].every(
@@ -112,6 +127,64 @@ app.use('*', async (c, next) => {
   url.hostname = CANONICAL_HOST;
   return c.redirect(url.toString(), 301);
 });
+
+// Handle counts before general request logging so this route never creates a caller hash.
+app.use('/api/study-event', bodyLimit({ maxSize: 512 }));
+app.post('/api/study-event', async (c) => {
+  const limit = c.env.STUDY_LIMITER;
+  if (limit && !(await limit.limit({ key: c.req.header('cf-connecting-ip') ?? 'unknown' })).success)
+    return c.body(null, 429);
+  return recordStudyRequest(c.req.raw, c.env.BILLING_DB, 'tanach');
+});
+
+// On staging the report shows the live site's counts, like the rest of the
+// Analytics page. Staging's own are mostly automated test visits and read as
+// wrong. `?own=1` reads them, to check a new counter before release.
+app.get('/api/usage/study', async (c) => {
+  if (c.env.APP_ENV !== 'staging' || c.req.query('own') === '1')
+    return studyReportResponse(c.env.BILLING_DB);
+  const live = await fetch('https://tanach.dev/api/usage/study', {
+    headers: { accept: 'application/json' },
+  });
+  return new Response(live.body, {
+    status: live.status,
+    headers: { 'content-type': live.headers.get('content-type') ?? 'application/json' },
+  });
+});
+
+// Use the Talmud Worker bound to this environment for the shared dashboard.
+const dashboardReads = [
+  '/api/usage/activity',
+  '/api/usage/surfaces',
+  '/api/usage/cost',
+  '/api/usage/health',
+  '/api/usage/backlog',
+  '/api/usage/telemetry',
+  '/api/admin/llm-cost',
+  '/api/admin/cache-stats',
+  '/api/billing',
+  '/api/usage/daf/:tractate/:page',
+];
+const dashboardPrefix = '/usage/data';
+/** Read-only: the dashboard sends nothing but these GETs. Reader bug reports
+ *  are not among them; the owner reads those through talmud.dev's MCP. */
+function dashboardResponse(c: Context<{ Bindings: Env }>) {
+  if (!c.env.TALMUD) return c.json({ error: 'Analytics unavailable' }, 503);
+  const url = new URL(c.req.url);
+  const target = new URL(url.origin);
+  target.pathname = url.pathname.slice(dashboardPrefix.length);
+  // The page's site switch. Nothing else in the query is passed on.
+  if (url.searchParams.get('site') === 'tanach') target.searchParams.set('site', 'tanach');
+  const headers = new Headers();
+  const site = c.req.header('sec-fetch-site');
+  if (site) headers.set('sec-fetch-site', site);
+  return c.env.TALMUD.fetch(target.toString(), { headers });
+}
+app.on(
+  'GET',
+  dashboardReads.map((path) => dashboardPrefix + path),
+  dashboardResponse,
+);
 
 // Surface telemetry: which way each /api request came in (a browser on the
 // site, the MCP bridge, or a direct API client). No-op without SURFACE.
@@ -387,16 +460,23 @@ app.get('/api/tidbit/:book/:chapter', async (c) => {
   });
 });
 
+/** This week's portion for the visitor: their own calendar day, and Israel's or
+ *  the Diaspora's reading (?loc=israel). */
+function visitorParsha(c: Context<{ Bindings: Env }>): Promise<WeeklyParsha | null> {
+  return currentParsha(c.env.CACHE, {
+    israel: c.req.query('loc') === 'israel',
+    timeZone: visitorTimeZone(c.req.raw),
+    waitUntil: (promise) => c.executionCtx.waitUntil(promise),
+  });
+}
+
 // This week's Torah portion (parashat hashavua), from Sefaria's calendar.
-// Returns the parsha name + the book/chapter it starts at, so the reader can
-// jump straight there. Cached ~6h (it only changes on Shabbat).
+// Returns the parsha name + the verse it starts at, so the reader can jump
+// straight there. It changes when the visitor's Sunday begins.
 app.get('/api/parsha', async (c) => {
-  const israel = c.req.query('loc') === 'israel';
   let parsha: WeeklyParsha | null;
   try {
-    parsha = await currentParsha(c.env.CACHE, israel, (promise) =>
-      c.executionCtx.waitUntil(promise),
-    );
+    parsha = await visitorParsha(c);
   } catch (e) {
     return c.json({ error: `Calendar fetch failed: ${(e as Error).message}` }, 502);
   }
@@ -408,12 +488,9 @@ app.get('/api/parsha', async (c) => {
 // reading, spanning chapter boundaries. The route injects the calendar
 // identity and deterministic display refs around the producer's semantic map.
 app.get('/api/parsha-study', async (c) => {
-  const israel = c.req.query('loc') === 'israel';
   let parsha: WeeklyParsha | null;
   try {
-    parsha = await currentParsha(c.env.CACHE, israel, (promise) =>
-      c.executionCtx.waitUntil(promise),
-    );
+    parsha = await visitorParsha(c);
   } catch (e) {
     return c.json({ error: `Calendar fetch failed: ${(e as Error).message}` }, 502);
   }
@@ -509,12 +586,9 @@ async function resolveParshaSection(
 > {
   if (!/^\d+$/.test(rawSection)) return c.json({ error: 'Bad parsha section' }, 400);
   const sectionIndex = Number(rawSection);
-  const israel = c.req.query('loc') === 'israel';
   let parsha: WeeklyParsha | null;
   try {
-    parsha = await currentParsha(c.env.CACHE, israel, (promise) =>
-      c.executionCtx.waitUntil(promise),
-    );
+    parsha = await visitorParsha(c);
   } catch (e) {
     return c.json({ error: `Calendar fetch failed: ${(e as Error).message}` }, 502);
   }
@@ -888,8 +962,38 @@ app.get('/api/source-question/:kind/:book/:chapter/:verse', async (c) => {
   }
 });
 
-// Self-tracked LLM usage (totals + per-producer + recent calls).
-app.get('/api/usage', async (c) => c.json(await readUsage(c.env.CACHE)));
+// Self-tracked LLM usage (totals + per-producer + recent calls). `byRef` is
+// folded to one row per perek, so the Usage page's page tab reads as cost per
+// chapter instead of one row per verse or note.
+app.get('/api/usage', async (c) => {
+  const ledger = await readUsage(c.env.CACHE);
+  return c.json({ ...ledger, summary: foldByChapter(ledger.summary) });
+});
+
+// This week's parsha: how much of it is pre-warmed, and what each perek cost.
+// Per-perek cost is what the cached pieces report in their own cost stamps
+// (the same numbers the inspector shows), so it holds for work done before the
+// ledger folded by chapter. `parshaWide` is the ledger's spend on the whole-
+// parsha map and close readings, which belong to no single perek.
+app.get('/api/parsha-warm', async (c) => {
+  const status = await warmStatus(c.env);
+  if (!status) return c.json({ error: 'No addressable parsha' }, 502);
+  const { book } = status.parsha;
+  const chapters = [];
+  for (let ch = status.parsha.startChapter; ch <= status.parsha.endChapter; ch++) {
+    const { totals } = await chapterRuns(c.env.CACHE, book, String(ch));
+    chapters.push({
+      chapter: ch,
+      pieces: totals.count,
+      cached: totals.cached,
+      costUsd: totals.cost,
+    });
+  }
+  const ledger = await readUsage(c.env.CACHE);
+  const parshaWide = ledger.summary.byRef[status.parsha.ref]?.costUsd ?? 0;
+  const costUsd = chapters.reduce((sum, ch) => sum + ch.costUsd, 0) + parshaWide;
+  return c.json({ ...status, chapters, parshaWideCostUsd: parshaWide, costUsd });
+});
 
 // Inspector: what's cached for a chapter + each piece's cost/time. Enumerates
 // the producers' deterministic keys (the cache is the index) — the two
@@ -936,17 +1040,31 @@ app.all('/mcp', async (c) => {
   if (!c.env.LOADER) {
     return c.json({ error: 'MCP unavailable: worker_loaders LOADER binding not configured' }, 503);
   }
+  const calls = mcpCallLog(TANACH_OPENAPI);
   return serveCodeModeMcp(c, {
     loader: c.env.LOADER,
     spec: TANACH_OPENAPI,
     name: 'tanach',
-    onEvent: (ev) => c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev)),
+    calls,
+    onEvent: (ev) => {
+      c.executionCtx.waitUntil(recordMcpEvent(c.env.SURFACE, c.req.raw, ev));
+      c.executionCtx.waitUntil(recordStudyTool(c.env.BILLING_DB, 'tanach', ev));
+    },
     request: apiRequestBridge({
       app,
       env: c.env,
+      calls,
       waitUntil: (p) => c.executionCtx.waitUntil(p),
     }),
   });
+});
+
+// An old chapter link (/?book=Genesis&chapter=1) moves for good to its current
+// address (/chapter/Genesis/1), so link previews and search engines learn it.
+app.get('/', (c) => {
+  const moved = legacyPath(new URL(c.req.url));
+  if (moved) return c.redirect(moved, 301);
+  return c.env.ASSETS.fetch(c.req.raw);
 });
 
 // Everything else: serve the built SPA (static assets + index.html fallback).

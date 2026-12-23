@@ -12,14 +12,18 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from prepare_d1 import encode
+from verify_d1 import load_sql
 from verify_d1 import verify
 import shared_records
 import identity_proposals
+import reference_correction
+import source_bindings
+import possible_eras
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "identity"))
 from prepare_scan import build as build_namesake_changes
 
-ALLOWED_KINDS = {'identity_assessment', 'identity_proposal', 'graph_node', 'registry_person', 'source_identity', 'connection', 'name_occurrence', 'place_review', 'era_review', 'era_assessment', 'namesake_scan', 'namesake_registry', 'name_reading'}
+ALLOWED_KINDS = {'identity_assessment', 'identity_proposal', 'graph_node', 'registry_person', 'source_identity', 'connection', 'name_occurrence', 'place_review', 'era_review', 'era_assessment', 'namesake_scan', 'namesake_registry', 'name_reading', 'name_candidates'}
 READING_KINDS = {'sage', 'biblical_person', 'other_human', 'deity', 'angel', 'supernatural', 'group', 'not_a_person'}
 READING_STATUSES = {'registry_candidate', 'local', 'unresolved', 'nonhuman', 'error'}
 
@@ -187,7 +191,28 @@ def registry_text(record, field):
     return [value] if isinstance(value, str) else [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
 
 
-def validate_name_reading(key, row, data, rows):
+SOURCE_QUALITY_KEYS = {'sourceReferenceVerified', 'status', 'ref', 'reason', 'grounds', 'repeatedText'}
+
+
+def validate_source_quality(key, row, quality):
+    # A warning that the passage reference itself is in doubt. It travels inside
+    # the reading so every reader of the record sees it; it never names a
+    # replacement reference, because none has been verified.
+    if (not isinstance(quality, dict) or not set(quality) <= SOURCE_QUALITY_KEYS or quality.get('sourceReferenceVerified') is not False or
+            quality.get('status') != 'source_reference_unverified' or quality.get('ref') != row[3] or
+            not isinstance(quality.get('reason'), str) or not quality['reason'].strip() or not isinstance(quality.get('grounds'), list) or
+            not quality['grounds'] or any(not isinstance(g, dict) or set(g) != {'file', 'sha256', 'finding'} or not str(g['file']).strip() or
+                                          not re.fullmatch(r'[0-9a-f]{64}', str(g['sha256'])) or not str(g['finding']).strip()
+                                          for g in quality['grounds'])):
+        raise ValueError('Source reference warning is incomplete: ' + key)
+    repeated = quality.get('repeatedText')
+    if repeated is not None and (not isinstance(repeated, dict) or set(repeated) != {'textSha256', 'copies', 'segmentIds'} or
+                                 not re.fullmatch(r'[0-9a-f]{64}', str(repeated['textSha256'])) or type(repeated['copies']) is not int or
+                                 repeated['copies'] < 2 or not isinstance(repeated['segmentIds'], list) or len(repeated['segmentIds']) != repeated['copies']):
+        raise ValueError('Source reference warning is incomplete: ' + key)
+
+
+def validate_name_reading(key, row, data, rows, previous=None):
     # A first reading of one source person: a proposal with its reasons and
     # quotes. It never resolves an identity and never becomes a connection.
     match = re.fullmatch(r'name_reading:([a-z0-9][a-z0-9-]*)/(case-[0-9a-f]+)', key)
@@ -209,7 +234,16 @@ def validate_name_reading(key, row, data, rows):
         raise ValueError('Reading is not bound to the current source: ' + key)
     local_ids = {pid + '/' + p['id'] for p in passage['people']}
     # Everything the reader saved stays byte-for-byte: strip what the builder added and compare.
-    copied = {k: v for k, v in data.items() if k not in ('runId', 'chunk', 'caseFileSha256', 'caseSha256', 'registryRecords')}
+    if previous is not None:
+        # A later version may only add the source reference warning. Everything else,
+        # including the saved case, stays exactly as first imported.
+        before = json.loads(previous[-1])
+        if (previous[1] != 'name_reading' or previous[2:8] != row[2:8] or 'sourceQuality' in before or 'sourceQuality' not in data or
+                {k: v for k, v in data.items() if k != 'sourceQuality'} != before):
+            raise ValueError('A reading can only gain a source reference warning: ' + key)
+    if 'sourceQuality' in data:
+        validate_source_quality(key, row, data['sourceQuality'])
+    copied = {k: v for k, v in data.items() if k not in ('runId', 'chunk', 'caseFileSha256', 'caseSha256', 'registryRecords', 'sourceQuality')}
     if 'relationships' not in data or digest(encode(copied)) != data.get('caseSha256'):
         raise ValueError('Reading differs from the saved case: ' + key)
 
@@ -276,12 +310,14 @@ def validate_name_reading(key, row, data, rows):
                 claim.get('readerVerdict') in ('unc', 'bad') and not (claim.get('readerNote') or '').strip()):
             raise ValueError('Claim reading needs its reason: ' + key)
     # A correction is made in the case file itself; the replaced file is kept by the reader.
-    # The wrong claim stays as written but is no longer carried, and what the text does say
+    # It may fix the reading (a registry row, a missing note) without touching any claim.
+    # A wrong claim stays as written but is no longer carried, and what the text does say
     # sits beside it as a sourced proposal. Unnamed people stay unnamed.
     correction = data.get('correction')
     corrected = [claim for claim in claims if 'correctedBy' in claim or 'correctedEvent' in claim]
     if (correction is not None or corrected) and (
-            not isinstance(correction, dict) or not corrected or not str(correction.get('reviewId') or '').strip() or
+            not isinstance(correction, dict) or set(correction) != {'reviewId', 'reviewFile', 'supersedesCaseFileSha256', 'supersededCopy'} or
+            any(not isinstance(correction[k], str) or not correction[k].strip() for k in ('reviewId', 'reviewFile', 'supersededCopy')) or
             not re.fullmatch(r'[0-9a-f]{64}', str(correction.get('supersedesCaseFileSha256'))) or
             correction['supersedesCaseFileSha256'] == data.get('caseFileSha256')):
         raise ValueError('Correction is not bound to the file it replaced: ' + key)
@@ -380,7 +416,9 @@ def validate_identity_assessment(key, row, data, rows, parent_keys, member):
             raise ValueError('Invalid assessment source URL: ' + key)
 
 
-def prepare(export, manifest_path, changes_path, output, *, shared=False):
+def prepare(export, manifest_path, changes_path, output, *, shared=False, checked_selections=(),
+            name_candidate_pins=None, readbacks=(),
+            name_candidate_selections=(), name_candidate_artifacts=None, index_identity_input=None):
     parent = json.loads(manifest_path.read_text())
     verify(export, manifest_path)
     changes = json.loads(changes_path.read_text())
@@ -389,7 +427,7 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
     with tempfile.TemporaryDirectory() as temporary, closing(sqlite3.connect(Path(temporary) / 'graph.sqlite')) as db:
         db.execute('PRAGMA journal_mode=OFF')
         db.execute('PRAGMA synchronous=OFF')
-        db.executescript(export.read_text())
+        load_sql(db, export)
         if shared:
             shared_records.ensure_schema(db)
         table = shared_records.record_table(db)
@@ -401,12 +439,65 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
             f'SELECT {COLUMNS} FROM {table} WHERE revision_id=?',
             (parent['revision'],))}
         parent_keys = set(rows)
-        if 'namesakeRegistry' in changes or 'namesakeRegistrySha256' in changes or any(item['kind'] in {'namesake_scan','namesake_registry'} for item in changes['records']):
+        # A source-reading store holds compact source readings and nothing else; graph changes never go there.
+        store_batch = 'sourceReadingStore' in parent or 'sourceReadingStore' in changes
+        if store_batch:
+            import source_reading_stores
+            if not shared:
+                raise ValueError('A source-reading store uses shared records')
+            if db.execute(source_reading_stores.NEWEST).fetchone() != (parent['revision'],):
+                raise ValueError('A store release must extend the newest verified revision')
+            # The checked release selection's hash comes from the caller, never from the changes.
+            store_block = source_reading_stores.validate_changes(changes, rows, parent, checked_selections)
+        era_batch = 'possibleEraPolicy' in changes
+        if era_batch:
+            possible_eras.validate_changes(changes, rows)
+        elif any(item['kind'] == 'possible_era' or 'possible_era:' in json.dumps(item['data']) for item in changes['records']):
+            raise ValueError('Possible eras cannot become identity or dating evidence')
+        # name_candidates go into the graph only. The importer rebuilds every record from this parent, root's pins and
+        # the read-back files, and refuses any difference. The pins come from the caller, never from the changes.
+        names_batch = 'nameCandidateInputs' in changes
+        if names_batch:
+            import name_candidates_import as names
+            if store_batch:
+                raise ValueError('name_candidates go into the graph, never into a source-reading store')
+            if name_candidate_pins is None:
+                raise ValueError("A name_candidates batch needs root's release pins")
+            if names.strict_json(changes_path.read_bytes()) != changes:
+                raise ValueError('The changes file does not read the same strictly')
+            names.validate_changes(changes, [rows[k] for k in sorted(rows)], parent, list(readbacks), name_candidate_pins,
+                                   (names.DATA / 'rabbi-he-aliases.json').read_bytes(), (names.DATA / 'rabbi-duplicates.json').read_bytes(),
+                                   checked_selections=list(name_candidate_selections), artifacts=name_candidate_artifacts)
+        elif any(item['kind'] == 'name_candidates' for item in changes['records']):
+            raise ValueError('name_candidates records come only in a name_candidates batch')
+        index_batch = changes.get('version') == 'index-identity-link-v1'
+        if index_batch:
+            import index_identity_links
+            if store_batch or index_identity_input is None:
+                raise ValueError('Identity links require independent evidence pins and a graph parent')
+            index_identity_links.validate_changes(changes, *index_identity_input, rows)
+        elif any(item['kind'] == 'identity_link_evidence' for item in changes['records']):
+            raise ValueError('Identity links require exact evidence reconstruction')
+        binding_batch = 'sourceBindingManifests' in changes
+        if binding_batch:
+            source_bindings.validate_changes(changes, rows)
+        source_batch = not store_batch and any(key in changes for key in ('sourceReadingBundles', 'sourceReadingVersion', 'sourceReadingInputs', 'sourceReadingOwnership'))
+        if source_batch:
+            import source_readings
+            source_readings.validate_changes(changes, rows)
+        # A reference correction only re-points records already in the parent, so every record is
+        # rebuilt from the parent and the frozen map and must match exactly.
+        correcting = 'referenceCorrection' in changes
+        if correcting and source_batch:
+            raise ValueError('A reference correction cannot carry source readings')
+        if correcting and changes != reference_correction.build(list(rows.values()), changes['referenceCorrection'], parent):
+            raise ValueError('Reference correction differs from verified parent recomputation')
+        if not correcting and ('namesakeRegistry' in changes or 'namesakeRegistrySha256' in changes or any(item['kind'] in {'namesake_scan','namesake_registry'} for item in changes['records'])):
             # Recompute every proposed record from the verified parent before import.
             expected = build_namesake_changes(list(rows.values()), changes.get('namesakeRegistry', {}), parent)
             if changes != expected:
                 raise ValueError('Namesake scan differs from verified parent recomputation')
-        proposals = [item for item in changes['records'] if item['kind'] == 'identity_proposal']
+        proposals = [item for item in changes['records'] if item['kind'] == 'identity_proposal' and not correcting]
         if proposals:
             if len(proposals) != len(changes['records']):
                 raise ValueError('Proposal archives cannot alter graph facts')
@@ -469,14 +560,15 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
             if len(set(keys)) != len(keys):
                 raise ValueError('Duplicate proposal person')
         readings = [item for item in changes['records'] if item['kind'] == 'name_reading']
-        if readings and len(readings) != len(changes['records']):
+        if readings and not correcting and len(readings) != len(changes['records']):
             raise ValueError('Name readings cannot alter graph facts')
-        changed = {}
+        changed, previous = {}, {}
         for item in changes['records']:
             key = item['record_id']
             if key in changed:
                 raise ValueError('Duplicate change: ' + key)
-            if item['kind'] not in ALLOWED_KINDS or not key.startswith(item['kind'] + ':'):
+            allowed = source_reading_stores.STORE_KINDS if store_batch else ALLOWED_KINDS | ({'possible_era'} if era_batch else set()) | ({source_bindings.KIND} if binding_batch else set()) | (source_readings.KINDS if source_batch else set()) | ({'identity_link_evidence'} if index_batch else set())
+            if (not correcting and item['kind'] not in allowed) or not key.startswith(item['kind'] + ':'):
                 raise ValueError('Unsupported review kind: ' + key)
             old = rows.get(key)
             if old and old[6] == 'user_correction':
@@ -485,8 +577,17 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
                 raise ValueError('Replacement must name the previous hash: ' + key)
             if not old and item.get('replacesSha256'):
                 raise ValueError('Replacement does not exist: ' + key)
-            if item['kind'] in {'era_review', 'namesake_scan', 'namesake_registry', 'identity_proposal', 'name_reading'}:
+            if correcting:
+                pass  # rebuilt from the parent above: same kind, authority, decision and people
+            elif 'referenceCorrection' in item['data']:
+                # Only a reference correction, rebuilt from the parent and the frozen map, may write this field.
+                raise ValueError('referenceCorrection is reserved for a reference correction: ' + key)
+            elif source_batch or binding_batch or era_batch or store_batch or names_batch or index_batch:
                 if old or item['authority'] != 'screening' or item.get('decision') != 'needs_review':
+                    raise ValueError('Source readings must be new proposals: ' + key)
+            elif item['kind'] in {'era_review', 'namesake_scan', 'namesake_registry', 'identity_proposal', 'name_reading'}:
+                # Only a reading may be superseded, and only to add a source reference warning (checked below).
+                if (old and item['kind'] != 'name_reading') or item['authority'] != 'screening' or item.get('decision') != 'needs_review':
                     raise ValueError('Screens must be new unaccepted reviews: ' + key)
             elif item['authority'] != 'source_review':
                 raise ValueError('New records must be source reviews: ' + key)
@@ -495,6 +596,8 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
                    item.get('subject_id'), item.get('object_id'), item['authority'],
                    item.get('decision'), digest(payload), payload)
             changed[key] = row
+            if old:
+                previous[key] = old
             rows[key] = row
         def payload(key):
             if key not in rows:
@@ -512,6 +615,8 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
             return passage
 
         for key, row in changed.items():
+            if correcting or store_batch or names_batch or index_batch:
+                break  # every corrected, store or name_candidates record was rebuilt exactly above, from the parent and frozen inputs
             data = json.loads(row[-1])
             if row[1] == 'identity_proposal':
                 identity_proposals.validate(data, payload('passage:' + row[2]))
@@ -523,7 +628,7 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
             if row[1] == 'identity_assessment':
                 validate_identity_assessment(key, row, data, rows, parent_keys, member)
             if row[1] == 'name_reading':
-                validate_name_reading(key, row, data, rows)
+                validate_name_reading(key, row, data, rows, previous.get(key))
             if row[1] == 'registry_person':
                 validate_registry_person(key, row, data)
             if data.get('passageId', row[2]) != row[2] or data.get('ref', row[3]) != row[3]:
@@ -603,7 +708,14 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
                 if not passage:
                     raise ValueError('Missing passage: ' + key)
                 source = json.loads(passage[-1])
-                if row[3] != source['ref']:
+                if row[1] == 'source_reading_unit':
+                    segments = source.get('sourceSegments', [])
+                    matching = [s for s in segments if s['source_id'] == data.get('sourceId')]
+                    if (len(matching) != 1 or row[3] != data.get('ref') or
+                            any(matching[0].get(field) != data.get(target) for field, target in
+                                [('ref', 'ref'), ('edition', 'edition'), ('sha256', 'sourceSha256')])):
+                        raise ValueError('Owned source reference differs: ' + key)
+                elif row[3] != source['ref']:
                     raise ValueError('Passage reference differs: ' + key)
                 for evidence in data.get('evidence', []):
                     text = source['source'].get(evidence['location'])
@@ -632,6 +744,24 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
                 expected = digest(json.dumps(source, ensure_ascii=False, sort_keys=True))
                 if data['sourceSha256'] != expected:
                     raise ValueError('Name source hash differs: ' + key)
+        # A passage whose reference is in doubt cannot gain confirmed identities, name links,
+        # places or connections until the reference is verified. Existing records stay as they are.
+        def warned(row):
+            data = json.loads(row[-1])
+            if (data.get('sourceQuality') or {}).get('sourceReferenceVerified') is not False:
+                return False
+            # A warning is resolved only by a reference correction of this passage: the reading's block
+            # and the passage's block name the same old and new reference, and both now sit on the new one.
+            block, passage = data.get('referenceCorrection'), rows.get('passage:' + str(row[2]))
+            fixed = json.loads(passage[-1]).get('referenceCorrection') if passage else None
+            return not (isinstance(block, dict) and isinstance(fixed, dict) and block.get('resolvesSourceQualityWarning') is True and
+                        block.get('passageId') == row[2] and block.get('legacyRef') == fixed.get('legacyRef') == data['sourceQuality'].get('ref') and
+                        block.get('canonicalRef') == fixed.get('canonicalRef') == row[3] == passage[3])
+        unverified = {r[2] for r in rows.values() if r[1] == 'name_reading' and warned(r)}
+        for key, row in changed.items():
+            accepts = row[1] == 'identity_assessment' and json.loads(row[-1]).get('acceptedPersonId')
+            if row[2] in unverified and (row[1] in {'source_identity', 'name_occurrence', 'connection', 'place_review'} or accepts):
+                raise ValueError('Passage reference is unverified, so it cannot gain confirmed facts: ' + key)
         replaced_nodes = {r[4] for k, r in changed.items() if r[1] == 'graph_node'}
         for key, row in rows.items():
             if key in changed or not replaced_nodes.intersection((row[4], row[5])):
@@ -655,8 +785,14 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
                 'proposalRecoveryReceipt', 'proposalAuditReceipt')}
         if shared:
             manifest['storageFormat'] = shared_records.FORMAT
-        revision = 'sage-graph-' + digest(encode(manifest))[:20]
-        sql = [f'INSERT INTO sage_graph_revisions(id,manifest_json,state) VALUES ({literal(revision)},{literal(encode(manifest))},\'loading\');']
+        if store_batch:
+            manifest['sourceReadingStore'] = store_block
+        prefix = source_reading_stores.revision_prefix(parent['sourceReadingStore']['name']) if store_batch else 'sage-graph-'
+        revision = prefix + digest(encode(manifest))[:20]
+        if store_batch:
+            sql = source_reading_stores.revision_sql(revision, manifest, parent['revision'])
+        else:
+            sql = [f'INSERT INTO sage_graph_revisions(id,manifest_json,state) VALUES ({literal(revision)},{literal(encode(manifest))},\'loading\');']
         if shared:
             sql.extend(shared_records.statements(parent, revision, rows, changed, replaced_keys=parent_keys & set(changed)))
         else:
@@ -679,7 +815,8 @@ def prepare(export, manifest_path, changes_path, output, *, shared=False):
         outputs = {
             'import.sql': script,
             'manifest.json': json.dumps(dict(revision=revision, **manifest), indent=2) + '\n',
-            'activate.sql': f"UPDATE sage_graph_revisions SET state='verified' WHERE id={literal(revision)} AND state='loading';\n",
+            'activate.sql': source_reading_stores.activate_sql(revision, parent['revision']) if store_batch else
+            f"UPDATE sage_graph_revisions SET state='verified' WHERE id={literal(revision)} AND state='loading';\n",
         }
         for name, content in outputs.items():
             target = output / name
@@ -699,5 +836,8 @@ if __name__ == '__main__':
     for name in ['export', 'manifest', 'changes', 'output']:
         parser.add_argument(name, type=Path)
     parser.add_argument('--shared-records', action='store_true', help='Require migration 0003 and reuse immutable record versions')
+    parser.add_argument('--checked-selection', action='append', default=[], metavar='SHA256',
+                        help="The SHA-256 of root's checked release selection, given separately from the changes")
     args = parser.parse_args()
-    print(json.dumps(prepare(args.export, args.manifest, args.changes, args.output, shared=args.shared_records)))
+    print(json.dumps(prepare(args.export, args.manifest, args.changes, args.output, shared=args.shared_records,
+                             checked_selections=args.checked_selection)))

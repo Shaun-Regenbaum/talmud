@@ -4,15 +4,16 @@ Start with the question you have. Each row points at the one document that answe
 
 | You want to | Read |
 | --- | --- |
-| Understand what the app is and where it came from | [talmud.dev/#about](https://talmud.dev/#about) |
+| Understand what the app is and where it came from | [talmud.dev/about](https://talmud.dev/about) |
 | Get the code running and the checks passing | [local-dev.md](local-dev.md) |
 | See how the pieces fit: workers, cache, generation, MCP | [architecture.md](architecture.md) |
 | Learn the data model in the vocabulary of the code | [framework.md](framework.md) |
 | Add a study source (a commentary, a study aid, a topic feed) | [sources.md](sources.md) |
 | Know what data ships in the repo, what lives in the cache, and how to fix a wrong entry | [data.md](data.md) |
+| See how rare words and their meanings are checked in Tanach | [rare-words.md](rare-words.md) |
 | Connect an AI assistant to the corpus, or extend the MCP server and API | [mcp.md](mcp.md) |
 | Contribute with an AI coding assistant | [contributing-with-ai.md](contributing-with-ai.md) |
-| Change how English prose shows Hebrew names and terms | [english-text.md](english-text.md) |
+| Change how notes show Hebrew names and terms, in any language | [prose.md](prose.md) |
 | Match the house code style | [code-style.md](code-style.md) |
 | Pick something to work on | [roadmap.md](roadmap.md) |
 | Understand how request costs are recorded | [cost-accounting.md](cost-accounting.md) |
@@ -31,7 +32,7 @@ The contributor workflow itself (worktree, checks, pull request) is in [../CONTR
 
 ## Live pages that double as documentation
 
-- [talmud.dev/#howitworks](https://talmud.dev/#howitworks) walks the four primitives on a real daf and draws the live build graph from the running registry.
-- [talmud.dev/#tutorial](https://talmud.dev/#tutorial) is the reader's guided tour, on Berakhot 8a.
-- [talmud.dev/#mcp](https://talmud.dev/#mcp) is the connect guide for MCP clients.
-- [talmud.dev/#usage](https://talmud.dev/#usage) shows generation cost, cache health, and traffic.
+- [talmud.dev/howitworks](https://talmud.dev/howitworks) walks the four primitives on a real daf and draws the live build graph from the running registry.
+- [talmud.dev/tutorial](https://talmud.dev/tutorial) is the reader's guided tour, on Berakhot 8a.
+- [talmud.dev/connect](https://talmud.dev/connect) is the connect guide for MCP clients.
+- [talmud.dev/usage](https://talmud.dev/usage) shows generation cost, cache health, and traffic.

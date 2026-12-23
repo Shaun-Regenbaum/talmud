@@ -10,7 +10,7 @@ describe('LinkRef', () => {
     ));
     const a = container.querySelector('a');
     expect(a).toBeTruthy();
-    expect(a?.getAttribute('href')).toBe('?tractate=Berakhot&page=13a');
+    expect(a?.getAttribute('href')).toBe('/daf/Berakhot/13a');
     expect(a?.textContent).toContain('Berakhot 13a');
     expect(container.textContent).not.toContain('ירושלמי');
   });

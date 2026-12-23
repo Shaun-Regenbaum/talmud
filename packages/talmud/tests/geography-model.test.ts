@@ -9,6 +9,7 @@ import {
   placeRabbi,
   type RabbiGeoSource,
   regionFromGeneration,
+  summarizeSplit,
 } from '../src/lib/geographyModel';
 
 const geo = (g: Partial<GeoEnrichment>): GeoEnrichment => ({
@@ -429,5 +430,34 @@ describe('buildTrajectory', () => {
       [],
     );
     expect(model.trajectories).toEqual([]);
+  });
+});
+
+describe('summarizeSplit', () => {
+  it('counts sages per land and movers per direction', () => {
+    const model = buildGeoModel(
+      [
+        { name: 'A', identity: { places: ['Sura'], region: 'bavel' } },
+        { name: 'B', identity: { places: ['Tiberias'], region: 'israel' } },
+        { name: 'C', identity: { places: ['Tiberias'], region: 'israel', moved: 'israel->bavel' } },
+      ],
+      [],
+    );
+    const s = summarizeSplit(model);
+    expect(s.bavel).toBe(1);
+    expect(s.israel).toBe(2);
+    expect(s.movedIsraelToBavel).toBe(1);
+    expect(s.hasBavel).toBe(true);
+    expect(s.hasIsrael).toBe(true);
+  });
+
+  it('reports a single land when only one has sages', () => {
+    const model = buildGeoModel(
+      [{ name: 'A', identity: { places: ['Sura'], region: 'bavel' } }],
+      [],
+    );
+    const s = summarizeSplit(model);
+    expect(s.hasIsrael).toBe(false);
+    expect(s.hasBavel).toBe(true);
   });
 });

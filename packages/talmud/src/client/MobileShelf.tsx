@@ -1,11 +1,13 @@
 import { Button } from '@corpus/ui/Button';
 import './reader-controls.css';
 import { BottomSheet } from '@corpus/ui/BottomSheet';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type { Term } from '../lib/terms/registry';
 import { ArgumentSidebar, type GeographyExtras, type SidebarContent } from './ArgumentSidebar';
 import DafLoadProgress from './DafLoadProgress';
 import type { IdentifiedRabbi } from './dafContext';
+import type { DafPhysicalSummary, WeightLens } from './dafPhysicalModel';
 import type { GenerationId } from './generations';
 import { t } from './i18n';
 import type { Section } from './shapes';
@@ -33,6 +35,14 @@ interface MobileShelfProps {
   dafSections?: Section[];
   onOpenArgument?: (index: number) => void;
   onFocusSection?: (index: number) => void;
+  onOpenMap?: (focus?: number) => void;
+  physicalSummary?: DafPhysicalSummary;
+  weightLens?: WeightLens;
+  onWeightLensChange?: (lens: WeightLens) => void;
+  onOpenBackground?: () => void;
+  onOpenTidbit?: () => void;
+  onOpenHalacha?: (index: number, topic?: string) => void;
+  onOpenStory?: (index: number, title?: string) => void;
   onHighlightRange?: (
     range: {
       start: number;
@@ -61,9 +71,7 @@ export function MobileShelf(props: MobileShelfProps): JSX.Element {
       {/* Daf-load progress lives here on mobile so it never sits on top of
           the daf text. Self-hides when nothing's loading, so it adds no height
           when idle. */}
-      <div style={{ padding: '0 0.8rem', 'flex-shrink': 0 }}>
-        <DafLoadProgress embedded />
-      </div>
+      <DafLoadProgress embedded />
     </BottomSheet>
   );
 }
@@ -118,6 +126,14 @@ function ExpansionView(props: MobileShelfProps): JSX.Element {
           dafSections={props.dafSections}
           onOpenArgument={props.onOpenArgument}
           onFocusSection={props.onFocusSection}
+          onOpenMap={props.onOpenMap}
+          physicalSummary={props.physicalSummary}
+          weightLens={props.weightLens}
+          onWeightLensChange={props.onWeightLensChange}
+          onOpenBackground={props.onOpenBackground}
+          onOpenTidbit={props.onOpenTidbit}
+          onOpenHalacha={props.onOpenHalacha}
+          onOpenStory={props.onOpenStory}
           geography={props.geography}
         />
       </div>

@@ -1,3 +1,4 @@
+import { mergedClasses } from './columns';
 import type { DafOptions } from './options';
 import type { Amud } from './types';
 
@@ -21,6 +22,7 @@ function computeCssVars(opts: DafOptions, amud: Amud): Record<string, string> {
     '--daf-content-width': `${opts.contentWidth}px`,
     '--daf-side-percent': `${sidePercent}%`,
     '--daf-halfway-percent': `${halfwayPercent}%`,
+    '--daf-halfway-frac': `${opts.halfway}`,
     '--daf-remainder-percent': `${remainderPercent}%`,
     '--daf-padding-vertical': `${opts.padding.vertical}px`,
     '--daf-padding-horizontal': `${opts.padding.horizontal}px`,
@@ -50,15 +52,20 @@ function makeHost(opts: DafOptions, amud: Amud, extraVars: Record<string, string
   return host;
 }
 
-function makeSideColumn(which: 'inner' | 'outer', html: string): HTMLDivElement {
+function makeSideColumn(
+  which: 'inner' | 'outer',
+  html: string,
+  hasEnd = true,
+  amud: Amud = 'a',
+): HTMLDivElement {
   const col = document.createElement('div');
-  col.className = `daf-${which}`;
+  col.className = `daf-${which}${mergedClasses(which, amud, hasEnd && html.includes('daf-img'))}`;
   const start = document.createElement('div');
   start.className = 'daf-spacer daf-start';
   const mid = document.createElement('div');
   mid.className = 'daf-spacer daf-mid';
   const end = document.createElement('div');
-  end.className = 'daf-spacer daf-end';
+  end.className = hasEnd ? 'daf-spacer daf-end' : 'daf-spacer daf-end daf-empty';
   const text = document.createElement('div');
   text.className = 'daf-text';
   const span = document.createElement('span');
@@ -90,6 +97,16 @@ function makeMainColumn(html: string): { col: HTMLDivElement; text: HTMLSpanElem
   col.appendChild(outerMid);
   col.appendChild(text);
   return { col, text: span };
+}
+
+/** A floated image can hang below the last line of text; the span's own box
+ *  does not include it, so the column height has to count it separately. */
+function lowestImageBottom(root: HTMLElement): number {
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const img of root.querySelectorAll('img')) {
+    bottom = Math.max(bottom, img.getBoundingClientRect().bottom);
+  }
+  return bottom;
 }
 
 export interface CommentaryMeasure {
@@ -128,7 +145,7 @@ export type CommentaryException = 'none' | 'short' | 'other';
  *
  *   exception    — see CommentaryException. Default 'none'.
  */
-export function measureCommentary(params: {
+export interface SideParams {
   which: 'inner' | 'outer';
   html: string;
   options: DafOptions;
@@ -137,11 +154,10 @@ export function measureCommentary(params: {
   narrowBudget: number;
   endBudget: number;
   exception?: CommentaryException;
-}): CommentaryMeasure {
-  if (!params.html || typeof document === 'undefined') {
-    return { totalHeight: 0, narrowUsed: 0, endUsed: 0 };
-  }
+}
 
+/** Build the hidden host for one side column, with the given budgets, and attach it. */
+function mountSide(params: SideParams) {
   const midHeight = Number.isFinite(params.narrowBudget) ? Math.max(0, params.narrowBudget) : 99999;
   const endHeight = Number.isFinite(params.endBudget) ? Math.max(0, params.endBudget) : 99999;
 
@@ -167,20 +183,61 @@ export function measureCommentary(params: {
   };
 
   const host = makeHost(params.options, params.amud, vars);
-  const col = makeSideColumn(params.which, params.html);
+  const col = makeSideColumn(params.which, params.html, endHeight > 0, params.amud);
   host.appendChild(col);
   document.body.appendChild(host);
+  return { host, col, midHeight, endHeight };
+}
+
+export function measureCommentary(params: SideParams): CommentaryMeasure {
+  if (!params.html || typeof document === 'undefined') {
+    return { totalHeight: 0, narrowUsed: 0, endUsed: 0 };
+  }
+  const { host, col, midHeight, endHeight } = mountSide(params);
 
   const span = col.querySelector('.daf-text span') as HTMLSpanElement;
   const textRect = span.getBoundingClientRect();
   const hostRect = host.getBoundingClientRect();
-  const totalHeight = textRect.bottom - hostRect.top;
+  const totalHeight = Math.max(textRect.bottom, lowestImageBottom(span)) - hostRect.top;
 
   host.remove();
 
   const narrowUsed = Math.max(0, Math.min(totalHeight - params.startHeight, midHeight));
   const endUsed = Math.max(0, Math.min(totalHeight - params.startHeight - midHeight, endHeight));
   return { totalHeight, narrowUsed, endUsed };
+}
+
+export interface ImageLanding {
+  /** The picture's anchor sits below the narrow strip (or in a top area an exception frees up). */
+  wide: boolean;
+  /** How far below its anchor the picture ended up, in pixels. */
+  drop: number;
+}
+
+/**
+ * Where each sized diagram (`data-i`) goes in a side column laid out with the
+ * final spacer heights. The anchor marker, not the picture, says which part of
+ * the column the picture belongs in: a picture pushed down because it is too
+ * big would otherwise look like it belonged in the wide part.
+ */
+export function imageLandings(params: SideParams): Map<number, ImageLanding> {
+  const out = new Map<number, ImageLanding>();
+  if (!params.html || typeof document === 'undefined' || !params.html.includes('daf-img')) {
+    return out;
+  }
+  const { host, col, midHeight } = mountSide(params);
+  const hostTop = host.getBoundingClientRect().top;
+  const narrowEnd = params.startHeight + midHeight;
+  for (const img of col.querySelectorAll('.daf-text img.daf-img')) {
+    const i = Number((img as HTMLElement).dataset.i);
+    const anchor = col.querySelector(`.daf-img-anchor[data-i="${i}"]`);
+    const imgTop = img.getBoundingClientRect().top - hostTop;
+    const anchorTop = (anchor ?? img).getBoundingClientRect().top - hostTop;
+    const inTop = (params.exception ?? 'none') === 'other' && anchorTop < params.startHeight;
+    out.set(i, { wide: inTop || anchorTop >= narrowEnd - 1, drop: imgTop - anchorTop });
+  }
+  host.remove();
+  return out;
 }
 
 /**
@@ -228,7 +285,7 @@ export function measureMainBottom(params: {
 
   const textRect = text.getBoundingClientRect();
   const hostRect = host.getBoundingClientRect();
-  const mainBottom = textRect.bottom - hostRect.top;
+  const mainBottom = Math.max(textRect.bottom, lowestImageBottom(text)) - hostRect.top;
 
   host.remove();
   return mainBottom;

@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
 import { AiStatusBanner } from '@corpus/ui/AiStatusBanner';
 import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
 import { BidiText } from '@corpus/ui/BidiText';
@@ -10,37 +11,185 @@ import { clusterByLine, MarginPod } from '@corpus/ui/MarginPod';
 import { PageNavigation } from '@corpus/ui/PageNavigation';
 import { Pill, PillRow } from '@corpus/ui/Pill';
 import { ReaderHeader } from '@corpus/ui/ReaderHeader';
+import { createResource } from '@corpus/ui/resource';
 import { Select } from '@corpus/ui/Select';
 import { SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
+import {
+  countsEnabled,
+  resourceOutcome,
+  setCountsEnabled,
+  startStudy,
+  watchStudy,
+} from '@corpus/ui/studyMetrics';
 import { ToolbarMenu } from '@corpus/ui/ToolbarMenu';
+import { TourBanner } from '@corpus/ui/TourBanner';
+import type { TourSeen } from '@corpus/ui/TourCoach';
+import type { JSX } from '@solidjs/web';
 import {
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   For,
-  type JSX,
+  flush,
+  Match,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
+  Switch,
+  untrack,
 } from 'solid-js';
-import { BOOKS, SECTIONS, type Section } from '../lib/books.ts';
-import { formatGeneratedText, generatedTextFor } from '../lib/displayText';
+import { BOOKS, isBook, SECTIONS, type Section } from '../lib/books.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
-import type { ParshaFlowSection, ParshaStudy, WeeklyParsha } from '../lib/parsha.ts';
+import {
+  type ParshaFlowSection,
+  type ParshaStudy,
+  parshaQuery,
+  type WeeklyParsha,
+} from '../lib/parsha.ts';
+import { proseIn, proseText } from '../lib/prose';
+import { alignHref, changelogHref, chapterHref, pageHref } from '../lib/routes.ts';
 import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts';
+import {
+  type BookNotes,
+  type BookWords,
+  entryBucket,
+  type Lemma,
+  type LemmaIndex,
+  marksForVerse,
+  markVerseHtml,
+  noteFor,
+  PLACES_SHOWN,
+  pairForm,
+  type RootFact,
+  rootFact,
+  shortPlace,
+  uniquePlaces,
+  type WordEntryDetail,
+  type WordSource,
+  wordMeaning,
+} from '../lib/wordLens.ts';
 import { ChapterLoadProgress } from './ChapterLoadProgress.tsx';
 import { reportLoad, resetChapterLoad } from './chapterLoad.ts';
+import { currentChapter, currentReference } from './currentContent';
 import { Inspector } from './Inspector.tsx';
-import { t } from './i18n';
+import {
+  morePlacesLabel,
+  rootFactLabel,
+  sourceCountLabel,
+  sourcesButtonName,
+  t,
+  usesInTanach,
+} from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
+import { goTo } from './navigate.ts';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
+import { RelatedWord } from './RelatedWord.tsx';
+import { FEATURED_CHAPTER, setTourReader, setTourSeen } from './tutorial.ts';
 
 const SECTION_HE: Record<Section, string> = {
   Torah: 'תורה',
   "Nevi'im": 'נביאים',
   Ketuvim: 'כתובים',
 };
+
+/**
+ * The card's line about a word's root, in the reader's language. A root's
+ * count is worded like the word's own count in the row above it, so the reader
+ * compares the two at a glance.
+ */
+function RootFactText(props: { fact: RootFact; lang: 'en' | 'he' }) {
+  const counted = () => {
+    const f = props.fact;
+    return (f.kind === 'rare' || f.kind === 'common') && f.root && f.uses !== undefined
+      ? { root: f.root, uses: usesInTanach(f.uses, props.lang) }
+      : null;
+  };
+  const related = () => {
+    const f = props.fact;
+    return f.kind === 'form' && f.related ? f.related : null;
+  };
+  return (
+    <Switch>
+      <Match when={props.fact.kind === 'rare' || props.fact.kind === 'common'}>
+        <Show when={counted()}>
+          {(root) => (
+            <>
+              <span class="lens-root" dir="rtl" lang="he">
+                {root().root}
+              </span>
+              {' · '}
+              {root().uses}
+              {' · '}
+            </>
+          )}
+        </Show>
+        <Show when={props.fact.kind === 'rare'} fallback={t('lensRootCommon', props.lang)}>
+          <b>{t('lensRootRare', props.lang)}</b>
+        </Show>
+      </Match>
+      <Match when={props.fact.kind === 'form'}>
+        <Show when={related()} fallback={t('lensFormOfCommon', props.lang)}>
+          {(word) => (
+            <>
+              {t('lensFormOf', props.lang)} <RelatedWord text={word()} />
+            </>
+          )}
+        </Show>
+      </Match>
+      <Match when={props.fact.kind === 'unclear'}>{t('lensRootUnclear', props.lang)}</Match>
+      <Match when={props.fact.kind === 'name'}>{t('lensKindName', props.lang)}</Match>
+    </Switch>
+  );
+}
+
+/** The related word a checked entry names for a rare word from a common root. */
+function relatedWord(lemma: Lemma): string | undefined {
+  const fact = rootFact(lemma);
+  return fact?.kind === 'common' ? fact.related : undefined;
+}
+
+/** The quotes behind a card, folded into one line until the reader asks for them. */
+function WordSources(props: {
+  sources: WordSource[];
+  /** The verse note and the word entry each have their own sources. */
+  part: 'note' | 'entry';
+  lang: 'en' | 'he';
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Show when={props.sources.length > 0}>
+      <button
+        type="button"
+        class="lens-sources-toggle"
+        dir={props.lang === 'he' ? 'rtl' : 'ltr'}
+        lang={props.lang}
+        aria-expanded={props.open ? 'true' : 'false'}
+        aria-label={sourcesButtonName(props.part, props.sources.length, props.lang)}
+        onClick={props.onToggle}
+      >
+        {sourceCountLabel(props.sources.length, props.lang)}
+      </button>
+      <Show when={props.open}>
+        <For each={props.sources}>
+          {(src) => (
+            <div class="lens-src">
+              <div class="lens-src-ref" dir="ltr">
+                {src.ref}
+              </div>
+              <div class="lens-src-says" dir="ltr" lang="en">
+                <BidiText text={proseText(src.says, 'en')} />
+              </div>
+              <div class="lens-src-quote" dir="rtl">
+                {src.quote}
+              </div>
+            </div>
+          )}
+        </For>
+      </Show>
+    </Show>
+  );
+}
 
 interface Verse {
   n: number;
@@ -110,7 +259,16 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function buildParagraphs(verses: Verse[], nikud: boolean, labels?: Map<number, string>): string[] {
+function buildParagraphs(
+  verses: Verse[],
+  nikud: boolean,
+  labels?: Map<number, string>,
+  words?: {
+    data: BookWords | null | undefined;
+    notes: BookNotes | null | undefined;
+    chapter: number;
+  },
+): string[] {
   let joined = verses
     .map((v) => {
       const label = labels?.get(v.n);
@@ -118,7 +276,7 @@ function buildParagraphs(verses: Verse[], nikud: boolean, labels?: Map<number, s
       // point (.evt-pt); the label itself is positioned in the margin by App.
       const cls = label ? 'vnum evt-pt' : 'vnum';
       const attrs = label ? ` data-v="${v.n}" data-label="${escapeHtml(label)}"` : '';
-      return `<span class="vtext" data-vn="${v.n}"><span class="${cls}"${attrs}>${hebrewNumeral(v.n)}</span> ${v.he}</span>`;
+      return `<span class="vtext" data-vn="${v.n}"><span class="${cls}"${attrs}>${hebrewNumeral(v.n)}</span> ${markVerseHtml(v.he, marksForVerse(words?.data, words?.chapter ?? 0, v.n), words?.notes?.notes[`${words.chapter}:${v.n}`])}</span>`;
     })
     .join(' ');
   joined = joined
@@ -144,21 +302,33 @@ interface Loc {
   lang: 'en' | 'he';
 }
 
-function readUrl(): Loc {
-  const p = new URLSearchParams(window.location.search);
-  const book = p.get('book') ?? 'Genesis';
-  const chapter = Number(p.get('chapter') ?? '1') || 1;
+/** The reader's place and options from its address: the book and chapter from
+ *  the path, the options from the query string. An unknown book opens Genesis,
+ *  and a chapter that is not a whole number opens chapter 1. */
+function readLoc(book: string | undefined, chapter: string | undefined, search: string): Loc {
+  const p = new URLSearchParams(search);
+  const n = Number(chapter);
   // Mikraot Gedolot is hidden for now — force the default scroll view.
   const view: View = 'scroll';
   const nikud = p.get('nikud') !== '0';
   const lang: 'en' | 'he' = p.get('lang') === 'he' ? 'he' : 'en';
   return {
-    book: BOOKS.some((b) => b.name === book) ? book : 'Genesis',
-    chapter,
+    book: book && isBook(book) ? book : 'Genesis',
+    chapter: Number.isInteger(n) && n >= 1 ? n : 1,
     view,
     nikud,
     lang,
   };
+}
+
+/** The reader's address for a place and its options: /chapter/Genesis/1?lang=he. */
+function readerHref(l: Loc): string {
+  const p = new URLSearchParams();
+  if (l.view === 'mikraot') p.set('view', 'mikraot');
+  if (!l.nikud) p.set('nikud', '0');
+  if (l.lang === 'he') p.set('lang', 'he');
+  const query = p.toString();
+  return `${chapterHref(l.book, l.chapter)}${query ? `?${query}` : ''}`;
 }
 
 async function fetchChapter(loc: { book: string; chapter: number }): Promise<Chapter> {
@@ -189,11 +359,18 @@ function inIsrael(): boolean {
 }
 
 async function fetchParsha(): Promise<WeeklyParsha | null> {
+  const controller = new AbortController();
+  // The calendar must not hold the initial chapter load indefinitely.
+  const deadline = setTimeout(() => controller.abort(), 5_000);
   try {
-    const res = await fetch(`/api/parsha?loc=${inIsrael() ? 'israel' : 'diaspora'}`);
+    const res = await fetch(`/api/parsha?loc=${inIsrael() ? 'israel' : 'diaspora'}`, {
+      signal: controller.signal,
+    });
     return res.ok ? ((await res.json()) as WeeklyParsha) : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(deadline);
   }
 }
 
@@ -255,11 +432,39 @@ async function fetchEvents(loc: { book: string; chapter: number }): Promise<Even
   }
 }
 
-export function App(): JSX.Element {
-  const [loc, setLoc] = createSignal(readUrl());
-  createEffect(() => {
-    document.documentElement.lang = loc().lang;
-    document.documentElement.dir = loc().lang === 'he' ? 'rtl' : 'ltr';
+export interface AppProps {
+  /** The chapter the address names (/chapter/<Book>/<chapter>), from the router. */
+  routeBook?: string;
+  routeChapter?: string;
+  /** The address's query string, which carries the reader's options (?lang=he). */
+  routeSearch?: string;
+  /** The guided tour's reader: pinned to its chapter (the address is left
+   *  alone), reporting what is open to the coach laid over it. */
+  tour?: boolean;
+}
+
+export function App(props: AppProps = {}): JSX.Element {
+  // The place the address names when the reader opens. Later address changes
+  // (back, forward, a link) reach the reader through the effect further down.
+  const routeBook = untrack(() => props.routeBook);
+  const [loc, setLoc] = createSignal(
+    readLoc(
+      routeBook,
+      untrack(() => props.routeChapter),
+      untrack(() => props.routeSearch) ?? window.location.search,
+    ),
+  );
+  createEffect(
+    () => loc().lang,
+    (lang) => {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+    },
+  );
+  // The other pages set their own direction, so leave the page as it loaded.
+  onCleanup(() => {
+    document.documentElement.lang = 'en';
+    document.documentElement.removeAttribute('dir');
   });
   // The verse RANGE the parsha drawer is pointing at (a flow move, a landmark,
   // or an "Open in the text" jump — a single verse is a degenerate range). The
@@ -275,28 +480,102 @@ export function App(): JSX.Element {
   // stands in for the selected move's highlight; leaving restores the selection.
   const [parshaHover, setParshaHover] = createSignal<ParshaFlowSection | null>(null);
 
-  const writeUrl = (l: Loc) => {
-    const p = new URLSearchParams({ book: l.book, chapter: String(l.chapter) });
-    if (l.view === 'mikraot') p.set('view', 'mikraot');
-    if (!l.nikud) p.set('nikud', '0');
-    if (l.lang === 'he') p.set('lang', 'he');
-    window.history.pushState(null, '', `?${p.toString()}`);
+  // A verse to bring into view and highlight for a few seconds, once its
+  // chapter is on screen: where the week's portion starts, or a place named in
+  // a word card.
+  const [jumpTo, setJumpTo] = createSignal<{ book: string; chapter: number; verse: number } | null>(
+    null,
+  );
+  // A portion often starts partway through a chapter, below the end of last
+  // week's. One that starts at verse 1 needs no scrolling.
+  const jumpToPortion = (weekly: WeeklyParsha) =>
+    setJumpTo(
+      weekly.startVerse > 1
+        ? { book: weekly.book, chapter: weekly.chapter, verse: weekly.startVerse }
+        : null,
+    );
+
+  // A bare visit (no chapter in the address) waits for this week's portion
+  // unless the reader chooses a passage.
+  const [awaitingDefault, setAwaitingDefault] = createSignal(!routeBook);
+  // Puts the place and options in the address, as a new history entry, so Back
+  // returns to the previous chapter. Takes the new place as an argument: a
+  // signal read right after its write still returns the old value until Solid
+  // flushes.
+  const syncUrl = (l: Loc, options: { replace?: boolean } = {}) => {
+    // On the tour the address stays /tutorial whatever the reader shows.
+    if (props.tour) return;
+    const to = readerHref(l);
+    if (to === `${window.location.pathname}${window.location.search}`) return;
+    goTo(to, { ...options, scroll: false });
   };
   const update = (patch: Partial<Loc>, scroll = false) => {
     const next = { ...loc(), ...patch };
-    writeUrl(next);
+    if (patch.book !== undefined || patch.chapter !== undefined) setAwaitingDefault(false);
     setLoc(next);
+    syncUrl(next);
     if (scroll) window.scrollTo(0, 0);
   };
+  // The reader follows the address: back, forward and links change it, and
+  // choosing a passage goes through it too (syncUrl). An unknown book or a
+  // chapter that is not a whole number corrects the address.
+  createEffect(
+    () => [props.routeBook, props.routeChapter, props.routeSearch] as const,
+    ([book, chapter, search]) => {
+      if (!book) return;
+      const next = readLoc(book, chapter, search ?? window.location.search);
+      const cur = untrack(loc);
+      const moved = next.book !== cur.book || next.chapter !== cur.chapter;
+      if (moved) setAwaitingDefault(false);
+      if (moved || next.nikud !== cur.nikud || next.lang !== cur.lang) setLoc(next);
+      if (next.book !== book || String(next.chapter) !== chapter) {
+        syncUrl(next, { replace: true });
+      }
+    },
+  );
 
-  const chapterKey = createMemo(() => ({ book: loc().book, chapter: loc().chapter }), undefined, {
-    equals: (a, b) => a.book === b.book && a.chapter === b.chapter,
-  });
+  const chapterKey = createMemo(
+    () => (awaitingDefault() ? false : { book: loc().book, chapter: loc().chapter }),
+    {
+      equals: (a, b) => a === b || (!!a && !!b && a.book === b.book && a.chapter === b.chapter),
+    },
+  );
   const [data, { refetch: retryText }] = createResource(chapterKey, (key) =>
     fetchChapter(key).catch(() => null),
   );
+  let nextTarget: number | undefined;
+  watchStudy(
+    chapterKey,
+    (target) => {
+      const isNext = nextTarget === target.chapter;
+      nextTarget = undefined;
+      return isNext ? 'next' : 'reader';
+    },
+    () => resourceOutcome(data, (ch) => ch.verses.length > 0),
+  );
+  const goNext = (book: string, chapter: number) => {
+    nextTarget = chapter;
+    goto(book, chapter);
+  };
   const [events] = createResource(chapterKey, fetchEvents);
   const [parsha] = createResource(fetchParsha);
+  createEffect(
+    () => (!awaitingDefault() || parsha.loading ? null : { weekly: parsha() }),
+    (ready) => {
+      if (!ready) return;
+      const weekly = ready.weekly;
+      if (weekly) {
+        const next = { ...loc(), book: weekly.book, chapter: weekly.chapter };
+        setLoc(next);
+        // Replace, not push: Back should leave the site, not return to a blank default.
+        syncUrl(next, { replace: true });
+        jumpToPortion(weekly);
+      }
+      // If the calendar is unreachable we fall back to Genesis 1, and the
+      // address stays bare so a reload tries the week's portion again.
+      setAwaitingDefault(false);
+    },
+  );
   const [sourcesIndex] = createResource(chapterKey, async (k) => {
     try {
       const res = await fetch(`/api/sources-index/${encodeURIComponent(k.book)}/${k.chapter}`);
@@ -305,11 +584,67 @@ export function App(): JSX.Element {
       return null;
     }
   });
+  // Word lens: which words in this book are rare, and (on first tap) what each is.
+  const [bookWords] = createResource(
+    () => loc().book,
+    async (book) => {
+      try {
+        const res = await fetch(`/words/${encodeURIComponent(book)}.json`);
+        return res.ok ? ((await res.json()) as BookWords) : null;
+      } catch {
+        return null;
+      }
+    },
+  );
+  const [bookNotes] = createResource(
+    () => loc().book,
+    async (book) => {
+      try {
+        const res = await fetch(`/words/notes/${encodeURIComponent(book)}.json`);
+        return res.ok ? ((await res.json()) as BookNotes) : null;
+      } catch {
+        return null;
+      }
+    },
+  );
+  const [lens, setLens] = createSignal<{
+    lemma: string;
+    letters: string;
+    k: number;
+    verse: number;
+    /** 'k' when the tapped word is a written form (ketiv), 'q' a read form (qere). */
+    form: 'k' | 'q' | null;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [lemmaIndex] = createResource(
+    () => (lens()?.lemma ? true : null),
+    async () => {
+      try {
+        const res = await fetch('/words/index.json');
+        return res.ok ? ((await res.json()) as LemmaIndex) : null;
+      } catch {
+        return null;
+      }
+    },
+  );
+  const [entryDetails] = createResource(
+    () => {
+      const key = lens()?.lemma;
+      return key && lemmaIndex()?.[key]?.e ? entryBucket(key) : null;
+    },
+    async (bucket) => {
+      try {
+        const res = await fetch(`/words/entries/${bucket}.json`);
+        return res.ok ? ((await res.json()) as Record<string, WordEntryDetail>) : null;
+      } catch {
+        return null;
+      }
+    },
+  );
   const richSet = createMemo(
     () => new Set((sourcesIndex()?.verses ?? []).filter((v) => v.rich).map((v) => v.verse)),
   );
-
-  window.addEventListener('popstate', () => setLoc(readUrl()));
 
   const goto = (book: string, chapter: number) => update({ book, chapter }, true);
 
@@ -317,9 +652,13 @@ export function App(): JSX.Element {
     const ch = data();
     if (!ch) return [];
     const labels = new Map(
-      (events() ?? []).map((s) => [s.verse, generatedTextFor(loc().lang, s.en, s.he)] as const),
+      (events() ?? []).map((s) => [s.verse, proseIn(loc().lang, s.en, s.he)] as const),
     );
-    return buildParagraphs(ch.verses, loc().nikud, labels);
+    return buildParagraphs(ch.verses, loc().nikud, labels, {
+      data: bookWords(),
+      notes: bookNotes(),
+      chapter: loc().chapter,
+    });
   });
 
   // Margin anchors: measure each section-start verse number (.evt-pt) and pin its
@@ -428,22 +767,26 @@ export function App(): JSX.Element {
     );
   };
 
-  onMount(() => {
+  onSettled(() => {
     window.addEventListener('resize', bumpReflow);
     document.fonts?.ready.then(bumpReflow);
-    onCleanup(() => window.removeEventListener('resize', bumpReflow));
+    return () => window.removeEventListener('resize', bumpReflow);
   });
 
-  createEffect(() => {
-    // dependencies that change the layout of .evt-pt points
-    paragraphs();
-    reflow();
-    loc().view;
-    loc().nikud;
-    richSet();
-    sourcesIndex();
-    requestAnimationFrame(() => requestAnimationFrame(measure));
-  });
+  createEffect(
+    () => {
+      // dependencies that change the layout of .evt-pt points
+      paragraphs();
+      reflow();
+      loc().view;
+      loc().nikud;
+      richSet();
+      sourcesIndex();
+    },
+    () => {
+      requestAnimationFrame(() => requestAnimationFrame(measure));
+    },
+  );
 
   // Section note popover: clicking a margin anchor opens a short p'shat note for
   // that section's verse range (start..next section - 1).
@@ -470,8 +813,7 @@ export function App(): JSX.Element {
     const res = await fetch(url);
     return res.ok ? ((await res.json()) as SectionNote) : null;
   });
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     setSelected(null);
   });
 
@@ -505,7 +847,7 @@ export function App(): JSX.Element {
     const ctx = (g.anchorNode?.parentElement?.textContent ?? '').replace(/\s+/g, ' ').trim();
     setWordSel({ he: text, ctx, x: r.left + r.width / 2, y: r.bottom });
   };
-  onMount(() => {
+  onSettled(() => {
     const clear = () => setWordSel(null);
     window.addEventListener('scroll', clear, { passive: true });
     // Dismiss the gloss popup on click-away or Escape. A fresh selection still
@@ -514,21 +856,25 @@ export function App(): JSX.Element {
     const onPointerDown = (e: MouseEvent) => {
       if ((e.target as HTMLElement | null)?.closest('.xlate-pop')) return;
       setWordSel(null);
+      if (!(e.target as HTMLElement | null)?.closest('.rw, .lens-card')) setLens(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setWordSel(null);
+      if (e.key === 'Escape') {
+        setWordSel(null);
+        setLens(null);
+      }
     };
     window.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKey);
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('scroll', clear);
       window.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKey);
-    });
+    };
   });
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     setWordSel(null);
+    setLens(null);
   });
 
   // Marked verses are painted as one continuous block per run of consecutive
@@ -590,56 +936,31 @@ export function App(): JSX.Element {
         }
       : null;
   };
-  // Highlight the relevant verses: a section's range (note popover), the single
-  // verse whose source drawer is open (rishonim / gemara / midrash), the
-  // verse(s) a clicked Geography place is named in, or the parsha drawer's
-  // selected (or hovered) move.
-  createEffect(() => {
-    const sel = selected();
-    const src = source();
-    const hovered = iconHoverVerse();
-    const pv = new Set(placeVerses());
-    const focus = hoveredFocus() ?? parshaFocus();
-    paragraphs();
-    reflow();
-    requestAnimationFrame(() => {
-      if (!scrollBand) return;
-      scrollBand.querySelectorAll('.vtext.hl').forEach((e) => {
-        e.classList.remove('hl');
-      });
-      scrollBand.querySelectorAll<HTMLElement>('.vtext').forEach((e) => {
-        const vn = Number(e.dataset.vn);
-        const inNote = sel && vn >= sel.start && vn <= sel.end;
-        const inSource = src && vn === src.verse;
-        const inIconHover = vn === hovered;
-        const chapterNow = loc().chapter;
-        const inParshaFocus =
-          focus &&
-          focus.book === loc().book &&
-          chapterNow >= focus.startChapter &&
-          chapterNow <= focus.endChapter &&
-          vn >= (chapterNow === focus.startChapter ? focus.startVerse : 1) &&
-          (chapterNow === focus.endChapter ? vn <= focus.endVerse : true);
-        if (inNote || inSource || inIconHover || inParshaFocus || pv.has(vn)) e.classList.add('hl');
-      });
-      paintVerseHighlights();
-    });
-  });
 
-  createEffect(() => {
-    const focus = parshaFocus();
-    const chapter = data();
-    paragraphs();
-    if (!focus || !chapter || focus.book !== chapter.book || focus.startChapter !== chapter.chapter)
-      return;
-    requestAnimationFrame(() =>
+  createEffect(
+    () => {
+      const focus = parshaFocus();
+      const chapter = data();
+      paragraphs();
+      return { focus, chapter };
+    },
+    ({ focus, chapter }) => {
+      if (
+        !focus ||
+        !chapter ||
+        focus.book !== chapter.book ||
+        focus.startChapter !== chapter.chapter
+      )
+        return;
       requestAnimationFrame(() =>
-        scrollBand
-          ?.querySelector(`.vtext[data-vn="${focus.startVerse}"]`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-      ),
-    );
-  });
+        requestAnimationFrame(() =>
+          scrollBand
+            ?.querySelector(`.vtext[data-vn="${focus.startVerse}"]`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        ),
+      );
+    },
+  );
 
   // Verse-sources drawer: shows ONE source kind at a time (rishonim / gemara /
   // midrash) for the selected verse. Switching verse or kind remounts the panel
@@ -647,6 +968,30 @@ export function App(): JSX.Element {
   const [source, setSource] = createSignal<{ verse: number; kind: SourceKind } | null>(null);
   const openSource = (verse: number, kind: SourceKind) => setSource({ verse, kind });
   const onTextClick = (e: MouseEvent) => {
+    const rw = (e.target as HTMLElement).closest<HTMLElement>('.rw');
+    if (rw?.dataset.w) {
+      const r = rw.getBoundingClientRect();
+      const vn = Number((rw.closest('.vtext') as HTMLElement | null)?.dataset.vn);
+      startStudy('word-lens')('opened');
+      // Sefaria wraps a written form, a read form, and a pair printed as one word.
+      const shown = rw.closest('.mam-kq-k')
+        ? 'k'
+        : rw.closest('.mam-kq-q')
+          ? 'q'
+          : rw.closest('.mam-kq-trivial')
+            ? 'joined'
+            : null;
+      setLens({
+        lemma: rw.dataset.lemma ?? '',
+        letters: rw.dataset.w,
+        k: Number(rw.dataset.k) || 1,
+        verse: vn,
+        form: pairForm(shown, rw.dataset.kq),
+        x: r.left + r.width / 2,
+        y: r.bottom,
+      });
+      return;
+    }
     const num = (e.target as HTMLElement).closest('.vnum');
     if (!num) return;
     const vt = num.closest('.vtext') as HTMLElement | null;
@@ -687,6 +1032,30 @@ export function App(): JSX.Element {
     const res = await fetch(`/api/midrash/${encodeURIComponent(k.book)}/${k.chapter}/${k.verse}`);
     return res.ok ? ((await res.json()) as GemaraResp) : null;
   });
+  watchStudy(
+    source,
+    (s) => s.kind,
+    () => {
+      switch (source()?.kind) {
+        case 'rishonim':
+          return resourceOutcome(commentary, (v) => v.commentaries.length > 0);
+        case 'gemara':
+          return resourceOutcome(gemara, (v) => v.passages.length > 0);
+        case 'midrash':
+          return resourceOutcome(midrash, (v) => v.passages.length > 0);
+      }
+    },
+  );
+  watchStudy(
+    selected,
+    () => 'note',
+    () => resourceOutcome(note),
+  );
+  watchStudy(
+    wordSel,
+    () => 'translation',
+    () => resourceOutcome(translation, Boolean),
+  );
   const [sourceQuestion, { refetch: retrySourceQuestion }] = createResource(
     () => {
       const s = source();
@@ -712,8 +1081,7 @@ export function App(): JSX.Element {
       };
     },
   );
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     setSource(null);
   });
 
@@ -726,6 +1094,47 @@ export function App(): JSX.Element {
   // the one fixed right panel, so it's mutually exclusive with the pills and
   // the verse-source drawer.
   const [inspectOpen, setInspectOpen] = createSignal(false);
+
+  // The guided tour only: tell the coach what the reader has open, so it can
+  // tell when they have done what a step asks, and let it clear the page
+  // between steps.
+  createEffect(
+    (): TourSeen | null => {
+      if (!props.tour) return null;
+      return {
+        popup: lens() ? 'word' : wordSel() ? 'translation' : null,
+        note: source()?.kind ?? (selected() ? 'section' : perekPill()),
+      };
+    },
+    (seen) => {
+      if (seen) setTourSeen(seen);
+    },
+  );
+  onSettled(() => {
+    if (!props.tour) return;
+    setTourReader({
+      clear: () => {
+        setLens(null);
+        setWordSel(null);
+        setSource(null);
+        setSelected(null);
+        setPerekPill(null);
+        setInspectOpen(false);
+        setParshaFocus(null);
+        window.getSelection()?.removeAllRanges();
+        // A tap in an open panel can turn to another chapter. Come back.
+        const here = loc();
+        if (here.book !== FEATURED_CHAPTER.book || here.chapter !== FEATURED_CHAPTER.chapter) {
+          setLoc({ ...here, ...FEATURED_CHAPTER });
+        }
+      },
+    });
+    return () => {
+      setTourReader(null);
+      setTourSeen({ popup: null, note: null });
+    };
+  });
+
   const openPill = (id: PerekPill) => {
     setSource(null);
     setSelected(null);
@@ -771,6 +1180,7 @@ export function App(): JSX.Element {
     setInspectOpen(false);
     const alreadyThere = loc().book === weekly.book && loc().chapter === weekly.chapter;
     goto(weekly.book, weekly.chapter);
+    jumpToPortion(weekly);
     if (alreadyThere) setPerekPill('parsha');
     else queueMicrotask(() => setPerekPill('parsha'));
   };
@@ -795,11 +1205,19 @@ export function App(): JSX.Element {
   };
   const [parshaStudy] = createResource(
     () => (perekPill() === 'parsha' && parsha() ? parsha()?.ref : undefined),
-    () => fetchPill<ParshaStudy>(`/api/parsha-study?loc=${inIsrael() ? 'israel' : 'diaspora'}`),
+    (ref) =>
+      fetchPill<ParshaStudy>(
+        `/api/parsha-study?${parshaQuery(inIsrael() ? 'israel' : 'diaspora', ref)}`,
+      ),
   );
   const [geography, { refetch: retryGeography }] = createResource(
     () => (perekPill() === 'geography' ? chapterKey() : undefined),
     (k) => fetchPill<PerekGeography>(`/api/geography/${encodeURIComponent(k.book)}/${k.chapter}`),
+  );
+  watchStudy(
+    perekPill,
+    (p) => p,
+    () => (perekPill() === 'parsha' ? resourceOutcome(parshaStudy) : resourceOutcome(geography)),
   );
   // Drawer copy for a failed pill fetch. "Try reopening" is only honest advice
   // for a transient blip — while AI is paused (banner up), reopening cannot
@@ -811,9 +1229,8 @@ export function App(): JSX.Element {
   // Only the geography for the chapter on screen (createResource retains the
   // previous chapter's value across a refetch).
   const currentGeography = createMemo(() => {
-    if (geography.loading || geography.error) return null;
-    const g = geography();
-    return g && g.book === loc().book && g.chapter === loc().chapter ? g : null;
+    if (geography.error) return null;
+    return currentChapter(geography(), loc().book, loc().chapter);
   });
   // Clicking a Geography place pin highlights the verse(s) it's named in (and
   // scrolls to the first), the way clicking a place works on the Talmud daf.
@@ -833,22 +1250,126 @@ export function App(): JSX.Element {
     setPlaceVerses([]);
     setSelectedPlaceId(undefined);
   };
+  // A place named in a word card ("Isaiah 34:11") opens that verse: switch to
+  // its chapter, scroll to it and keep it highlighted for a few seconds.
+  const openPlace = (ref: string) => {
+    const m = /^(.+) (\d+):(\d+)$/.exec(ref);
+    if (!m || !BOOKS.some((b) => b.name === m[1])) return;
+    const target = { book: m[1], chapter: Number(m[2]), verse: Number(m[3]) };
+    setLens(null);
+    setJumpTo(target);
+    if (target.book !== loc().book || target.chapter !== loc().chapter) {
+      update({ book: target.book, chapter: target.chapter });
+    }
+  };
+  // Once the target chapter is on screen, scroll to the verse. The highlight's
+  // few seconds start then, so a slow chapter still gets them. The text is laid
+  // out again as labels and word notes arrive, so the scroll repeats until the
+  // reader moves the page themselves.
+  let landed: object | null = null;
+  let jumpTimer: ReturnType<typeof setTimeout> | undefined;
+  let readerMoved = false;
+  onSettled(() => {
+    const moved = () => {
+      readerMoved = true;
+    };
+    const signs = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+    for (const sign of signs) window.addEventListener(sign, moved, { passive: true });
+    return () => {
+      clearTimeout(jumpTimer);
+      for (const sign of signs) window.removeEventListener(sign, moved);
+    };
+  });
+  // Leaving for another chapter drops a jump that has not happened yet.
+  createEffect(chapterKey, (key) => {
+    const j = untrack(jumpTo);
+    if (key && j && (key.book !== j.book || key.chapter !== j.chapter)) setJumpTo(null);
+  });
+  createEffect(
+    () => {
+      const j = jumpTo();
+      const chapter = data();
+      paragraphs();
+      return { j, chapter };
+    },
+    ({ j, chapter }) => {
+      if (!j || !chapter || chapter.book !== j.book || chapter.chapter !== j.chapter) return;
+      if (landed !== j) {
+        landed = j;
+        readerMoved = false;
+        clearTimeout(jumpTimer);
+        // Only this jump: a newer one may be waiting for its chapter by then.
+        jumpTimer = setTimeout(() => setJumpTo((cur) => (cur === j ? null : cur)), 6000);
+      }
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (readerMoved || jumpTo() !== j) return;
+          scrollBand
+            ?.querySelector(`.vtext[data-vn="${j.verse}"]`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }),
+      );
+    },
+  );
   // Clear the place highlight when the geography pill closes or the chapter changes.
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     clearPlace();
   });
-  createEffect(() => {
-    if (perekPill() !== 'geography') clearPlace();
+  createEffect(perekPill, (pill) => {
+    if (pill !== 'geography') clearPlace();
   });
   const currentParshaStudy = createMemo(() => {
-    if (parshaStudy.loading || parshaStudy.error) return null;
-    const study = parshaStudy();
-    return study && study.ref === parsha()?.ref ? study : null;
+    if (parshaStudy.error) return null;
+    return currentReference(parshaStudy(), parsha()?.ref);
   });
+  // Highlight the relevant verses: a section's range (note popover), the single
+  // verse whose source drawer is open (rishonim / gemara / midrash), the
+  // verse(s) a clicked Geography place is named in, or the parsha drawer's
+  // selected (or hovered) move. Declared after every signal it reads: the
+  // compute half runs as soon as the effect is created.
+  createEffect(
+    () => {
+      const sel = selected();
+      const src = source();
+      const hovered = iconHoverVerse();
+      const pv = new Set(placeVerses());
+      const focus = hoveredFocus() ?? parshaFocus();
+      const jump = jumpTo();
+      paragraphs();
+      reflow();
+      return { sel, src, hovered, pv, focus, jump };
+    },
+    ({ sel, src, hovered, pv, focus, jump }) => {
+      requestAnimationFrame(() => {
+        if (!scrollBand) return;
+        scrollBand.querySelectorAll('.vtext.hl').forEach((e) => {
+          e.classList.remove('hl');
+        });
+        scrollBand.querySelectorAll<HTMLElement>('.vtext').forEach((e) => {
+          const vn = Number(e.dataset.vn);
+          const inNote = sel && vn >= sel.start && vn <= sel.end;
+          const inSource = src && vn === src.verse;
+          const inIconHover = vn === hovered;
+          const chapterNow = loc().chapter;
+          const inParshaFocus =
+            focus &&
+            focus.book === loc().book &&
+            chapterNow >= focus.startChapter &&
+            chapterNow <= focus.endChapter &&
+            vn >= (chapterNow === focus.startChapter ? focus.startVerse : 1) &&
+            (chapterNow === focus.endChapter ? vn <= focus.endVerse : true);
+          const inJump =
+            jump && jump.book === loc().book && jump.chapter === chapterNow && jump.verse === vn;
+          if (inNote || inSource || inIconHover || inParshaFocus || inJump || pv.has(vn))
+            e.classList.add('hl');
+        });
+        paintVerseHighlights();
+      });
+    },
+  );
   // Opening a verse-source drawer closes any open pill / inspector (one panel).
-  createEffect(() => {
-    if (source()) {
+  createEffect(source, (open) => {
+    if (open) {
       setPerekPill(null);
       setInspectOpen(false);
     }
@@ -857,8 +1378,7 @@ export function App(): JSX.Element {
   // geography / tidbit) — but NOT the parsha drawer, which is parsha-scoped
   // and deliberately navigates the reader across its chapters (a flow move's
   // range highlight) while staying open.
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     setPerekPill((cur) => (cur === 'parsha' ? cur : null));
     setInspectOpen(false);
   });
@@ -868,33 +1388,49 @@ export function App(): JSX.Element {
   // change it runs first and clears the previous chapter's entries); then each
   // piece reports its state. The always-on chapter pieces key by a stable id so
   // they overwrite across chapters.
-  createEffect(() => {
-    chapterKey();
+  createEffect(chapterKey, () => {
     resetChapterLoad();
   });
-  createEffect(() => {
-    if (data.loading) reportLoad('text', 'loadingText', 'loading');
-    else if (data.error || data() === null) reportLoad('text', 'loadingText', 'error');
-    else if (data()) reportLoad('text', 'loadingText', 'ok');
-  });
-  createEffect(() => {
-    if (events.loading) reportLoad('events', 'loadingSections', 'loading');
-    else if (events.error) reportLoad('events', 'loadingSections', 'error');
-    else if (events()) reportLoad('events', 'loadingSections', 'ok');
-  });
-  createEffect(() => {
-    if (sourcesIndex.loading) reportLoad('sources', 'loadingSources', 'loading');
-    else if (sourcesIndex.error) reportLoad('sources', 'loadingSources', 'error');
-    else if (sourcesIndex() !== undefined) reportLoad('sources', 'loadingSources', 'ok');
-  });
+  createEffect(
+    () => {
+      if (data.loading) return 'loading';
+      if (data.error || data() === null) return 'error';
+      return data() ? 'ok' : null;
+    },
+    (status) => {
+      if (status) reportLoad('text', 'loadingText', status);
+    },
+  );
+  createEffect(
+    () => {
+      if (events.loading) return 'loading';
+      if (events.error) return 'error';
+      return events() ? 'ok' : null;
+    },
+    (status) => {
+      if (status) reportLoad('events', 'loadingSections', status);
+    },
+  );
+  createEffect(
+    () => {
+      if (sourcesIndex.loading) return 'loading';
+      if (sourcesIndex.error) return 'error';
+      return sourcesIndex() !== undefined ? 'ok' : null;
+    },
+    (status) => {
+      if (status) reportLoad('sources', 'loadingSources', status);
+    },
+  );
 
   return (
     <div
-      class="app"
-      classList={{
-        'view-scroll': loc().view === 'scroll',
-        'view-mikraot': loc().view === 'mikraot',
-      }}
+      class={[
+        'app',
+        {
+          'view-scroll': loc().view === 'scroll',
+          'view-mikraot': loc().view === 'mikraot',
+        },
+      ]}
     >
       <AiStatusBanner
         lang={() => loc().lang}
@@ -925,18 +1461,36 @@ export function App(): JSX.Element {
               >
                 נִקּוּד
               </Button>
-              <a class="ui-button" href="/usage">
-                {t('usage', loc().lang)}
-              </a>
-              <a class="ui-button" href="/connect">
-                {t('connect', loc().lang)}
-              </a>
               <a
                 class="ui-button"
-                href={`/align?book=${encodeURIComponent(loc().book)}&chapter=${loc().chapter}`}
+                href={`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`}
+                title={t('tour.help.title', loc().lang)}
               >
+                {t('tour.help', loc().lang)}
+              </a>
+              <a class="ui-button" href={`${pageHref('usage')}?lang=${loc().lang}`}>
+                {t('usage', loc().lang)}
+              </a>
+              <a class="ui-button" href={changelogHref(loc().book, loc().chapter, loc().lang)}>
+                {t('changelog', loc().lang)}
+              </a>
+              <a class="ui-button" href={pageHref('connect')}>
+                {t('connect', loc().lang)}
+              </a>
+              <a class="ui-button" href={alignHref(loc().book, loc().chapter)}>
                 {t('align', loc().lang)}
               </a>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={countsEnabled()}
+                  onChange={(e) => {
+                    setCountsEnabled(e.currentTarget.checked);
+                    e.currentTarget.checked = countsEnabled();
+                  }}
+                />{' '}
+                {t('study.allow', loc().lang)}
+              </label>
             </ToolbarMenu>
             <Button active={inspectOpen()} onClick={toggleInspect}>
               {t('inspect', loc().lang)}
@@ -970,7 +1524,7 @@ export function App(): JSX.Element {
           nextLabel={t('next', loc().lang)}
           previousDisabled={loc().chapter <= 1}
           onPrevious={() => goto(loc().book, loc().chapter - 1)}
-          onNext={() => goto(loc().book, loc().chapter + 1)}
+          onNext={() => goNext(loc().book, loc().chapter + 1)}
         >
           <span class="ui-page-number" title={t('chapter', loc().lang)}>
             {loc().lang === 'he' ? hebrewNumeral(loc().chapter) : loc().chapter}
@@ -1002,12 +1556,26 @@ export function App(): JSX.Element {
           book={loc().book}
           chapter={loc().chapter}
           lang={loc().lang}
+          biblicalText={data.error ? null : data()}
           sections={events() ?? []}
           sources={sourcesIndex()?.verses ?? []}
           activeVerse={source()?.verse ?? null}
           activeKind={source()?.kind ?? null}
           onAnchor={(verse) => openSource(verse, 'rishonim')}
           onSource={openSource}
+        />
+      </Show>
+
+      {/* First-visit offer of the guided tour (/tutorial). It sits above the
+          text's own container, not inside it: the margin titles and icons are
+          placed by measuring inside that container. It renders nothing once
+          dismissed, so no wrapper is left behind to shift the page. */}
+      <Show when={!props.tour && loc().view === 'scroll' && data()}>
+        <TourBanner
+          text={t('tour.banner.text', loc().lang)}
+          action={t('tour.banner.action', loc().lang)}
+          dismissLabel={t('tour.banner.dismiss', loc().lang)}
+          href={`${pageHref('tutorial')}${loc().lang === 'he' ? '?lang=he' : ''}`}
         />
       </Show>
 
@@ -1018,7 +1586,11 @@ export function App(): JSX.Element {
             <PillRow>
               <For each={PEREK_PILLS}>
                 {(p) => (
-                  <Pill active={perekPill() === p.id} onClick={() => openPill(p.id)}>
+                  <Pill
+                    active={perekPill() === p.id}
+                    onClick={() => openPill(p.id)}
+                    tour={`pill-${p.id}`}
+                  >
                     {t(p.id, loc().lang)}
                   </Pill>
                 )}
@@ -1043,12 +1615,14 @@ export function App(): JSX.Element {
               {(a) => (
                 <button
                   type="button"
-                  class="evt-margin"
-                  classList={{
-                    'evt-left': a.side === 'left',
-                    'evt-right': a.side === 'right',
-                    active: selected()?.start === Number(a.v),
-                  }}
+                  class={[
+                    'evt-margin',
+                    {
+                      'evt-left': a.side === 'left',
+                      'evt-right': a.side === 'right',
+                      active: selected()?.start === Number(a.v),
+                    },
+                  ]}
                   style={{ top: `${a.top}px`, left: `${a.left}px`, width: `${ANCHOR_W}px` }}
                   data-v={a.v}
                   title={`${a.label} (verse ${a.v})`}
@@ -1088,11 +1662,13 @@ export function App(): JSX.Element {
             <Show when={selected()}>
               {(sel) => (
                 <div
-                  class="note-pop"
-                  classList={{
-                    'note-left': sel().side === 'left',
-                    'note-right': sel().side === 'right',
-                  }}
+                  class={[
+                    'note-pop',
+                    {
+                      'note-left': sel().side === 'left',
+                      'note-right': sel().side === 'right',
+                    },
+                  ]}
                   style={{ top: `${sel().top}px` }}
                 >
                   <button
@@ -1110,7 +1686,7 @@ export function App(): JSX.Element {
                   <Show when={note()}>
                     {(n) => (
                       <p class="note-pop-body" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                        <BidiText text={generatedTextFor(loc().lang, n().en, n().he)} />
+                        <BidiText text={proseIn(loc().lang, n().en, n().he)} />
                       </p>
                     )}
                   </Show>
@@ -1119,7 +1695,7 @@ export function App(): JSX.Element {
             </Show>
             <div class="scroll-caption">
               <span class="he">{ch().heRef}</span>
-              <ChapterFoot ch={ch()} goto={goto} lang={loc().lang} />
+              <ChapterFoot ch={ch()} goNext={goNext} goto={goto} lang={loc().lang} />
             </div>
           </main>
         )}
@@ -1136,12 +1712,190 @@ export function App(): JSX.Element {
               <span class="xlate-en muted">…</span>
             </Show>
             <Show when={!translation.loading}>
-              <span class="xlate-en" classList={{ muted: !translation() && !!aiStatus() }}>
+              <span class={['xlate-en', { muted: !translation() && !!aiStatus() }]}>
                 {translation() ?? (aiStatus() ? 'AI paused' : '—')}
               </span>
             </Show>
           </div>
         )}
+      </Show>
+
+      {/* Word lens card: a checked note on the word (if any), then how rare it is */}
+      <Show when={lens()}>
+        {(l) => {
+          const lemma = () => lemmaIndex()?.[l().lemma];
+          const entry = () => (lemma()?.e ? entryDetails()?.[l().lemma] : undefined);
+          const note = () => noteFor(bookNotes(), loc().chapter, l().verse, l().letters, l().k);
+          // The card element is reused from word to word, so what the reader
+          // unfolded on one word is folded again on the next.
+          const wordKey = () =>
+            `${loc().book} ${loc().chapter}:${l().verse} ${l().letters} ${l().k} ${l().lemma}`;
+          const [noteSourcesOpen, setNoteSourcesOpen] = createSignal(false);
+          const [entrySourcesOpen, setEntrySourcesOpen] = createSignal(false);
+          const [allPlaces, setAllPlaces] = createSignal(false);
+          let placesEl: HTMLElement | undefined;
+          let firstWord = true;
+          createEffect(wordKey, () => {
+            if (firstWord) {
+              firstWord = false;
+              return;
+            }
+            setNoteSourcesOpen(false);
+            setEntrySourcesOpen(false);
+            setAllPlaces(false);
+          });
+          // "and N more" disappears when pressed: hand the focus to the first place it revealed.
+          const showAllPlaces = () => {
+            setAllPlaces(true);
+            // Solid 2 writes the new places to the page on flush.
+            flush();
+            placesEl?.querySelectorAll<HTMLElement>('.lens-place')[PLACES_SHOWN]?.focus();
+          };
+          return (
+            <div
+              class="lens-card"
+              style={{
+                left: `${Math.min(Math.max(l().x, 170), window.innerWidth - 170)}px`,
+                top: `${Math.min(l().y + 8, window.innerHeight * 0.28)}px`,
+              }}
+            >
+              <Show when={note()}>
+                {(n) => (
+                  <div class="lens-note">
+                    <div class="lens-headline">
+                      <BidiText text={proseText(n().headline, 'en')} />
+                    </div>
+                    <p class="lens-body">
+                      <BidiText text={proseText(n().body, 'en')} />
+                    </p>
+                    <WordSources
+                      sources={n().sources}
+                      part="note"
+                      lang={loc().lang}
+                      open={noteSourcesOpen()}
+                      onToggle={() => setNoteSourcesOpen((open) => !open)}
+                    />
+                  </div>
+                )}
+              </Show>
+              <Show when={l().lemma}>
+                <Show when={lemma()} fallback={<span class="lens-muted">…</span>}>
+                  {(m) => {
+                    const places = () => uniquePlaces(m().o);
+                    const shown = () => (allPlaces() ? places() : places().slice(0, PLACES_SHOWN));
+                    const hidden = () => places().length - shown().length;
+                    return (
+                      <div class={{ 'lens-rare': !!note() }}>
+                        <div class="lens-head">
+                          <span class="lens-he" dir="rtl">
+                            {m().h}
+                          </span>
+                          <span class="lens-gloss" dir={m().e ? 'ltr' : undefined} lang="en">
+                            <BidiText text={wordMeaning(m())} />
+                          </span>
+                        </div>
+                        <Show when={m().u || m().a}>
+                          <div class="lens-tags" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                            <Show when={m().u}>
+                              <span class="lens-tag">{t('lensTagUncertain', loc().lang)}</span>
+                            </Show>
+                            <Show when={m().a}>
+                              <span class="lens-tag">{t('lensTagAramaic', loc().lang)}</span>
+                            </Show>
+                          </div>
+                        </Show>
+                        <dl class="lens-facts" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                          <div>
+                            <dt>{t('lensFactWord', loc().lang)}</dt>
+                            <dd>{usesInTanach(m().c, loc().lang)}</dd>
+                          </div>
+                          <Show when={rootFact(m())}>
+                            {(fact) => (
+                              <div>
+                                <dt>{rootFactLabel(fact().kind, loc().lang)}</dt>
+                                <dd>
+                                  <RootFactText fact={fact()} lang={loc().lang} />
+                                </dd>
+                              </div>
+                            )}
+                          </Show>
+                          <Show when={relatedWord(m())}>
+                            {(word) => (
+                              <div>
+                                <dt>{t('lensFactRelated', loc().lang)}</dt>
+                                <dd>
+                                  <RelatedWord text={word()} />
+                                </dd>
+                              </div>
+                            )}
+                          </Show>
+                          <Show when={places().length > 1}>
+                            <div>
+                              <dt>{t('lensFactWhere', loc().lang)}</dt>
+                              <dd class="lens-places" dir="ltr" ref={placesEl}>
+                                <For each={shown()}>
+                                  {(o, i) => (
+                                    <>
+                                      <Show when={i() > 0}> · </Show>
+                                      <button
+                                        type="button"
+                                        class="lens-place"
+                                        title={o}
+                                        onClick={() => openPlace(o)}
+                                      >
+                                        {shortPlace(o)}
+                                      </button>
+                                    </>
+                                  )}
+                                </For>
+                                <Show when={hidden() > 0}>
+                                  {' · '}
+                                  <button type="button" class="lens-more" onClick={showAllPlaces}>
+                                    {morePlacesLabel(hidden(), loc().lang)}
+                                  </button>
+                                </Show>
+                              </dd>
+                            </div>
+                          </Show>
+                        </dl>
+                      </div>
+                    );
+                  }}
+                </Show>
+              </Show>
+              <Show when={l().form}>
+                {(form) => (
+                  <div class="lens-kind">
+                    {t(form() === 'k' ? 'lensWritten' : 'lensRead', loc().lang)}
+                  </div>
+                )}
+              </Show>
+              <Show when={entry()}>
+                {(detail) => (
+                  <div class="lens-note" dir="ltr" lang="en">
+                    <p class="lens-body">
+                      <BidiText text={proseText(detail().summary, 'en')} />
+                    </p>
+                    <Show when={detail().dispute}>
+                      {(dispute) => (
+                        <p class="lens-body">
+                          <BidiText text={proseText(dispute(), 'en')} />
+                        </p>
+                      )}
+                    </Show>
+                    <WordSources
+                      sources={detail().sources}
+                      part="entry"
+                      lang={loc().lang}
+                      open={entrySourcesOpen()}
+                      onToggle={() => setEntrySourcesOpen((open) => !open)}
+                    />
+                  </div>
+                )}
+              </Show>
+            </div>
+          );
+        }}
       </Show>
 
       {/* Inspector drawer (what's cached for this chapter + cost) */}
@@ -1256,7 +2010,10 @@ export function App(): JSX.Element {
                 : `${loc().book} ${loc().chapter}:${s.verse}`
             }
             label={t(s.kind, loc().lang)}
-            onClose={() => setSource(null)}
+            onClose={() => {
+              setSource(null);
+              startStudy('return')('ready');
+            }}
           >
             <Show when={s.kind === 'rishonim'}>
               <Show when={richSet().has(s.verse)}>
@@ -1270,7 +2027,7 @@ export function App(): JSX.Element {
                   <Show when={!synthesis.error && synthesis()}>
                     {(sy) => (
                       <p class="comm-synth-text" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                        <BidiText text={generatedTextFor(loc().lang, sy().en, sy().he)} />
+                        <BidiText text={proseIn(loc().lang, sy().en, sy().he)} />
                       </p>
                     )}
                   </Show>
@@ -1297,7 +2054,11 @@ export function App(): JSX.Element {
                         <SourceCard title={loc().lang === 'he' ? cm.heName : cm.en}>
                           <For each={useEn ? cm.enText : cm.he}>
                             {(seg) => (
-                              <p class="comm-text" dir={useEn ? 'ltr' : 'rtl'} innerHTML={seg} />
+                              <p
+                                class="comm-text"
+                                dir={useEn ? 'ltr' : 'rtl'}
+                                innerHTML={sanitizeHtml(seg)}
+                              />
                             )}
                           </For>
                         </SourceCard>
@@ -1345,7 +2106,7 @@ export function App(): JSX.Element {
                         >
                           {(paragraph) => (
                             <p class="comm-synth-text" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                              <BidiText text={formatGeneratedText(paragraph, loc().lang)} />
+                              <BidiText text={proseText(paragraph, loc().lang)} />
                             </p>
                           )}
                         </For>
@@ -1424,6 +2185,7 @@ function PassageList(props: {
 }
 
 function ChapterFoot(props: {
+  goNext: (book: string, chapter: number) => void;
   ch: Chapter;
   goto: (b: string, c: number) => void;
   lang: 'en' | 'he';
@@ -1437,7 +2199,7 @@ function ChapterFoot(props: {
         if (!p) return <span />;
         const txt = fmt(p.book, p.chapter);
         return (
-          <Button onClick={() => props.goto(p.book, p.chapter)}>
+          <Button onClick={() => (dir === 'next' ? props.goNext : props.goto)(p.book, p.chapter)}>
             {dir === 'prev' ? `‹ ${txt}` : `${txt} ›`}
           </Button>
         );

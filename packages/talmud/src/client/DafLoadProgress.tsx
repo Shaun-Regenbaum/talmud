@@ -15,12 +15,14 @@
 
 import { aiStatus } from '@corpus/ui/aiStatus';
 import { LoadProgress, type LoadProgressNotice } from '@corpus/ui/LoadProgress';
-import { createMemo, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
 import { loadNotice, prefetchProgress } from './dafPrefetch';
 import { dafCacheProgress } from './dafRunsStore';
 import { isServiceUnavailableError, PAUSED_ERROR } from './enrichmentQueue';
 import { t } from './i18n';
 import { markStatuses } from './MarksRegistryPanel';
+import { isSavedOnlyReader } from './readerMode';
 
 interface DafLoadProgressProps {
   /** When true, render for the mobile bottom shelf: no sticky/top pinning
@@ -30,6 +32,7 @@ interface DafLoadProgressProps {
 }
 
 export default function DafLoadProgress(props: DafLoadProgressProps = {}): JSX.Element {
+  if (isSavedOnlyReader()) return <></>;
   // Anchor cohort: marks that are actually doing something (skip idle/disabled).
   const marks = createMemo(() => {
     const relevant = markStatuses().filter((m) => m.kind !== 'idle');
@@ -98,7 +101,7 @@ export default function DafLoadProgress(props: DafLoadProgressProps = {}): JSX.E
     // When the shared AI-paused banner is up it's the single, clear explanation
     // (out of credits / cost cap) — don't also show the generic "couldn't be
     // generated" / "paused" line, which would just repeat it.
-    if (aiStatus()) return null;
+    if (isSavedOnlyReader() || aiStatus()) return null;
     const kind = loadNotice(prefetchProgress());
     if (kind) {
       return { kind, text: kind === 'paused' ? t('dafLoad.paused') : t('dafLoad.failed') };

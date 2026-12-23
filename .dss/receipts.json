@@ -2,8 +2,8 @@
   "files": {
     "packages/talmud/src/lib/data/rabbi-duplicates.json": {
       "disposition": "excluded",
-      "reason": "Runtime identity redirect configuration for the personal Talmud reader. Supporting source links are embedded; personal research is retained outside the repository and is not published to company storage.",
-      "sha256": "6eb992d650ce40a8848e34032170b971de0d8fbd6e729d2272f4409fea803e64"
+      "reason": "Application registry correction: join duplicate Assi IDs and align generation with the cited Sefaria record. These shipped configuration files belong in Git; no new research dataset or model results were generated.",
+      "sha256": "c9e4c989dfdd3f076900245f22b087502a00c75c482463522ff80890984a9c76"
     },
     "packages/talmud/src/lib/data/rabbi-family.json": {
       "disposition": "excluded",
@@ -12,8 +12,8 @@
     },
     "packages/talmud/src/lib/data/rabbi-hierarchy.json": {
       "disposition": "excluded",
-      "reason": "Bundled runtime records for the owner\u2019s personal Talmud app. Project instructions keep supporting research in the owner\u2019s results folder and prohibit publishing it to a company research service.",
-      "sha256": "49bcc18900db242725511ae6b0b6c117fb23947c86dc1a4666205554502eef77"
+      "reason": "Application registry correction: join duplicate Assi IDs and align generation with the cited Sefaria record. These shipped configuration files belong in Git; no new research dataset or model results were generated.",
+      "sha256": "6ae2becbc2e851e417bc2153aaa0402efdbf6e168acc466f01a4d9e7b749effb"
     },
     "packages/talmud/src/lib/data/rabbi-orientation.json": {
       "disposition": "excluded",
@@ -22,8 +22,8 @@
     },
     "packages/talmud/src/lib/data/rabbi-places.json": {
       "disposition": "excluded",
-      "reason": "Bundled runtime records for the owner\u2019s personal Talmud app. Project instructions keep supporting research in the owner\u2019s results folder and prohibit publishing it to a company research service.",
-      "sha256": "99c6efed32c0706a6a8f9a8f6a24fbed7e472dac89c29a8a408d74f963440a70"
+      "reason": "Application registry correction: join duplicate Assi IDs and align generation with the cited Sefaria record. These shipped configuration files belong in Git; no new research dataset or model results were generated.",
+      "sha256": "e220a646df79ba04087fbf3ccaeddf1c2efd406299147a4aaf5e547ee714072d"
     },
     "research/sage-network/METHOD.md": {
       "disposition": "excluded",
@@ -35,6 +35,11 @@
       "reason": "Plan and method documents for the sage study. They describe what to build and link to the published results; they hold no measured findings of their own.",
       "sha256": "8b7d033875b2692f66f8fc0931c7263f7bb8f0c2bfc72faaa421082d6bf91c69"
     },
+    "research/sage-network/checked_source/README.md": {
+      "disposition": "excluded",
+      "reason": "Engineering interface and validation instructions for a pure adapter, not measured research findings.",
+      "sha256": "92d742fd752b3fe53f8aa4d2270a77f50f80a1dd85ff0acd1082488d52512d72"
+    },
     "research/sage-network/compact_source/README.md": {
       "disposition": "excluded",
       "reason": "Engineering instructions for an isolated source-reading recipe and validator; measured benchmark results are outside the repository.",
@@ -44,6 +49,26 @@
       "disposition": "excluded",
       "reason": "Executable reading instructions for a separately versioned research recipe, not a dataset or findings report.",
       "sha256": "463ec3bd6c1f4f35ccf91b37446110b972c36f9f1077828f1f046cff7c036f71"
+    },
+    "research/sage-network/compact_source_v2/README.md": {
+      "disposition": "excluded",
+      "reason": "Engineering documentation for a separate research recipe; no measured findings.",
+      "sha256": "c30256d12133652bf8f23af7f54d8a9e5068df6b26f567010f24ba26ae36700f"
+    },
+    "research/sage-network/compact_source_v2/reader.md": {
+      "disposition": "excluded",
+      "reason": "Executable reader instructions for a separate research recipe, not research findings.",
+      "sha256": "465d78d6666c318a5f4aa8a3030cf52154cdb4757242a83e06181bcf5b650e50"
+    },
+    "research/sage-network/compact_source_v3/README.md": {
+      "disposition": "excluded",
+      "reason": "Engineering documentation for an isolated reading recipe and its test fixture, not measured research findings.",
+      "sha256": "3f9862b3301c42a5fa393a19dfdd41583f961876d4d0d6a7773896fe6085d54d"
+    },
+    "research/sage-network/compact_source_v3/reader.md": {
+      "disposition": "excluded",
+      "reason": "Executable research recipe instructions; existing production recipes remain unchanged.",
+      "sha256": "3a03c7b73dafdf654f791e81c83614efd4911831d0de85241d5d22489c269717"
     },
     "research/sage-network/data/checkpoint/CHECKPOINT.md": {
       "disposition": "published",
@@ -1715,6 +1740,11 @@
       "sha256": "55a11ec11c59a72e6f01e5aa58b4be195e75169fa83c84f7a4018fba89470400",
       "url": "https://dss.402.network/analyses/talmud/sage-network-passage-followup?revision=1"
     },
+    "research/sage-network/ownership/README.md": {
+      "disposition": "excluded",
+      "reason": "Engineering instructions for validating and consuming the source ownership map; no research findings or generated dataset.",
+      "sha256": "8aaf49dee7c1a87a5a97fe68574f2a957678464f8aeca09b184a37dd4605a5dc"
+    },
     "research/sage-network/pilot/README.md": {
       "disposition": "published",
       "sha256": "8642c33ab98942ce2d7a03bd9658483951e7086ac6715b4799dc92512cef1352",
@@ -2305,10 +2335,35 @@
       "reason": "Engineering instructions for running identity jobs and importing unaccepted proposals; no measured research findings.",
       "sha256": "a35de97cd30c20dc1cec7edd3f98d7faa22214bced190554b0b0969bcb1b1f07"
     },
+    "research/sage-network/storage/INDEX-IDENTITY-LINKS.md": {
+      "disposition": "excluded",
+      "reason": "Engineering contract and local release instructions for a source-bound identity bridge; not a research dataset or measured findings report",
+      "sha256": "114f5210b3b65f054908792e9ac4d1cf13fd2a2bc41672e02c199fd9b7d1ff13"
+    },
+    "research/sage-network/storage/INITIAL-NAME-PLACEMENT.md": {
+      "disposition": "excluded",
+      "reason": "Engineering contract for immutable source bindings, reader placement validation and rollout prerequisites; no research findings or dataset.",
+      "sha256": "ceb294f22c5b64917b9d046c0973e7663b5958612ff6c32e7f842110332f4280"
+    },
+    "research/sage-network/storage/POSSIBLE-ERAS.md": {
+      "disposition": "excluded",
+      "reason": "Engineering documentation for a conditional-era importer and card mapper; no research dataset or measured findings.",
+      "sha256": "41dad2d66feb69672641debdaf1bcdad9751476feb509188aea24a51568b81e0"
+    },
     "research/sage-network/storage/README.md": {
       "disposition": "excluded",
       "reason": "Engineering instructions for graph storage, import verification, and deployment order. No research findings or dataset; belongs with the storage code in Git.",
       "sha256": "d6223d4b66eb8e96ea33dd5591c8bba2a83476a7e34bc0bbd46719112d80ccf1"
+    },
+    "research/sage-network/storage/SOURCE-COVERAGE.md": {
+      "disposition": "excluded",
+      "reason": "Engineering documentation of versioned source ownership indexing, API eligibility and conservative crosslink limits; no research findings.",
+      "sha256": "a36e59091fa6378a4e89a3e19b79f41358e2f741e7ba8cbc51a1bfe1bce7fa17"
+    },
+    "research/sage-network/storage/source-readings.md": {
+      "disposition": "excluded",
+      "reason": "Engineering importer contract and release procedure; no research findings or dataset report.",
+      "sha256": "933bf3ab52b1b7e205f8653db30e20ba85c0fd62941bb8202d94ee0131b6c27e"
     },
     "research/sage-network/tests/fixtures/namesake-network.json": {
       "disposition": "excluded",

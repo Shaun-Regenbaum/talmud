@@ -14,9 +14,11 @@ import { z } from 'zod';
 import type { MatchInput } from '../../lib/context/anchor/ai-prompt';
 import type { TalmudPageData } from '../../lib/sefref';
 import { getDafyomiMasechet } from '../../lib/sefref/dafyomi/masechtos';
+import { notesRefusal } from '../../lib/yerushalmi-trial';
 import { keyForCtxMatch, keyForReferences } from '../cache-keys';
 import { aiMatchToSegments } from '../context-match';
 import { collectContext, type SourceTiming } from '../context-providers';
+import { dafLayoutFor } from '../daf-shell';
 import { readJsonBody } from '../http-helpers';
 import { kvGetJSONAs } from '../kv-json';
 import {
@@ -25,7 +27,9 @@ import {
   getHebrewBooksDafCached,
   getSefariaPageCached,
   getSefariaSegmentsCached,
+  readCachedSefariaPage,
 } from '../source-cache';
+import { correctDafPage } from '../source-corrections';
 import type { Bindings } from '../types';
 
 /** The cached reverse-reference projection, served straight back to the caller
@@ -179,6 +183,9 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
       : [];
     if (!t || !p || items.length === 0)
       return c.json({ error: 'tractate, page, and items[] required' }, 400);
+    // Matching is paid model work: on a Yerushalmi page only the trial pages get it.
+    const refusal = notesRefusal(t, p);
+    if (refusal) return c.json({ error: refusal }, 404);
     const cache = c.env.CACHE;
     // The AI placement for a fixed (daf, item-set) is stable, and auto-grounding
     // re-requests it on every visit — so cache it forever (bump the version to
@@ -209,10 +216,20 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
     }
   });
 
+  // A page's layout from the printed Vilna page, when there is one (the
+  // shape tool saves it: scripts/daf-shape). The reader draws the daf from it.
+  app.get('/api/daf-layout/:tractate/:page', async (c) => {
+    const answer = await dafLayoutFor(c.env, c.req.param('tractate'), c.req.param('page'));
+    if (!answer) return c.json({ error: 'no printed layout for this page' }, 404);
+    c.header('cache-control', 'public, max-age=3600');
+    return c.json(answer);
+  });
+
   app.get('/api/daf/:tractate/:page', async (c) => {
     const tractate = c.req.param('tractate');
     const page = c.req.param('page');
     const source = c.req.query('source');
+    const progressive = c.req.query('commentary') === 'defer';
     const cache = c.env.CACHE;
 
     // Track KV hit/miss state across all slice fetches so we can emit an
@@ -245,7 +262,10 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
       const [hb, segments, sefariaBundle] = await Promise.all([
         getHebrewBooksDafCached(cache, tractate, page, track),
         getSefariaSegmentsCached(cache, tractate, page, track),
-        getSefariaPageCached(cache, tractate, page, track).catch(() => null),
+        (progressive
+          ? readCachedSefariaPage(cache, tractate, page, track)
+          : getSefariaPageCached(cache, tractate, page, track)
+        ).catch(() => null),
       ]);
       if (hb) {
         const data: TalmudPageData = {
@@ -271,6 +291,7 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
         return c.json({
           ...data,
           _source: 'hebrewbooks',
+          ...(progressive && !sefariaBundle ? { commentaryPending: true } : {}),
           mainSegmentsHe: segments?.he ?? [],
           mainSegmentsEn: segments?.en ?? [],
         });
@@ -288,7 +309,8 @@ export function registerDafSourcesRoutes(app: Hono<{ Bindings: Bindings }>): voi
     setCacheHeader();
     if (!data) return c.json({ error: 'Sefaria fetch failed' }, 502);
     return c.json({
-      ...data,
+      // Source typo fixes apply to what is sent, never to what is cached.
+      ...correctDafPage(data, tractate, page),
       _source: 'sefaria',
       mainSegmentsHe: segments?.he ?? [],
       mainSegmentsEn: segments?.en ?? [],

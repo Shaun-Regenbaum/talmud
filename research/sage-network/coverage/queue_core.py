@@ -12,7 +12,10 @@ import re
 import signal
 import subprocess
 import threading
+import tempfile
 import time
+
+from provider_errors import ProviderError, parse_response
 
 API = 'https://openrouter.ai/api/v1/'
 KEY_CAP = 100.0
@@ -67,7 +70,8 @@ def safe_id(value):
 
 class Transport:
     """Bound wall time and response bytes, and reap all outstanding curl children."""
-    def __init__(self):
+    def __init__(self, timeout_seconds=360):
+        self.timeout_seconds = timeout_seconds
         self.children = set()
         self.lock = threading.Lock()
         self.closed = False
@@ -87,25 +91,28 @@ class Transport:
             config += 'header = ' + json.dumps('Authorization: Bearer ' + key) + '\n'
         if body is not None:
             config += 'header = "Content-Type: application/json"\nrequest = "POST"\ndata = ' + json.dumps(canonical(body), ensure_ascii=False) + '\n'
+        headers = tempfile.TemporaryFile(mode='w+b')
         with self.lock:
             if self.closed:
+                headers.close()
                 raise RuntimeError('Transport stopped')
-            child = subprocess.Popen(['curl', '--silent', '--show-error', '--fail',
-                '--connect-timeout', '10', '--max-time', '360', '--max-filesize', '16777216',
-                '--config', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            child = subprocess.Popen(['curl', '--silent', '--show-error', '--write-out', '\n%{http_code}',
+                '--connect-timeout', '10', '--max-time', str(self.timeout_seconds), '--max-filesize', '16777216',
+                '--dump-header', '/dev/fd/' + str(headers.fileno()), '--config', '-'], pass_fds=(headers.fileno(),), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, text=True, start_new_session=True)
             self.children.add(child)
         try:
             try:
-                stdout, _ = child.communicate(config, timeout=370)
+                stdout, _ = child.communicate(config, timeout=self.timeout_seconds + 10)
             except subprocess.TimeoutExpired:
                 os.killpg(child.pid, signal.SIGKILL)
                 child.communicate()
                 raise TimeoutError('Provider wall deadline exceeded') from None
-            if child.returncode:
-                raise RuntimeError('Provider request failed; curl code ' + str(child.returncode))
-            return json.loads(stdout)
+            headers.seek(0)
+            safe_headers = headers.read(65537).decode('ascii', errors='replace')
+            return parse_response(stdout, child.returncode, key, safe_headers)
         finally:
+            headers.close()
             with self.lock:
                 self.children.discard(child)
 
@@ -165,12 +172,19 @@ def jobs(directory, manifest):
 
 def config_check(config, manifest, recipe, concurrency):
     safe_id(config['runId'])
+    deadline = config.get('requestTimeoutSeconds', 360)
+    if type(deadline) is not int or not 30 <= deadline <= (600 if config.get('reviewedTrial') is not None else 360):
+        raise ValueError('Request timeout exceeds the explicitly reviewed bound')
     if not money(config.get('budgetUsd')) or not 0 < config['budgetUsd'] <= MAX_RUN_CAP:
         raise ValueError('Explicit run budget must be within 50 USD')
+    if not money(config.get('carriedUnknownReservedUsd', 0)):
+        raise ValueError('Invalid carried unknown reservation')
     if config.get('inputManifestHash') != digest(manifest):
         raise ValueError('Input manifest differs')
     if config.get('recipeFiles') != recipe_files(recipe):
         raise ValueError('Frozen recipe files differ')
+    if config.get('providerErrorsHash') != file_hash(Path(__file__).with_name('provider_errors.py')):
+        raise ValueError('Frozen provider diagnostics code differs')
     if config.get('runnerHash') != file_hash(Path(__file__)):
         raise ValueError('Frozen queue code differs')
     if type(concurrency) is not int or not 1 <= concurrency <= 128:
@@ -183,6 +197,25 @@ def config_check(config, manifest, recipe, concurrency):
         if (approval.get('approvedConcurrency') != approved or not approval.get('approvedBy') or
                 not re.fullmatch('[0-9a-f]{64}', approval.get('sampleSha256', ''))):
             raise ValueError('Higher concurrency requires a frozen quality approval')
+    if config.get('qualityTrial') is not None:
+        if (config['qualityTrial'] != 'source-readings-210-v1' or manifest['jobs'] != 210 or
+                not isinstance(config.get('priorRun'), dict) or 'carriedUnknownReservedUsd' not in config or
+                config.get('executionMode') != 'full' or approved > 16 or config['budgetUsd'] > 5 or
+                config.get('qualityBridgeHash') != file_hash(Path(__file__).with_name('quality_bridge.py'))):
+            raise ValueError('Invalid bounded source-reading quality trial')
+    if (config.get('providerRecovery') is not None or config.get('sourceUnitTrial') is not None or config.get('reviewedTrial') is not None) and config.get('comparisonTrial') is None and not (config.get('reviewedTrial') is not None and config.get('sampleBudget') is not None):
+        raise ValueError('Provider recovery requires the shared comparison budget')
+    if config.get('sampleBudget') is not None and config.get('reviewedTrial') is None:
+        raise ValueError('Sample allowance requires a reviewed plan')
+    if config.get('comparisonTrial') is not None:
+        from matched_transition import bounds
+        bounds(config, manifest)
+    if config.get('sourceUnitTrial') is not None:
+        from unit_trial_transition import validate_controls
+        validate_controls(config, jobs(recipe.parent, manifest))
+    if config.get('reviewedTrial') is not None:
+        from reviewed_trial_transition import check_plan
+        check_plan(config, manifest, recipe.parent)
     params = config['parameters']
     if (type(params.get('max_tokens')) is not int or not 1 <= params['max_tokens'] <= 32768 or
             not params.get('model') or not isinstance(params.get('reasoning'), dict)):
@@ -195,6 +228,66 @@ def config_check(config, manifest, recipe, concurrency):
     if (not isinstance(route.get('provider'), str) or not route['provider'] or
             not money(route.get('inputPrice')) or not money(route.get('outputPrice'))):
         raise ValueError('Invalid frozen route prices')
+    text_pricing_check(config)
+
+
+
+def text_pricing_check(config, pricing=None):
+    """Approve only the frozen plain-text fee table for this reviewed route."""
+    policy = config.get('pricingApplicability')
+    if policy is None:
+        return
+    reviewed = {
+        'gemini-text-only-v1': ('google/gemini-2.5-flash-lite', 'google-ai-studio', 0),
+        'gemini38-flex-text-only-v1': ('google/gemini-3.8-flash', 'google-ai-studio/flex', 0.5),
+    }
+    selected = reviewed.get(policy.get('version')) if isinstance(policy, dict) else None
+    expected = {'version', 'input', 'tools', 'plugins', 'explicitCache', 'pricing'}
+    if (not isinstance(policy, dict) or set(policy) != expected or
+            selected is None or policy['input'] != 'plain_text' or
+            policy['tools'] is not False or policy['plugins'] is not False or
+            policy['explicitCache'] is not False or
+            config['parameters']['model'] != selected[0] or
+            config['route']['provider'] != selected[1]):
+        raise ValueError('Unreviewed text-only pricing applicability')
+    frozen = policy['pricing']
+    required = {'prompt', 'completion', 'image', 'audio', 'input_audio_cache',
+                'web_search', 'internal_reasoning', 'input_cache_read', 'input_cache_write', 'discount'}
+    if not isinstance(frozen, dict) or set(frozen) != required:
+        raise ValueError('Unknown or missing frozen pricing fields')
+    try:
+        rates = {k: float(v) for k, v in frozen.items() if not isinstance(v, bool)}
+    except (TypeError, ValueError):
+        raise ValueError('Invalid frozen pricing rates') from None
+    if len(rates) != len(frozen) or any(not money(v) for v in rates.values()):
+        raise ValueError('Invalid frozen pricing rates')
+    route = config['route']
+    if (rates['prompt'] != route['inputPrice'] or rates['completion'] != route['outputPrice'] or
+            rates['internal_reasoning'] > route['outputPrice'] or
+            rates['input_cache_read'] > route['inputPrice'] or rates['discount'] != selected[2]):
+        raise ValueError('Text rates exceed the frozen reservation')
+    # Prompt/completion are the endpoint rates; discount metadata is never applied again.
+    # Explicit cache writes need cache_control, which this request shape cannot carry.
+    # Media and search fees need content blocks, tools, plugins or an online model route.
+    if pricing is not None and pricing != frozen:
+        raise ValueError('Frozen text-only pricing table changed')
+
+
+def text_payload_check(payload, config):
+    if config.get('pricingApplicability') is None:
+        return
+    text_pricing_check(config)
+    route = config['route']
+    provider = {'only': [route['provider']], 'allow_fallbacks': False,
+                'require_parameters': True, 'max_price': {
+                    'prompt': route['inputPrice'] * 1e6, 'completion': route['outputPrice'] * 1e6}}
+    if (set(payload) != {'model', 'max_tokens', 'reasoning', 'response_format',
+                         'temperature', 'messages', 'provider'} or
+            payload['provider'] != provider or not isinstance(payload['messages'], list) or
+            not payload['messages'] or any(set(m) != {'role', 'content'} or m['role'] not in {'system', 'user'} or
+                not isinstance(m['content'], str) for m in payload['messages']) or
+            any(payload[k] != v for k, v in config['parameters'].items())):
+        raise ValueError('Request is outside approved text-only pricing')
 
 
 def preflight(config, key, request):
@@ -209,9 +302,16 @@ def preflight(config, key, request):
         raise RuntimeError('Frozen provider unavailable')
     endpoint = matches[0]
     pricing = endpoint['pricing']
+    if config.get('pricingApplicability') is not None:
+        text_pricing_check(config, pricing)
+        if (config['pricingApplicability']['version'] == 'gemini38-flex-text-only-v1' and
+                (endpoint.get('service_tier') != 'flex' or
+                 endpoint.get('model_id') != config['parameters']['model'])):
+            raise RuntimeError('Frozen flex endpoint identity changed')
     if (pricing.get('overrides') or float(pricing['prompt']) != route['inputPrice'] or
             float(pricing['completion']) != route['outputPrice'] or
-            any(float(v) != 0 for k, v in pricing.items() if k not in {'prompt', 'completion', 'input_cache_read', 'discount', 'overrides'}) or
+            (config.get('pricingApplicability') is None and
+             any(float(v) != 0 for k, v in pricing.items() if k not in {'prompt', 'completion', 'input_cache_read', 'discount', 'overrides'})) or
             not {'max_tokens', 'reasoning', 'response_format', 'temperature'} <= set(endpoint.get('supported_parameters', [])) or
             endpoint.get('max_completion_tokens', 0) < config['parameters']['max_tokens']):
         raise RuntimeError('Frozen provider pricing or capabilities changed')
@@ -225,14 +325,17 @@ def payload_for(job, adapter, config):
                 not isinstance(m['content'], str) for m in messages)):
         raise ValueError('Recipe must return explicit text messages')
     route = config['route']
-    return dict(config['parameters'], messages=messages,
+    payload = dict(config['parameters'], messages=messages,
                 provider={'only': [route['provider']], 'allow_fallbacks': False,
                           'require_parameters': True, 'max_price': {
                               'prompt': route['inputPrice'] * 1e6,
                               'completion': route['outputPrice'] * 1e6}})
+    text_payload_check(payload, config)
+    return payload
 
 
 def reservation(payload, config):
+    text_payload_check(payload, config)
     # Bytes plus protocol overhead conservatively bound text tokens; reserve full output.
     value = ((len(canonical(payload['messages']).encode()) + 4096) * config['route']['inputPrice'] +
              payload['max_tokens'] * config['route']['outputPrice'])
@@ -256,6 +359,8 @@ def read_one(job, payload, adapter, config_hash, key, request):
         raw = request(API + 'chat/completions', key, payload)
     except Exception as error:
         result.update(errorKind='provider', error=type(error).__name__)
+        if isinstance(error, ProviderError):
+            result['providerDiagnostic'] = error.diagnostic
     else:
         result['response'] = raw
         try:
@@ -305,6 +410,21 @@ def saved(job, directory, config, adapter):
     return attempt, result
 
 
+def verified_carry(config, output):
+    expected_scope = dict(runId=config['runId'], configHash=digest(config))
+    carried_unknown = config.get('carriedUnknownReservedUsd', 0)
+    if carried_unknown or config.get('qualityTrial') or config.get('comparisonTrial') or config.get('sampleBudget'):
+        prior = config.get('priorRun', {})
+        archive = output/'budget-history'/(prior.get('configHash', '') + '-' + digest(config) + '.json')
+        receipt = load(archive)
+        checksum = receipt.pop('transitionHash', None)
+        if (checksum != digest(receipt) or receipt.get('nextScope') != expected_scope or
+                receipt.get('priorCost') != prior or
+                receipt.get('carriedUnknownReservedUsd') != carried_unknown):
+            raise ValueError('Carried unknown reservation lacks its exact transition receipt')
+    return carried_unknown
+
+
 def run(config, inputs, recipe, output, commit, concurrency=16, request=None,
         seconds=22 * 3600, stop_event=None):
     """Caller must hold the remote singleton lock for the full invocation."""
@@ -314,14 +434,20 @@ def run(config, inputs, recipe, output, commit, concurrency=16, request=None,
             raise ValueError('Captured source receipt differs')
     config_check(config, manifest, recipe, concurrency)
     adapter = recipe_adapter(recipe)
+    reviewed_plan = load(inputs/'reviewed-plan.json') if config.get('reviewedTrial') is not None else None
+    if reviewed_plan is not None and digest(reviewed_plan) != config['reviewedTrial']['planHash']:
+        raise ValueError('Reviewed plan changed before dispatch')
     owned_transport = request is None
-    request = request or Transport()
+    request = request or Transport(config.get('requestTimeoutSeconds', 360))
+    if isinstance(request, Transport):
+        request.timeout_seconds = config.get('requestTimeoutSeconds', 360)
     stop_event = stop_event or threading.Event()
     key = os.environ['REVIEW_API_KEY']
     directory = output / config['runId']
     budget_scope = output / 'budget-scope.json'
     expected_scope = dict(runId=config['runId'], configHash=digest(config))
-    if budget_scope.exists() and load(budget_scope) != expected_scope:
+    if ((budget_scope.exists() and load(budget_scope) != expected_scope) or
+            (config.get('priorRun') and not budget_scope.exists())):
         raise ValueError('Queue budget belongs to another frozen run; reconcile before replacing it')
     frozen = directory / 'config.json'
     key_hash = hashlib.sha256(key.encode()).hexdigest()
@@ -329,6 +455,7 @@ def run(config, inputs, recipe, output, commit, concurrency=16, request=None,
         raise ValueError('Frozen key differs')
     if frozen.exists() and load(frozen) != config:
         raise ValueError('Run config changed; no budget or recipe reset allowed')
+    carried_unknown = verified_carry(config, output)
     # Full streaming preflight catches a late damaged shard before dispatching any requests.
     counts = Counter()
     known_cost = held_cost = 0.0
@@ -351,14 +478,15 @@ def run(config, inputs, recipe, output, commit, concurrency=16, request=None,
             if path.stem not in seen:
                 raise ValueError('Saved record outside frozen queue')
     recent_saved = [r[2] for r in sorted(past_results)[-16:]]
-    if recent_saved.count('provider') >= 4 or recent_saved.count('validation') >= 8:
+    quality_trial = config.get('qualityTrial') == 'source-readings-210-v1' or config.get('comparisonTrial') is not None
+    if recent_saved.count('provider') >= 4 or (not quality_trial and recent_saved.count('validation') >= 8):
         raise RuntimeError('Saved failure burst requires explicit reconciliation')
     old = load(directory/'progress.json') if (directory/'progress.json').exists() else {}
     if old.get('stopReason') in {'provider_failure_burst', 'validation_failure_burst', 'reported_cost_exceeds_reservation'}:
         raise RuntimeError('Earlier failure stop requires explicit reconciliation')
     info = preflight(config, key, request)
     # Balance already includes settled known charges; subtract unresolved reservations again.
-    allowance = min(config['budgetUsd'] - known_cost - held_cost, info['limit_remaining'] - held_cost)
+    allowance = min(config['budgetUsd'] - known_cost - held_cost - carried_unknown, info['limit_remaining'] - held_cost - carried_unknown)
     atomic(budget_scope, expected_scope)
     atomic(frozen, config)
     atomic(directory/'key-check.json', dict(checkedAt=utc(), usage=info['usage'], remaining=info['limit_remaining']))
@@ -378,6 +506,7 @@ def run(config, inputs, recipe, output, commit, concurrency=16, request=None,
             total=manifest['jobs'], counts=dict(counts), inFlight=len(active),
             notStarted=manifest['jobs']-sum(counts.values())-len(active),
             reportedCostUsd=known_cost, unknownReservedUsd=held_cost,
+            carriedUnknownReservedUsd=carried_unknown, totalUnknownReservedUsd=held_cost+carried_unknown,
             activeReservedUsd=reservations, budgetUsd=config['budgetUsd'],
             stopReason=stop_reason, queueExhausted=exhausted and not active, concurrency=concurrency, allStructurallyRead=counts['complete']+counts['needs_context']==manifest['jobs'],
             acceptedFacts=0, elapsedSeconds=round(time.monotonic()-started))
@@ -397,8 +526,8 @@ def run(config, inputs, recipe, output, commit, concurrency=16, request=None,
                     # A failed balance/pricing check stops admission, never reports zero spend.
                     try:
                         info = preflight(config, key, request)
-                        allowance = min(config['budgetUsd']-known_cost-held_cost-reservations,
-                                        info['limit_remaining']-held_cost-reservations)
+                        allowance = min(config['budgetUsd']-known_cost-held_cost-carried_unknown-reservations,
+                                        info['limit_remaining']-held_cost-carried_unknown-reservations)
                     except Exception:
                         stop_reason = 'provider_preflight_failed'
                     last_check, writes = now, 0
@@ -412,6 +541,8 @@ def run(config, inputs, recipe, output, commit, concurrency=16, request=None,
                     if (directory/'attempts'/(job['job_id']+'.json')).exists():
                         continue
                     payload = payload_for(job, adapter, config)
+                    if reviewed_plan is not None and digest(payload) != reviewed_plan['requestHashes'].get(job['job_id']):
+                        raise ValueError('Dispatch payload differs from the reviewed request')
                     reserve = reservation(payload, config)
                     if reserve > allowance:
                         stop_reason = 'budget_limit'
@@ -447,7 +578,7 @@ def run(config, inputs, recipe, output, commit, concurrency=16, request=None,
                     writes += 1
                     if recent.count('provider') >= 4:
                         stop_reason = 'provider_failure_burst'
-                    if recent.count('validation') >= 8:
+                    if not quality_trial and recent.count('validation') >= 8:
                         stop_reason = 'validation_failure_burst'
                 progress()
                 if stop_reason and not active:

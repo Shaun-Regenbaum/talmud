@@ -95,5 +95,6 @@ describe('AI match prompt + parse', () => {
 
   it('returns [] on non-JSON', () => {
     expect(parseMatchResponse('not json', new Set(['x']), 5)).toEqual([]);
+    expect(parseMatchResponse('null', new Set(['x']), 5)).toEqual([]);
   });
 });

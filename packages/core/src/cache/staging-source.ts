@@ -1,3 +1,6 @@
+/** Keys never served to staging (see the value read below). */
+const PRIVATE_KEY_PREFIXES = ['reports:', 'usage-backlog:', 'usage-payload:'];
+
 /** Private service: reads saved content without exposing a write operation. */
 export default {
   async fetch(request: Request, env: { TALMUD: KVNamespace; TANACH: KVNamespace }) {
@@ -17,6 +20,15 @@ export default {
     }
     const key = url.searchParams.get('key');
     if (operation !== 'value' || !key) return new Response('Not found', { status: 404 });
+    // Reader bug reports (`reports:v1:recent`, `reports:v1:dismissed`) hold what
+    // readers wrote, their country and browser. Production's are read only
+    // through talmud.dev's MCP, so staging never gets them: answered as
+    // missing, staging starts its own empty list instead. The two dashboard
+    // caches older builds filled with reports are held back too; staging reads
+    // the dashboard from production over HTTP, never from here.
+    if (PRIVATE_KEY_PREFIXES.some((p) => key.startsWith(p))) {
+      return new Response(null, { status: 404 });
+    }
     const result = await cache.getWithMetadata(key, 'stream');
     if (result.value === null) return new Response(null, { status: 404 });
     return new Response(result.value, {

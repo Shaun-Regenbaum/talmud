@@ -1,0 +1,898 @@
+[
+  {
+    "tractate": "Horayot",
+    "page": "4a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Nazir",
+    "page": "51a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Shevuot",
+    "page": "2a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Taanit",
+    "page": "3a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Metzia",
+    "page": "5a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Menachot",
+    "page": "3a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Kamma",
+    "page": "81a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Chagigah",
+    "page": "6a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Zevachim",
+    "page": "118a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Megillah",
+    "page": "4a",
+    "why": "double-wrap, a side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Sotah",
+    "page": "6b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Megillah",
+    "page": "19b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Gittin",
+    "page": "45b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Pesachim",
+    "page": "4b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Moed Katan",
+    "page": "6b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Avodah Zarah",
+    "page": "69b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Zevachim",
+    "page": "41b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Arakhin",
+    "page": "23b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Shevuot",
+    "page": "5b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Metzia",
+    "page": "46b",
+    "why": "double-wrap, b side",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Horayot",
+    "page": "5a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Kamma",
+    "page": "65a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Metzia",
+    "page": "106a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Rosh Hashanah",
+    "page": "29a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Batra",
+    "page": "86a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Menachot",
+    "page": "101a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Megillah",
+    "page": "6a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Chagigah",
+    "page": "20a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Shabbat",
+    "page": "129a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Sotah",
+    "page": "19a",
+    "why": "stairs, a side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Berakhot",
+    "page": "15b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Megillah",
+    "page": "15b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Kiddushin",
+    "page": "60b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Sanhedrin",
+    "page": "30b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Avodah Zarah",
+    "page": "16b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Metzia",
+    "page": "83b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Keritot",
+    "page": "10b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Yevamot",
+    "page": "108b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Gittin",
+    "page": "52b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Chagigah",
+    "page": "4b",
+    "why": "stairs, b side",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Bekhorot",
+    "page": "7a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Taanit",
+    "page": "28a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Ketubot",
+    "page": "77a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Arakhin",
+    "page": "28a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Metzia",
+    "page": "84a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Temurah",
+    "page": "21a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Moed Katan",
+    "page": "26a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Gittin",
+    "page": "58a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Rosh Hashanah",
+    "page": "35a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Avodah Zarah",
+    "page": "18a",
+    "why": "double-extend, a side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Berakhot",
+    "page": "36b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Metzia",
+    "page": "78b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Makkot",
+    "page": "10b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Menachot",
+    "page": "101b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Ketubot",
+    "page": "111b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Keritot",
+    "page": "18b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Pesachim",
+    "page": "116b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Temurah",
+    "page": "14b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Shabbat",
+    "page": "117b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Shevuot",
+    "page": "38b",
+    "why": "double-extend, b side",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Sanhedrin",
+    "page": "107a",
+    "why": "double-extend, Tosafot runs out early, a side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Horayot",
+    "page": "13a",
+    "why": "double-extend, Tosafot runs out early, a side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Yoma",
+    "page": "75a",
+    "why": "double-extend, Tosafot runs out early, a side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Makkot",
+    "page": "10a",
+    "why": "double-extend, Tosafot runs out early, a side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Taanit",
+    "page": "23a",
+    "why": "double-extend, Tosafot runs out early, a side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Chullin",
+    "page": "142a",
+    "why": "double-extend, Tosafot runs out early, a side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Zevachim",
+    "page": "120b",
+    "why": "double-extend, Tosafot runs out early, b side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Moed Katan",
+    "page": "16b",
+    "why": "double-extend, Tosafot runs out early, b side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Gittin",
+    "page": "68b",
+    "why": "double-extend, Tosafot runs out early, b side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Pesachim",
+    "page": "112b",
+    "why": "double-extend, Tosafot runs out early, b side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Bava Batra",
+    "page": "176b",
+    "why": "double-extend, Tosafot runs out early, b side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Berakhot",
+    "page": "63b",
+    "why": "double-extend, Tosafot runs out early, b side",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Pesachim",
+    "page": "99a",
+    "why": "stairs, Tosafot runs out early, a side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Bava Metzia",
+    "page": "119a",
+    "why": "stairs, Tosafot runs out early, a side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Yoma",
+    "page": "87a",
+    "why": "stairs, Tosafot runs out early, a side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Sanhedrin",
+    "page": "51a",
+    "why": "stairs, Tosafot runs out early, a side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Kiddushin",
+    "page": "70a",
+    "why": "stairs, Tosafot runs out early, a side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Rosh Hashanah",
+    "page": "34a",
+    "why": "stairs, Tosafot runs out early, a side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Bava Batra",
+    "page": "131b",
+    "why": "stairs, Tosafot runs out early, b side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Bava Metzia",
+    "page": "84b",
+    "why": "stairs, Tosafot runs out early, b side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Zevachim",
+    "page": "118b",
+    "why": "stairs, Tosafot runs out early, b side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Bekhorot",
+    "page": "25b",
+    "why": "stairs, Tosafot runs out early, b side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Sanhedrin",
+    "page": "101b",
+    "why": "stairs, Tosafot runs out early, b side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Chullin",
+    "page": "141b",
+    "why": "stairs, Tosafot runs out early, b side",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Menachot",
+    "page": "22b",
+    "why": "Rashi runs out early",
+    "layoutCase": "stairs",
+    "exception": 1
+  },
+  {
+    "tractate": "Yoma",
+    "page": "56a",
+    "why": "Rashi runs out early",
+    "layoutCase": "double-wrap",
+    "exception": 1
+  },
+  {
+    "tractate": "Bava Kamma",
+    "page": "77a",
+    "why": "Rashi runs out early",
+    "layoutCase": "double-wrap",
+    "exception": 1
+  },
+  {
+    "tractate": "Nazir",
+    "page": "33b",
+    "why": "Rashi runs out early",
+    "layoutCase": "stairs",
+    "exception": 1
+  },
+  {
+    "tractate": "Makkot",
+    "page": "24b",
+    "why": "Rashi runs out early",
+    "layoutCase": "double-extend",
+    "exception": 1
+  },
+  {
+    "tractate": "Bava Batra",
+    "page": "101a",
+    "why": "commentary with a diagram",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Zevachim",
+    "page": "55b",
+    "why": "commentary with a diagram",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Beitzah",
+    "page": "11a",
+    "why": "commentary with a diagram",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Arakhin",
+    "page": "15a",
+    "why": "commentary with a diagram",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Sukkah",
+    "page": "7a",
+    "why": "commentary with a diagram",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Menachot",
+    "page": "94b",
+    "why": "commentary with a diagram",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Sotah",
+    "page": "43a",
+    "why": "commentary with a diagram",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Gittin",
+    "page": "87a",
+    "why": "commentary with a diagram",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Berakhot",
+    "page": "2a",
+    "why": "first page of a tractate",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Shabbat",
+    "page": "2a",
+    "why": "first page of a tractate",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Kamma",
+    "page": "2a",
+    "why": "first page of a tractate",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Sanhedrin",
+    "page": "2a",
+    "why": "first page of a tractate",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Chullin",
+    "page": "2a",
+    "why": "first page of a tractate",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Shevuot",
+    "page": "36b",
+    "why": "end of a chapter",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Chullin",
+    "page": "55b",
+    "why": "end of a chapter",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Taanit",
+    "page": "26a",
+    "why": "end of a chapter",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Ketubot",
+    "page": "15b",
+    "why": "end of a chapter",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Nedarim",
+    "page": "60a",
+    "why": "end of a chapter",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Moed Katan",
+    "page": "13b",
+    "why": "end of a chapter",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Sanhedrin",
+    "page": "22b",
+    "why": "end of a chapter",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Pesachim",
+    "page": "86b",
+    "why": "end of a chapter",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Temurah",
+    "page": "34a",
+    "why": "last page of a tractate",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Eruvin",
+    "page": "105a",
+    "why": "last page of a tractate",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Gittin",
+    "page": "90b",
+    "why": "last page of a tractate",
+    "layoutCase": "double-extend",
+    "exception": 0
+  },
+  {
+    "tractate": "Sukkah",
+    "page": "56b",
+    "why": "last page of a tractate",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Sotah",
+    "page": "24a",
+    "why": "very tall page",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Nazir",
+    "page": "26b",
+    "why": "very tall page",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Sanhedrin",
+    "page": "79b",
+    "why": "very tall page",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Nedarim",
+    "page": "52a",
+    "why": "very short page",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Nedarim",
+    "page": "68b",
+    "why": "very short page",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Nedarim",
+    "page": "71b",
+    "why": "very short page",
+    "layoutCase": "double-extend",
+    "exception": 2
+  },
+  {
+    "tractate": "Nedarim",
+    "page": "5b",
+    "why": "Nedarim (Ran)",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Nedarim",
+    "page": "59b",
+    "why": "Nedarim (Ran)",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Nedarim",
+    "page": "84b",
+    "why": "Nedarim (Ran)",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Nedarim",
+    "page": "18a",
+    "why": "Nedarim (Ran)",
+    "layoutCase": "stairs",
+    "exception": 2
+  },
+  {
+    "tractate": "Bava Batra",
+    "page": "83a",
+    "why": "Bava Batra (Rashbam)",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Batra",
+    "page": "99a",
+    "why": "Bava Batra (Rashbam)",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Batra",
+    "page": "126b",
+    "why": "Bava Batra (Rashbam)",
+    "layoutCase": "stairs",
+    "exception": 0
+  },
+  {
+    "tractate": "Bava Batra",
+    "page": "113b",
+    "why": "Bava Batra (Rashbam)",
+    "layoutCase": "double-wrap",
+    "exception": 0
+  }
+]

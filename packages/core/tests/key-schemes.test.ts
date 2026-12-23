@@ -48,15 +48,18 @@ describe('talmudLegacyKeyScheme — byte-equal to the frozen cache/keys contract
     );
   });
 
-  it("mark ':he' namespace requires a Hebrew prompt — production's lang-collapse rule", () => {
-    // cacheKeyForRunBody: a lang='he' mark request keys onto the ':he'
-    // namespace ONLY when the def declares system_prompt_he; computed and
-    // he-less marks collapse to the English key. Deriving ':he' here for a
-    // he-less mark would orphan writes and cold-miss the production entries.
-    const heLess = producer('rabbi', '4', 'local', 'mark'); // hasHePrompt absent → false
+  it('an LLM mark keys by the requested language; a computed mark stays English', () => {
+    // A language with no hand-written prompt reuses the English prompt plus a
+    // directive, so every LLM mark has its own ':he' / ':fr' entry. A computed
+    // mark has no language and always keys onto the English entry.
+    const heLess = producer('rabbi', '4', 'local', 'mark'); // no Hebrew prompt
     expect(scheme.key(heLess, { unit: DAF_UNIT, lang: 'he' })).toBe(
-      keyForMark({ id: 'rabbi', cache_version: '4' }, 'Berakhot', '5a', 'en'),
+      keyForMark({ id: 'rabbi', cache_version: '4' }, 'Berakhot', '5a', 'he'),
     );
+    expect(scheme.key(heLess, { unit: DAF_UNIT, lang: 'fr' })).toBe('mark:rabbi:4:fr:berakhot:5a');
+    const computed = { ...producer('rabbi', '4', 'local', 'mark'), isLlm: false };
+    expect(scheme.key(computed, { unit: DAF_UNIT, lang: 'fr' })).toBe('mark:rabbi:4:berakhot:5a');
+    expect(scheme.key(computed, { unit: DAF_UNIT, lang: 'he' })).toBe('mark:rabbi:4:berakhot:5a');
     const hePrompted = { ...producer('aggadata', '4', 'local', 'mark'), hasHePrompt: true };
     expect(scheme.key(hePrompted, { unit: DAF_UNIT, lang: 'he' })).toBe(
       keyForMark({ id: 'aggadata', cache_version: '4' }, 'Berakhot', '5a', 'he'),

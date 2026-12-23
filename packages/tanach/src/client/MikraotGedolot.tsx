@@ -1,20 +1,13 @@
 import { paintRangeOverlay, resetOverlay } from '@corpus/ui/highlightOverlay';
 import { clusterByLine, MarginPod } from '@corpus/ui/MarginPod';
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  Index,
-  type JSX,
-  onCleanup,
-  Show,
-} from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { DafRenderer } from '../lib/daf-render/index.ts';
-import { generatedTextFor } from '../lib/displayText';
 import { hebrewNumeral } from '../lib/hebrew.ts';
+import { proseIn } from '../lib/prose';
 import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts';
+import { type BiblicalChapter, biblicalSpread, currentChapter } from './currentContent';
 import { t } from './i18n.ts';
 
 interface MGVerse {
@@ -73,6 +66,7 @@ export function MikraotGedolot(props: {
   book: string;
   chapter: number;
   lang: 'en' | 'he';
+  biblicalText?: BiblicalChapter | null;
   sections: Section[];
   sources: SourceVerse[];
   activeVerse: number | null;
@@ -82,6 +76,12 @@ export function MikraotGedolot(props: {
   onSource: (verse: number, kind: SourceKind) => void;
 }): JSX.Element {
   const [data] = createResource(() => ({ book: props.book, chapter: props.chapter }), fetchMG);
+  const currentData = createMemo(() => {
+    const complete = currentChapter(data.error ? null : data(), props.book, props.chapter);
+    if (complete) return complete;
+    const text = currentChapter(props.biblicalText, props.book, props.chapter);
+    return text ? biblicalSpread(text) : null;
+  });
   const [width, setWidth] = createSignal(wideWidth());
   const [reflow, setReflow] = createSignal(0);
   const onResize = () => {
@@ -94,14 +94,14 @@ export function MikraotGedolot(props: {
   }
 
   const main = createMemo(() => {
-    const d = data();
+    const d = currentData();
     if (!d) return ' ';
     return d.verses
       .map((v) => seg(v.n, v.pasuk, `<span class="vnum">${hebrewNumeral(v.n)}</span> `))
       .join(' ');
   });
   const inner = createMemo(() => {
-    const d = data();
+    const d = currentData();
     if (!d) return ' ';
     return (
       d.verses
@@ -111,7 +111,7 @@ export function MikraotGedolot(props: {
     );
   });
   const outer = createMemo(() => {
-    const d = data();
+    const d = currentData();
     if (!d) return ' ';
     return (
       d.verses
@@ -203,7 +203,7 @@ export function MikraotGedolot(props: {
       if (t == null) continue;
       an.push({
         verse: s.verse,
-        label: generatedTextFor(props.lang, s.en, s.he),
+        label: proseIn(props.lang, s.en, s.he),
         top: t,
       });
     }
@@ -234,27 +234,26 @@ export function MikraotGedolot(props: {
 
   // Re-measure after the daf lays out / inputs change. The daf renders async, so
   // give it a couple of frames.
-  createEffect(() => {
-    data();
-    width();
-    reflow();
-    props.sections;
-    props.sources;
-    props.lang;
-    requestAnimationFrame(() =>
+  createEffect(
+    () => [currentData(), width(), reflow(), props.sections, props.sources, props.lang],
+    () => {
       requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          measure();
-          paintSegments();
-        }),
-      ),
-    );
-  });
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            measure();
+            paintSegments();
+          }),
+        ),
+      );
+    },
+  );
   // Persist-highlight the verse whose drawer is open.
-  createEffect(() => {
-    const v = props.activeVerse;
-    requestAnimationFrame(() => highlight(v == null ? null : String(v)));
-  });
+  createEffect(
+    () => props.activeVerse,
+    (v) => {
+      requestAnimationFrame(() => highlight(v == null ? null : String(v)));
+    },
+  );
 
   return (
     <main class="mg-main" ref={mainEl}>
@@ -264,7 +263,7 @@ export function MikraotGedolot(props: {
       <Show when={data.error}>
         <p class="status error">{(data.error as Error)?.message}</p>
       </Show>
-      <Show when={data()}>
+      <Show when={currentData()}>
         {(d) => (
           <>
             {/* biome-ignore lint/a11y/noStaticElementInteractions: hover-only cross-highlighting of pasuk/Rashi/Onkelos segments is decorative; activation lives on the gutter <button>s — a role would mis-announce the rendered daf text */}
@@ -302,7 +301,7 @@ export function MikraotGedolot(props: {
                 </button>
               )}
             </For>
-            <Index each={icons()}>
+            <For each={icons()} keyed={false}>
               {(pod) => (
                 <MarginPod
                   items={pod().items.map(({ verse, kind }) => ({
@@ -333,7 +332,7 @@ export function MikraotGedolot(props: {
                   }
                 />
               )}
-            </Index>
+            </For>
             <p class="mg-caption">
               <span class="he">{d().heRef}</span>
               <span class="apparatus">פנים · רש״י · אונקלוס</span>

@@ -7,7 +7,8 @@
  */
 
 import { LoadProgress } from '@corpus/ui/LoadProgress';
-import { createMemo, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
 import { chapterLoadEntries } from './chapterLoad.ts';
 import { t } from './i18n.ts';
 

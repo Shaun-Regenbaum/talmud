@@ -8,7 +8,10 @@
  * task. So this page displays the config — it doesn't mutate it. The probe
  * still works for checking a model's connectivity through the AI Gateway.
  */
-import { createResource, createSignal, For, type JSX, Show } from 'solid-js';
+
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Show } from 'solid-js';
 import { t } from './i18n';
 
 type LLMModelId = `@cf/${string}` | `openrouter/${string}`;
@@ -38,11 +41,27 @@ async function fetchSettings(): Promise<SettingsResponse> {
   return r.json();
 }
 
+/** The probe makes a real model call, so the worker only runs it for the site
+ *  owner. Same convention as the other owner-only buttons: the owner sets
+ *  `localStorage.setItem('talmud_studio_secret', '<secret>')` once in the
+ *  browser console and it rides along as the x-studio-secret header. */
+function studioHeaders(): Record<string, string> {
+  try {
+    const s = localStorage.getItem('talmud_studio_secret');
+    return s ? { 'x-studio-secret': s } : {};
+  } catch {
+    return {};
+  }
+}
+
 async function probe(
   model: LLMModelId,
 ): Promise<{ ms: number; transport: string; reply: string; error?: string }> {
   const url = `/api/admin/ai-gateway-test?run=1&model=${encodeURIComponent(model)}&nonce=${Date.now()}`;
-  const r = await fetch(url);
+  const r = await fetch(url, { headers: studioHeaders() });
+  if (r.status === 403) {
+    return { ms: 0, transport: '-', reply: '', error: t('settings.probeOwnerOnly') };
+  }
   const j = (await r.json()) as { ms?: number; transport?: string; reply?: string; error?: string };
   return { ms: j.ms ?? 0, transport: j.transport ?? '-', reply: j.reply ?? '', error: j.error };
 }

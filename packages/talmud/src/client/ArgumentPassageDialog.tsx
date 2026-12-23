@@ -4,7 +4,7 @@ import {
   type GraphGroup,
   type GraphViewProps,
 } from '@corpus/ui/GraphView';
-import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, onCleanup, onSettled, Show } from 'solid-js';
 import { adjacentAmud, amudToNumber } from '../lib/sefref/amudim';
 import { pageLabelHe } from '../lib/sefref/tractates';
 import { mergeFlows } from '../lib/typing/flowMerge';
@@ -189,35 +189,41 @@ export function ArgumentPassageDialog(
     setLoading(page);
     setMessage('');
     try {
-      const [saved, derived] = await Promise.all([
-        get<SavedPage>(`${base('statement-spine', page)}?lang=${lang()}`),
-        get<{ derived?: { fromSection: number; toSection: number; relation: string }[] }>(
-          base('derived-flow', page),
-        ).catch(() => ({ derived: [] })),
-      ]);
+      const derivedRequest = get<{
+        derived?: { fromSection: number; toSection: number; relation: string }[];
+      }>(base('derived-flow', page)).catch(() => ({ derived: [] }));
+      const saved = await get<SavedPage>(`${base('statement-spine', page)}?lang=${lang()}`);
       if (controller.signal.aborted) return;
       if (!saved.sections?.length) {
         setMessage(t('graph.pageCold', { page: label(page) }));
         return;
       }
-      const graph = savedPageGraph(
-        page,
-        saved,
-        (derived.derived ?? []).map(
-          (e: { fromSection: number; toSection: number; relation: string }) => ({
-            from: e.fromSection,
-            to: e.toSection,
-            kind: stmtRelKind(e.relation),
-            derived: true,
-          }),
-        ),
-      );
-      if (page === props.page) setInitial(graph);
-      else {
-        const qualified = qualifyPage(graph);
-        setExtra((p) => [...p, qualified]);
-        setReveal(qualified.groups[0].id);
-      }
+      const display = (graph: PageGraph, reveal: boolean) => {
+        if (page === props.page) setInitial(graph);
+        else {
+          const qualified = qualifyPage(graph);
+          setExtra((pages) => [...pages.filter((p) => p.page !== page), qualified]);
+          if (reveal) setReveal(qualified.groups[0].id);
+        }
+      };
+      // The saved statements are usable before optional inferred links arrive.
+      display(savedPageGraph(page, saved), true);
+      void derivedRequest.then((derived) => {
+        if (controller.signal.aborted) return;
+        display(
+          savedPageGraph(
+            page,
+            saved,
+            (derived.derived ?? []).map((e) => ({
+              from: e.fromSection,
+              to: e.toSection,
+              kind: stmtRelKind(e.relation),
+              derived: true,
+            })),
+          ),
+          false,
+        );
+      });
       if (page !== props.page && !snapshotRequest) {
         setLinksLoading(true);
         snapshotRequest = get<{ dapim?: SpineViewDaf[] }>(
@@ -241,7 +247,7 @@ export function ArgumentPassageDialog(
   };
   // Overview may show just one discussion. Opening the passage reads every
   // saved section on its daf, without starting generation or changing the reader.
-  onMount(() => void load(props.page));
+  onSettled(() => void load(props.page));
   const groups = () =>
     pages().flatMap((p) =>
       p.groups.map((g) => ({

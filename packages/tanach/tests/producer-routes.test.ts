@@ -218,6 +218,23 @@ describe('fresh runs — legacy response shape + legacy prompts + envelope write
     expect(again.body).toEqual(body);
   });
 
+  it('events: an unreadable answer is asked for again, past the gateway cache', async () => {
+    const kv = mockKV();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => sefariaChapter()),
+    );
+    runLLMMock
+      .mockResolvedValueOnce(llmResult('{"sections": [cut off'))
+      .mockResolvedValueOnce(
+        llmResult(JSON.stringify({ sections: [{ verse: 1, en: 'Day One', he: 'יום ראשון' }] })),
+      );
+    const { status, body } = await getJson('/api/events/Genesis/1', kv);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ sections: [{ verse: 1, en: 'Day One' }] });
+    expect(runLLMMock.mock.calls.map(([, opts]) => opts.bypass_cache)).toEqual([false, true]);
+  });
+
   it('note: legacy prompt + response shape, envelope carries recipe_hash', async () => {
     const kv = mockKV();
     vi.stubGlobal(

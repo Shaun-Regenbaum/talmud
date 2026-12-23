@@ -10,13 +10,6 @@ compatibility_flags = ["nodejs_compat"]
 # request bridge. Optional: without it, /mcp answers 503.
 worker_loaders = [{ binding = "LOADER" }]
 
-# Workers Analytics Engine: one row per /api request that reached the Worker
-# (surface = app | mcp | api) and one per MCP request. Read back on talmud.dev's
-# Usage -> MCP tab through the account-level SQL API. Optional binding.
-[[analytics_engine_datasets]]
-binding = "SURFACE"
-dataset = "tanach_surface"
-
 # Custom production domains. The shaunregenbaum.com and tanach.dev zones are
 # both on the same account as this worker; wrangler provisions the DNS record +
 # cert on deploy. Same shape as talmud: one deployment, all hostnames identical.
@@ -26,9 +19,24 @@ routes = [
   { pattern = "tanach.dev", custom_domain = true },
   { pattern = "www.tanach.dev", custom_domain = true }
 ]
+# These custom domains are the only public addresses, as on talmud. Listing
+# routes already turns the workers.dev address off; this says so on purpose.
+workers_dev = false
+
+# Workers Analytics Engine: one row per /api request that reached the Worker
+# (surface = app | mcp | api) and one per MCP request. Read back on talmud.dev's
+# Usage -> MCP tab through the account-level SQL API. Optional binding.
+[[analytics_engine_datasets]]
+binding = "SURFACE"
+dataset = "tanach_surface"
 
 # The Solid client is built into ./dist/client and served by the Worker via the
 # ASSETS binding; unmatched routes fall through to index.html (SPA).
+[[ratelimits]]
+name = "STUDY_LIMITER"
+namespace_id = "1022"
+simple = { limit = 120, period = 60 }
+
 [assets]
 directory = "./dist/client"
 binding = "ASSETS"
@@ -42,7 +50,7 @@ not_found_handling = "single-page-application"
 # the legacy-host redirect fires on the bare domain (the catch-all `app.get('*')`
 # hands it back to assets on the canonical host); hashed /assets/* stay on the
 # CDN fast path by not matching.
-run_worker_first = ["/", "/api/*", "/mcp"]
+run_worker_first = ["/", "/api/*", "/mcp", "/usage/data/*"]
 
 [observability]
 enabled = true
@@ -64,7 +72,7 @@ AI_GATEWAY_ID = "talmud"
 # Needed to build the AI Gateway URL. Not secret (it's the account id).
 CLOUDFLARE_ACCOUNT_ID = "ddf8edfc3dfd489567fe3c5b28b51aca"
 # Cheap + fast default for the producers (short structured output).
-DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4-flash"
+DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4.1-flash-1017"
 OPENROUTER_GATEWAY_PROVIDER = "openrouter"
 # Spend caps enforced at the runLLM chokepoint (@corpus/core/llm/budget).
 DAILY_BUDGET_USD = "20"
@@ -89,10 +97,10 @@ HOURLY_CUSTOM_BUDGET_USD = "5"
 # the inference keys above or it reports the wrong pool.
 
 # Warm-cron: keep this week's parsha's chapter enrichments hot (warm-cron.ts).
-# Every 30 min — a fresh parsha warms over a few ticks, then the cursor latches
-# and ticks are no-ops until the parsha changes.
+# Every 10 min — a fresh parsha warms over a few hours (24 entries a tick), then
+# the cursor latches and ticks are no-ops until the parsha changes.
 [triggers]
-crons = ["*/30 * * * *"]
+crons = ["*/10 * * * *"]
 
 [[d1_databases]]
 binding = "BILLING_DB"
@@ -116,6 +124,11 @@ workflows = []
 analytics_engine_datasets = []
 send_email = []
 
+[[env.staging.ratelimits]]
+name = "STUDY_LIMITER"
+namespace_id = "1032"
+simple = { limit = 120, period = 60 }
+
 [env.staging.vars]
 APP_ENV = "staging"
 BILLING_APP = "tanach"
@@ -125,7 +138,7 @@ WORKER_ROLE = "reader"
 # staging OpenRouter key (secret) is capped at 10 USD a week.
 AI_GATEWAY_ID = "talmud"
 CLOUDFLARE_ACCOUNT_ID = "ddf8edfc3dfd489567fe3c5b28b51aca"
-DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4-flash"
+DEFAULT_LLM_MODEL = "openrouter/deepseek/deepseek-v4.1-flash-1017"
 OPENROUTER_GATEWAY_PROVIDER = "openrouter"
 DAILY_BUDGET_USD = "20"
 HOURLY_CUSTOM_BUDGET_USD = "5"

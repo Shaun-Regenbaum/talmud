@@ -30,17 +30,21 @@ describe('producer cache-key golden (Berakhot 5a)', () => {
     const lines: string[] = [];
 
     // --- Marks: en key, plus he resolved THE WAY PRODUCTION DOES.
-    // Mirrors cacheKeyForRunBody in src/worker/index.ts: a lang='he' request
-    // only gets the ':he' namespace when the mark's extractor declares a
-    // system_prompt_he; otherwise the he request keys onto the en entry.
+    // Mirrors cacheKeyForRunBody in src/worker/index.ts: an LLM mark keys by
+    // the requested language (':he' / ':fr'); a computed mark has no language
+    // and keys onto the en entry.
     for (const def of [...CODE_MARKS].sort((a, b) => a.id.localeCompare(b.id))) {
-      const ext = def.extractor as { system_prompt_he?: string };
-      const heResolved: 'en' | 'he' = ext.system_prompt_he ? 'he' : 'en';
+      const computed = (def.extractor as { kind?: string }).kind === 'computed';
+      const heResolved: 'en' | 'he' = computed ? 'en' : 'he';
+      const frResolved: 'en' | 'fr' = computed ? 'en' : 'fr';
       lines.push(
         `${def.id}@${def.cache_version} mark lang=en  ${keyForMark(def, DAF.tractate, DAF.page, 'en')}`,
       );
       lines.push(
         `${def.id}@${def.cache_version} mark lang=he->${heResolved} ${keyForMark(def, DAF.tractate, DAF.page, heResolved)}`,
+      );
+      lines.push(
+        `${def.id}@${def.cache_version} mark lang=fr->${frResolved} ${keyForMark(def, DAF.tractate, DAF.page, frResolved)}`,
       );
     }
 
@@ -57,7 +61,7 @@ describe('producer cache-key golden (Berakhot 5a)', () => {
         ['named', namedId],
         ['daf', wholeDafId],
       ] as const) {
-        for (const lang of ['en', 'he'] as const) {
+        for (const lang of ['en', 'he', 'fr'] as const) {
           lines.push(
             `${def.id}@${def.cache_version} enrich inst=${instLabel} lang=${lang} ${keyForEnrichment(def, instanceId, dafForKey, undefined, lang)}`,
           );
@@ -98,7 +102,7 @@ describe('producer cache-key golden (Berakhot 5a)', () => {
 
     for (const def of CODE_MARKS) {
       const ext = def.extractor as { system_prompt_he?: string };
-      for (const lang of ['en', 'he'] as const) {
+      for (const lang of ['en', 'he', 'fr'] as const) {
         const { key, defKind } = await cacheKeyForRunBody(env, {
           runId: 'parity',
           mark_id: def.id,
@@ -106,7 +110,7 @@ describe('producer cache-key golden (Berakhot 5a)', () => {
           page: DAF.page,
           lang,
         });
-        const resolved = lang === 'he' && ext.system_prompt_he ? 'he' : 'en';
+        const resolved = (def.extractor as { kind?: string }).kind === 'computed' ? 'en' : lang;
         expect(defKind).toBe('mark');
         expect(key, `${def.id} lang=${lang}`).toBe(
           keyForMark(def, DAF.tractate, DAF.page, resolved),
@@ -117,7 +121,7 @@ describe('producer cache-key golden (Berakhot 5a)', () => {
     const namedId = await instanceIdOf(NAMED_INSTANCE);
     for (const def of CODE_ENRICHMENTS) {
       const dafForKey = def.scope === 'local' ? DAF : undefined;
-      for (const lang of ['en', 'he'] as const) {
+      for (const lang of ['en', 'he', 'fr'] as const) {
         const { key, defKind } = await cacheKeyForRunBody(env, {
           runId: 'parity',
           enrichment_id: def.id,

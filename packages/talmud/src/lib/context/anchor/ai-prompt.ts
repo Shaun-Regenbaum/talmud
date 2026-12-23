@@ -10,6 +10,7 @@
 
 import type { SegMatch } from '@corpus/core/context/match';
 import { segRange } from '@corpus/core/context/match';
+import { parseModelJson } from '@corpus/core/run/parse-model-json';
 
 export interface MatchInput {
   key: string;
@@ -80,13 +81,13 @@ export function parseMatchResponse(
   validKeys: Set<string>,
   segCount: number,
 ): SegMatch[] {
-  let parsed: { matches?: RawMatch[] };
+  let parsed: { matches?: RawMatch[] } | null;
   try {
-    parsed = JSON.parse(content);
+    parsed = parseModelJson(content) as typeof parsed;
   } catch {
     return [];
   }
-  const matches = Array.isArray(parsed.matches) ? parsed.matches : [];
+  const matches = Array.isArray(parsed?.matches) ? parsed.matches : [];
   const out: SegMatch[] = [];
   for (const m of matches) {
     if (typeof m.key !== 'string' || !validKeys.has(m.key)) continue;

@@ -29,13 +29,16 @@
 
 import { Button } from '@corpus/ui/Button';
 import { StatusMessage } from '@corpus/ui/Study';
+import { startStudy } from '@corpus/ui/studyMetrics';
 import './reader-controls.css';
-import { createEffect, createResource, createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { trackAI } from './aiActivity';
-import { finishDisplayText } from './displayText';
 import { isPausedError, isServiceUnavailableError, type RunResult } from './enrichmentQueue';
 import { Hebraized } from './Hebraized';
 import { lang, t } from './i18n';
+import { proseText } from './prose';
 import { runProducer } from './runProducer';
 import { tutorialPrefetch } from './tutorial';
 
@@ -222,7 +225,7 @@ const MAX_QA_PREFETCH_QUESTIONS = 3;
 export default function QAPanel(props: QAPanelProps): JSX.Element {
   // During the tutorial, quietly warm a few suggested-question answers so the
   // Q&A step's questions click through instantly instead of generating live.
-  onMount(() => {
+  onSettled(() => {
     if (!tutorialPrefetch()) return;
     const key = `${props.mark}:${props.instanceId}`;
     if (qaPrefetched.has(key) || qaPrefetchPanels >= MAX_QA_PREFETCH_PANELS) return;
@@ -281,15 +284,17 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
   // The resources below re-key on instanceId(), but these fold/draft signals do
   // not, so reset them on instance change — otherwise the previous instance's
   // expanded state and opened answers bleed into the next one.
-  createEffect(() => {
-    void props.instanceId;
-    setExpanded(false);
-    setShowAll(false);
-    setAskingOpen(false);
-    setAskText('');
-    setAskError(null);
-    setOpenAnswers({});
-  });
+  createEffect(
+    () => props.instanceId,
+    () => {
+      setExpanded(false);
+      setShowAll(false);
+      setAskingOpen(false);
+      setAskText('');
+      setAskError(null);
+      setOpenAnswers({});
+    },
+  );
 
   // Two parallel resources, both gated on `expanded` so we don't pay
   // anything until the user opens the panel for the first time.
@@ -362,10 +367,20 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
     return Math.max(0, belowFold.length - shown);
   };
 
+  const activeAttempts = new Map<string, ReturnType<typeof startStudy>>();
+  createEffect(
+    () => [props.instanceId, expanded()],
+    () => () => {
+      for (const finish of activeAttempts.values()) finish('left');
+      activeAttempts.clear();
+    },
+  );
   const handleQuestionClick = async (q: string) => {
     const key = normalizeQ(q);
     const cur = openAnswers()[key];
     if (cur) {
+      activeAttempts.get(key)?.('left');
+      activeAttempts.delete(key);
       // Toggle closed if already shown.
       setOpenAnswers((m) => {
         const next = { ...m };
@@ -374,6 +389,8 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
       });
       return;
     }
+    const finish = startStudy('answer');
+    activeAttempts.set(key, finish);
     setOpenAnswers((m) => ({
       ...m,
       [key]: { state: 'loading', loadingCopy: pickQALoadingCopy() },
@@ -389,6 +406,7 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
       );
       if (!ans) throw new Error('empty answer');
       setOpenAnswers((m) => ({ ...m, [key]: { state: 'ok', data: ans } }));
+      finish(ans.answer.trim() ? 'ready' : 'empty');
       // Best-effort click bump for community questions.
       const ce = combined().find((x) => normalizeQ(x.q) === key);
       if (ce?.origin === 'community' && ce.qHash) {
@@ -407,6 +425,7 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
         });
       }
     } catch (err) {
+      finish('failed');
       const msg = isPausedError(err)
         ? t('qa.error.paused')
         : isServiceUnavailableError(err)
@@ -459,7 +478,6 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
   return (
     <div
       class="reader-qa"
-      data-tour="argument-qa"
       style={{
         'margin-top': '0.6rem',
         'border-top': '1px solid var(--line)',
@@ -488,9 +506,7 @@ export default function QAPanel(props: QAPanelProps): JSX.Element {
                     onClick={() => handleQuestionClick(item.q)}
                     // Title is an HTML attribute — can't host a JSX component,
                     // so the tooltip uses the synchronous paragraph formatter.
-                    title={
-                      item.why ? finishDisplayText(item.why, { english: lang() === 'en' }) : ''
-                    }
+                    title={item.why ? proseText(item.why) : ''}
                     class="reader-qa-question"
                     active={!!ans()}
                     aria-expanded={!!ans()}

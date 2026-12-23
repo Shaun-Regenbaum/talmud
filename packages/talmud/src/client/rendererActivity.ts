@@ -34,7 +34,14 @@ export interface PipelineStageEntry {
   at: number;
 }
 
-const [stages, setStages] = createSignal<Record<string, PipelineStageEntry>>({});
+// Timings are recorded from inside the computations they measure (the
+// Sefaria alignment runs in DafViewer's printedDaf memo). Solid 2 rejects
+// writes from inside a computation unless the signal opts in, and this one is
+// diagnostics, not app state.
+const [stages, setStages] = createSignal<Record<string, PipelineStageEntry>>(
+  {},
+  { ownedWrite: true },
+);
 export const pipelineStages = stages;
 
 export function recordStage(

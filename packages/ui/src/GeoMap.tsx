@@ -12,18 +12,8 @@
  * given. Styling: `.geomap*` in geomap.css (shared tokens).
  */
 
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  type JSX,
-  on,
-  onCleanup,
-  onMount,
-  Show,
-} from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { type JSX, Portal } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import { BASEMAP } from './geo/basemap.ts';
 import { type LabelCandidate, placeLabels } from './geo/labels.ts';
 
@@ -198,10 +188,10 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
   // switch) so external framing always wins over a stale pan/zoom.
   const [dynBbox, setDynBbox] = createSignal<GeoBBox | null>(null);
   createEffect(
-    on(
-      () => props.bbox,
-      () => setDynBbox(null),
-    ),
+    () => props.bbox,
+    () => {
+      setDynBbox(null);
+    },
   );
   const activeBbox = (): GeoBBox => (props.panZoom ? (dynBbox() ?? props.bbox) : props.bbox);
 
@@ -238,12 +228,12 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
     zoomAt(sx, sy, e.deltaY < 0 ? 1 / 1.15 : 1.15);
   };
   // wheel must be a non-passive listener to preventDefault the page scroll
-  onMount(() => {
+  onSettled(() => {
     const el = svgEl;
     if (!props.panZoom || !el) return;
     const h = (e: WheelEvent) => onWheel(e);
     el.addEventListener('wheel', h, { passive: false });
-    onCleanup(() => el.removeEventListener('wheel', h));
+    return () => el.removeEventListener('wheel', h);
   });
   let drag: { x: number; y: number } | null = null;
   const onPointerDown = (e: PointerEvent) => {
@@ -284,13 +274,13 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
   const onMapClick = () => {
     if (canExpand()) setModalOpen(true);
   };
-  onMount(() => {
+  onSettled(() => {
     if (!props.expandable || props.panZoom) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setModalOpen(false);
     };
     document.addEventListener('keydown', onKey);
-    onCleanup(() => document.removeEventListener('keydown', onKey));
+    return () => document.removeEventListener('keydown', onKey);
   });
 
   const land = createMemo(() => BASEMAP.land.map((r) => ringD(r, proj().project)));
@@ -436,15 +426,14 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
   });
 
   return (
-    <div class="geomap" classList={{ 'geomap-he': he() }}>
+    <div class={['geomap', { 'geomap-he': he() }]}>
       <Show when={props.layerToggle ?? true}>
         <div class="geomap-layers">
           <For each={Object.keys(LAYER_LABELS) as GeoLayer[]}>
             {(l) => (
               <button
                 type="button"
-                class="geomap-chip"
-                classList={{ on: layers()[l] }}
+                class={['geomap-chip', { on: layers()[l] }]}
                 onClick={() => toggle(l)}
               >
                 {LAYER_LABELS[l]}
@@ -457,8 +446,7 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: clicking the empty map opens the expand modal as a mouse convenience; the labelled Expand button is the keyboard-accessible equivalent */}
         <svg
           ref={svgEl}
-          class="geomap-svg"
-          classList={{ 'geomap-grab': !!props.panZoom, 'geomap-zoomable': canExpand() }}
+          class={['geomap-svg', { 'geomap-grab': !!props.panZoom, 'geomap-zoomable': canExpand() }]}
           viewBox={`0 0 ${proj().W} ${proj().H}`}
           width={proj().W}
           height={proj().H}
@@ -495,7 +483,7 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
           </Show>
           <Show when={layers().sites}>
             {/* base markers dim while a trajectory drill-down is active */}
-            <g classList={{ 'geomap-dim': trajActive() }}>
+            <g class={{ 'geomap-dim': trajActive() }}>
               <For each={sites()}>
                 {(s, i) => {
                   const g = labelGeom(s.xy[0]);
@@ -504,11 +492,13 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
                   return (
                     // biome-ignore lint/a11y/noStaticElementInteractions: an SVG <g> marker can't be a real <button>; role + tabindex + keydown below make it a proper, keyboard-operable button
                     <g
-                      class="geomap-site"
-                      classList={{
-                        selected: !!props.selected && props.selected === s.p.id,
-                        interactive,
-                      }}
+                      class={[
+                        'geomap-site',
+                        {
+                          selected: !!props.selected && props.selected === s.p.id,
+                          interactive,
+                        },
+                      ]}
                       role={interactive ? 'button' : undefined}
                       tabindex={interactive ? 0 : undefined}
                       aria-label={interactive ? labelFor(s.p) : undefined}
@@ -537,8 +527,7 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
                         />
                       </Show>
                       <circle
-                        class="geomap-dot"
-                        classList={{ star: !!s.p.star }}
+                        class={['geomap-dot', { star: !!s.p.star }]}
                         style={
                           s.p.color
                             ? { '--dot-fill': s.p.color, '--dot-stroke': '#ffffff' }
@@ -584,8 +573,7 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
                   return (
                     // biome-ignore lint/a11y/noStaticElementInteractions: an SVG <g> badge can't be a real <button>; role + tabindex + keydown make it keyboard-operable
                     <g
-                      class="geomap-traj-stop"
-                      classList={{ active: s.active, interactive }}
+                      class={['geomap-traj-stop', { active: s.active, interactive }]}
                       role={interactive ? 'button' : undefined}
                       tabindex={interactive ? 0 : undefined}
                       aria-label={interactive ? s.label || `Stop ${s.seq}` : undefined}
@@ -601,8 +589,7 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
                       }}
                     >
                       <circle
-                        class="geomap-traj-badge"
-                        classList={{ active: s.active }}
+                        class={['geomap-traj-badge', { active: s.active }]}
                         cx={s.xy[0]}
                         cy={s.xy[1]}
                         r="8"

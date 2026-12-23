@@ -1,8 +1,9 @@
-import { createResource, Show } from 'solid-js';
+import { Show } from 'solid-js';
 import type { LedgerSummary } from '../../../talmud/src/client/BillingLedger';
 import { DailyComparison } from '../DailyComparison';
 import { DataTable } from '../DataTable';
 import { DetailSection, MetricSummary } from '../MetricSummary';
+import { createResource } from '../resource';
 import { StatusMessage } from '../Study';
 import { type GalleryLang, t } from './i18n';
 

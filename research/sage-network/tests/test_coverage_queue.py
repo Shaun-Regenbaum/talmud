@@ -82,7 +82,8 @@ class QueueHarness(unittest.TestCase):
         q.atomic(self.inputs/'queue-manifest.json', self.manifest)
         self.config = dict(runId='transport-test', budgetUsd=1.0, approvedConcurrency=16,
             inputManifestHash=q.digest(self.manifest), recipeFiles=q.recipe_files(self.recipe),
-            runnerHash=q.file_hash(Path(q.__file__)), keyFingerprint=hashlib.sha256(b'test-only').hexdigest(),
+            runnerHash=q.file_hash(Path(q.__file__)),
+            providerErrorsHash=q.file_hash(Path(q.__file__).with_name('provider_errors.py')), keyFingerprint=hashlib.sha256(b'test-only').hexdigest(),
             route=dict(provider='test-transport', inputPrice=0.000001, outputPrice=0.000001),
             parameters=dict(model='test-transport', max_tokens=1024, reasoning={'effort':'none'},
                             response_format={'type':'json_object'}, temperature=0))
@@ -267,6 +268,15 @@ class ProbeTransitionTests(QueueHarness):
         q.atomic(next_input/'config.json', following)
         return all_inputs, following
 
+    def test_transition_honors_one_slot_approval(self):
+        from queue_transition import transition
+        inputs, following = self.prepare_transition()
+        following['approvedConcurrency'] = 1
+        q.atomic(inputs/following['runId']/'config.json', following)
+        receipt = transition(inputs, self.output, self.config['runId'], following['runId'],
+                             q.digest(self.config), q.digest(following), self.commit)
+        self.assertEqual(receipt['nextScope']['configHash'], q.digest(following))
+
     def test_explicit_transition_preserves_cost_and_is_idempotent(self):
         from queue_transition import transition
         inputs, following = self.prepare_transition()
@@ -291,6 +301,95 @@ class ProbeTransitionTests(QueueHarness):
                        q.digest(self.config), q.digest(following), self.commit)
         self.assertEqual(q.load(self.output/'budget-scope.json')['runId'], self.config['runId'])
 
+    def test_explicit_hash_review_allows_new_model_route_and_parameters(self):
+        from queue_transition import transition
+        inputs, following = self.prepare_transition()
+        following['parameters'].update(model='different-transport', max_tokens=8192,
+                                        reasoning={'effort':'none'})
+        following['route'].update(provider='different-transport-route', outputPrice=.000002)
+        q.atomic(inputs/following['runId']/'config.json', following)
+        receipt = transition(inputs, self.output, self.config['runId'], following['runId'],
+                             q.digest(self.config), q.digest(following), self.commit)
+        self.assertEqual(receipt['nextScope']['configHash'], q.digest(following))
+        self.assertEqual(receipt['priorCost']['reportedCostUsd'], .000003)
+        self.assertEqual(len(self.wire.calls), 3)
+
+    def test_model_comparison_still_rejects_other_key_or_excess_budget(self):
+        from queue_transition import transition
+        inputs, following = self.prepare_transition()
+        for field, value, error in [('keyFingerprint', '0'*64, 'keyFingerprint'),
+                                     ('budgetUsd', .11, 'bounded probe'),
+                                     ('inputManifestHash', '0'*64, 'inputManifestHash')]:
+            corrupt = copy.deepcopy(following)
+            corrupt[field] = value
+            q.atomic(inputs/following['runId']/'config.json', corrupt)
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, error):
+                transition(inputs, self.output, self.config['runId'], following['runId'],
+                           q.digest(self.config), q.digest(corrupt), self.commit)
+        self.assertEqual(q.load(self.output/'budget-scope.json')['runId'], self.config['runId'])
+
+    def test_reviewed_recipe_change_keeps_prior_validator_isolated(self):
+        from queue_transition import transition
+        inputs, following = self.prepare_transition()
+        recipe = inputs/following['runId']/'recipe'
+        # A deliberately incompatible transport validator must not be used to
+        # validate the old run's source-hash echoes.
+        (recipe/'queue_adapter.py').write_text(ADAPTER.replace(
+            "expected = {'sourceHashes':[s['sha256'] for s in job['sources']]}",
+            "expected = {'differentTransportFormat': True}"))
+        following['recipeFiles'] = q.recipe_files(recipe)
+        q.atomic(inputs/following['runId']/'config.json', following)
+        old_adapter = q.recipe_adapter(inputs/self.config['runId']/'recipe')
+        new_adapter = q.recipe_adapter(recipe)
+        self.assertNotEqual(old_adapter.__name__, new_adapter.__name__)
+        receipt = transition(inputs, self.output, self.config['runId'], following['runId'],
+                             q.digest(self.config), q.digest(following), self.commit)
+        self.assertEqual(receipt['priorCost']['reportedCostUsd'], .000003)
+        self.assertEqual(len(self.wire.calls), 3)
+
+    def test_unreviewed_recipe_edit_does_not_switch_budget(self):
+        from queue_transition import transition
+        inputs, following = self.prepare_transition()
+        (inputs/following['runId']/'recipe/queue_adapter.py').write_text(ADAPTER+'\n')
+        with self.assertRaisesRegex(ValueError, 'recipe'):
+            transition(inputs, self.output, self.config['runId'], following['runId'],
+                       q.digest(self.config), q.digest(following), self.commit)
+        self.assertEqual(q.load(self.output/'budget-scope.json')['runId'], self.config['runId'])
+
+    def test_unknown_cost_carries_and_reduces_next_budget(self):
+        from queue_transition import transition
+        inputs, following = self.prepare_transition()
+        prior_dir = self.output/self.config['runId']
+        held = 0
+        for job in self.jobs:
+            path = prior_dir/'results'/(job['job_id']+'.json')
+            result = q.load(path)
+            result['costUsd'] = None
+            result.pop('resultHash')
+            result['resultHash'] = q.digest(result)
+            q.atomic(path, result)
+            held += q.load(prior_dir/'attempts'/(job['job_id']+'.json'))['reservedUsd']
+        from decimal import Decimal
+        held = float(sum(Decimal(str(q.load(prior_dir/'attempts'/(j['job_id']+'.json'))['reservedUsd'])) for j in self.jobs))
+        following['priorRun'].update(reportedCostUsd=0, unknownReservedUsd=held)
+        following['carriedUnknownReservedUsd'] = held
+        following['budgetUsd'] = held + .0000001
+        q.atomic(inputs/following['runId']/'config.json', following)
+        receipt = transition(inputs, self.output, self.config['runId'], following['runId'],
+                             q.digest(self.config), q.digest(following), self.commit)
+        self.assertEqual(receipt['carriedUnknownReservedUsd'], held)
+        progress = q.run(following, inputs/following['runId'], inputs/following['runId']/'recipe',
+                         self.output, self.commit, concurrency=3, request=self.wire)
+        self.assertEqual(progress['stopReason'], 'budget_limit')
+        self.assertEqual(progress['carriedUnknownReservedUsd'], held)
+        self.assertEqual(len(self.wire.calls), 3)
+
+    def test_carry_without_archive_cannot_dispatch(self):
+        self.config['carriedUnknownReservedUsd'] = .01
+        with self.assertRaises((FileNotFoundError, ValueError)):
+            self.run_queue()
+        self.assertEqual(self.wire.calls, [])
+
     def test_transition_rejects_unknown_charge(self):
         from queue_transition import transition
         inputs, following = self.prepare_transition()
@@ -300,7 +399,7 @@ class ProbeTransitionTests(QueueHarness):
         result.pop('resultHash')
         result['resultHash']=q.digest(result)
         q.atomic(path,result)
-        with self.assertRaisesRegex(ValueError, 'unknown charge'):
+        with self.assertRaisesRegex(ValueError, 'exact prior cost'):
             transition(inputs, self.output, self.config['runId'], following['runId'],
                        q.digest(self.config), q.digest(following), self.commit)
 

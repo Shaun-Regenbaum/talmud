@@ -5,6 +5,7 @@ import {
   CONNECTOR_CLEARANCE,
   routeConnector,
 } from '@corpus/ui/graph/geometry';
+import type { JSX } from '@solidjs/web';
 /**
  * SpineFlowGraph — the whole tractate's argument flow as ONE continuous SVG.
  *
@@ -17,9 +18,9 @@ import {
  * Each box also carries its named rabbis (from the per-section voices). Clicking
  * a rabbi traces them: every box across the tractate where that rabbi speaks is
  * highlighted. Reuses the daf reader's flow palette + title wrapping.
- * Hidden #spine page only.
+ * Hidden /spine page only.
  */
-import { createMemo, createSignal, For, type JSX, Show } from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { dafTarget } from '../lib/context/linkTarget';
 import { dafRefHe, pageLabelHe } from '../lib/sefref/tractates';
 import type { StatementLink, StatementNode } from '../lib/typing/statementSpine';
@@ -35,6 +36,8 @@ import {
 } from './ArgumentFlowGraph';
 import { graphLabels } from './graphLabels';
 import { lang, t } from './i18n';
+import { goTo } from './navigate';
+import { proseText } from './prose';
 
 type Kind = FlowConnection['kind'];
 
@@ -152,7 +155,7 @@ export default function SpineFlowGraph(props: {
   mode?: 'detail' | 'overview';
   onPickDaf?: (page: string) => void;
   /** Click handler for a cross-text exit chip. Defaults to opening the target daf
-   *  in our reader (`?tractate=&page=`); a non-Bavli target (Yerushalmi) is
+   *  in our reader (/daf/<tractate>/<page>); a non-Bavli target (Yerushalmi) is
    *  non-navigable. */
   onPickExit?: (ex: ExitMark) => void;
   /** The focused section, as its node key `${page}#${index}` (indices repeat
@@ -170,7 +173,7 @@ export default function SpineFlowGraph(props: {
       return;
     }
     const href = dafTarget(ex).href;
-    if (href) window.location.href = href;
+    if (href) goTo(href);
   };
   // Which section boxes have their cross-text exits expanded. Collapsed is the
   // default — a box shows only a small "⤳ N" badge until clicked.
@@ -425,7 +428,7 @@ export default function SpineFlowGraph(props: {
             id: `section:${i}`,
             from: e.from,
             to: e.to,
-            label: `${t(`link.rel.${e.kind}`)}${e.note ? ` · ${e.note}` : ''}`,
+            label: `${t(`link.rel.${e.kind}`)}${e.note ? ` · ${proseText(e.note)}` : ''}`,
             color: KIND_COLOR[e.kind] ?? '#888',
             dash: KIND_DASH[e.kind],
           })),
@@ -586,7 +589,7 @@ export default function SpineFlowGraph(props: {
                       dash={KIND_DASH[e.kind]}
                       opacity={e.cross ? 0.95 : 0.8}
                       selected={e.cross}
-                      label={`${dafPageLabel(e.fromPage)} §${e.fromSec + 1} ${t(`link.rel.${e.kind}`)} ${dafPageLabel(e.toPage)} §${e.toSec + 1}${e.note ? ` · ${e.note}` : ''}`}
+                      label={`${dafPageLabel(e.fromPage)} §${e.fromSec + 1} ${t(`link.rel.${e.kind}`)} ${dafPageLabel(e.toPage)} §${e.toSec + 1}${e.note ? ` · ${proseText(e.note)}` : ''}`}
                     />
                   )}
                 </For>

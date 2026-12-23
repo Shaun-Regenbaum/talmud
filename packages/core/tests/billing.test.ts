@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { reservationNanos, reservationStatus } from '../src/llm/spend-reservations';
-import { beginBillingAttempt, billingSummary, dollarsToNanos } from '../src/telemetry/billing';
+import {
+  beginBillingAttempt,
+  billingDay,
+  billingSummary,
+  dollarsToNanos,
+  recentModelCalls,
+  reconcileBilling,
+} from '../src/telemetry/billing';
 import gateway from './fixtures/billing-cache-responses.json';
 import captured from './fixtures/billing-response.json';
 
@@ -21,6 +28,7 @@ beforeAll(async () => {
     '0001_billing.sql',
     '0002_billing_reconciliation.sql',
     '0003_spend_reservations.sql',
+    '0008_unrecovered_charges_index.sql',
   ]) {
     const sql = readFileSync(new URL(`../../talmud/migrations/${name}`, import.meta.url), 'utf8');
     for (const statement of sql
@@ -120,6 +128,8 @@ describe('permanent billing records', () => {
     const state = await reservationStatus(env);
     expect(state.dailyHeld).toBe(held * 3);
     const admitted = results.flatMap((r) => (r.status === 'fulfilled' && r.value ? [r.value] : []));
+    // The provider named this generation, so its cost can still be recovered.
+    await admitted[0].observe(gateway.responses[1].response.id);
     await admitted[0].finish('failed', 'timeout');
     expect((await reservationStatus(env)).dailyHeld).toBe(held * 3);
     await expect(beginBillingAttempt(env, model, opts)).rejects.toThrow(
@@ -162,7 +172,202 @@ describe('permanent billing records', () => {
     const state = await reservationStatus(env);
     expect(state.customHeld).toBe(held);
     expect(state.dailyHeld).toBe(held * 2);
-    const tomorrow = Date.now() + 86_400_000;
-    expect((await reservationStatus(env, tomorrow)).dailyHeld).toBe(held * 2);
+    // An open hold stops counting after an hour, even on the same day.
+    expect((await reservationStatus(env, Date.now() + 2 * 3_600_000)).dailyHeld).toBe(0);
+  });
+  it('gives the money back when a call fails before the provider names it', async () => {
+    const held = reservationNanos(model, opts);
+    const env = { BILLING_DB: db, BILLING_APP: 'release-on-failure' };
+    const a = await beginBillingAttempt(env, model, opts);
+    expect((await reservationStatus(env)).dailyHeld).toBe(held);
+    await a!.finish('failed', 'timeout');
+    expect((await reservationStatus(env)).dailyHeld).toBe(0);
+    const row = await db
+      .prepare('SELECT settled_nanos, basis FROM spend_reservations WHERE attempt_id = ?')
+      .bind(a!.id)
+      .first<{ settled_nanos: number; basis: string }>();
+    expect(row).toEqual({ settled_nanos: 0, basis: 'released' });
+  });
+  it('lets new calls through when old holds never settled', async () => {
+    const held = reservationNanos(model, opts);
+    const env = {
+      BILLING_DB: db,
+      BILLING_APP: 'expired-holds',
+      DAILY_BUDGET_USD: String(held / 1e9),
+    };
+    const old = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    await db
+      .prepare(`INSERT INTO spend_reservations (attempt_id, app, started_at, custom, held_nanos)
+      VALUES (?, ?, ?, 1, ?)`)
+      .bind(crypto.randomUUID(), 'expired-holds', old, held)
+      .run();
+    expect(await beginBillingAttempt(env, model, opts)).not.toBeNull();
+    await expect(beginBillingAttempt(env, model, opts)).rejects.toThrow(
+      'Not enough unreserved budget',
+    );
+  });
+});
+
+// The Analytics page reads these two for a reader that keeps no log of its
+// own: daily spend for the Cost chart, and the newest model calls for Health.
+describe('recovering missing charges', () => {
+  it('finds them through an index instead of reading every call ever made', async () => {
+    const seen: string[] = [];
+    const spy = new Proxy(db, {
+      get(target, prop) {
+        if (prop !== 'prepare') return Reflect.get(target, prop);
+        return (sql: string) => {
+          seen.push(sql);
+          return target.prepare(sql);
+        };
+      },
+    });
+    await reconcileBilling({
+      BILLING_DB: spy,
+      BILLING_APP: 'nothing-to-recover',
+      OPENROUTER_API_KEY: 'unused',
+    });
+    expect(seen).toHaveLength(1);
+    const plan = await db
+      .prepare(`EXPLAIN QUERY PLAN ${seen[0]}`)
+      .bind('talmud', 'key', '2026-12-22', '2026-12-22')
+      .all<{ detail: string }>();
+    expect(plan.results.map((r) => r.detail)).toEqual([
+      expect.stringContaining('USING INDEX billing_attempts_to_recover'),
+    ]);
+  });
+});
+
+describe('reads for the Analytics page', () => {
+  /** One paid call, written straight into the ledger. */
+  async function record(
+    app: string,
+    call: {
+      started: string;
+      finished?: string;
+      producer?: string;
+      kind?: string;
+      failed?: boolean;
+      billedNanos?: number;
+      /** The AI gateway answered from its cache: the model was never asked. */
+      gatewayHit?: boolean;
+      /** reconcileBilling has been at this record, so its finish time is late. */
+      recovered?: boolean;
+    },
+  ) {
+    const id = crypto.randomUUID();
+    // A charged call carries its charge's id, as the real recorder leaves it.
+    const chargeId = call.billedNanos != null ? crypto.randomUUID() : null;
+    await db
+      .prepare(`INSERT INTO spend_reservations (attempt_id, app, started_at, custom, held_nanos)
+      VALUES (?, ?, ?, 0, 1)`)
+      .bind(id, app, call.started)
+      .run();
+    await db
+      .prepare(`INSERT INTO billing_attempts
+      (id, app, key_hash, started_at, finished_at, model, producer, work, kind, status, error_code,
+       gateway_hit, reconcile_after, charge_id)
+      VALUES (?, ?, 'k', ?, ?, 'm', ?, 'Genesis 12:1', ?, ?, ?, ?, ?, ?)`)
+      .bind(
+        id,
+        app,
+        call.started,
+        call.finished ?? null,
+        call.producer ?? null,
+        call.kind ?? null,
+        call.failed ? 'failed' : call.finished ? 'succeeded' : 'started',
+        call.failed ? 'response-error' : null,
+        call.gatewayHit ? 1 : 0,
+        call.recovered ? '2026-03-01T12:00:00.000Z' : null,
+        chargeId,
+      )
+      .run();
+    if (chargeId)
+      await db
+        .prepare(`INSERT INTO billing_charges (id, attempt_id, app, key_hash, charged_at, billed_nanos)
+        VALUES (?, ?, ?, 'k', ?, ?)`)
+        .bind(chargeId, id, app, call.finished ?? call.started, call.billedNanos)
+        .run();
+  }
+
+  it('counts one day by producer, with each charge on the day its call started', async () => {
+    const app = 'one-day';
+    const at = (day: string, hour: string) => ({
+      started: `${day}T${hour}:00:00.000Z`,
+      finished: `${day}T${hour}:00:02.000Z`,
+    });
+    await record(app, { ...at('2026-04-02', '00'), producer: 'synthesis', billedNanos: 100 });
+    await record(app, { ...at('2026-04-02', '23'), producer: 'synthesis', billedNanos: 40 });
+    await record(app, {
+      ...at('2026-04-02', '09'),
+      producer: 'events',
+      kind: 'mark',
+      failed: true,
+    });
+    await record(app, { ...at('2026-04-02', '10'), kind: 'translate', gatewayHit: true });
+    // Still running: no producer, no kind, no charge.
+    await record(app, { started: '2026-04-02T11:00:00.000Z' });
+    // The days either side, and another app, stay out.
+    await record(app, { ...at('2026-04-01', '23'), producer: 'synthesis', billedNanos: 999 });
+    await record(app, { ...at('2026-04-03', '00'), producer: 'synthesis', billedNanos: 999 });
+    await record('one-day-other', {
+      ...at('2026-04-02', '12'),
+      producer: 'synthesis',
+      billedNanos: 999,
+    });
+
+    const day = await billingDay(db, app, '2026-04-02');
+    expect(day.day).toBe('2026-04-02');
+    expect(day.firstAt).toBe('2026-04-02T00:00:00.000Z');
+    const by = Object.fromEntries(day.producers.map((p) => [p.producer, p]));
+    expect(by.synthesis).toMatchObject({ attempts: 2, billedNanos: 140, unresolved: 0, failed: 0 });
+    // A failed call was never charged: it is counted, and its cost is unknown.
+    expect(by.events).toMatchObject({ attempts: 1, billedNanos: 0, unresolved: 1, failed: 1 });
+    // The cache answered this one, so there is no cost to be unknown.
+    expect(by.translate).toMatchObject({ attempts: 1, gatewayHits: 1, unresolved: 0 });
+    expect(by.unattributed).toMatchObject({ attempts: 1, unresolved: 1 });
+    expect(await billingDay(db, app, '2026-05-01')).toEqual({
+      day: '2026-05-01',
+      firstAt: null,
+      producers: [],
+    });
+  });
+
+  it('returns the newest finished calls first and leaves out ones still running', async () => {
+    const app = 'recent-calls';
+    const at = (hour: string, seconds: number) => ({
+      started: `2026-03-01T${hour}:00:00.000Z`,
+      finished: `2026-03-01T${hour}:00:0${seconds}.000Z`,
+    });
+    await record(app, { ...at('08', 2), producer: 'events', kind: 'mark' });
+    await record(app, { ...at('09', 5), producer: 'synthesis', kind: 'enrichment', failed: true });
+    await record(app, { started: '2026-03-01T10:00:00.000Z', kind: 'translate' });
+    await record('recent-calls-other', at('11', 1));
+
+    const calls = await recentModelCalls(db, app);
+    expect(calls.map((c) => c.producer)).toEqual(['synthesis', 'events']);
+    expect(calls[0]).toEqual({
+      startedAt: '2026-03-01T09:00:00.000Z',
+      finishedAt: '2026-03-01T09:00:05.000Z',
+      model: 'm',
+      producer: 'synthesis',
+      kind: 'enrichment',
+      work: 'Genesis 12:1',
+      unit: null,
+      status: 'failed',
+      errorCode: 'response-error',
+    });
+    expect(await recentModelCalls(db, app, 1)).toHaveLength(1);
+  });
+
+  it('leaves out records whose times are not a model call’s time', async () => {
+    const app = 'model-calls-only';
+    const call = { started: '2026-03-01T08:00:00.000Z', finished: '2026-03-01T08:00:02.000Z' };
+    await record(app, { ...call, producer: 'asked-the-model' });
+    // Answered by the gateway's cache in a fraction of a second.
+    await record(app, { ...call, producer: 'gateway-cache', gatewayHit: true });
+    // Finish time written by the recovery job, long after the call ended.
+    await record(app, { ...call, producer: 'recovered-later', recovered: true });
+    expect((await recentModelCalls(db, app)).map((c) => c.producer)).toEqual(['asked-the-model']);
   });
 });

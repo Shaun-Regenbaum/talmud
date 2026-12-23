@@ -1,10 +1,11 @@
-import { createSignal, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For } from 'solid-js';
 
 /**
  * Guide for connecting an MCP client (Claude Code / Desktop, etc.) to this app's
  * hosted "code mode" MCP server at /mcp. Reached at /connect, linked from the
  * reader footer next to "usage". Dev-facing (commands / JSON / code), so it
- * stays in English. Mirrors talmud.dev's #mcp page.
+ * stays in English. Mirrors talmud.dev's /connect page.
  */
 
 const MCP_URL = 'https://tanach.dev/mcp';
@@ -131,8 +132,8 @@ export function ConnectPage(): JSX.Element {
       <h2>Access</h2>
       <p>
         The endpoint is open and read-only. Connect and start pulling chapter data right away. The
-        Talmud reader's MCP lives at <a href="https://talmud.dev/#mcp">talmud.dev/#mcp</a>; the two
-        install side by side.
+        Talmud reader's MCP lives at <a href="https://talmud.dev/connect">talmud.dev/connect</a>,
+        and the two install side by side.
       </p>
     </main>
   );

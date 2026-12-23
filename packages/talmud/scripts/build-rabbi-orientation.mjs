@@ -32,8 +32,15 @@ const RESUME = getFlag('--resume');
 const ONLY = getArg('--only', null);
 const LIMIT = getArg('--limit', null);
 
+// The routes that call a model ask for the studio secret. Set STUDIO_SECRET in
+// the environment to the worker's value (for local dev, the one in
+// packages/talmud/.dev.vars). Without it those routes answer 403.
+const STUDIO_HEADERS = process.env.STUDIO_SECRET
+  ? { 'x-studio-secret': process.env.STUDIO_SECRET }
+  : {};
+
 async function fetchJson(url) {
-  const res = await fetch(url);
+  const res = await fetch(url, { headers: STUDIO_HEADERS });
   const text = await res.text();
   try {
     return { status: res.status, json: JSON.parse(text) };

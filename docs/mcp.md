@@ -18,7 +18,7 @@ For a client that takes a JSON configuration:
 }
 ```
 
-The endpoint is open and read-focused. No key is needed for reading. The live connect guide is [talmud.dev/#mcp](https://talmud.dev/#mcp).
+The endpoint is open and read-focused. No key is needed for reading. The live connect guide is [talmud.dev/connect](https://talmud.dev/connect).
 
 ## What the server is
 
@@ -28,6 +28,14 @@ It is a Cloudflare "code mode" MCP server, built in `packages/core/src/mcp/code-
 - `execute` runs TypeScript the model wrote inside a throwaway isolate. That code can call the endpoints, chain them, and poll, and only its return value comes back. One round trip instead of many.
 
 The isolate has no secrets and no network. Its only way out is a bridge into this same app, and the bridge accepts only `/api/*` paths (the `/mcp` route in `packages/talmud/src/worker/index.ts`). If a caller sends `x-studio-secret`, the bridge forwards it, so a trusted operator can reach the gated routes; everyone else gets the public subset.
+
+Reader bug reports ("report a problem") are readable only this way. `GET /api/admin/reports` lists them and `POST /api/admin/report-dismiss` checks one off. Both answer only when the request came through the bridge and carries the studio secret (`isOwnerViaMcp` in `request-guards.ts`). A direct request is refused even with the secret. The bridge calls the app with a settings object that `mcpBridgeEnv` marks, and a request from outside can never arrive with one. No dashboard page or `/api/usage` payload carries the reports.
+
+Staging refuses both routes. Its storage falls back to production's for any key it lacks, so on staging they would read production's reports with staging's secret. The read-only source service behind that fallback (`packages/core/src/cache/staging-source.ts`) also answers report keys as missing.
+
+An owner connection's script errors are not recorded as text in the public MCP statistics (`publicMcpEvent`), since a script that read the reports could quote one in an error.
+
+To read them, connect an MCP client to `https://talmud.dev/mcp` with the header `x-studio-secret: <secret>`. The secret is in the vault at `legacy/prod/talmud/studio-secret`. In Claude Code, a user-scope server entry can fetch it at connect time with a `headersHelper` command instead of storing it in the config.
 
 One `execute` call may run for 90 seconds. The number lives in `packages/core/src/mcp/code-mode.ts` and is re-exported by `mcp-limits.ts`, so the limit the executor enforces and the limit the spec tells the model cannot drift. `tests/mcp-spec.test.ts` pins that.
 
@@ -78,7 +86,7 @@ All of these are described in `mcp-openapi.ts`; `search` finds them. A few that 
 2. Describe it in `mcp-openapi.ts`: path, parameters, response shape, and a plain sentence about what it is for and when it is partial. The description is the only guidance the model gets; write it for a model that has never seen the app.
 3. If the change affects how a model should behave on a cold page, update the `info.description` block at the top of the spec and the test in `tests/mcp-spec.test.ts`.
 4. Add a unit test next to the existing ones in `packages/talmud/tests`. The worker is importable in Node; the Cloudflare runtime is stubbed.
-5. Keep the connect page (`packages/talmud/src/client/McpPage.tsx`) in step if the worked example changes.
+5. Keep the connect page (`packages/talmud/src/client/ConnectPage.tsx`) in step if the worked example changes.
 
 ## Ideas for contributions
 
@@ -99,3 +107,11 @@ Return from `execute` when a run is pending, even for one piece. Use its
 A missing piece is not necessarily being generated: check `generating` and
 relay `hint`. Credit limits, paused producers, and unavailable services can
 prevent work from starting. Keep paused, skipped, and error responses intact.
+
+## Naming your app, reporting use, and the speed limit
+
+These are for people calling the HTTP API directly. The live explanation is on [talmud.dev/connect](https://talmud.dev/connect).
+
+- **`X-App` header.** The caller's app name (letters, digits, dot, dash, underscore, space; up to 40 characters). It is written into each `hit` row as the eighth blob, by `declaredApp` in `packages/core/src/telemetry/surface.ts`.
+- **`POST /api/usage-report`.** An app that keeps its own copy sends `{ app, period, calls: [{ route, count }] }`. Each route becomes a `reported` row, kept apart from measured `hit` rows. Limits and shape are in `packages/talmud/src/worker/routes/usage-report.ts`.
+- **Speed limit.** `packages/core/src/telemetry/rate-limit.ts` limits only the `api` surface (not the browser app, not the MCP bridge, not a trusted caller). Two buckets per IP address per 60 seconds: 300 ordinary requests, 20 that can start paid generation (the list is `isGenerationRequest` in `packages/talmud/src/worker/request-guards.ts`). A browser User-Agent skips the first bucket but not the second. This limit is for honest clients that loop by mistake, not a security boundary: the headers that mark a request as the app or the MCP bridge can be set by anyone, and what caps spend is the daily budget. `API_RATE_LIMIT_MODE` is `off`, `report` (default: write a `limit` row, refuse no one) or `enforce` (answer 429 with `Retry-After`). Each environment declares its own limiters in `wrangler.toml`.

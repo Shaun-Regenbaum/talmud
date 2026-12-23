@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractShastext } from '../src/lib/sefref/hebrewbooks/client';
+import { extractShastext, fetchHebrewBooksDaf } from '../src/lib/sefref/hebrewbooks/client';
 
 // HebrewBooks wraps each column in <fieldset><legend>…</legend><div
 // class="shastextN">…</div></fieldset>:  N=2 Gemara, N=3 Rashi, N=4 Tosafot.
@@ -78,5 +78,25 @@ describe('extractShastext — chapter START (stray leading </div>, e.g. Chullin 
 
   it('does not return empty', () => {
     expect(extractShastext(html, 2).length).toBeGreaterThan(0);
+  });
+});
+
+// Shekalim's HebrewBooks page has its two commentaries in blocks 9 and 10
+// (seen on Shekalim 22b). They take Rashi's and Tosafot's places.
+describe('Shekalim commentaries', () => {
+  const page = (html: string) =>
+    (async () => new Response(html, { status: 200 })) as unknown as typeof fetch;
+
+  it('reads blocks 9 and 10 when a page has no Rashi or Tosafot', async () => {
+    const html = wrap(2, 'אמר קדשו') + wrap(9, 'שקלים את אמר') + wrap(10, 'ריבב"ן ברבעתים');
+    const daf = await fetchHebrewBooksDaf('Shekalim', '22b', page(html));
+    expect(daf).toEqual({ main: 'אמר קדשו', rashi: 'שקלים את אמר', tosafot: 'ריבב"ן ברבעתים' });
+  });
+
+  it('keeps Rashi and Tosafot where a page has them', async () => {
+    const html = wrap(2, 'גמרא') + wrap(3, 'רש"י') + wrap(4, 'תוספות') + wrap(10, 'other');
+    const daf = await fetchHebrewBooksDaf('Berakhot', '2a', page(html));
+    expect(daf.rashi).toBe('רש"י');
+    expect(daf.tosafot).toBe('תוספות');
   });
 });
