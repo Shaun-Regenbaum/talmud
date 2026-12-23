@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    title: 'Halacha map distinguishes modern-day law from Temple and Sanhedrin eras',
+    body: 'On the Argument Map Halacha tab, rulings codified in Tur, Shulchan Aruch, or Rema now appear in blue as law that applies today, while Rambam-only rulings appear in distinct muted shades for Temple-era, Sanhedrin-era, and Land-of-Israel laws. The left margin bar matches the same split.',
+  },
+  {
+    date: '2026-12-23',
     title: 'Argument Map opens with its connections already in place',
     body: 'Opening Argument Map used to show every section in its own box for a moment before the arrows and topic groupings snapped in. It now waits until all connections are ready and reuses the saved page data right away so the map appears once, already connected.',
   },
