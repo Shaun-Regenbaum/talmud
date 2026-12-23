@@ -9,6 +9,7 @@ import {
   decidingRows,
   decisionScope,
   POSSIBLE_ERA_SCOPE_SQL,
+  scopeKinds,
 } from '../src/lib/sage-graph/possible-era';
 import { canonicalJson, type StoredRow, sha256 } from '../src/lib/sage-graph/source-reading-store';
 import { loadConditionalProfile } from '../src/worker/conditional-person-profile';
@@ -314,5 +315,13 @@ describe('the request-local decision read', () => {
         status: 'unavailable',
       });
     expect(prepared()).toBe(0);
+  });
+});
+
+describe('the decision guard query', () => {
+  it('reads every record kind the possible-era scope uses', () => {
+    const listed = /kind IN \(([^)]*)\)/.exec(DECISION_GUARD_SQL)?.[1] ?? '';
+    const kinds = new Set(listed.split(',').map((k) => k.trim().replace(/'/g, '')));
+    expect([...scopeKinds].filter((kind) => !kinds.has(kind))).toEqual([]);
   });
 });

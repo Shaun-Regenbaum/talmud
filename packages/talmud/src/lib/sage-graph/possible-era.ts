@@ -33,7 +33,8 @@ export const POSSIBLE_ERA_POLICY =
   '73dedaade975d72fcb015d735435d9b73131e9bd6ab022fb1ccd919e43f0ef01';
 const HOLDS = 'c4c5a91522695dc5d6fc489e62458128195bb2d364d253d9f7c47c31f8beca18';
 const ALIASES = '6eb992d650ce40a8848e34032170b971de0d8fbd6e729d2272f4409fea803e64';
-const scopeKinds = new Set([
+/** Record kinds whose decisions scope a person's possible era. DECISION_GUARD_SQL must read every one (a test checks). */
+export const scopeKinds = new Set([
   'source_identity',
   'identity_assessment',
   'identity_proposal',
