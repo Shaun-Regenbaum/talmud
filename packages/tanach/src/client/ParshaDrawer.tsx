@@ -12,6 +12,7 @@ import {
   type ParshaSectionStudy,
   type ParshaStudy,
   type ParshaThread,
+  parshaQuery,
   sanitizeParshaTerms,
 } from '../lib/parsha.ts';
 import { proseIn } from '../lib/prose';
@@ -42,7 +43,9 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
   const [threadRequest, setThreadRequest] = createSignal<{ index: number } | null>(null);
   const [copied, setCopied] = createSignal(false);
   const [thread] = createResource(threadRequest, async ({ index }) => {
-    const response = await fetch(`/api/parsha-thread/${index}?loc=${props.location}`);
+    const response = await fetch(
+      `/api/parsha-thread/${index}?${parshaQuery(props.location, props.study.ref)}`,
+    );
     if (response.ok) {
       noteAiSuccess();
       return (await response.json()) as ParshaThread;
@@ -55,7 +58,9 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
   const [deep] = createResource(
     () => (selected() === null ? null : { index: selected() as number }),
     async ({ index }) => {
-      const response = await fetch(`/api/parsha-section/${index}?loc=${props.location}`);
+      const response = await fetch(
+        `/api/parsha-section/${index}?${parshaQuery(props.location, props.study.ref)}`,
+      );
       if (response.ok) {
         noteAiSuccess();
         return (await response.json()) as ParshaSectionStudy;

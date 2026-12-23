@@ -165,7 +165,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
       get: {
         summary: "This week's Torah portion: name + where it starts + its aliyot.",
         description:
-          "From Sefaria's calendar, cached ~6h. Returns the WeeklyParsha { name, heName, ref, book, startChapter, aliyot }.",
+          "From Sefaria's calendar, for the caller's calendar day (the UTC day when asked through MCP). Returns the WeeklyParsha { name, heName, ref, book, startChapter, aliyot }.",
         parameters: [loc],
         responses: { '200': { description: 'WeeklyParsha' } },
       },

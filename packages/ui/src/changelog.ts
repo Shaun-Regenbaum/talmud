@@ -26,6 +26,17 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-22',
+    title: 'A clearer Daf Overview and a dedicated Argument Map',
+    body: 'Overview and Argument Map are now two separate buttons above the daf. Overview pairs the short summary with one collapsed list of context for the page, and Argument Map opens straight to a visual shape of the daf where you can switch between structure, Rishonim, Halacha, and Aggadah weight. A thin bar along the left of the Gemara follows each part while all note icons sit cleanly on the right.',
+  },
+  {
+    date: '2026-12-22',
+    title: 'Tanach opens where this week’s parsha starts',
+    body: 'tanach.dev used to open at the top of the chapter, even when the parsha starts partway through it. It now scrolls to the first verse of the parsha and highlights it for a few seconds. The new parsha also appears as soon as it is Sunday where you are. Before, it could be hours late.',
+    pr: 1033,
+  },
+  {
+    date: '2026-12-22',
     title: 'A simpler API tab on the Analytics page',
     body: '"Who calls the API" is now one line a caller: its name, what kind of caller it is in two or three words, and whose network it came from. Everything about the MCP is in one box, with a switch between what assistants asked for, their latest runs, and failures. On the Study journeys tab the steps of a journey are named like the features: "Daf shown", "Next pressed".',
     pr: 1032,
