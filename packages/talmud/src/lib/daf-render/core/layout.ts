@@ -5,7 +5,14 @@ import {
   measureMainBottom,
 } from './measure';
 import type { DafOptions } from './options';
-import type { Amud, ColumnGeometry, DafTexts, LayoutCase, SpacerHeights } from './types';
+import type {
+  Amud,
+  ColumnGeometry,
+  DafTexts,
+  LayoutCase,
+  PrintedSpacers,
+  SpacerHeights,
+} from './types';
 
 export interface DafGeometry extends ColumnGeometry {
   topWidth: number;
@@ -22,7 +29,7 @@ export function computeGeometry(options: DafOptions): DafGeometry {
 }
 
 export interface LayoutResult {
-  spacers: SpacerHeights & { innerEnd: number; outerEnd: number };
+  spacers: SpacerHeights & { innerEnd: number; outerEnd: number } & PrintedSpacers;
   geometry: DafGeometry;
   totalHeight: number;
   /** Wall-clock duration of the layout computation. Lets the caller surface

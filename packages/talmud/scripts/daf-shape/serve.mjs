@@ -1,10 +1,14 @@
-// Serves the built shape page and passes /api/daf to production (or the third argument).
+// Serves the built shape page and passes /api/daf to production (or the third
+// argument). With a fourth argument, serves the printed layouts saved by
+// fetch-print.mjs from that folder under /print/.
+//
+//   node serve.mjs <built page> <port> [upstream] [print folder]
 
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 
-const [root, port, upstream = 'https://talmud.dev'] = process.argv.slice(2);
+const [root, port, upstream = 'https://talmud.dev', printDir] = process.argv.slice(2);
 const types = {
   '.js': 'text/javascript',
   '.css': 'text/css',
@@ -22,6 +26,21 @@ createServer(async (req, res) => {
       'content-type': r.headers.get('content-type') ?? 'application/json',
     });
     return res.end(Buffer.from(await r.arrayBuffer()));
+  }
+  if (printDir && url.pathname.startsWith('/print/')) {
+    const rest = decodeURIComponent(url.pathname.slice('/print/'.length));
+    if (!/^[a-z_]+\/\d{1,3}[ab]\.json$/.test(rest)) {
+      res.writeHead(404);
+      return res.end();
+    }
+    try {
+      const body = await readFile(join(printDir, rest));
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(body);
+    } catch {
+      res.writeHead(404);
+      return res.end();
+    }
   }
   if (url.pathname.startsWith('/api/')) {
     res.writeHead(404);

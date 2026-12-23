@@ -28,6 +28,7 @@ import {
 import { dedupeBy, partitionSections } from '../lib/argumentMoves';
 import { DafRenderer } from '../lib/daf-render';
 import type { DafTexts } from '../lib/daf-render/core/types';
+import { type DafLayoutAnswer, dafLayoutApiPath } from '../lib/daf-shape';
 import type { DafGeoModel } from '../lib/geographyModel';
 import { perakimOf, perekAt } from '../lib/perakim';
 import {
@@ -205,6 +206,19 @@ function pageBefore(tractate: string, p: string): string {
 /** Where a tractate opens: 1a in the Vilna Yerushalmi, 2a in the Bavli. */
 function firstPage(tractate: string): string {
   return isYerushalmiTractate(tractate) ? '1a' : '2a';
+}
+
+/**
+ * The page's layout from the printed Vilna page, when one is saved. Null when
+ * there is none or it cannot be fetched: the daf is then measured as before.
+ */
+async function fetchDafLayout(ref: Ref): Promise<DafLayoutAnswer | null> {
+  try {
+    const res = await fetch(dafLayoutApiPath(ref.tractate, ref.page));
+    return res.ok ? ((await res.json()) as DafLayoutAnswer) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchDaf(ref: Ref): Promise<ReaderDaf> {
@@ -555,6 +569,20 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   const [yomiPending, setYomiPending] = createSignal(wantsYomi && !savedYomi);
   const loadRef = () => (yomiPending() ? false : ref());
   const [daf, { mutate: updateDaf }] = createResource(loadRef, fetchDaf);
+  // Fetched alongside the text, so the daf is drawn once, in its printed shape.
+  const [dafLayout] = createResource(loadRef, fetchDafLayout);
+  const printPlan = createMemo(() => {
+    if (dafLayout.loading) return undefined;
+    const answer = dafLayout();
+    const r = ref();
+    return answer && answer.tractate === r.tractate && answer.page === r.page
+      ? answer.printed
+      : undefined;
+  });
+  // Whether the daf on screen was drawn from the print plan (the renderer
+  // measures instead when the text no longer matches the plan).
+  const [drawnFromPrint, setDrawnFromPrint] = createSignal(false);
+  const layoutCreditLabel = () => t('daf.layoutCredit');
   const [pendingCommentary, setPendingCommentary] = createSignal<{
     initial: ReaderDaf;
     complete: ReaderDaf;
@@ -4474,7 +4502,7 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               style={{ display: 'flex', 'justify-content': 'center' }}
             >
               <Show
-                when={!daf.loading && tokenized()}
+                when={!daf.loading && !dafLayout.loading && tokenized()}
                 fallback={
                   <p style={{ color: '#888', 'font-style': 'italic' }}>
                     {daf.error ? `Error: ${String(daf.error)}` : t('daf.opening')}
@@ -4493,7 +4521,9 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                         outer={t().outer}
                         amud={pageAmud()}
                         options={{ contentWidth: dafWidth(), mainWidth: 0.48 }}
+                        printed={printPlan()}
                         onLayout={(r) => {
+                          setDrawnFromPrint(r.spacers.mainStart !== undefined);
                           // The reader's own daf is drawn: it replaces the
                           // one the server sent, if any.
                           revealReader();
@@ -4512,6 +4542,21 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                           );
                         }}
                       />
+                      <Show when={drawnFromPrint() && printPlan()}>
+                        {(plan) => (
+                          <p class="daf-credit">
+                            {layoutCreditLabel()}{' '}
+                            <a
+                              class="daf-credit-link"
+                              href={plan().credit.link}
+                              target="_blank"
+                              rel="noopener"
+                            >
+                              Made by {plan().credit.name}
+                            </a>
+                          </p>
+                        )}
+                      </Show>
                       {/* Per-kind measurement instances — each publishes its anchor
                   positions to the shared gutterStack. The single
                   GutterOverlay below renders all clusters with collision-
