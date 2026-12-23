@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    title: 'New notes put the Hebrew first more often',
+    body: 'Some notes on talmud.dev still read "permanent knots (קשר של קיימא)" instead of "קשר של קיימא (permanent knots)". New notes are now checked for this once, before they are saved, in English, French and Spanish.',
+    pr: 1034,
+  },
+  {
+    date: '2026-12-23',
     title: 'Sage cards look up their saved decisions once',
     body: 'Opening a sage card from a checked reading looked up the same saved decisions up to three times. Each look-up opened every saved record in the graph. On staging this once ran the database out of time and reset it. A card now looks them up once, and opens only the records that can change what it shows.',
     pr: 812,

@@ -25,7 +25,7 @@ import {
 } from './phrases';
 
 /** The longest phrase considered, in words. */
-const MAX_WORDS = 8;
+export const MAX_WORDS = 8;
 
 /** `hebrew|phrase|phrase` lines to a lookup by Hebrew. */
 function parseKnown(data: string, language: ProseLanguage): Map<string, Set<string>> {
@@ -148,13 +148,13 @@ const longEnough = (words: readonly Word[], he: string): boolean =>
     .split(' ')
     .filter((w) => !/^(?:בן|בר|בריה|ברבי)$/.test(w)).length;
 
-const withoutArticle = (words: readonly Word[], text: string, language: ProseLanguage) =>
+export const withoutArticle = (words: readonly Word[], text: string, language: ProseLanguage) =>
   words.length > 1 && language.article.test(`${text.slice(words[0].start, words[0].end)} `)
     ? words.slice(1)
     : words;
 
 /** The words right before a Hebrew parenthesis that it belongs to. */
-function phraseFor(
+export function phraseFor(
   text: string,
   run: readonly Word[],
   he: string,

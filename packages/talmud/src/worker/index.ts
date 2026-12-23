@@ -371,6 +371,7 @@ import { recordUsage } from './usage-rollup';
 import { buildLearnedAdjacency, type VoiceGraphBlob } from './voice-graph';
 import { runWarmCron } from './warm-cron';
 import { checkWholeDafLeakAndAlert } from './whole-daf-leak-watch';
+import { withHebrewFirst } from './word-order';
 import { checkWorkerHealthAndAlert } from './worker-health';
 import {
   createDagPool,
@@ -4935,6 +4936,7 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
       lang: rc.lang,
     });
   },
+  finishText: (rc, a) => withHebrewFirst(rc.env, a.parsed, a.lang),
   lintGate: (rc, cacheKey, info) =>
     noteLintAttempt(rc.env, rc.ctx, cacheKey, {
       enrichmentId: info.producerId,
@@ -7675,6 +7677,7 @@ function translateFillPorts(env: Bindings): FillPorts {
     },
     exists: async (key) => !!(await env.CACHE?.get(key)),
     write: (key, value) => writeCachedResult(env, key, value as unknown as RunResult),
+    finishText: (value, lang) => withHebrewFirst(env, value, lang),
     translate: async (lang, items, ctx) => {
       const res = await runLLM(env, {
         model: FLASH_LATEST_MODEL,

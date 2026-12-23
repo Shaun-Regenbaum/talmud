@@ -214,6 +214,9 @@ export interface RunProducerPorts<
       inputs: ResolvedInputs;
     },
   ): Promise<{ parsed: unknown; issues: CheckIssueLike[] }>;
+  /** Optional last pass over a fresh note's wording, after its shape and checks
+   *  are settled and before it is saved. Must not throw. */
+  finishText?(ctx: Ctx, args: { parsed: unknown; lang: RunLang }): Promise<unknown>;
   /** Bounded lint retry: returns true when the hard-failing output should be
    *  pinned anyway (MAX_LINT_ATTEMPTS reached) — the host's noteLintAttempt. */
   lintGate(
@@ -765,6 +768,8 @@ export async function runProducer<
   } else {
     ports.hooks.enrichmentPostParse(ctx, { def: edef, parsed, parse_error, tractate, page });
   }
+  if (parsed && !parse_error && ports.finishText)
+    parsed = await ports.finishText(ctx, { parsed, lang });
 
   // -------------------------------------------------------------------------
   // Result envelope — field order is per-kind and part of the byte contract.
