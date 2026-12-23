@@ -16,7 +16,13 @@
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, For, Show } from 'solid-js';
 import type { DafTexts } from '../lib/daf-render/core/types';
-import { type DafRegion, REGION_STYLE, WEIGHT_STYLE, type WeightLens } from './dafPhysicalModel';
+import {
+  type DafRegion,
+  HALACHA_ERA_STYLE,
+  REGION_STYLE,
+  WEIGHT_STYLE,
+  type WeightLens,
+} from './dafPhysicalModel';
 import { t } from './i18n';
 
 interface SpineSegment {
@@ -359,8 +365,12 @@ export default function DafMarginSpine(props: Props): JSX.Element {
       };
     }
     const baseW = 2 + weight * 2.2;
+    const color =
+      cur === 'halacha' && reg.kind !== 'transition' && reg.halachaEra
+        ? HALACHA_ERA_STYLE[reg.halachaEra].color
+        : WEIGHT_STYLE[cur].color;
     return {
-      color: WEIGHT_STYLE[cur].color,
+      color,
       width: active ? baseW + 1.2 : baseW,
       opacity: active ? 0.96 : 0.45 + weight * 0.48,
     };
@@ -476,6 +486,9 @@ export default function DafMarginSpine(props: Props): JSX.Element {
                 {sp().region.index + 1}. {sp().region.title}
               </div>
               <div style={{ color: '#d6d3d1', 'font-size': '0.67rem', 'margin-top': '0.16rem' }}>
+                {lens() === 'halacha' && sp().region.halachaEra
+                  ? `${t(HALACHA_ERA_STYLE[sp().region.halachaEra as keyof typeof HALACHA_ERA_STYLE].i18nKey)} · `
+                  : ''}
                 {t(`argmap.kind.${sp().region.kind}`)} · {sp().region.pct}% ·{' '}
                 {sp().region.complexityLabel === 'Dense'
                   ? t('argmap.density.dense')

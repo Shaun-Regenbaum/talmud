@@ -15,7 +15,11 @@ vi.mock('../../src/client/dafViewStore', () => ({
     Array.from(mockPieces.values()).filter((p) => p.producerId === producerId),
 }));
 
-import { buildDafPhysicalSummary, readDafOverviewBrief } from '../../src/client/dafPhysicalModel';
+import {
+  buildDafPhysicalSummary,
+  classifyHalachaEra,
+  readDafOverviewBrief,
+} from '../../src/client/dafPhysicalModel';
 
 function setPiece(key: string, producerId: string, parsed: unknown, instanceId?: string) {
   mockPieces.set(key, {
@@ -109,6 +113,7 @@ describe('dafPhysicalModel', () => {
     expect(summary.regions[0].kind).toBe('mishnah');
     expect(summary.regions[0].rishonimWorks).toEqual(['Rashba', 'Rif']);
     expect(summary.regions[0].halachaCodes).toEqual(['Rambam', 'Shulchan Aruch']);
+    expect(summary.regions[0].halachaEra).toBe('today');
     expect(summary.regions[0].halachaWeight).toBeGreaterThan(0);
 
     expect(summary.regions[2].kind).toBe('story');
@@ -182,6 +187,59 @@ describe('dafPhysicalModel', () => {
     const davidIdx = titles.findIndex((t) => /david/i.test(t));
     expect(ruinIdx).toBeLessThan(watchIdx);
     expect(watchIdx).toBeLessThan(davidIdx);
+  });
+
+  it('classifies halacha codifications into modern-day vs historical eras', () => {
+    expect(
+      classifyHalachaEra({
+        mishnehTorah: { ref: 'Mishneh Torah, Robbery and Lost Property 11:1' },
+        shulchanAruch: { ref: 'Shulchan Aruch, Choshen Mishpat 262:5' },
+      }),
+    ).toBe('today');
+    expect(classifyHalachaEra({ tur: { ref: 'Tur, Orach Chaim 90' } })).toBe('today');
+    expect(classifyHalachaEra({ rema: { ref: 'Rema, Yoreh Deah 240:1' } })).toBe('today');
+    expect(classifyHalachaEra({ mishnehTorah: { ref: 'Mishneh Torah, Trespass 5:15' } })).toBe(
+      'temple',
+    );
+    expect(classifyHalachaEra({ mishnehTorah: { ref: 'הלכות מעילה ה:טו' } })).toBe('temple');
+    expect(classifyHalachaEra({ mishnehTorah: { ref: 'Mishneh Torah, The Sanhedrin 18:2' } })).toBe(
+      'sanhedrin',
+    );
+    expect(
+      classifyHalachaEra({
+        mishnehTorah: { ref: 'Mishneh Torah, Sanctification of the New Month 2:1' },
+      }),
+    ).toBe('sanhedrin');
+    expect(
+      classifyHalachaEra({ mishnehTorah: { ref: 'Mishneh Torah, Heave Offerings 4:2' } }),
+    ).toBe('land');
+    expect(
+      classifyHalachaEra({
+        mishnehTorah: {
+          ref: 'Mishneh Torah, First Fruits and other Gifts to Priests Outside the Sanctuary 1:1',
+        },
+      }),
+    ).toBe('land');
+    expect(
+      classifyHalachaEra({ mishnehTorah: { ref: 'Mishneh Torah, Diverse Species 1:1' } }),
+    ).toBe('land');
+    expect(
+      classifyHalachaEra({ mishnehTorah: { ref: 'Mishneh Torah, Gifts to the Poor 1:11' } }),
+    ).toBe('land');
+    expect(classifyHalachaEra({ mishnehTorah: { ref: 'Mishneh Torah, Sheqel Dues 1:1' } })).toBe(
+      'temple',
+    );
+    expect(classifyHalachaEra({ mishnehTorah: { ref: 'הלכות תמידים ומוספין א:א' } })).toBe(
+      'temple',
+    );
+    expect(
+      classifyHalachaEra({ mishnehTorah: { ref: 'Mishneh Torah, Unmapped Treatise 1:1' } }),
+    ).toBe('historical');
+    expect(classifyHalachaEra({ shulchanAruch: { ref: '   ' }, mishnehTorah: { ref: '' } })).toBe(
+      'discussed',
+    );
+    expect(classifyHalachaEra({})).toBe('discussed');
+    expect(classifyHalachaEra(undefined)).toBe('discussed');
   });
 
   it('places all gutter icon kinds on the right side', () => {

@@ -16,6 +16,8 @@ import { createMemo, createSignal, For, Show } from 'solid-js';
 import {
   type DafPhysicalSummary,
   type DafRegion,
+  HALACHA_ERA_STYLE,
+  type HalachaEra,
   REGION_STYLE,
   type RegionKind,
   WEIGHT_STYLE,
@@ -199,6 +201,16 @@ export default function DafShapeVisual(props: Props): JSX.Element {
     );
   });
 
+  const presentHalachaEras = createMemo<HalachaEra[]>(() => {
+    const seen = new Set<HalachaEra>();
+    for (const r of props.summary.regions) {
+      if (r.kind !== 'transition' && r.halachaEra) seen.add(r.halachaEra);
+    }
+    return (
+      ['today', 'land', 'temple', 'sanhedrin', 'historical', 'discussed'] as HalachaEra[]
+    ).filter((e) => seen.has(e));
+  });
+
   const handleEnter = (idx: number) => {
     setHoveredIdx(idx);
     props.onHover(idx);
@@ -228,8 +240,15 @@ export default function DafShapeVisual(props: Props): JSX.Element {
     }
     if (cur === 'halacha') {
       if (r.halachaCount <= 0) return t('argmap.noHalacha');
-      const codes = r.halachaCodes.length > 0 ? ` · ${r.halachaCodes.join(', ')}` : '';
-      return `${r.halachaTopics[0] ?? t('argmap.tab.halacha')}${codes}`;
+      const eraLabel = r.halachaEra ? t(HALACHA_ERA_STYLE[r.halachaEra].i18nKey) : '';
+      const hideRedundantRambam =
+        r.halachaEra === 'historical' &&
+        r.halachaCodes.length === 1 &&
+        r.halachaCodes[0] === 'Rambam';
+      const codes =
+        !hideRedundantRambam && r.halachaCodes.length > 0 ? ` (${r.halachaCodes.join(', ')})` : '';
+      const suffix = eraLabel ? ` · ${eraLabel}${codes}` : codes ? ` · ${codes.trim()}` : '';
+      return `${r.halachaTopics[0] ?? t('argmap.tab.halacha')}${suffix}`;
     }
     if (cur === 'aggadah') {
       if (r.aggadahCount <= 0) return t('argmap.noAggadah');
@@ -432,32 +451,46 @@ export default function DafShapeVisual(props: Props): JSX.Element {
                 const l = cur();
                 if (l === 'all') return REGION_STYLE[r.kind].fill;
                 if (item.val <= 0) return '#e5e1d8';
+                if (l === 'halacha' && r.halachaEra) return HALACHA_ERA_STYLE[r.halachaEra].color;
                 return WEIGHT_STYLE[l].color;
               };
               const strokeColor = () => {
                 if (isAct()) return '#1a1a1a';
                 if (!isHov()) return 'none';
                 const l = cur();
-                return l === 'all' ? REGION_STYLE[r.kind].stroke : WEIGHT_STYLE[l].color;
+                if (l === 'all') return REGION_STYLE[r.kind].stroke;
+                if (l === 'halacha' && r.halachaEra) return HALACHA_ERA_STYLE[r.halachaEra].color;
+                return WEIGHT_STYLE[l].color;
               };
               const fillOpacity = () => {
                 if (isTrans) return 0.45;
                 if (cur() !== 'all' && item.val <= 0) return 0.7;
                 if (isAct() || isHov()) return 0.96;
-                return cur() === 'all' ? 0.78 : 0.48 + item.val * 0.44;
+                return cur() === 'all' ? 0.78 : 0.72 + item.val * 0.24;
               };
 
               // Inside-bar bottom cue: only when there's room and it clarifies the active lens
               const lensValueLabel = () => {
-                if (props.compact || isTrans || item.w < 26 || item.h < 24) return '';
+                if (props.compact || isTrans || item.w < 26 || item.h < 26) return '';
                 const l = cur();
-                if (l === 'commentators' && r.rishonimComments > 0) return `${r.rishonimComments}`;
-                if (l === 'halacha' && r.halachaCount > 0)
-                  return r.halachaCodes.length > 0
-                    ? t('argmap.codesCount', { count: r.halachaCodes.length })
-                    : t('argmap.lawShort');
-                if (l === 'aggadah' && r.aggadahCount > 0) return t('argmap.storyShort');
-                return '';
+                let label = '';
+                if (l === 'commentators' && r.rishonimComments > 0) {
+                  label = `${r.rishonimComments}`;
+                } else if (l === 'halacha' && r.halachaCount > 0) {
+                  label = r.halachaEra
+                    ? t(HALACHA_ERA_STYLE[r.halachaEra].shortKey)
+                    : r.halachaCodes.length === 1
+                      ? t('argmap.codeOne')
+                      : r.halachaCodes.length > 1
+                        ? t('argmap.codesCount', { count: r.halachaCodes.length })
+                        : t('argmap.lawShort');
+                } else if (l === 'aggadah' && r.aggadahCount > 0) {
+                  label = t('argmap.storyShort');
+                }
+                if (!label) return '';
+                // Ensure the short label fits cleanly inside the bar without spilling past its edges
+                if (label.length * 4.8 + 6 > item.w) return '';
+                return label;
               };
 
               return (
@@ -574,6 +607,36 @@ export default function DafShapeVisual(props: Props): JSX.Element {
                 </div>
               </div>
             )}
+          </Show>
+
+          {/* Show Halacha era legend on Halacha tab so Today vs. Temple/Court is obvious */}
+          <Show when={lens() === 'halacha' && presentHalachaEras().length > 0}>
+            <div
+              style={{
+                display: 'flex',
+                'flex-wrap': 'wrap',
+                gap: '0.55rem',
+                'margin-top': '0.35rem',
+                'font-size': '0.64rem',
+                color: '#888',
+              }}
+            >
+              <For each={presentHalachaEras()}>
+                {(era) => (
+                  <span style={{ display: 'inline-flex', 'align-items': 'center', gap: '0.24rem' }}>
+                    <span
+                      style={{
+                        width: '7px',
+                        height: '7px',
+                        'border-radius': '2px',
+                        background: HALACHA_ERA_STYLE[era].color,
+                      }}
+                    />
+                    {t(HALACHA_ERA_STYLE[era].i18nKey)}
+                  </span>
+                )}
+              </For>
+            </div>
           </Show>
 
           {/* Show kind legend ONLY on Shape tab (other tabs are self-explanatory single color!) */}

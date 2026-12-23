@@ -22,6 +22,35 @@ export type RegionKind = 'mishnah' | 'story' | 'dispute' | 'dialectic' | 'transi
 /** Active weight lens shared by the Skyline and the stepped Gemara margin spine. */
 export type WeightLens = 'all' | 'commentators' | 'halacha' | 'aggadah';
 
+/** Practical applicability era of a Halacha ruling, inferred deterministically
+ *  from its codifiers (Tur / Shulchan Aruch / Rema = applies today; Rambam-only
+ *  = classified by Mishneh Torah treatise into Temple, Sanhedrin, or Land of Israel). */
+export type HalachaEra = 'today' | 'land' | 'temple' | 'sanhedrin' | 'historical' | 'discussed';
+
+export const HALACHA_ERA_STYLE: Record<
+  HalachaEra,
+  { color: string; i18nKey: string; shortKey: string }
+> = {
+  today: { color: '#1f4f82', i18nKey: 'argmap.era.today', shortKey: 'argmap.era.todayShort' },
+  land: { color: '#3b6b50', i18nKey: 'argmap.era.land', shortKey: 'argmap.era.landShort' },
+  temple: { color: '#8a582e', i18nKey: 'argmap.era.temple', shortKey: 'argmap.era.templeShort' },
+  sanhedrin: {
+    color: '#6b4a69',
+    i18nKey: 'argmap.era.sanhedrin',
+    shortKey: 'argmap.era.sanhedrinShort',
+  },
+  historical: {
+    color: '#665e54',
+    i18nKey: 'argmap.era.historical',
+    shortKey: 'argmap.era.historicalShort',
+  },
+  discussed: {
+    color: '#526b80',
+    i18nKey: 'argmap.era.discussed',
+    shortKey: 'argmap.lawShort',
+  },
+};
+
 export const WEIGHT_STYLE: Record<
   Exclude<WeightLens, 'all'>,
   { color: string; soft: string; label: string; shortLabel: string }
@@ -100,6 +129,8 @@ export interface DafRegion {
   halachaTopics: string[];
   halachaCodes: string[];
   hasHalachaDispute: boolean;
+  /** Primary applicability era of halacha in this section (null when halachaCount === 0). */
+  halachaEra: HalachaEra | null;
   /** Normalized halachic weight (0..1). */
   halachaWeight: number;
 
@@ -233,6 +264,67 @@ function slugHint(s: string): string {
 interface CodificationInfo {
   codes: string[];
   disputed: boolean;
+  era: HalachaEra;
+}
+
+const LAND_MT_RE =
+  /heave offering|tithe|first fruit|gifts to the poor|sabbatical|jubilee|diverse (?:kinds|species)|dough offering|terumot|maaser|bikkurim|shmita|shemita|kilayim|challah|תרומ(?:ות|ה)|מעשר|ביכורים|בכורים|מתנות עניים|שמיטה|יובל|כלאי?ים|חלה/i;
+
+const TEMPLE_MT_RE =
+  /temple|chosen house|vessels|sanctuary|altar|sacrific|daily offering|additional offering|festival offering|offerings for unintentional|atonement|trespass|paschal|sheqel|shekel|firstling|substitut|defile|red heifer|immersion pool|appraisal|devoted property|nazarite|korban|temurah|meilah|bechorot|nazir|tumah|parah|בית הבחירה|כלי המקדש|ביאת ה?מקדש|איסורי מזבח|מעשה הקו?רבנות|תמיד(?:ין|ים)|פסולי המוקדשין|עבודת יום|מעילה|קו?רבן פסח|חגיגה|שקלים|בכורות|שגגות|מחוסרי כפרה|תמורה|טומא(?:ת|ות)|פרה אדומה|משכב ומושב|כלים|מקוו?אות|ערכ(?:ין|ים)|נזירות/i;
+
+const SANHEDRIN_MT_RE =
+  /sanhedrin|new month|kings and wars|rebels|murderer|testimony|virgin maiden|infidelity|slaves|sotah|mamrim|kiddush hachodesh|סנהדרין|קידוש החודש|מלכים|ממרים|רוצח|עדות|נערה בתולה|סוטה|עבדים/i;
+
+function hasCodRef(entry: unknown): boolean {
+  if (!entry) return false;
+  if (typeof entry === 'string') return entry.trim().length > 0;
+  if (typeof entry === 'object') {
+    const ref = (entry as { ref?: unknown }).ref;
+    return typeof ref === 'string' && ref.trim().length > 0;
+  }
+  return false;
+}
+
+/** Classify a halacha ruling's practical era purely from its codifiers.
+ *  Tur / Shulchan Aruch / Rema codify practical post-Temple halacha ("today").
+ *  Rambam-only rulings are classified by their Mishneh Torah book. */
+export function classifyHalachaEra(
+  cod:
+    | {
+        mishnehTorah?: { ref?: string } | null;
+        tur?: unknown;
+        shulchanAruch?: unknown;
+        rema?: unknown;
+      }
+    | null
+    | undefined,
+): HalachaEra {
+  if (!cod) return 'discussed';
+  if (hasCodRef(cod.shulchanAruch) || hasCodRef(cod.tur) || hasCodRef(cod.rema)) return 'today';
+  if (!hasCodRef(cod.mishnehTorah)) return 'discussed';
+  const ref = String(cod.mishnehTorah?.ref ?? '');
+  if (LAND_MT_RE.test(ref)) return 'land';
+  if (TEMPLE_MT_RE.test(ref)) return 'temple';
+  if (SANHEDRIN_MT_RE.test(ref)) return 'sanhedrin';
+  return 'historical';
+}
+
+const ERA_PRIORITY: HalachaEra[] = [
+  'today',
+  'land',
+  'temple',
+  'sanhedrin',
+  'historical',
+  'discussed',
+];
+
+function pickPrimaryEra(eras: HalachaEra[]): HalachaEra | null {
+  if (eras.length === 0) return null;
+  for (const e of ERA_PRIORITY) {
+    if (eras.includes(e)) return e;
+  }
+  return eras[0];
 }
 
 function buildHalachaCodificationMap(
@@ -257,12 +349,19 @@ function buildHalachaCodificationMap(
         (topic.length > 0 && lbl === topic.toLowerCase())
       );
     });
-    const parsedCod = cod?.parsed as Record<string, unknown> | undefined;
+    const parsedCod = cod?.parsed as
+      | {
+          mishnehTorah?: { ref?: string } | null;
+          tur?: unknown;
+          shulchanAruch?: unknown;
+          rema?: unknown;
+        }
+      | undefined;
     const codes: string[] = [];
-    if (parsedCod?.mishnehTorah) codes.push('Rambam');
-    if (parsedCod?.tur) codes.push('Tur');
-    if (parsedCod?.shulchanAruch) codes.push('Shulchan Aruch');
-    if (parsedCod?.rema) codes.push('Rema');
+    if (hasCodRef(parsedCod?.mishnehTorah)) codes.push('Rambam');
+    if (hasCodRef(parsedCod?.tur)) codes.push('Tur');
+    if (hasCodRef(parsedCod?.shulchanAruch)) codes.push('Shulchan Aruch');
+    if (hasCodRef(parsedCod?.rema)) codes.push('Rema');
 
     const disp = dispPieces.find((p) => {
       const id = (p.instanceId ?? '').toLowerCase();
@@ -274,7 +373,7 @@ function buildHalachaCodificationMap(
       );
     });
     const parsedDisp = disp?.parsed as { present?: boolean } | undefined;
-    map.set(idx, { codes, disputed: !!parsedDisp?.present });
+    map.set(idx, { codes, disputed: !!parsedDisp?.present, era: classifyHalachaEra(parsedCod) });
   });
   return map;
 }
@@ -763,9 +862,10 @@ export function buildDafPhysicalSummary(params: {
       rishonimComments * 0.75 +
       rishWorksSet.size * 1.4;
 
-    // 2. Practical Halacha (topics + codifiers + live disputes)
-    const halachaTopics: string[] = [];
+    // 2. Practical Halacha (topics + codifiers + live disputes + era)
+    const halachaEntries: Array<{ topic: string; era: HalachaEra }> = [];
     const halachaCodesSet = new Set<string>();
+    const halachaEras: HalachaEra[] = [];
     let hasHalachaDispute = false;
     let halachaScore = 0;
     halachot.forEach((h, hIdx) => {
@@ -773,13 +873,22 @@ export function buildDafPhysicalSummary(params: {
       const h1 = h.endSegIdx ?? h0;
       if (h0 < 0 || !overlaps(startSeg, endSeg, h0, h1)) return;
       const topic = String(h.fields?.topic ?? '').trim();
-      if (topic) halachaTopics.push(topic);
       const info = codMap.get(hIdx);
+      const era = info?.era ?? 'discussed';
+      if (topic) halachaEntries.push({ topic, era });
       const codes = info?.codes ?? [];
       for (const c of codes) halachaCodesSet.add(c);
+      if (info?.era) halachaEras.push(info.era);
       if (info?.disputed) hasHalachaDispute = true;
-      halachaScore += 1.2 + codes.length * 0.75 + (info?.disputed ? 0.75 : 0);
+      // Practical modern-day rulings (Tur/Shulchan Aruch) carry slightly more
+      // weight than historical Rambam-only rulings so they stand out visually.
+      const eraBoost = info?.era === 'today' ? 0.9 : 0;
+      halachaScore += 1.2 + codes.length * 0.75 + eraBoost + (info?.disputed ? 0.75 : 0);
     });
+    const primaryHalachaEra = pickPrimaryEra(halachaEras);
+    // Put a topic matching the primary era first so the detail line aligns with the bar color.
+    halachaEntries.sort((a, b) => ERA_PRIORITY.indexOf(a.era) - ERA_PRIORITY.indexOf(b.era));
+    const halachaTopics = halachaEntries.map((e) => e.topic);
 
     // 3. Aggadah / Story weight
     const overlappingStories = aggadot.filter((ag) => {
@@ -810,6 +919,7 @@ export function buildDafPhysicalSummary(params: {
       halachaTopics,
       halachaCodes: Array.from(halachaCodesSet),
       hasHalachaDispute,
+      halachaEra: primaryHalachaEra,
       halachaScore,
       aggadahCount: overlappingStories.length,
       aggadahTitles,
@@ -925,6 +1035,7 @@ export function buildDafPhysicalSummary(params: {
       halachaTopics: sig.halachaTopics,
       halachaCodes: sig.halachaCodes,
       hasHalachaDispute: sig.hasHalachaDispute,
+      halachaEra: sig.halachaEra,
       halachaWeight,
       aggadahCount: sig.aggadahCount,
       aggadahTitles: sig.aggadahTitles,
