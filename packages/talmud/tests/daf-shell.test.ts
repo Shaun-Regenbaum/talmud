@@ -6,7 +6,6 @@ import {
   allowServerDafScripts,
   dafLayoutFor,
   dafPreloadTag,
-  LAYOUT_CREDIT_HEIGHT,
   SERVER_DAF_SCRIPTS,
   savedShapeFor,
   serverDafScriptHashes,
@@ -175,21 +174,14 @@ describe('a page laid out from the print', () => {
   };
   const fromPrint = saved({ printed, shape: { ...saved().shape, spacers, totalHeight: 775 } });
 
-  it("draws with the plan's type and credits TorahApp under the daf", () => {
+  it("draws with the plan's type, and no credit line under the daf", () => {
     const out = withServerDaf(shell, fromPrint);
     expect(out).toContain('class="daf-root daf-printed"');
     expect(out).toContain('--daf-font-size-main: 13.5px');
     expect(out).toContain('--daf-font-size-side: 8.75px');
-    expect(out).toContain(
-      'Line layout: <a class="daf-credit-link" href="https://torahapp.org/share/book/Shabbat/r/3a" target="_blank" rel="noopener">Made by TorahApp</a>',
-    );
-    // The frame leaves room for the credit line, so nothing jumps when the reader takes over.
-    expect(out).toContain(`--ssr-daf-h:${775 + LAYOUT_CREDIT_HEIGHT}px`);
-    expect(withServerDaf(shell, fromPrint, 'he')).toContain('עימוד השורות:');
-  });
-
-  it('has no credit when the page was measured', () => {
-    expect(withServerDaf(shell, saved())).not.toContain('daf-credit');
+    // TorahApp is credited on the About page, not under each daf.
+    expect(out).not.toContain('TorahApp');
+    expect(out).toContain('--ssr-daf-h:775px');
   });
 
   it('gives the reader the plan and the text it was fitted to', async () => {

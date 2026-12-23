@@ -14,8 +14,8 @@ the page is fitted to it instead: the saved shape then carries a print plan
 (the printed line breaks, spacer heights and type sizes), and the reader draws
 the daf from that plan (`src/lib/daf-render/core/printed.ts`). Pages whose text
 differs from the print, pages with diagrams, and pages TorahLM does not
-publish keep the measured shape. Their terms ask for the credit line "Made by
-TorahApp" with a link wherever such a page is shown; the plan carries it.
+publish keep the measured shape. TorahApp is credited on the About page; the
+plan also carries the page's own TorahApp link.
 
 1. Fetch the printed layouts (once; about 5,400 pages, an hour at a gentle
    pace): `node scripts/daf-shape/fetch-print.mjs ~/data/talmud/torahlm-daf`.

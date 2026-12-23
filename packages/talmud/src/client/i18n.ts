@@ -233,7 +233,6 @@ const CATALOG = {
   'daf.opening': { en: 'Opening the daf…', he: 'פותחים את הדף…' },
   // Shown under a daf laid out from TorahLM's printed-page layout; their terms
   // ask for the link text "Made by TorahApp", which follows this label.
-  'daf.layoutCredit': { en: 'Line layout:', he: 'עימוד השורות:' },
   'person.era': { en: 'Era', he: 'תקופה' },
   'person.possibleAccepted': {
     en: 'Possible era from the accepted identity: {name}.',

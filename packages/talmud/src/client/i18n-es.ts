@@ -41,7 +41,6 @@ export const ES: Record<string, string> = {
   'narrative.composing': 'Redactando el relato…',
   'about.title': 'Acerca de',
   'daf.opening': 'Abriendo el daf…',
-  'daf.layoutCredit': 'Disposición de las líneas:',
   'person.era': 'Época',
   'person.possibleAccepted': 'Época posible según la identidad aceptada: {name}.',
   'person.possibleCandidate': 'Si se trata de {name}, esta podría ser su época.',
