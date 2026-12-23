@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    title: 'Sources on the About page',
+    body: 'The About page now lists the sources the app is built on: Sefaria for the texts and the English, HebrewBooks for each daf as printed, and TorahApp for where each printed line ends. The line under the daf crediting TorahApp is gone.',
+  },
+  {
+    date: '2026-12-23',
     title: 'Halacha map distinguishes modern-day law from Temple and Sanhedrin eras',
     body: 'On the Argument Map Halacha tab, rulings codified in Tur, Shulchan Aruch, or Rema now appear in blue as law that applies today, while Rambam-only rulings appear in distinct muted shades for Temple-era, Sanhedrin-era, and Land-of-Israel laws. The left margin bar matches the same split.',
   },

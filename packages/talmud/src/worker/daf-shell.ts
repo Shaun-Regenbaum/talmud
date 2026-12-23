@@ -1,6 +1,6 @@
 import { dafHtml } from '../lib/daf-render/core/markup';
 import { resolveOptions } from '../lib/daf-render/core/options';
-import { type PrintedPlan, printedOptions } from '../lib/daf-render/core/printed';
+import { printedOptions } from '../lib/daf-render/core/printed';
 import {
   DAF_SHAPE_MAIN_WIDTH,
   DAF_SHAPE_VERSION,
@@ -68,20 +68,6 @@ export function serverDafScriptHashes(): Promise<string[]> {
   return scriptHashes;
 }
 
-/**
- * The credit a page laid out from the print carries (TorahLM's terms), the
- * same markup and words as the reader's (DafViewer, i18n 'daf.layoutCredit').
- */
-export function layoutCreditHtml(credit: PrintedPlan['credit'], lang = 'en'): string {
-  const label = LAYOUT_CREDIT[lang as keyof typeof LAYOUT_CREDIT] ?? LAYOUT_CREDIT.en;
-  return (
-    `<p class="daf-credit">${text(label)} ` +
-    `<a class="daf-credit-link" href="${text(credit.link)}" target="_blank" rel="noopener">` +
-    `Made by ${text(credit.name)}</a></p>`
-  );
-}
-const LAYOUT_CREDIT = { en: 'Line layout:', he: 'עימוד השורות:' } as const;
-
 /** The tour offer's words, as the reader's i18n catalog has them. */
 const TOUR_BAR = {
   en: { text: 'New here?', action: 'Take the one-minute tour', dismiss: 'Dismiss' },
@@ -121,8 +107,7 @@ export function withServerDaf(html: string, saved: SavedDafShape, lang = 'en'): 
       ? printedOptions(saved.printed, DAF_SHAPE_WIDTH)
       : { contentWidth: DAF_SHAPE_WIDTH, mainWidth: DAF_SHAPE_MAIN_WIDTH },
   );
-  const credit = saved.printed ? layoutCreditHtml(saved.printed.credit, lang) : '';
-  const height = saved.shape.totalHeight + (credit ? LAYOUT_CREDIT_HEIGHT : 0);
+  const height = saved.shape.totalHeight;
   const amud = saved.page.endsWith('b') ? 'b' : 'a';
   const bar = lang === 'he' ? TOUR_BAR.he : TOUR_BAR.en;
   const drawn =
@@ -138,7 +123,7 @@ export function withServerDaf(html: string, saved: SavedDafShape, lang = 'en'): 
     `<script>${SERVER_DAF_SCRIPTS.banner}</script>` +
     '<div class="daf-surface" style="display:flex;justify-content:center">' +
     `<div class="daf-scale-wrap ssr-daf-wrap" style="--ssr-daf-h:${height}px">` +
-    `<div class="ssr-daf-inner">${dafHtml(saved.shape, options, amud)}${credit}</div>` +
+    `<div class="ssr-daf-inner">${dafHtml(saved.shape, options, amud)}</div>` +
     '</div></div></section></div></div></main>' +
     `<script>${SERVER_DAF_SCRIPTS.scale}</script>`;
   return html.replace('<div id="root"></div>', `${drawn}<div id="root" class="ssr-hidden"></div>`);
@@ -153,9 +138,6 @@ export function allowServerDafScripts(headers: Headers, hashes: string[]): void 
       headers.set(name, policy.replace(/script-src([^;]*)/, `script-src$1 ${hash}`));
   }
 }
-
-/** The credit line's height, margin included (.daf-credit in the client styles). */
-export const LAYOUT_CREDIT_HEIGHT = 24;
 
 /**
  * A page's print plan, for the reader (GET /api/daf-layout/:tractate/:page).

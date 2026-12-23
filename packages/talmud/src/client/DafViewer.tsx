@@ -581,8 +581,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
   });
   // Whether the daf on screen was drawn from the print plan (the renderer
   // measures instead when the text no longer matches the plan).
-  const [drawnFromPrint, setDrawnFromPrint] = createSignal(false);
-  const layoutCreditLabel = () => t('daf.layoutCredit');
   const [pendingCommentary, setPendingCommentary] = createSignal<{
     initial: ReaderDaf;
     complete: ReaderDaf;
@@ -4523,7 +4521,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                         options={{ contentWidth: dafWidth(), mainWidth: 0.48 }}
                         printed={printPlan()}
                         onLayout={(r) => {
-                          setDrawnFromPrint(r.spacers.mainStart !== undefined);
                           // The reader's own daf is drawn: it replaces the
                           // one the server sent, if any.
                           revealReader();
@@ -4542,21 +4539,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                           );
                         }}
                       />
-                      <Show when={drawnFromPrint() && printPlan()}>
-                        {(plan) => (
-                          <p class="daf-credit">
-                            {layoutCreditLabel()}{' '}
-                            <a
-                              class="daf-credit-link"
-                              href={plan().credit.link}
-                              target="_blank"
-                              rel="noopener"
-                            >
-                              Made by {plan().credit.name}
-                            </a>
-                          </p>
-                        )}
-                      </Show>
                       {/* Per-kind measurement instances — each publishes its anchor
                   positions to the shared gutterStack. The single
                   GutterOverlay below renders all clusters with collision-

@@ -513,7 +513,7 @@ export interface PrintedPlan {
   spacers: LayoutResult['spacers'];
   totalHeight: number;
   columns: Partial<Record<Column, PrintedColumn>>;
-  /** The layout's source, credited beside the daf. */
+  /** The layout's source (credited on the About page). */
   credit: { name: string; link: string };
 }
 

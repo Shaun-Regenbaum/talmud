@@ -1,6 +1,6 @@
 /**
  * /about — the project's front door for people rather than for study: a short
- * signed letter from the author and the two ways in. Laid out like the introduction to a sefer: one reading
+ * signed letter from the author, the two ways in, and the sources the app is built on. Laid out like the introduction to a sefer: one reading
  * column with marginalia in the left margin. The technical story lives on
  * /howitworks and in docs/, not here.
  *
@@ -155,6 +155,56 @@ export function AboutPage(): JSX.Element {
               )}
             </a>
           </div>
+        </div>
+      </section>
+
+      <section class="read-sec">
+        <div class="read-margin read-margin-plain">{text('Sources', 'Sources', 'Fuentes')}</div>
+        <div class="read-col">
+          <ul class="read-list is-plain">
+            <li>
+              <div>
+                <div class="read-t">
+                  <Ext href="https://www.sefaria.org">Sefaria</Ext>
+                </div>
+                <div class="read-d">
+                  {text(
+                    'The Gemara and its commentaries, with the English. The Gemara is the William Davidson Edition (CC-BY-NC). Each commentary keeps its own license.',
+                    'La Guemara et ses commentaires, avec l’anglais. La Guemara est l’édition William Davidson (CC-BY-NC). Chaque commentaire garde sa propre licence.',
+                    'La Guemará y sus comentarios, con el inglés. La Guemará es la edición William Davidson (CC-BY-NC). Cada comentario conserva su propia licencia.',
+                  )}
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <div class="read-t">
+                  <Ext href="https://hebrewbooks.org">HebrewBooks.org</Ext>
+                </div>
+                <div class="read-d">
+                  {text(
+                    'The text of each daf as it is printed in the Vilna Shas.',
+                    'Le texte de chaque daf tel qu’il est imprimé dans le Shas de Vilna.',
+                    'El texto de cada daf tal como se imprime en el Shas de Vilna.',
+                  )}
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <div class="read-t">
+                  <Ext href="https://torahapp.org">TorahApp</Ext>
+                </div>
+                <div class="read-d">
+                  {text(
+                    'Where each line of the printed page ends, so the lines of the daf match the Vilna page. Line layout made by TorahApp.',
+                    'L’endroit où finit chaque ligne de la page imprimée, pour que les lignes du daf suivent la page de Vilna. Mise en page des lignes par TorahApp.',
+                    'Dónde termina cada línea de la página impresa, para que las líneas del daf sigan la página de Vilna. Disposición de las líneas hecha por TorahApp.',
+                  )}
+                </div>
+              </div>
+            </li>
+          </ul>
         </div>
       </section>
     </main>
