@@ -54,7 +54,7 @@ export function fitPrinted(
 ): FitReport | null {
   // Diagrams are sized by measuring, so those pages keep the measured layout.
   if (COLUMNS.some((col) => texts[col].includes('<img'))) return null;
-  const blocks = page.blocks.map(blockWords);
+  const blocks = page.blocks.map((b) => blockWords(b, page.placements));
   const ours = {
     main: columnWords(texts.main),
     inner: columnWords(texts.inner),
@@ -74,7 +74,12 @@ export function fitPrinted(
     // Our text must be the print's text, give or take a few words: the print's
     // line breaks cannot place words it does not have.
     if (m.oursFound < MIN_FOUND || m.printFound < MIN_FOUND) return null;
-    columns[col] = { words: ours[col].length, breaks: m.breaks };
+    columns[col] = {
+      words: ours[col].length,
+      breaks: m.breaks,
+      ...(col === 'main' && m.short.length ? { short: m.short } : {}),
+      ...(col === 'main' && m.catchword !== undefined ? { catchword: m.catchword } : {}),
+    };
   }
   const printedBlocks = {
     main: page.blocks[match.main],

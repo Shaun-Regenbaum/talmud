@@ -276,6 +276,22 @@
 .daf-root.daf-printed .daf-outer .daf-text {
   word-spacing: -0.15em;
 }
+/* A Gemara line the print sets short (a chapter's end, the column's last
+   line) is centered, not stretched edge to edge (core/printed.ts). */
+.daf-root.daf-printed .daf-pl-short {
+  display: block;
+  text-align: center;
+  text-align-last: center;
+  line-height: var(--daf-line-height-main);
+}
+.daf-root.daf-printed .daf-pl-short > span {
+  line-height: 0;
+}
+/* The catchword (the next page's first word) ends its line, as in print. */
+.daf-root.daf-printed .daf-pl-short.daf-pl-catchword {
+  text-align: end;
+  text-align-last: end;
+}
 
 /* HebrewBooks decorative markup classes preserved in the scraped text.
    `.gdropcap` wraps the first word of a masechet (daf 2a). Rendered as its

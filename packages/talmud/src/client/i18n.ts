@@ -2573,6 +2573,7 @@ const CATALOG = {
   'usage.api.mcp.asked.failed': { en: '(failed: {n})', he: '(נכשלו: {n})' },
   'usage.route.dafText': { en: 'Text of a daf', he: 'נוסח של דף' },
   'usage.route.dafAll': { en: 'Everything ready for a daf', he: 'כל מה שמוכן לדף' },
+  'usage.route.dafLayout': { en: 'Printed line layout of a daf', he: 'עימוד השורות של דף כבדפוס' },
   'usage.route.dafGenerate': { en: 'Start preparing a daf', he: 'התחלת הכנה של דף' },
   'usage.route.dafyomi': { en: 'Dafyomi study notes for a daf', he: 'חומר הלימוד של דף היומי לדף' },
   'usage.route.dafSources': { en: 'Outside sources for a daf', he: 'מקורות חיצוניים לדף' },

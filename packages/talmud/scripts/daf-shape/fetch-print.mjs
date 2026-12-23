@@ -41,7 +41,13 @@ let saved = 0;
 let missing = 0;
 const startAt = process.argv.find((a) => a.startsWith('--start='))?.slice(8);
 let tractates = reverse ? [...list.data.tractates].reverse() : list.data.tractates;
-if (startAt) tractates = tractates.slice(Math.max(0, tractates.findIndex((t) => t.id === startAt)));
+if (startAt)
+  tractates = tractates.slice(
+    Math.max(
+      0,
+      tractates.findIndex((t) => t.id === startAt),
+    ),
+  );
 for (const { id, first, last } of tractates) {
   mkdirSync(join(dir, id), { recursive: true });
   for (const amud of amudim(first, last)) {

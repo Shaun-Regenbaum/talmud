@@ -94,13 +94,32 @@ export function align(a: string[], b: string[]): number[] {
 export interface BlockWords {
   words: string[];
   lineOf: number[];
+  /** Printed lines (as in lineOf) set well short of their stretch's width. */
+  short: Set<number>;
+  /** The catchword: the next page's first word, alone on the block's last line. */
+  catchword?: number;
 }
 
-export function blockWords(block: PrintedBlock): BlockWords {
+/**
+ * A printed line holding less than this share of the letters its stretch's
+ * lines usually hold is set short: the end of a chapter, or a column's last
+ * line. The print centers such a line rather than stretching its words.
+ */
+const SHORT_LINE = 0.4;
+
+export function blockWords(
+  block: PrintedBlock,
+  placements?: PrintedPage['placements'],
+): BlockWords {
   const words: string[] = [];
   const lineOf: number[] = [];
+  const sizes: { letters: number; width: number }[] = [];
   let line = 0;
-  for (const section of block.sections)
+  let lastSectionLines = 0;
+  for (const section of block.sections) {
+    lastSectionLines = 0;
+    const p = placements?.[section.placement];
+    const width = p ? p[1] - p[0] : 1;
     for (const l of section.lines) {
       const ws = norm(l.text ?? '');
       if (!ws.length) continue;
@@ -108,9 +127,22 @@ export function blockWords(block: PrintedBlock): BlockWords {
         words.push(w);
         lineOf.push(line);
       }
+      sizes.push({ letters: ws.join(' ').length, width });
+      lastSectionLines++;
       line++;
     }
-  return { words, lineOf };
+  }
+  // A usual line: the middle one, or in a block of a few lines the fullest.
+  const perWidth = sizes.map((s) => s.letters / s.width).sort((a, b) => a - b);
+  const usual =
+    perWidth.length >= 4 ? perWidth[Math.floor(perWidth.length / 2)] : (perWidth.at(-1) ?? 0);
+  const short = new Set<number>();
+  sizes.forEach((s, k) => {
+    if (s.letters < SHORT_LINE * usual * s.width) short.add(k);
+  });
+  const last = sizes.length - 1;
+  const catchword = lastSectionLines === 1 && short.has(last) ? last : undefined;
+  return { words, lineOf, short, ...(catchword === undefined ? {} : { catchword }) };
 }
 
 /** How alike two word lists are, ignoring order: 1 when they hold the same words. */
@@ -171,6 +203,10 @@ export interface ColumnMatch {
   oursFound: number;
   /** Share of the print's words found, in order, in ours. */
   printFound: number;
+  /** Our lines (0 = first) whose printed line is set short. */
+  short: number[];
+  /** Our line holding the catchword, if it is on a line of its own. */
+  catchword?: number;
 }
 
 /**
@@ -188,12 +224,31 @@ export function matchColumn(ours: string[], block: BlockWords): ColumnMatch {
     while (k < ours.length && lineOf[k] < 0) k++;
     if (k < ours.length && lineOf[k] > lineOf[i]) breaks.push(i);
   }
+  // Our line k is short when the printed line its first matched word is on is.
+  const short: number[] = [];
+  let catchword: number | undefined;
+  const ends = new Set(breaks);
+  let line = 0;
+  let seen = false;
+  for (let i = 0; i < ours.length; i++) {
+    if (!seen && lineOf[i] >= 0) {
+      if (block.catchword === lineOf[i]) catchword = line;
+      else if (block.short.has(lineOf[i])) short.push(line);
+      seen = true;
+    }
+    if (ends.has(i)) {
+      line++;
+      seen = false;
+    }
+  }
   const found = match.filter((j) => j >= 0).length;
   const words = ours.filter((w) => w).length;
   return {
     breaks,
     oursFound: words ? found / words : 0,
     printFound: block.words.length ? found / block.words.length : 0,
+    short,
+    ...(catchword === undefined ? {} : { catchword }),
   };
 }
 
@@ -379,6 +434,11 @@ export interface PrintedColumn {
   breaks: number[];
   /** Line index (0 = first) to font scale, for lines squeezed to fit. */
   squeeze?: Record<number, number>;
+  /** Lines (0 = first) the print sets short and centered. Gemara only: in a
+   * commentary the line's own block would split a comment in two. */
+  short?: number[];
+  /** The line holding only the catchword, set at the line's end as in print. */
+  catchword?: number;
 }
 
 /**
@@ -404,6 +464,30 @@ export function applyPrintedLines(html: string, column: PrintedColumn): string |
       line++;
     }
   });
+  // A short line goes in a block of its own, so it can be centered while the
+  // lines around it stay justified (text-align-last is set per block). The
+  // block sits in the same flow, so the floats shape it like any other line.
+  const own = [
+    ...(column.short ?? []),
+    ...(column.catchword === undefined ? [] : [column.catchword]),
+  ];
+  if (own.length) {
+    const brs = [...doc.body.querySelectorAll('br.daf-pl')];
+    for (const k of own.sort((a, b) => b - a)) {
+      if (k > brs.length) continue;
+      const range = doc.createRange();
+      if (k === 0) range.setStart(doc.body, 0);
+      else range.setStartAfter(brs[k - 1]);
+      if (k < brs.length) range.setEndAfter(brs[k]);
+      else range.setEnd(doc.body, doc.body.childNodes.length);
+      const content = range.extractContents();
+      content.querySelector('br.daf-pl')?.remove();
+      const block = doc.createElement('div');
+      block.className = k === column.catchword ? 'daf-pl-short daf-pl-catchword' : 'daf-pl-short';
+      block.appendChild(content);
+      range.insertNode(block);
+    }
+  }
   return doc.body.innerHTML;
 }
 

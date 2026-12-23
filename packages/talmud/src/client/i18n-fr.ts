@@ -1312,6 +1312,7 @@ export const FR: Record<string, string> = {
   'usage.api.mcp.asked.failed': '(en échec : {n})',
   'usage.route.dafText': 'Texte d’un daf',
   'usage.route.dafAll': 'Tout ce qui est prêt pour un daf',
+  'usage.route.dafLayout': 'Mise en page imprimée des lignes d’un daf',
   'usage.route.dafGenerate': 'Lancer la préparation d’un daf',
   'usage.route.dafyomi': 'Notes d’étude Dafyomi pour un daf',
   'usage.route.dafSources': 'Sources externes pour un daf',

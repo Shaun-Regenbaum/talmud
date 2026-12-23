@@ -45,7 +45,7 @@ describe('matching our columns to the printed blocks', () => {
     expect(
       matchColumns(
         { main: [], inner: rashiWords, outer: tosafotWords },
-        page.blocks.map(blockWords),
+        page.blocks.map((b) => blockWords(b, page.placements)),
       ),
     ).toEqual({ inner: 1, outer: 2 });
   });
@@ -54,7 +54,7 @@ describe('matching our columns to the printed blocks', () => {
     expect(
       matchColumns(
         { main: [], inner: tosafotWords, outer: rashiWords },
-        page.blocks.map(blockWords),
+        page.blocks.map((b) => blockWords(b, page.placements)),
       ),
     ).toEqual({ inner: 2, outer: 1 });
   });
@@ -138,6 +138,50 @@ describe('spacer heights from the print', () => {
   });
 });
 
+describe('lines the print sets short', () => {
+  const placements: PrintedPage['placements'] = { C40: [0.3, 0.7], L70: [0, 0.7] };
+  const line = (letters: number) => ({
+    text: Array(letters / 5)
+      .fill('אבגד')
+      .join(' '),
+  });
+  const block = {
+    sections: [
+      { placement: 'C40', top: 0, bottom: 0.1, lines: [line(30), line(30), line(30)] },
+      { placement: 'L70', top: 0.1, bottom: 0.2, lines: [line(50), line(50), line(10)] },
+    ],
+  };
+
+  it('finds a line well short of its stretch, allowing for wider stretches', () => {
+    expect([...blockWords(block, placements).short]).toEqual([5]);
+  });
+
+  it('judges a block of a few lines by its fullest line', () => {
+    const few = {
+      sections: [{ placement: 'C40', top: 0, bottom: 0.1, lines: [line(30), line(10)] }],
+    };
+    expect([...blockWords(few, placements).short]).toEqual([1]);
+  });
+
+  it('tells the catchword, alone on the last line, from other short lines', () => {
+    const withCatchword = {
+      sections: [...block.sections, { placement: 'C40', top: 0.2, bottom: 0.21, lines: [line(5)] }],
+    };
+    const b = blockWords(withCatchword, placements);
+    expect([...b.short]).toEqual([5, 6]);
+    expect(b.catchword).toBe(6);
+    const m = matchColumn(b.words, b);
+    expect(m.short).toEqual([5]);
+    expect(m.catchword).toBe(6);
+  });
+
+  it('carries the short line over to our line that starts on it', () => {
+    const words = blockWords(block, placements).words;
+    const m = matchColumn(words, blockWords(block, placements));
+    expect(m.short).toEqual([5]);
+  });
+});
+
 describe('applying the printed lines to our HTML', () => {
   const html =
     '<span class="daf-word">אמר</span> <span class="daf-word">רבא</span> <b><span class="daf-word">הכי</span></b>';
@@ -149,6 +193,34 @@ describe('applying the printed lines to our HTML', () => {
     expect(words.map((w) => w.dataset.line)).toEqual(['0', '1', '1']);
     expect(words[0].nextElementSibling?.className).toBe('daf-pl');
     expect(words.map((w) => w.style.fontSize)).toEqual(['', '0.9em', '0.9em']);
+  });
+
+  it('puts a short line in a block of its own, so it is centered and not stretched', () => {
+    const out = applyPrintedLines(html, { words: 3, breaks: [0, 1], short: [1] }) ?? '';
+    const doc = new DOMParser().parseFromString(`<body>${out}</body>`, 'text/html');
+    const block = doc.querySelector('.daf-pl-short');
+    expect(block?.tagName).toBe('DIV');
+    expect([...(block?.querySelectorAll('.daf-word') ?? [])].map((w) => w.textContent)).toEqual([
+      'רבא',
+    ]);
+    expect(block?.querySelector('br')).toBeNull();
+    expect(doc.querySelectorAll('br.daf-pl')).toHaveLength(1);
+    const words = [...doc.querySelectorAll<HTMLElement>('.daf-word')];
+    expect(words.map((w) => w.textContent)).toEqual(['אמר', 'רבא', 'הכי']);
+    expect(words.map((w) => w.dataset.line)).toEqual(['0', '1', '2']);
+  });
+
+  it('sets the catchword line apart to sit at the line end', () => {
+    const out = applyPrintedLines(html, { words: 3, breaks: [1], catchword: 1 }) ?? '';
+    const doc = new DOMParser().parseFromString(`<body>${out}</body>`, 'text/html');
+    expect(doc.querySelector('.daf-pl-catchword')?.textContent?.trim()).toBe('הכי');
+  });
+
+  it('keeps the markup around a short last line', () => {
+    const out = applyPrintedLines(html, { words: 3, breaks: [1], short: [1] }) ?? '';
+    const doc = new DOMParser().parseFromString(`<body>${out}</body>`, 'text/html');
+    expect(doc.querySelector('.daf-pl-short > b > .daf-word')?.textContent).toBe('הכי');
+    expect(doc.body.lastElementChild?.className).toBe('daf-pl-short');
   });
 
   it('refuses a plan fitted to a different number of words', () => {
