@@ -2,7 +2,7 @@
 
 Saved notes mix languages. A model may write `Rabbi Yochanan (רבי יוחנן)` in one paragraph, `רבי יוחנן (Rabbi Yoḥanan)` in the next, and only `Rabbi Yochanan` in a third. Readers should see one style, in both apps and in every language.
 
-One function does this: `formatProse` in `packages/core/src/text/prose.ts`. Saved text goes in and the text on screen comes out. Nothing else rewrites notes, before or after.
+One function does this: `formatProse` in `packages/core/src/text/prose.ts`. Saved text goes in and the text on screen comes out. Nothing else rewrites a note after it is saved. One step before saving can turn a backwards Hebrew mention round (see below).
 
 ## What the reader sees
 

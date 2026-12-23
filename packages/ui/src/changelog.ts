@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    title: 'New notes put the Hebrew first more often',
+    body: 'Some notes on talmud.dev still read "permanent knots (קשר של קיימא)" instead of "קשר של קיימא (permanent knots)". New notes are now checked for this once, before they are saved, in English, French and Spanish.',
+    pr: 1034,
+  },
+  {
+    date: '2026-12-23',
     title: 'Sources on the About page',
     body: 'The About page now lists the sources the app is built on: Sefaria for the texts and the English, HebrewBooks for each daf as printed, and TorahApp for where each printed line ends. The line under the daf crediting TorahApp is gone.',
     pr: 1042,
@@ -62,11 +68,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'A simpler API tab on the Analytics page',
     body: '"Who calls the API" is now one line a caller: its name, what kind of caller it is in two or three words, and whose network it came from. Everything about the MCP is in one box, with a switch between what assistants asked for, their latest runs, and failures. On the Study journeys tab the steps of a journey are named like the features: "Daf shown", "Next pressed".',
     pr: 1032,
-  },
-  {
-    date: '2026-12-22',
-    title: 'New notes put the Hebrew first more often',
-    body: 'Some notes on talmud.dev still read "permanent knots (קשר של קיימא)" instead of "קשר של קיימא (permanent knots)". New notes are now checked for this once, before they are saved, in English, French and Spanish.',
   },
   {
     date: '2026-12-22',
