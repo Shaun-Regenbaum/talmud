@@ -63,7 +63,13 @@ import type { ArgumentVoicesData } from '../lib/typing/voices';
 import { deriveVoiceEdges } from '../lib/typing/voices';
 import ArgumentFlowGraph, { type FlowConnection, stmtRelKind } from './ArgumentFlowGraph';
 import ArgumentNarrative from './ArgumentNarrative';
-import { type BackgroundGroup, orderBackgroundGroups } from './backgroundGroups';
+import {
+  type BackgroundCategory,
+  type BackgroundGroup,
+  type BackgroundTerm,
+  orderBackgroundGroups,
+  partitionBackgroundTerms,
+} from './backgroundGroups';
 import { ChartTableView } from './ChartTableView';
 import { buildConceptMatcher, ConceptLinkProvider } from './conceptLinks';
 import DafShapeVisual from './DafShapeVisual';
@@ -77,6 +83,7 @@ import {
   type SectionTypeProfileLite,
   type WeightLens,
 } from './dafPhysicalModel';
+import { dafViewVersion, dafViewWholeDafResult } from './dafViewStore';
 import GeographySplit from './GeographySplit';
 import { GENERATION_BY_ID, type GenerationId } from './generations';
 import { GEO_CITIES } from './geoShapes';
@@ -1734,10 +1741,10 @@ function ArgumentOverviewPreview(props: SpecialBlockProps): JSX.Element {
                   background: 'none',
                   padding: 0,
                   color: ACCENTS['daf-background'],
+                  'font-family': 'inherit',
                   'font-size': '0.71rem',
                   'font-weight': 600,
                   cursor: 'pointer',
-                  font: 'inherit',
                 }}
               >
                 {t('overview.allTerms', { count: brief().totalConceptCount })}
@@ -1919,74 +1926,284 @@ const ARGUMENT_MAP_RECIPE: SidebarRecipe = {
 // (the themed groups), surfaced below without a second /api/run call.
 // ---------------------------------------------------------------------------
 
-function BackgroundGroups(props: { groups: BackgroundGroup[] }): JSX.Element {
+function BackgroundTermRow(props: { term: BackgroundTerm }): JSX.Element {
   return (
-    <div
-      style={{
-        'margin-top': '0.7rem',
-        display: 'flex',
-        'flex-direction': 'column',
-        gap: '0.95rem',
-      }}
+    <div>
+      <div
+        style={{
+          display: 'flex',
+          gap: '0.45rem',
+          'align-items': 'baseline',
+          'flex-wrap': 'wrap',
+          'font-size': '0.86rem',
+          'font-weight': 600,
+          color: '#222',
+        }}
+      >
+        {/* Hebrew mode shows the Hebrew term alone; the English label
+            is only the fallback when the model gave no Hebrew term. */}
+        <Show when={lang() !== 'he' || !props.term.termHe}>
+          <span>{props.term.term}</span>
+        </Show>
+        <Show when={props.term.termHe}>
+          <span
+            dir="rtl"
+            style={{
+              color: ACCENTS['daf-background'],
+              'font-weight': lang() === 'he' ? 600 : 500,
+            }}
+          >
+            {props.term.termHe}
+          </span>
+        </Show>
+      </div>
+      <div
+        style={{
+          'font-size': '0.82rem',
+          color: '#444',
+          'line-height': 1.5,
+          'margin-top': '0.1rem',
+        }}
+      >
+        <HebraizedWithRabbis text={props.term.gloss} />
+      </div>
+    </div>
+  );
+}
+
+function BackgroundGroups(props: {
+  groups: BackgroundGroup[];
+  dafKey: string;
+  introText?: string | null;
+  overviewText?: string | null;
+}): JSX.Element {
+  const partitioned = createMemo(() =>
+    partitionBackgroundTerms(props.groups, {
+      introText: props.introText,
+      overviewText: props.overviewText,
+    }),
+  );
+
+  const [openCats, setOpenCats] = createSignal<Set<BackgroundCategory>>(new Set());
+
+  // Reset collapsed state only when navigating to a different daf
+  createEffect(
+    () => props.dafKey,
+    () => {
+      setOpenCats(new Set<BackgroundCategory>());
+    },
+  );
+
+  const allRestExpanded = createMemo(() => {
+    const rest = partitioned().restGroups;
+    if (rest.length === 0) return false;
+    const open = openCats();
+    return rest.every((g) => open.has(g.category));
+  });
+
+  const toggleCategory = (cat: BackgroundCategory) => {
+    setOpenCats((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (allRestExpanded()) {
+      setOpenCats(new Set<BackgroundCategory>());
+    } else {
+      setOpenCats(new Set(partitioned().restGroups.map((g) => g.category)));
+    }
+  };
+
+  const categoryHeading = (cat: BackgroundCategory): string => {
+    if (cat === 'legal-concepts' && partitioned().prioritized) {
+      return t('background.moreLegal');
+    }
+    return t(`background.cat.${cat}`);
+  };
+
+  return (
+    <Show
+      when={partitioned().prioritized}
+      fallback={
+        <div
+          style={{
+            'margin-top': '0.7rem',
+            display: 'flex',
+            'flex-direction': 'column',
+            gap: '0.95rem',
+          }}
+        >
+          <For each={props.groups}>
+            {(g) => (
+              <div>
+                <div
+                  style={{
+                    'font-size': '0.68rem',
+                    'text-transform': 'uppercase',
+                    'letter-spacing': '0.08em',
+                    color: ACCENTS['daf-background'],
+                    'font-weight': 600,
+                    'margin-bottom': '0.4rem',
+                  }}
+                >
+                  {t(`background.cat.${g.category}`)}
+                </div>
+                <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.55rem' }}>
+                  <For each={g.terms}>{(tm) => <BackgroundTermRow term={tm} />}</For>
+                </div>
+              </div>
+            )}
+          </For>
+        </div>
+      }
     >
-      <For each={props.groups}>
-        {(g) => (
+      <div
+        style={{
+          'margin-top': '0.75rem',
+          display: 'flex',
+          'flex-direction': 'column',
+          gap: '0.95rem',
+        }}
+      >
+        {/* Top essential concepts — expanded by default */}
+        <div>
+          <div
+            style={{
+              'font-size': '0.68rem',
+              'text-transform': 'uppercase',
+              'letter-spacing': '0.08em',
+              color: ACCENTS['daf-background'],
+              'font-weight': 600,
+              'margin-bottom': '0.45rem',
+            }}
+          >
+            {t('background.keyTitle')}
+          </div>
+          <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.65rem' }}>
+            <For each={partitioned().essential}>{(tm) => <BackgroundTermRow term={tm} />}</For>
+          </div>
+        </div>
+
+        {/* Remaining categories — collapsed by default until clicked */}
+        <Show when={partitioned().restGroups.length > 0}>
           <div>
             <div
               style={{
-                'font-size': '0.68rem',
-                'text-transform': 'uppercase',
-                'letter-spacing': '0.08em',
-                color: ACCENTS['daf-background'],
-                'font-weight': 600,
-                'margin-bottom': '0.4rem',
+                display: 'flex',
+                'justify-content': 'flex-end',
+                'margin-bottom': '0.3rem',
               }}
             >
-              {t(`background.cat.${g.category}`)}
+              <button
+                type="button"
+                onClick={toggleAll}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  padding: 0,
+                  color: ACCENTS['daf-background'],
+                  'font-family': 'inherit',
+                  'font-size': '0.71rem',
+                  'font-weight': 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {allRestExpanded() ? t('background.collapseAll') : t('background.expandAll')}
+              </button>
             </div>
-            <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.55rem' }}>
-              <For each={g.terms}>
-                {(tm) => (
-                  <div>
+            <div
+              style={{
+                border: '1px solid #e7e4dc',
+                'border-radius': '7px',
+                background: '#fff',
+                overflow: 'hidden',
+              }}
+            >
+              <For each={partitioned().restGroups}>
+                {(g, idx) => {
+                  const isOpen = () => openCats().has(g.category);
+                  return (
                     <div
                       style={{
-                        display: 'flex',
-                        gap: '0.4rem',
-                        'align-items': 'baseline',
-                        'flex-wrap': 'wrap',
-                        'font-size': '0.86rem',
-                        'font-weight': 600,
-                        color: '#222',
+                        'border-top': idx() > 0 ? '1px solid #efede7' : 'none',
+                        background: isOpen() ? '#fcfbf8' : '#fff',
                       }}
                     >
-                      {/* Hebrew mode shows the Hebrew term alone; the English label
-                          is only the fallback when the model gave no Hebrew term. */}
-                      <Show when={lang() !== 'he' || !tm.termHe}>
-                        <span>{tm.term}</span>
-                      </Show>
-                      <Show when={tm.termHe}>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen() ? 'true' : 'false'}
+                        onClick={() => toggleCategory(g.category)}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          'align-items': 'center',
+                          'justify-content': 'space-between',
+                          gap: '0.5rem',
+                          padding: '0.52rem 0.65rem',
+                          border: 'none',
+                          background: 'transparent',
+                          'text-align': 'start',
+                          cursor: 'pointer',
+                          'font-family': 'inherit',
+                          color: '#222',
+                        }}
+                      >
                         <span
-                          dir="rtl"
                           style={{
-                            color: ACCENTS['daf-background'],
-                            'font-weight': lang() === 'he' ? 600 : 500,
+                            display: 'flex',
+                            'align-items': 'center',
+                            gap: '0.42rem',
+                            'font-size': '0.8rem',
+                            'font-weight': 600,
                           }}
                         >
-                          {tm.termHe}
+                          <span style={{ color: '#9a9080', 'font-size': '0.7rem' }}>
+                            {isOpen() ? '▾' : '▸'}
+                          </span>
+                          <span>{categoryHeading(g.category)}</span>
                         </span>
+                        <span
+                          style={{
+                            'font-size': '0.7rem',
+                            'font-weight': 600,
+                            color: ACCENTS['daf-background'],
+                            background: '#eef4f1',
+                            padding: '0.08rem 0.44rem',
+                            'border-radius': '999px',
+                          }}
+                        >
+                          {g.terms.length}
+                        </span>
+                      </button>
+
+                      <Show when={isOpen()}>
+                        <div
+                          style={{
+                            'padding-top': '0.15rem',
+                            'padding-bottom': '0.68rem',
+                            'padding-inline-start': '1.45rem',
+                            'padding-inline-end': '0.72rem',
+                            display: 'flex',
+                            'flex-direction': 'column',
+                            gap: '0.6rem',
+                          }}
+                        >
+                          <For each={g.terms}>{(tm) => <BackgroundTermRow term={tm} />}</For>
+                        </div>
                       </Show>
                     </div>
-                    <div style={{ 'font-size': '0.82rem', color: '#444', 'line-height': 1.5 }}>
-                      <HebraizedWithRabbis text={tm.gloss} />
-                    </div>
-                  </div>
-                )}
+                  );
+                }}
               </For>
             </div>
           </div>
-        )}
-      </For>
-    </div>
+        </Show>
+      </div>
+    </Show>
   );
 }
 
@@ -2000,10 +2217,30 @@ function DafBackgroundGroups(props: SpecialBlockProps): JSX.Element {
       | undefined;
     return orderBackgroundGroups(concepts?.groups);
   });
+  const anchorTexts = createMemo(() => {
+    void dafViewVersion();
+    const l = lang();
+    const intro = (
+      dafViewWholeDafResult('daf-background.synthesis', props.tractate, props.page, l)?.parsed as
+        | { synthesis?: string }
+        | undefined
+    )?.synthesis;
+    const overview = (
+      dafViewWholeDafResult('argument-overview.synthesis', props.tractate, props.page, l)?.parsed as
+        | { synthesis?: string }
+        | undefined
+    )?.synthesis;
+    return { introText: intro ?? null, overviewText: overview ?? null };
+  });
   return (
     <>
       <Show when={groups().length > 0}>
-        <BackgroundGroups groups={groups()} />
+        <BackgroundGroups
+          groups={groups()}
+          dafKey={`${props.tractate}/${props.page}`}
+          introText={anchorTexts().introText}
+          overviewText={anchorTexts().overviewText}
+        />
       </Show>
       <Show when={props.synthesisResolved && groups().length === 0}>
         <p dir="auto" style={EMPTY_STATE_STYLE}>

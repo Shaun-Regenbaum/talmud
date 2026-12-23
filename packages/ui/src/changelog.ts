@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-23',
+    title: 'A calmer Background tab with key concepts first',
+    body: 'On busy pages, the Background tab used to open with twenty or more definitions all expanded at once. It now puts the key concepts for the daf at the top and keeps the remaining legal terms, everyday details, and cited verses collapsed until you click to open them.',
+  },
+  {
+    date: '2026-12-23',
     title: 'The daf follows the printed page, line by line',
     body: 'On most pages each line of the Gemara, Rashi and Tosafot now ends on the same word as in the printed Vilna Shas, and the columns step in and out where the print does. A short line at a chapter’s end is centered, and the next page’s first word sits at the end of the last line, as in print. Rashi and Tosafot are a little smaller next to the Gemara, as in print. The line layout comes from TorahApp and is credited under the daf. Shekalim shows its two commentaries again.',
     pr: 1038,
