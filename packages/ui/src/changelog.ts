@@ -23,6 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-23',
     title: 'Sources on the About page',
     body: 'The About page now lists the sources the app is built on: Sefaria for the texts and the English, HebrewBooks for each daf as printed, and TorahApp for where each printed line ends. The line under the daf crediting TorahApp is gone.',
+    pr: 1042,
   },
   {
     date: '2026-12-23',
