@@ -1,5 +1,7 @@
+import { createResource } from '@corpus/ui/resource';
 import { SectionHeading, StatusMessage } from '@corpus/ui/Study';
-import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { dafHref, pageHref } from '../lib/routes';
 import type { CheckedConnection, CheckedGraph, CheckedNode } from '../lib/sage-graph/types';
 import { fetchCheckedGraph, type GraphQuery } from './checkedGraph';
 import { lang, t } from './i18n';
@@ -15,11 +17,13 @@ export function CheckedConnections(props: {
 }) {
   const [cursor, setCursor] = createSignal('');
   const [fixedRevision, setFixedRevision] = createSignal('');
-  createEffect(() => {
-    void JSON.stringify([props.query, props.revision]);
-    setCursor('');
-    setFixedRevision('');
-  });
+  createEffect(
+    () => JSON.stringify([props.query, props.revision]),
+    () => {
+      setCursor('');
+      setFixedRevision('');
+    },
+  );
   const [result, { refetch }] = createResource(
     () =>
       props.query
@@ -48,7 +52,7 @@ export function CheckedConnections(props: {
           fallback={<bdi>{label(n())}</bdi>}
         >
           <a
-            href={`${n().hasSourceProfile ? '#source-person/' : '#sages/'}${encodeURIComponent(p.id)}`}
+            href={pageHref(n().hasSourceProfile ? 'source-person' : 'sages', p.id)}
             onClick={(event) => {
               if (props.onPerson && !n().hasSourceProfile) {
                 event.preventDefault();
@@ -85,9 +89,7 @@ export function CheckedConnections(props: {
   };
   const openPassage = (ref: string) => {
     const match = ref.match(/^(.*?) (\d+[ab]):(\d+)$/);
-    return match
-      ? `/?tractate=${encodeURIComponent(match[1])}&page=${match[2]}&lang=${lang()}#daf`
-      : sefariaUrl(ref);
+    return match ? `${dafHref(match[1], match[2])}?lang=${lang()}` : sefariaUrl(ref);
   };
   const retry = () => {
     if (props.query)

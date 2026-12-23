@@ -49,6 +49,24 @@ body {
 
 /* ---- scroll (Sefer Torah / tikun): dense justified columns, no ornament.
    Side gutters leave room for a future side panel (like the Talmud reader). */
+/* The guided tour's first-visit line, just above the chapter's buttons. It
+   sits in the middle of the gap between the header and those buttons, which
+   is the text area's own top padding (40px, or 28px on a phone). Its two
+   margins take its 18px height back, so showing or dismissing it does not
+   move the text. It is raised above the text area, whose padding would
+   otherwise take its clicks. */
+.app > .tour-banner {
+  position: relative;
+  z-index: 1;
+  margin: 11px auto -29px;
+  padding: 0 28px;
+}
+@media (max-width: 768px) {
+  .app > .tour-banner {
+    margin: 5px auto -23px;
+    padding: 0 18px;
+  }
+}
 .scroll-main {
   position: relative;
   padding: 40px 28px 48px;
@@ -468,16 +486,17 @@ body {
   gap: 10px;
   max-width: 360px;
   padding: 7px 13px;
-  background: #2c2418;
-  color: #fdf8ee;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--shadow-pop);
   pointer-events: none;
 }
 .xlate-pop .xlate-he {
   font-family: var(--font-hebrew);
   font-size: 15px;
-  color: #e9d9b8;
+  color: var(--accent);
   white-space: nowrap;
 }
 .xlate-pop .xlate-en {
@@ -485,7 +504,7 @@ body {
   line-height: 1.35;
 }
 .xlate-pop .xlate-en.muted {
-  opacity: 0.6;
+  color: var(--muted);
 }
 
 /* Highlighted verses (.vtext.hl in the scroll, .mg-seg.hl in Mikraot
@@ -620,7 +639,7 @@ body {
   }
 }
 
-/* /connect — the MCP connect guide (dev-facing; mirrors talmud.dev/#mcp). */
+/* /connect — the MCP connect guide (dev-facing; mirrors talmud.dev/connect). */
 .connect-page {
   max-width: 780px;
   margin: 0 auto;
@@ -688,4 +707,201 @@ body {
 
 .parsha-flow li + li {
   margin-top: 8px;
+}
+
+/* word lens: rare words get a quiet dotted underline; a tap opens the card.
+   The card is a light card like the passage note beside the text: the page has
+   one light theme, and a dark panel on it read as a different app. */
+.rw {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+.rw:hover {
+  text-decoration-style: solid;
+}
+.lens-card {
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 41;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: 12px 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-pop);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.lens-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.lens-he {
+  font-family: var(--font-hebrew);
+  font-size: 20px;
+  color: var(--accent);
+}
+.lens-kind {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.lens-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lens-tag {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* The facts under the meaning: one row each, labels in a column so the eye
+   finds the same fact in the same place on every card. */
+.lens-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin: 9px 0 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.lens-facts > div {
+  display: contents;
+}
+.lens-facts dt {
+  white-space: nowrap;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lens-facts dd {
+  margin: 0;
+  font-size: 13px;
+}
+.lens-facts dd b {
+  font-weight: 600;
+}
+/* Places stay in English, so in the Hebrew layout they sit against their label. */
+.lens-facts[dir="rtl"] .lens-places {
+  text-align: right;
+}
+.lens-root {
+  font-family: var(--font-hebrew);
+  font-size: 15px;
+  color: var(--accent-strong);
+}
+.lens-place,
+.lens-more {
+  all: unset;
+  cursor: pointer;
+}
+.lens-more {
+  color: var(--muted);
+}
+.lens-place:hover,
+.lens-place:focus-visible,
+.lens-more:hover,
+.lens-more:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lens-place:focus-visible,
+.lens-more:focus-visible,
+.lens-sources-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.lens-muted {
+  color: var(--muted);
+}
+.rw-n {
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
+}
+.lens-card {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.lens-headline {
+  font-weight: 600;
+  font-size: 15px;
+}
+.lens-body {
+  margin: 4px 0 8px;
+}
+/* Sources stay folded behind their count until the reader opens them. */
+.lens-sources-toggle {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lens-sources-toggle::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+}
+.lens-sources-toggle[aria-expanded="true"]::before {
+  content: "\2212";
+}
+.lens-sources-toggle:hover,
+.lens-sources-toggle:focus-visible {
+  color: var(--accent);
+}
+.lens-src {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.lens-src-ref {
+  font-size: 12px;
+  color: var(--muted);
+}
+.lens-src-says {
+  font-size: 13.5px;
+  margin: 2px 0;
+}
+.lens-src-quote {
+  font-family: var(--font-hebrew);
+  font-size: 15px;
+  color: var(--ink);
+  line-height: 1.55;
+}
+.lens-rare {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }

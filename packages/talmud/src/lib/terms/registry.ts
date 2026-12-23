@@ -16,8 +16,6 @@
  */
 import { CANONICAL_HEBREW_TERMS, type TermCategory, type TermDisplay } from '../hebrewTerms';
 
-export type { TermCategory, TermDisplay } from '../hebrewTerms';
-
 /** Where a term came from: the always-known global list, or this daf's
  *  extracted background concepts. */
 export type TermScope = 'global' | 'daf';

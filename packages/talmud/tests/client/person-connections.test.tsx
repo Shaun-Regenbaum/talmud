@@ -1,9 +1,9 @@
-import { fireEvent, render, waitFor } from '@solidjs/testing-library';
+import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mergePersonConnections, PersonConnections } from '../../src/client/PersonConnections';
 import { generationRange } from '../../src/client/PersonEra';
 import type { SageInteractions } from '../../src/client/sageInteractions';
-import { parseSourcePersonHash } from '../../src/lib/sage-graph/reading-pins';
+import { parseSourcePersonHref } from '../../src/lib/sage-graph/reading-pins';
 import fixture from '../fixtures/person-connections.json';
 import teaching from '../fixtures/reviewed-teaching-connection.json';
 
@@ -75,7 +75,7 @@ describe('links from a person card to the people it connects', () => {
     await waitFor(() => expect(container.querySelector('button[aria-expanded]')).toBeTruthy());
     for (const row of container.querySelectorAll<HTMLButtonElement>('button[aria-expanded]'))
       fireEvent.click(row);
-    return [...container.querySelectorAll<HTMLAnchorElement>('a[href^="#source-person/"]')];
+    return [...container.querySelectorAll<HTMLAnchorElement>('a[href^="/source-person/"]')];
   };
   afterEach(() => vi.unstubAllGlobals());
 
@@ -88,17 +88,36 @@ describe('links from a person card to the people it connects', () => {
     const links = await open(pins);
     expect(links.length).toBeGreaterThan(0);
     for (const link of links)
-      expect(parseSourcePersonHash(link.getAttribute('href')!).pins).toEqual(pins);
+      expect(parseSourcePersonHref(link.getAttribute('href')!).pins).toEqual(pins);
   });
 
   it('read the graph revision they came from, and no store, when the card had no pins', async () => {
     const links = await open();
     expect(links.length).toBeGreaterThan(0);
     for (const link of links)
-      expect(parseSourcePersonHash(link.getAttribute('href')!).pins).toEqual({
+      expect(parseSourcePersonHref(link.getAttribute('href')!).pins).toEqual({
         revision,
         bavliRevision: 'none',
         otherRevision: 'none',
       });
+  });
+});
+
+describe('independent person connection sources', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+  it('shows checked connections while the summary request is still pending', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        String(url).includes('/api/sage-graph/checked')
+          ? Promise.resolve(Response.json(fixture.graph))
+          : new Promise<Response>(() => {}),
+      ),
+    );
+    const { container } = render(() => <PersonConnections id="rav-pappa" />);
+    await waitFor(() => expect(container.querySelector('button[aria-expanded]')).toBeTruthy());
   });
 });

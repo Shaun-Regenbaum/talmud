@@ -1,4 +1,5 @@
 import { For, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import type { NameSuggestion as Suggestion } from '../lib/sage-graph/initial-readings';
 import { lang, t } from './i18n';
 
@@ -12,7 +13,7 @@ export function NameSuggestion(props: { suggestion: Suggestion }) {
         {(candidate) => (
           <p>
             {t('nameSuggestion.possible')}{' '}
-            <a href={`#sages/${encodeURIComponent(candidate().id)}`}>{name(candidate())}</a>
+            <a href={pageHref('sages', candidate().id)}>{name(candidate())}</a>
           </p>
         )}
       </Show>
@@ -24,7 +25,7 @@ export function NameSuggestion(props: { suggestion: Suggestion }) {
               {(entry, i) => (
                 <>
                   {i() > 0 ? ', ' : ''}
-                  <a href={`#sages/${encodeURIComponent(entry.id)}`}>{name(entry)}</a>
+                  <a href={pageHref('sages', entry.id)}>{name(entry)}</a>
                 </>
               )}
             </For>

@@ -1,17 +1,27 @@
 /** Browse a sage through names, sources and links to other people. */
+
+import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
-import { createMemo, createResource, createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
+import type { RouteSectionProps } from '@solidjs/router';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import { canonicalSlug } from '../lib/rabbi/identity';
+import { pageHref } from '../lib/routes';
 import type { IdentifiedRabbi } from './dafContext';
 import { GENERATION_BY_ID, type GenerationId, generationLabelHe } from './generations';
 import { lang, t } from './i18n';
+import { goTo, readerHref } from './navigate';
 import { PersonConnections } from './PersonConnections';
 import { PersonEra } from './PersonEra';
+import { passageSearchName } from './passageSearchName';
 import { SageAutocomplete } from './SageAutocomplete';
 import { SageConnections } from './SageConnections';
 import { SageCoverageStrip } from './SageCoverageStrip';
+import { SageMaybeInText } from './SageMaybeInText';
 import { SagePair } from './SagePair';
 import { SageReviewedPair } from './SageReviewedPair';
+import { SageSeenInText } from './SageSeenInText';
+import { SagesNetwork } from './SagesNetwork';
 import { academyLabel, placeLabel, roleLabel } from './sageLabels';
 import type { IndexRow } from './sageSearch';
 import './sages.css';
@@ -91,41 +101,19 @@ async function getJSON<T>(url: string, missing?: T): Promise<T | null> {
     return null;
   }
 }
-export function SagesPage(): JSX.Element {
+/** /sages/<slug> opens one sage; /sages/<slug>/with/<other> opens the two of them together. */
+export function SagesPage(props: Partial<RouteSectionProps>): JSX.Element {
   const [index, { refetch }] = createResource(() => getJSON<IndexResp>('/api/sages-index'));
-  const hashSlug = () => {
-    if (!location.hash.startsWith('#sages/')) return null;
-    try {
-      return canonicalSlug(decodeURIComponent(location.hash.slice(7).split('/with/')[0])) || null;
-    } catch {
-      return null;
-    }
-  };
-  const [selected, setSelected] = createSignal(hashSlug());
-  const pairKey = () => {
-    try {
-      return decodeURIComponent(location.hash.split('/with/')[1] ?? '');
-    } catch {
-      return '';
-    }
-  };
-  const [partner, setPartner] = createSignal(pairKey());
-  const sync = () => {
-    setSelected(hashSlug());
-    setPartner(pairKey());
-  };
-  window.addEventListener('hashchange', sync);
-  onCleanup(() => window.removeEventListener('hashchange', sync));
+  const route = createMemo(() => (props.params?.rest ?? '').split('/with/'));
+  const selected = createMemo(() => canonicalSlug(route()[0]) || null);
+  const partner = createMemo(() => route()[1] ?? '');
   const rows = createMemo(() => new Map((index()?.rows ?? []).map((row) => [row.slug, row])));
   const nameFor: NameFor = (slug) => {
     const row = rows().get(canonicalSlug(slug));
     return row ? namePair(row.canonical, row.canonicalHe).main : slug;
   };
   const select = (slug: string) => {
-    slug = canonicalSlug(slug);
-    setPartner('');
-    setSelected(slug);
-    location.hash = `sages/${encodeURIComponent(slug)}`;
+    goTo(pageHref('sages', canonicalSlug(slug)));
     requestAnimationFrame(() => {
       const heading = document.querySelector<HTMLElement>('.sage-name');
       heading?.focus({ preventScroll: true });
@@ -136,14 +124,10 @@ export function SagesPage(): JSX.Element {
     <main class="page-shell sages-page sages-reading-page">
       <header class="responsive-row sages-head">
         <h1 class="sages-title">{t('sages.title')}</h1>
-        <a href="#daf" class="sages-back">
+        <a href={readerHref()} class="sages-back">
           {t('usage.backToDaf')}
         </a>
       </header>
-      <p>
-        <a href="#stories">{t('stories.title')}</a> ·{' '}
-        <a href="#initial-readings">{t('initial.title')}</a>
-      </p>
       <SageAutocomplete
         rows={index()?.rows ?? []}
         loading={index.loading}
@@ -156,8 +140,7 @@ export function SagesPage(): JSX.Element {
         keyed
         fallback={
           <div class="sages-search-start">
-            <h2>{t('sages.welcome.title')}</h2>
-            <p>{t('sages.search.start')}</p>
+            <SagesNetwork />
           </div>
         }
       >
@@ -168,6 +151,7 @@ export function SagesPage(): JSX.Element {
               <SageDetail
                 slug={slug}
                 generationId={rows().get(slug)?.generation ?? null}
+                hebrewName={rows().get(slug)?.canonicalHe ?? null}
                 nameFor={nameFor}
                 onSelect={select}
               />
@@ -192,6 +176,8 @@ function SageDetail(props: {
   slug: string;
   generationId: string | null;
   nameFor: NameFor;
+  /** The short Hebrew name from the sage index. */
+  hebrewName: string | null;
   onSelect: (slug: string) => void;
 }): JSX.Element {
   const [profileFailed, setProfileFailed] = createSignal(false);
@@ -247,7 +233,7 @@ function SageDetail(props: {
     <article class="sage-detail">
       <header class="sage-head">
         <div class="sage-head-titles">
-          <h2 class="sage-name" tabIndex={-1}>
+          <h2 class="sage-name" tabindex={-1}>
             <span>
               {
                 namePair(
@@ -343,8 +329,7 @@ function SageDetail(props: {
                 {(l) => (
                   <Show when={u().bio[l]}>
                     <p
-                      class="sage-prose"
-                      classList={{ 'sage-prose-he': l === 'he' }}
+                      class={['sage-prose', { 'sage-prose-he': l === 'he' }]}
                       dir={l === 'he' ? 'rtl' : undefined}
                       lang={l === 'he' ? 'he' : undefined}
                     >
@@ -361,17 +346,21 @@ function SageDetail(props: {
         )}
       </Show>
 
-      <p>
-        <a
-          href={`#stories/q/${encodeURIComponent(unified()?.canonical.he || savedPerson()?.nameHe || props.nameFor(props.slug))}`}
-        >
-          {t('stories.profileLink')}
-        </a>
-      </p>
+      <Show
+        when={passageSearchName([props.hebrewName, savedPerson()?.nameHe, unified()?.canonical.he])}
+      >
+        {(searchName) => (
+          <p>
+            <a href={pageHref('stories', 'q', searchName())}>{t('stories.profileLink')}</a>
+          </p>
+        )}
+      </Show>
       <SageCoverageStrip slug={props.slug} generation={props.generationId} />
       <Show when={props.slug === 'abaye' || props.slug === 'rava'}>
         <p>
-          <a href={`#sages/${props.slug}/with/${props.slug === 'abaye' ? 'rava' : 'abaye'}`}>
+          <a
+            href={pageHref('sages', props.slug, 'with', props.slug === 'abaye' ? 'rava' : 'abaye')}
+          >
             {t('sages.review.open')}
           </a>
         </p>
@@ -389,6 +378,8 @@ function SageDetail(props: {
         nameFor={props.nameFor}
         onSelect={props.onSelect}
       />
+      <SageSeenInText slug={props.slug} nameFor={props.nameFor} onSelect={props.onSelect} />
+      <SageMaybeInText slug={props.slug} nameFor={props.nameFor} onSelect={props.onSelect} />
       <Show when={unified()}>
         {(u) => (
           <section class="sages-background" aria-label={t('sages.background')}>

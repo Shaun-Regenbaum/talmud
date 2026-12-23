@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { canonicalSlug } from '../lib/rabbi/identity';
+import hierarchyData from '../lib/data/rabbi-hierarchy.json';
+import { canonicalSlug, DUPLICATE_SLUGS } from '../lib/rabbi/identity';
 import {
   CHECKED_KINDS,
   type CheckedPassage,
@@ -19,13 +20,24 @@ import {
   readingOccurrences,
 } from '../lib/sage-graph/initial-readings';
 import { type LegacyPayload, type LegacyRow, legacyCards } from '../lib/sage-graph/legacy-readings';
+import { type MachineRows, summarizeMachine } from '../lib/sage-graph/machine-summary';
 import { checkedNameSuggestion } from '../lib/sage-graph/name-candidates';
+import { buildSageNetwork, type HierarchyNode } from '../lib/sage-graph/network';
+import { buildSageOverview } from '../lib/sage-graph/overview';
 import {
   POSSIBLE_ERA_SCOPE_SQL,
   type PossibleEra,
   possibleEra,
 } from '../lib/sage-graph/possible-era';
 import { shareReviewedRelationships } from '../lib/sage-graph/reviewed-relationships';
+import { type SageLinkRow, summarizeSageLinks } from '../lib/sage-graph/sage-links';
+import {
+  MAX_MAYBE,
+  type SageMaybeRow,
+  sageMaybeNameRefs,
+  sageMaybePlacementRow,
+  summarizeSageMaybe,
+} from '../lib/sage-graph/sage-maybe';
 import {
   applyReadingCoverage,
   type OwnedReadingUnit,
@@ -38,9 +50,13 @@ import type {
   CheckedNode,
   CheckedOccurrence,
 } from '../lib/sage-graph/types';
+import { keyForRabbiVoiceGraph } from './cache-keys';
 import { loadConditionalProfile } from './conditional-person-profile';
 import { type DecisionGuard, decisionGuard } from './decision-guard';
 import { readIndexIdentityCandidate } from './index-identity-link';
+import { kvGetJSONAs } from './kv-json';
+import { voiceGraphBlobShape } from './kv-shapes';
+import { isRabbinicHebrewName } from './rabbi-graph';
 import {
   NOT_A_STORE_REVISION,
   resolveSourceStores,
@@ -62,13 +78,45 @@ async function revision(db: D1Database, requested?: string) {
     requested !== undefined
       ? db
           .prepare(
-            `SELECT id, manifest_json FROM sage_graph_revisions WHERE state='verified' AND ${NOT_A_STORE_REVISION} AND id=?`,
+            `SELECT id, manifest_json, created_at FROM sage_graph_revisions WHERE state='verified' AND ${NOT_A_STORE_REVISION} AND id=?`,
           )
           .bind(requested)
       : db.prepare(
-          `SELECT id, manifest_json FROM sage_graph_revisions WHERE state='verified' AND ${NOT_A_STORE_REVISION} ORDER BY created_at DESC, id DESC LIMIT 1`,
+          `SELECT id, manifest_json, created_at FROM sage_graph_revisions WHERE state='verified' AND ${NOT_A_STORE_REVISION} ORDER BY created_at DESC, id DESC LIMIT 1`,
         );
-  return query.first<{ id: string; manifest_json: string }>();
+  return query.first<{ id: string; manifest_json: string; created_at: string }>();
+}
+
+type SourceStoreList = Extract<
+  Awaited<ReturnType<typeof resolveSourceStores>>,
+  { stores: unknown }
+>['stores'];
+
+// Confirmed edges, one entry per pair and relation, with how many passages say it.
+// A failed read must not let either route cache a partial graph as complete.
+async function readConfirmedEdges(stores: SourceStoreList) {
+  const found = new Map<string, { a: string; b: string; kind: string; weight: number }>();
+  for (const store of stores) {
+    try {
+      const rows = await store.db
+        .prepare(
+          `SELECT subject_id AS a, object_id AS b, json_extract(payload_json,'$.relation') AS relation, COUNT(*) AS weight FROM sage_graph_all_records WHERE revision_id=? AND kind='machine_verified_edge' GROUP BY a, b, relation`,
+        )
+        .bind(store.revision)
+        .all<{ a: string; b: string; relation: string; weight: number }>();
+      for (const e of rows.results) {
+        const symmetric = e.relation === 'spouse_of' || e.relation === 'sibling_of';
+        const [a, b] = symmetric && e.b < e.a ? [e.b, e.a] : [e.a, e.b];
+        const id = JSON.stringify([a, b, e.relation]);
+        const old = found.get(id);
+        if (old) old.weight += e.weight;
+        else found.set(id, { a, b, kind: e.relation, weight: e.weight });
+      }
+    } catch {
+      return null;
+    }
+  }
+  return [...found.values()];
 }
 
 sageGraph.get('/', async (c) => {
@@ -77,6 +125,570 @@ sageGraph.get('/', async (c) => {
   const saved = await revision(db, c.req.query('revision'));
   if (!saved) return c.json({ error: 'No verified graph import was found' }, 404);
   return c.json({ revision: saved.id, note: NOTE, ...JSON.parse(saved.manifest_json) });
+});
+
+// The whole network and what is still open, for the top of the sages page. A named
+// revision never changes, so the answer for one is safe to keep.
+sageGraph.get('/overview', async (c) => {
+  const db = c.env.SAGE_GRAPH_DB;
+  if (!db) return c.json({ error: 'Graph database is unavailable' }, 503);
+  const requested = c.req.query('revision');
+  const saved = await revision(db, requested);
+  if (!saved) return c.json({ error: 'No verified graph import was found' }, 404);
+  // The newest snapshot is found with one cheap lookup. Building its overview reads about
+  // 200,000 records, so the answer is kept per snapshot. A saved snapshot never changes.
+  const cache =
+    typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
+  const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
+  const sourceStores = 'error' in stores ? [] : stores.stores;
+  const key = new Request(
+    `https://cache.invalid/sage-overview-v2/${saved.id}/${sourceStores.map((s) => s.revision).join(',')}`,
+  );
+  const kept = await cache?.match(key);
+  if (kept) {
+    return new Response(kept.body, {
+      headers: {
+        'content-type': 'application/json',
+        'cache-control': 'public, max-age=300',
+        'x-overview-cache': 'hit',
+      },
+    });
+  }
+  const [counts, nodes, edges] = await db.batch<{
+    kind: string;
+    decision: string | null;
+    n: number;
+    payload_json: string;
+  }>([
+    db
+      .prepare(
+        `SELECT kind, decision, COUNT(*) AS n FROM sage_graph_all_records
+       WHERE revision_id=? GROUP BY kind, decision`,
+      )
+      .bind(saved.id),
+    db
+      .prepare(
+        `SELECT payload_json FROM sage_graph_all_records WHERE revision_id=? AND kind='graph_node'`,
+      )
+      .bind(saved.id),
+    db
+      .prepare(
+        `SELECT payload_json FROM sage_graph_all_records WHERE revision_id=? AND kind='connection'`,
+      )
+      .bind(saved.id),
+  ]);
+  const parse = (rows: { payload_json: string }[]) => rows.map((r) => JSON.parse(r.payload_json));
+  const manifest = JSON.parse(saved.manifest_json) as { change?: string };
+  const hierarchy = (hierarchyData as unknown as { nodes: Record<string, HierarchyNode> }).nodes;
+  const registry: Record<
+    string,
+    { label: string; labelHe: string | null; generation: string | null }
+  > = {};
+  const confirmedEdges = await readConfirmedEdges(sourceStores);
+  if (!confirmedEdges) {
+    c.header('cache-control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
+  const confirmed = confirmedEdges.map((e) => ({
+    a: canonicalSlug(e.a),
+    b: canonicalSlug(e.b),
+    weight: e.weight,
+  }));
+  for (const e of confirmed) {
+    for (const id of [e.a, e.b]) {
+      const h = hierarchy[id];
+      if (h && !registry[id]) {
+        registry[id] = {
+          label: h.canonical ?? id,
+          labelHe: h.canonicalHe ?? null,
+          generation: h.generation ?? null,
+        };
+      }
+    }
+  }
+  const body = JSON.stringify(
+    buildSageOverview({
+      confirmed,
+      registry,
+      revision: saved.id,
+      createdAt: saved.created_at,
+      change: manifest.change ?? '',
+      counts: counts.results as { kind: string; decision: string | null; n: number }[],
+      nodePayloads: parse(nodes.results),
+      edgePayloads: parse(edges.results),
+    }),
+  );
+  if (cache) {
+    try {
+      c.executionCtx.waitUntil(
+        cache.put(
+          key,
+          new Response(body, {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, max-age=86400',
+            },
+          }),
+        ),
+      );
+    } catch {
+      // No request context to extend. The answer is still returned, only not kept.
+    }
+  }
+  return new Response(body, {
+    headers: {
+      'content-type': 'application/json',
+      'cache-control': 'public, max-age=300',
+      'x-overview-cache': 'miss',
+    },
+  });
+});
+
+// What the unreviewed machine readings hold, for the sages overview. Read from the source reading
+// stores, never from the reviewed graph, so its counts stay apart from the reviewed ones.
+sageGraph.get('/machine', async (c) => {
+  const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
+  if ('error' in stores) return c.json({ error: stores.error }, stores.status);
+  const cache =
+    typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
+  const key = new Request(
+    `https://cache.invalid/sage-machine/${stores.revisions.bavli}/${stores.revisions.other}`,
+  );
+  const kept = await cache?.match(key);
+  if (kept) {
+    return new Response(kept.body, {
+      headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' },
+    });
+  }
+  const machine = "json_extract(payload_json,'$.decision.action')='accept_unreviewed'";
+  const parts = [];
+  for (const store of stores.stores) {
+    try {
+      const [readings, people, kinds, pairs, held] = await store.db.batch<Record<string, string>>([
+        store.db
+          .prepare(
+            `SELECT ref FROM sage_graph_all_records WHERE revision_id=? AND kind='checked_reading' AND json_extract(payload_json,'$.origin')='machine_unreviewed'`,
+          )
+          .bind(store.revision),
+        store.db
+          .prepare(
+            `SELECT json_extract(payload_json,'$.form') AS form, COUNT(*) AS n FROM sage_graph_all_records WHERE revision_id=? AND kind='checked_person' AND ${machine} GROUP BY form`,
+          )
+          .bind(store.revision),
+        store.db
+          .prepare(
+            `SELECT json_extract(payload_json,'$.predicate.value') AS relation, json_extract(payload_json,'$.broadType') AS broadType, COUNT(*) AS n FROM sage_graph_all_records WHERE revision_id=? AND kind='checked_connection' AND ${machine} GROUP BY relation, broadType`,
+          )
+          .bind(store.revision),
+        // Joined on the record tables, not the all-records view: the view's join runs out of memory.
+        store.db
+          .prepare(
+            `SELECT json_extract(a.payload_json,'$.label') AS a, json_extract(b.payload_json,'$.label') AS b, json_extract(c.payload_json,'$.predicate.value') AS relation, COUNT(*) AS n
+             FROM sage_graph_revision_members m
+             JOIN sage_graph_record_versions c ON c.id=m.version_id
+             JOIN sage_graph_record_versions a ON a.kind='checked_person' AND a.record_id='checked_person:'||c.subject_id
+             JOIN sage_graph_record_versions b ON b.kind='checked_person' AND b.record_id='checked_person:'||c.object_id
+             WHERE m.revision_id=? AND c.kind='checked_connection' AND json_extract(c.payload_json,'$.decision.action')='accept_unreviewed'
+             GROUP BY a, b, relation ORDER BY n DESC LIMIT 200`,
+          )
+          .bind(store.revision),
+        store.db
+          .prepare(
+            `SELECT json_extract(payload_json,'$.reason') AS reason, COUNT(*) AS n FROM sage_graph_all_records WHERE revision_id=? AND kind='checked_decision' AND json_extract(payload_json,'$.id') LIKE 'hold:%' GROUP BY reason`,
+          )
+          .bind(store.revision),
+      ]);
+      parts.push({
+        name: store.name,
+        revision: store.revision,
+        rows: {
+          readings: readings.results.map((r) => r.ref),
+          peopleByForm: people.results as unknown as MachineRows['peopleByForm'],
+          connectionsByKind: kinds.results as unknown as MachineRows['connectionsByKind'],
+          pairs: pairs.results as unknown as MachineRows['pairs'],
+          held: held.results as unknown as MachineRows['held'],
+        },
+      });
+    } catch {
+      return c.json({ error: 'Source reading store is unavailable' }, 503);
+    }
+  }
+  const body = JSON.stringify(summarizeMachine(parts));
+  if (cache) {
+    try {
+      c.executionCtx.waitUntil(
+        cache.put(
+          key,
+          new Response(body, {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, max-age=86400',
+            },
+          }),
+        ),
+      );
+    } catch {
+      // No request context to extend. The answer is still returned, only not kept.
+    }
+  }
+  return new Response(body, {
+    headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' },
+  });
+});
+
+// What the text says about one sage: the confirmed links that touch them, with the quoted words.
+// Two light lookups: the links first, then the stored wording of each.
+sageGraph.get('/sage-links/:slug', async (c) => {
+  const slug = canonicalSlug(c.req.param('slug'));
+  if (!slug || slug.length > 120) return c.json({ error: 'Unknown sage' }, 400);
+  const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
+  if ('error' in stores) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: stores.error }, stores.status);
+  }
+  if (stores.unavailable.length) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
+  const cache =
+    typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
+  const key = new Request(
+    `https://cache.invalid/sage-links-v1/${encodeURIComponent(slug)}/${stores.stores.map((s) => s.revision).join(',')}`,
+  );
+  const kept = await cache?.match(key);
+  if (kept) {
+    return new Response(kept.body, {
+      headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' },
+    });
+  }
+  const rows: SageLinkRow[] = [];
+  for (const store of stores.stores) {
+    try {
+      const edges = await store.db
+        .prepare(
+          `SELECT ref, subject_id AS s, object_id AS o, json_extract(payload_json,'$.relation') AS relation, json_extract(payload_json,'$.readingPassageId') AS passage, json_extract(payload_json,'$.edgeId') AS edge FROM sage_graph_all_records WHERE revision_id=? AND kind='machine_verified_edge' AND (subject_id=? OR object_id=?) LIMIT 2000`,
+        )
+        .bind(store.revision, slug, slug)
+        .all<{
+          ref: string;
+          s: string;
+          o: string;
+          relation: string;
+          passage: string;
+          edge: string;
+        }>();
+      const wording = new Map<string, { quote: string | null; reason: string | null }>();
+      for (let i = 0; i < edges.results.length; i += 90) {
+        const part = edges.results.slice(i, i + 90);
+        const found = await store.db
+          .prepare(
+            `SELECT record_id, json_extract(payload_json,'$.evidence[0].quote') AS quote, json_extract(payload_json,'$.reason') AS reason FROM sage_graph_all_records WHERE revision_id=? AND kind='checked_connection' AND record_id IN (${part.map(() => '?').join(',')})`,
+          )
+          .bind(store.revision, ...part.map((e) => `checked_connection:${e.passage}/${e.edge}`))
+          .all<{ record_id: string; quote: string | null; reason: string | null }>();
+        for (const f of found.results) wording.set(f.record_id, f);
+      }
+      for (const e of edges.results) {
+        const w = wording.get(`checked_connection:${e.passage}/${e.edge}`);
+        rows.push({
+          ref: e.ref,
+          s: e.s,
+          o: e.o,
+          relation: e.relation,
+          quote: w?.quote ?? null,
+          reason: w?.reason ?? null,
+        });
+      }
+    } catch {
+      return c.json({ error: 'Source reading store is unavailable' }, 503);
+    }
+  }
+  const body = JSON.stringify({ slug, links: summarizeSageLinks(slug, rows) });
+  if (cache) {
+    try {
+      c.executionCtx.waitUntil(
+        cache.put(
+          key,
+          new Response(body, {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, max-age=86400',
+            },
+          }),
+        ),
+      );
+    } catch {
+      // No request context to extend. The answer is still returned, only not kept.
+    }
+  }
+  return new Response(body, {
+    headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' },
+  });
+});
+
+// Names the text writes that might be this sage but were placed on someone else, or left open between two.
+// A father named only inside a son's name is never listed: there is nothing to choose between.
+sageGraph.get('/sage-maybe/:slug', async (c) => {
+  const slug = canonicalSlug(c.req.param('slug'));
+  if (!slug || slug.length > 120) return c.json({ error: 'Unknown sage' }, 400);
+  const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
+  if ('error' in stores) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: stores.error }, stores.status);
+  }
+  if (stores.unavailable.length) {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
+  const cache =
+    typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
+  const key = new Request(
+    `https://cache.invalid/sage-maybe-v2/${encodeURIComponent(slug)}/${stores.stores.map((s) => s.revision).join(',')}`,
+  );
+  const kept = await cache?.match(key);
+  if (kept) {
+    return new Response(kept.body, {
+      headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' },
+    });
+  }
+  const rows: SageMaybeRow[] = [];
+  let truncated = false;
+  const aliases = [slug, ...Object.keys(DUPLICATE_SLUGS).filter((s) => canonicalSlug(s) === slug)];
+  const placementLimit = 1000;
+  const historyLimit = 4000;
+  for (const store of stores.stores) {
+    try {
+      type RecordRow = { record_id: string; payload_json: string };
+      // Include assignments to this sage: another release may have rejected the same identity.
+      const found = await store.db
+        .prepare(
+          `SELECT record_id, payload_json FROM sage_graph_all_records
+         WHERE revision_id=?1 AND kind='machine_name_placement'
+         AND json_extract(payload_json,'$.form')='named'
+         AND (subject_id IN (SELECT value FROM json_each(?2)) OR EXISTS
+           (SELECT 1 FROM json_each(payload_json,'$.others')
+            WHERE json_extract(value,'$.sage') IN (SELECT value FROM json_each(?2))))
+         ORDER BY record_id LIMIT ${placementLimit + 1}`,
+        )
+        .bind(store.revision, JSON.stringify(aliases))
+        .all<RecordRow>();
+      truncated ||= found.results.length > placementLimit;
+      const seeds = found.results
+        .slice(0, placementLimit)
+        .map((r) => sageMaybePlacementRow(slug, store.name, r));
+      const readingIds = [...new Set(seeds.map((r) => r.readingPassageId).filter(Boolean))];
+      const records = new Map(found.results.slice(0, placementLimit).map((r) => [r.record_id, r]));
+      if (readingIds.length) {
+        // One bounded scan, not a correlated JSON join per placement. A JSON ID list uses one bind.
+        const history = await store.db
+          .prepare(
+            `SELECT record_id, payload_json FROM sage_graph_all_records
+           WHERE revision_id=?1 AND kind='machine_name_placement'
+           AND json_extract(payload_json,'$.form')='named'
+           AND json_array(json_extract(payload_json,'$.readingPassageId'), json_extract(payload_json,'$.person')) IN (SELECT value FROM json_each(?2))
+           ORDER BY record_id LIMIT ${historyLimit + 1}`,
+          )
+          .bind(store.revision, JSON.stringify(seeds.map((r) => [r.readingPassageId, r.person])))
+          .all<RecordRow>();
+        truncated ||= history.results.length > historyLimit;
+        for (const row of history.results.slice(0, historyLimit)) records.set(row.record_id, row);
+      }
+      const seedPeople = new Set(seeds.map((r) => JSON.stringify([r.readingPassageId, r.person])));
+      const placements = [...records.values()]
+        .map((r) => sageMaybePlacementRow(slug, store.name, r))
+        .filter((r) => seedPeople.has(JSON.stringify([r.readingPassageId, r.person])));
+      const ids = [
+        ...new Set(
+          placements.flatMap((r) => [
+            `checked_person:${r.readingPassageId}/${r.person}`,
+            `checked_reading:${r.readingPassageId}`,
+          ]),
+        ),
+      ].sort();
+      const anchors = new Map<string, unknown>();
+      // Indexed record-ID lookups, below D1's 100-bind limit, with no large person/reading join.
+      for (let i = 0; i < ids.length; i += 80) {
+        const batch = ids.slice(i, i + 80);
+        const result = await store.db
+          .prepare(
+            `SELECT record_id, payload_json FROM sage_graph_all_records
+           WHERE revision_id=? AND record_id IN (${batch.map(() => '?').join(',')})
+           ORDER BY record_id LIMIT 81`,
+          )
+          .bind(store.revision, ...batch)
+          .all<RecordRow>();
+        truncated ||= result.results.length > 80;
+        for (const row of result.results.slice(0, 80))
+          anchors.set(row.record_id, JSON.parse(row.payload_json));
+      }
+      for (const row of placements) {
+        row.refs = sageMaybeNameRefs(
+          anchors.get(`checked_person:${row.readingPassageId}/${row.person}`),
+          anchors.get(`checked_reading:${row.readingPassageId}`),
+        );
+        rows.push(row);
+      }
+    } catch {
+      c.header('Cache-Control', 'no-store');
+      return c.json({ error: 'Source reading store is unavailable' }, 503);
+    }
+  }
+  const cases = summarizeSageMaybe(slug, rows, MAX_MAYBE + 1);
+  const body = JSON.stringify({
+    slug,
+    maybe: cases.slice(0, MAX_MAYBE),
+    truncated: truncated || cases.length > MAX_MAYBE,
+  });
+  if (cache) {
+    try {
+      c.executionCtx.waitUntil(
+        cache.put(
+          key,
+          new Response(body, {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, max-age=86400',
+            },
+          }),
+        ),
+      );
+    } catch {
+      // No request context to extend. The answer is still returned, only not kept.
+    }
+  }
+  return new Response(body, {
+    headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' },
+  });
+});
+
+// Every sage link in one answer: checked connections, Sefaria's teacher and student links,
+// and the links learned from reading many dapim. Kept per snapshot and per voice-graph build.
+sageGraph.get('/network', async (c) => {
+  const db = c.env.SAGE_GRAPH_DB;
+  if (!db) return c.json({ error: 'Graph database is unavailable' }, 503);
+  const cache =
+    typeof caches === 'undefined' ? null : (caches as unknown as { default: Cache }).default;
+  // The plain request (no pinned revision or store) is answered from the last build kept
+  // under one fixed key, so a reader skips the revision lookup and the voice-graph read
+  // (about half a second) on every hit. A fresh build replaces it; it ages out after an hour.
+  const plain = new URL(c.req.url).search === '';
+  const latestKey = new Request('https://cache.invalid/sage-network-latest-v1');
+  if (plain) {
+    const latest = await cache?.match(latestKey);
+    if (latest) {
+      return new Response(latest.body, {
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': 'public, max-age=600, stale-while-revalidate=86400',
+          'x-network-cache': 'latest',
+        },
+      });
+    }
+  }
+  const saved = await revision(db, c.req.query('revision'));
+  if (!saved) return c.json({ error: 'No verified graph import was found' }, 404);
+  const voice = c.env.CACHE
+    ? await kvGetJSONAs<{
+        builtAt: number;
+        nodes: Record<string, { name?: string; generation?: string | null }>;
+        edges: Record<string, { from?: string; to?: string; kind?: string; weight?: number }>;
+      }>(c.env.CACHE, keyForRabbiVoiceGraph(), voiceGraphBlobShape)
+    : null;
+  // Confirmed edges live in the source reading stores.
+  const stores = await resolveSourceStores(c.env, (name) => c.req.query(name));
+  const sourceStores = 'error' in stores ? [] : stores.stores;
+  const key = new Request(
+    `https://cache.invalid/sage-network-v3/${saved.id}/${voice?.builtAt ?? 0}/${sourceStores.map((s) => s.revision).join(',')}`,
+  );
+  const kept = await cache?.match(key);
+  const headers = (state: string) => ({
+    'content-type': 'application/json',
+    'cache-control': 'public, max-age=300',
+    'x-network-cache': state,
+  });
+  const keepLatest = (body: string) => {
+    if (!cache || !plain) return;
+    try {
+      c.executionCtx.waitUntil(
+        cache.put(
+          latestKey,
+          new Response(body, {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, max-age=3600',
+            },
+          }),
+        ),
+      );
+    } catch {
+      // No request context to extend.
+    }
+  };
+  if (kept) {
+    const body = await kept.text();
+    keepLatest(body);
+    return new Response(body, { headers: headers('hit') });
+  }
+  const [nodes, edges] = await db.batch<{ payload_json: string }>([
+    db
+      .prepare(
+        `SELECT payload_json FROM sage_graph_all_records WHERE revision_id=? AND kind='graph_node'`,
+      )
+      .bind(saved.id),
+    db
+      .prepare(
+        `SELECT payload_json FROM sage_graph_all_records WHERE revision_id=? AND kind='connection'`,
+      )
+      .bind(saved.id),
+  ]);
+  const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
+  const crosschecked = await readConfirmedEdges(sourceStores);
+  if (!crosschecked) {
+    c.header('cache-control', 'no-store');
+    return c.json({ error: 'Source reading store is unavailable' }, 503);
+  }
+  const body = JSON.stringify(
+    buildSageNetwork({
+      crosscheckedEdges: crosschecked,
+      revision: saved.id,
+      hierarchy: (hierarchyData as unknown as { nodes: Record<string, HierarchyNode> }).nodes,
+      isPerson: (_id, node) => isRabbinicHebrewName(node.canonicalHe),
+      voice: voice ?? null,
+      checkedNodes: nodes.results.flatMap((r) => {
+        const p = JSON.parse(r.payload_json) as Record<string, unknown>;
+        const id = text(p.id);
+        const label = text(p.label);
+        return id && label
+          ? [{ id, label, labelHe: text(p.labelHe), generation: text(p.generation) }]
+          : [];
+      }),
+      checkedEdges: edges.results.flatMap((r) => {
+        const p = JSON.parse(r.payload_json) as Record<string, unknown>;
+        const a = text(p.a);
+        const b = text(p.b);
+        return a && b ? [{ a, b, mode: text(p.mode) ?? 'stated' }] : [];
+      }),
+    }),
+  );
+  if (cache) {
+    try {
+      c.executionCtx.waitUntil(
+        cache.put(
+          key,
+          new Response(body, {
+            headers: {
+              'content-type': 'application/json',
+              'cache-control': 'public, max-age=86400',
+            },
+          }),
+        ),
+      );
+    } catch {
+      // No request context to extend. The answer is still returned, only not kept.
+    }
+  }
+  keepLatest(body);
+  return new Response(body, { headers: headers('miss') });
 });
 
 sageGraph.get('/records', async (c) => {

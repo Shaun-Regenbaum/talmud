@@ -1,3 +1,4 @@
+import { localDay } from '@corpus/core/sefaria/local-day';
 import { isBook } from '../lib/books.ts';
 import { parseParshaRef, type WeeklyParsha } from '../lib/parsha.ts';
 
@@ -15,7 +16,7 @@ interface CalendarItem {
  *  the fourth ref the fourth aliyah (and the eighth entry maftir). Anything
  *  unparseable is dropped later, per band, when the map is built. A cache
  *  entry written before aliyot were captured simply has none, which costs the
- *  map its aliyah rail for at most the six-hour calendar TTL. */
+ *  map its aliyah rail until that day's entry is replaced. */
 function normalizeAliyot(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 8).map((ref) => (typeof ref === 'string' ? ref : ''));
@@ -37,13 +38,28 @@ function normalizeParsha(value: unknown): WeeklyParsha | null {
   };
 }
 
-/** Current weekly portion, location-aware and cached for six hours. */
+/** Who is asking for the weekly portion, and when. */
+export interface ParshaAsk {
+  /** Israel and the Diaspora occasionally read different portions. */
+  israel: boolean;
+  /** Whose calendar day counts as today. Unknown means UTC. */
+  timeZone: string | undefined;
+  now?: Date;
+  waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+/**
+ * The weekly portion on the asker's own calendar day. A new week starts on
+ * Sunday. The day is part of the saved key, so the portion changes at the
+ * asker's midnight and never waits for an old answer to expire. Without a day,
+ * Sefaria would answer for its own (Canadian) one.
+ */
 export async function currentParsha(
   cache: KVNamespace,
-  israel: boolean,
-  waitUntil?: (promise: Promise<unknown>) => void,
+  { israel, timeZone, now = new Date(), waitUntil }: ParshaAsk,
 ): Promise<WeeklyParsha | null> {
-  const cacheKey = `parsha:current:${israel ? 'il' : 'gola'}`;
+  const { year, month, day } = localDay(now, timeZone);
+  const cacheKey = `parsha:day:${israel ? 'il' : 'gola'}:${year}-${month}-${day}`;
   const cached = await cache.get(cacheKey);
   if (cached) {
     try {
@@ -54,7 +70,9 @@ export async function currentParsha(
     }
   }
 
-  const response = await fetch(`https://www.sefaria.org/api/calendars?diaspora=${israel ? 0 : 1}`);
+  const response = await fetch(
+    `https://www.sefaria.org/api/calendars?diaspora=${israel ? 0 : 1}&year=${year}&month=${month}&day=${day}`,
+  );
   if (!response.ok) throw new Error(`Calendar fetch failed: HTTP ${response.status}`);
   const calendar = (await response.json()) as { calendar_items?: CalendarItem[] };
   const item = (calendar.calendar_items ?? []).find(
@@ -71,7 +89,7 @@ export async function currentParsha(
     chapter: range.startChapter,
     aliyot: normalizeAliyot(item.extraDetails?.aliyot),
   };
-  const write = cache.put(cacheKey, JSON.stringify(payload), { expirationTtl: 6 * 3600 });
+  const write = cache.put(cacheKey, JSON.stringify(payload), { expirationTtl: 2 * 24 * 3600 });
   if (waitUntil) waitUntil(write);
   else await write;
   return payload;

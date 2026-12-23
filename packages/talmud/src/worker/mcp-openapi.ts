@@ -132,6 +132,22 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
       get: { summary: 'Liveness check.', responses: { '200': { description: '{ ok: true }' } } },
     },
 
+    '/api/daf-layout/{tractate}/{page}': {
+      get: {
+        summary: "A daf's layout from the printed Vilna page, when one is saved.",
+        description:
+          'Returns { tractate, page, fingerprint, printed }: the print plan the reader draws the daf from ' +
+          '(line breaks by word, spacer heights, type sizes) and the fingerprint of the daf ' +
+          'text it was fitted to. Line layout made by TorahApp (credit and link in printed.credit). ' +
+          '404 when the page has no printed layout.',
+        parameters: [tractate, page],
+        responses: {
+          '200': { description: '{ tractate, page, fingerprint, printed }' },
+          '404': { description: 'No printed layout for this page.' },
+        },
+      },
+    },
+
     '/api/daf/{tractate}/{page}': {
       get: {
         summary: 'Full daf text: Gemara + Rashi + Tosafot, segmented (he/en).',
@@ -167,7 +183,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
           'generation run is in flight, `hint` says what to do next, `checkUrl` is this same URL to re-read ' +
           'later, `readerUrl` is the human page (fills in live). Pass generate=1 to also START generation ' +
           'when pieces are missing (single-flighted; response then carries the /api/daf-generate envelope ' +
-          'too: instanceId | paused + reason). lang=he for the Hebrew pieces.',
+          'too: instanceId | paused + reason). Use lang to select the output language.',
         parameters: [
           tractate,
           page,
@@ -175,8 +191,8 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['he'] },
-            description: 'Hebrew pieces instead of English.',
+            schema: { type: 'string', enum: ['he', 'fr', 'es'] },
+            description: 'Language of the notes. Defaults to English.',
           },
           {
             name: 'generate',
@@ -332,7 +348,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['en', 'he'] },
+            schema: { type: 'string', enum: ['en', 'he', 'fr', 'es'] },
             description: 'Language of the cached marks to read (default en).',
           },
         ],
@@ -390,7 +406,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
                   },
                   lang: {
                     type: 'string',
-                    enum: ['en', 'he'],
+                    enum: ['en', 'he', 'fr', 'es'],
                     description: 'Output language (default en).',
                   },
                 },
@@ -560,6 +576,40 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
         responses: { '200': { description: '{ translation, cached }' } },
       },
     },
+    '/api/word-info': {
+      post: {
+        summary:
+          'The language, borrowed-from language and shoresh of one Hebrew or Aramaic word in its sentence. `info` is null for a phrase, an abbreviation, or when nothing is safe to say.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['word', 'tractate', 'page'],
+                properties: {
+                  word: { type: 'string', description: 'One word, as printed on the daf.' },
+                  tractate: { type: 'string' },
+                  page: { type: 'string' },
+                  hebrewBefore: {
+                    type: 'string',
+                    description: 'The words before it, to tell apart two words spelled alike.',
+                  },
+                  hebrewAfter: { type: 'string', description: 'The words after it.' },
+                  segIdx: { type: 'integer' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description:
+              '{ info: { language: "hebrew" | "aramaic" | null, origin: { language, word, meaning } | null, root: string | null } | null, cached }',
+          },
+        },
+      },
+    },
     '/api/pasuk': {
       get: {
         summary: 'Fetch a single Tanakh verse (Hebrew + English).',
@@ -597,8 +647,8 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['he'] },
-            description: 'Hebrew card text instead of English.',
+            schema: { type: 'string', enum: ['he', 'fr', 'es'] },
+            description: 'Language of the card text. Defaults to English.',
           },
           {
             name: 'generate',
@@ -695,7 +745,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
         summary: 'Freshness verdict for a producer on a daf: fresh | stale | unknown | miss.',
         description:
           'Compares the stored recipe_hash against the current producer recipe. `unknown` = cached ' +
-          'before hashes existed; `miss` = nothing cached. Whole-daf instance scope. lang=he supported.',
+          'before hashes existed; `miss` = nothing cached. Whole-daf instance scope. Use lang for localized output.',
         parameters: [
           {
             name: 'id',
@@ -826,14 +876,32 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
       },
     },
 
-    '/api/usage': {
+    '/api/usage/tanach-cost': {
       get: {
         summary:
-          'Full usage dashboard payload (telemetry + cost + activity + backlog + health). Section endpoints below load the same data piecemeal.',
+          'Recorded Tanach generation costs by chapter, producer and model, including recent calls.',
+        responses: { '200': { description: 'Tanach usage ledger with summary and recent calls.' } },
+      },
+    },
+    '/api/usage/study': {
+      get: {
+        summary:
+          'Study activity on Talmud and Tanach for the current UTC day and six preceding days.',
         responses: {
           '200': {
             description:
-              '{ telemetry, cost, activity, unknowns, jobErrors, lintFailures, reports }',
+              'Aggregate counts by reader, layout, previous action, feature and outcome. Each row includes count and slow (three seconds or more).',
+          },
+        },
+      },
+    },
+    '/api/usage': {
+      get: {
+        summary:
+          'Full usage dashboard payload (telemetry + cost + activity + backlog + health). Section endpoints below load the same data piecemeal. Reader bug reports are not included; see /api/admin/reports.',
+        responses: {
+          '200': {
+            description: '{ telemetry, cost, activity, unknowns, jobErrors, lintFailures }',
           },
         },
       },
@@ -849,7 +917,17 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     },
     '/api/usage/telemetry': {
       get: {
-        summary: 'Latency + cache-hit + error rollups per endpoint / mark / enrichment.',
+        summary:
+          'Latency + cache-hit + error rollups per endpoint / mark / enrichment. For talmud.dev these come from its request log. With site=tanach they come from tanach.dev’s 500 newest calls to the model in the billing database, so there is no cache rate.',
+        parameters: [
+          {
+            name: 'site',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['talmud', 'tanach'] },
+            description: 'Which site to report on. Defaults to talmud.',
+          },
+        ],
         responses: {
           '200': { description: '{ perEndpoint, perMark, perEnrichment, recentErrors }' },
         },
@@ -857,20 +935,31 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     },
     '/api/usage/activity': {
       get: {
-        summary: 'Cloudflare zone traffic (requests/visits by day + country).',
+        summary:
+          'Cloudflare zone traffic (requests/visits by day + country) for talmud.dev, or for tanach.dev with site=tanach.',
+        parameters: [
+          {
+            name: 'site',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['talmud', 'tanach'] },
+            description: 'Which site to report on. Defaults to talmud.',
+          },
+        ],
         responses: { '200': { description: 'zone activity' } },
       },
     },
     '/api/usage/backlog': {
       get: {
-        summary: 'Needs-enrichment backlog: unknown rabbis / observed places / observed concepts.',
+        summary:
+          'Needs-enrichment backlog: unknown rabbis / observed places / observed concepts. Reader bug reports are not included; see /api/admin/reports.',
         responses: { '200': { description: '{ rabbis, places, concepts }' } },
       },
     },
     '/api/usage/health': {
       get: {
-        summary: 'Operational health: queue-job errors, enrichment lint failures, bug reports.',
-        responses: { '200': { description: '{ jobErrors, lintFailures, reports }' } },
+        summary: 'Operational health: queue-job errors and enrichment lint failures.',
+        responses: { '200': { description: '{ jobErrors, lintFailures }' } },
       },
     },
     '/api/usage/surfaces': {
@@ -927,9 +1016,49 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
         responses: { '200': { description: 'cache stats' } },
       },
     },
+    '/api/admin/reports': {
+      get: {
+        summary:
+          'Reader bug reports ("report a problem"), newest first, split into active and done: what the reader wrote, the page, their country and browser. Owner only, and only through this MCP: the MCP connection must send the x-studio-secret header. Answers 403 otherwise, including to a direct request that has the secret.',
+        responses: {
+          '200': {
+            description:
+              '{ active: [...], done: [...] }; each report { ts, tractate, page, description, ua, country }. ts is its id.',
+          },
+          '403': { description: 'Not the owner through this MCP.' },
+        },
+      },
+    },
+    '/api/admin/report-dismiss': {
+      post: {
+        summary:
+          'Check a reader bug report off (done: true, the default) or put it back (done: false), by its ts. Same access rule as /api/admin/reports.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['ts'],
+                properties: {
+                  ts: { type: 'number', description: 'The report id, from /api/admin/reports.' },
+                  done: { type: 'boolean' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: '{ ok: true }' },
+          '403': { description: 'Not the owner through this MCP.' },
+          '404': { description: 'No report with that ts.' },
+        },
+      },
+    },
     '/api/log/recent': {
       get: {
-        summary: 'Recent client-side log records (last ~500).',
+        summary:
+          'Recent client-side log records (last ~500). Needs the x-studio-secret header; answers 403 without it.',
         responses: { '200': { description: '{ logs: [...] }' } },
       },
     },

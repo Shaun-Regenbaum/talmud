@@ -1,4 +1,5 @@
-import { createEffect, createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { Button } from '../Button';
 import { Drawer } from '../Drawer';
 import { LangToggle } from '../LangToggle';
@@ -6,6 +7,7 @@ import { PageNavigation } from '../PageNavigation';
 import { Pill, PillRow } from '../Pill';
 import { Prose } from '../Prose';
 import { ReaderHeader } from '../ReaderHeader';
+import { SegmentedSwitch } from '../SegmentedSwitch';
 import { Select } from '../Select';
 import { ToolbarMenu } from '../ToolbarMenu';
 import { ArgumentExample } from './ArgumentExample';
@@ -54,6 +56,7 @@ export function Gallery(): JSX.Element {
     window.history.replaceState(null, '', url);
   };
   const [reader, setReader] = createSignal<'talmud' | 'tanach'>('talmud');
+  const [site, setSite] = createSignal<'talmud' | 'tanach'>('talmud');
   const [section, setSection] = createSignal(0);
   const [pressed, setPressed] = createSignal(false);
   const [drawer, setDrawer] = createSignal(false);
@@ -72,11 +75,11 @@ export function Gallery(): JSX.Element {
     setSection(index);
     document.getElementById(sections[index])?.scrollIntoView({ block: 'start' });
   };
-  createEffect(() => {
-    document.documentElement.lang = lang();
-    document.documentElement.dir = lang() === 'he' ? 'rtl' : 'ltr';
+  createEffect(lang, (value) => {
+    document.documentElement.lang = value;
+    document.documentElement.dir = value === 'he' ? 'rtl' : 'ltr';
   });
-  onMount(() => {
+  onSettled(() => {
     const css = getComputedStyle(document.documentElement);
     setValues(
       Object.fromEntries(colors.map(({ token }) => [token, css.getPropertyValue(token).trim()])),
@@ -112,7 +115,7 @@ export function Gallery(): JSX.Element {
   );
 
   return (
-    <div class="gallery" classList={{ 'is-embedded': embedded }} id="top">
+    <div class={['gallery', { 'is-embedded': embedded }]} id="top">
       <header class="gallery-masthead">
         <a href="#top" class="gallery-wordmark">
           Talmud / Tanach
@@ -264,6 +267,19 @@ export function Gallery(): JSX.Element {
                     <p class="gallery-caption">LangToggle</p>
                     <LangToggle lang={lang()} onChange={setLang} />
                     {source('LangToggle')}
+                  </div>
+                  <div>
+                    <p class="gallery-caption">SegmentedSwitch</p>
+                    <SegmentedSwitch
+                      label="Site"
+                      value={site()}
+                      options={[
+                        { value: 'talmud', label: 'talmud.dev' },
+                        { value: 'tanach', label: 'tanach.dev' },
+                      ]}
+                      onChange={setSite}
+                    />
+                    {source('SegmentedSwitch')}
                   </div>
                 </div>
               </section>

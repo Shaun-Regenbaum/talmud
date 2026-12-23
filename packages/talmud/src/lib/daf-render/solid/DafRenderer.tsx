@@ -1,6 +1,17 @@
-import { createEffect, createMemo, createSignal, type JSX, Show } from 'solid-js';
-import { computeLayout, type LayoutResult } from '../core/layout';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
+import { computeGeometry, type LayoutResult } from '../core/layout';
+import { layoutWithImages } from '../core/layout-images';
+import {
+  type DafShape,
+  dafRootClass,
+  dafRootVars,
+  endSpacerClass,
+  gapSpacerClass,
+  sideColumnClass,
+} from '../core/markup';
 import { type PartialDafOptions, resolveOptions } from '../core/options';
+import { applyPrintedPlan, type PrintedPlan, printedOptions, scaleSpacers } from '../core/printed';
 import type { Amud } from '../core/types';
 
 import '../styles.css';
@@ -12,6 +23,18 @@ export interface DafRendererProps {
   amud?: Amud;
   options?: PartialDafOptions;
   onLayout?: (result: LayoutResult) => void;
+  /**
+   * The page's saved shape, measured earlier for this same text and width.
+   * Drawn until this browser's own measurement is ready, so the daf appears
+   * already in shape while the fonts load.
+   */
+  savedShape?: DafShape;
+  /**
+   * The page's layout from the printed page (core/printed.ts), fitted to this
+   * same text. Its line breaks and spacers are drawn as they are, scaled to
+   * the width, so nothing is measured.
+   */
+  printed?: PrintedPlan;
 }
 
 const [fontsReady, setFontsReady] = createSignal(false);
@@ -36,139 +59,160 @@ if (typeof document !== 'undefined') {
 }
 
 export function DafRenderer(props: DafRendererProps): JSX.Element {
-  const options = createMemo(() => resolveOptions(props.options));
+  // The print plan, with its line breaks applied to this text. Null when there
+  // is no plan, or the text no longer has the words the plan was fitted to:
+  // the page is then measured as usual.
+  const planned = createMemo(() => {
+    const plan = props.printed;
+    if (!plan) return null;
+    const texts = applyPrintedPlan(plan.columns, {
+      main: props.main,
+      inner: props.inner,
+      outer: props.outer,
+    });
+    return texts ? { plan, texts } : null;
+  });
 
-  const layout = createMemo(() => {
+  const options = createMemo(() => {
+    const plan = planned()?.plan;
+    if (!plan) return resolveOptions(props.options);
+    const width = props.options?.contentWidth ?? plan.width;
+    return resolveOptions({ ...props.options, ...printedOptions(plan, width) });
+  });
+
+  // A page laid out from the print: its own line breaks and spacers.
+  const printedLayout = createMemo<{ texts: DafShape['texts']; layout: LayoutResult } | null>(
+    () => {
+      const p = planned();
+      if (!p) return null;
+      const { plan, texts } = p;
+      const o = options();
+      const f = o.contentWidth / plan.width;
+      return {
+        texts,
+        layout: {
+          spacers: scaleSpacers(plan.spacers, f, plan.options.lineHeight.side),
+          totalHeight: plan.totalHeight * f,
+          geometry: computeGeometry(o),
+          computeMs: 0,
+        },
+      };
+    },
+  );
+
+  // Diagrams get a fixed size (so measuring is exact) and wrap with the text.
+  // Their size depends on where they land, so layout and sizing happen together.
+  const prepared = createMemo(() => {
+    const fromPrint = printedLayout();
+    if (fromPrint) return fontsReady() ? fromPrint : null;
     if (!fontsReady()) return null;
-    return computeLayout(
+    return layoutWithImages(
       { main: props.main, inner: props.inner, outer: props.outer },
       options(),
       props.amud ?? 'a',
     );
   });
-
-  createEffect(() => {
-    const result = layout();
-    if (result && props.onLayout) props.onLayout(result);
+  const layout = createMemo(() => prepared()?.layout ?? null);
+  // Before fonts load there is no layout yet: draw the saved shape when there
+  // is one, otherwise the text as it came.
+  const main = createMemo(
+    () =>
+      prepared()?.texts.main ??
+      printedLayout()?.texts.main ??
+      props.savedShape?.texts.main ??
+      props.main,
+  );
+  const inner = createMemo(
+    () =>
+      prepared()?.texts.inner ??
+      printedLayout()?.texts.inner ??
+      props.savedShape?.texts.inner ??
+      props.inner,
+  );
+  const outer = createMemo(
+    () =>
+      prepared()?.texts.outer ??
+      printedLayout()?.texts.outer ??
+      props.savedShape?.texts.outer ??
+      props.outer,
+  );
+  // The spacer heights in use: this browser's measurement (or the print's),
+  // else the saved shape.
+  const shape = createMemo(() => {
+    const result = layout() ?? printedLayout()?.layout;
+    if (result) return { spacers: result.spacers, totalHeight: result.totalHeight };
+    return props.savedShape ?? null;
   });
 
-  const rootStyle = createMemo<JSX.CSSProperties>(() => {
-    const opts = options();
-    const result = layout();
-    const amudB = props.amud === 'b';
+  createEffect(
+    () => {
+      const result = layout();
+      return result ? { result, onLayout: props.onLayout } : null;
+    },
+    (v) => {
+      if (v?.onLayout) v.onLayout(v.result);
+    },
+  );
 
-    const sidePercent = ((1 - opts.mainWidth) / 2) * 100;
-    const halfwayPercent = opts.halfway * 100;
-    const remainderPercent = 100 - sidePercent;
-
-    const vars: Record<string, string> = {
-      '--daf-content-width': `${opts.contentWidth}px`,
-      '--daf-side-percent': `${sidePercent}%`,
-      '--daf-halfway-percent': `${halfwayPercent}%`,
-      '--daf-remainder-percent': `${remainderPercent}%`,
-      '--daf-padding-vertical': `${opts.padding.vertical}px`,
-      '--daf-padding-horizontal': `${opts.padding.horizontal}px`,
-      '--daf-font-main': `"${opts.fontFamily.main}"`,
-      '--daf-font-inner': `"${opts.fontFamily.inner}"`,
-      '--daf-font-outer': `"${opts.fontFamily.outer}"`,
-      '--daf-direction': opts.direction,
-      '--daf-font-size-main': `${opts.fontSize.main}px`,
-      '--daf-font-size-side': `${opts.fontSize.side}px`,
-      '--daf-line-height-main': `${opts.lineHeight.main}px`,
-      '--daf-line-height-side': `${opts.lineHeight.side}px`,
-      '--daf-inner-float': amudB ? 'right' : 'left',
-      '--daf-outer-float': amudB ? 'left' : 'right',
-      '--daf-start': `${result?.spacers.start ?? 0}px`,
-      '--daf-inner': `${result?.spacers.inner ?? 0}px`,
-      '--daf-outer': `${result?.spacers.outer ?? 0}px`,
-      '--daf-inner-end': `${result?.spacers.innerEnd ?? 0}px`,
-      '--daf-outer-end': `${result?.spacers.outerEnd ?? 0}px`,
-    };
-
-    // Exception-case start spacer overrides
-    const exc = result?.spacers.exception ?? 0;
-    const halfwayStr = `${halfwayPercent}%`;
-    const halfPad = `${opts.padding.horizontal / 2}px`;
-    const vertGap = `${opts.padding.vertical}px`;
-    if (exc === 1) {
-      // Inner too short → inner gets full-width start (text pushed below),
-      // outer gets zero-width start (text flows at fullwidth in top region).
-      vars['--daf-inner-start-width'] = '100%';
-      vars['--daf-inner-start-pad'] = '0px';
-      vars['--daf-inner-start-gap'] = vertGap;
-      vars['--daf-outer-start-width'] = '0%';
-      vars['--daf-outer-start-pad'] = '0px';
-      vars['--daf-outer-start-gap'] = '0px';
-    } else if (exc === 2) {
-      vars['--daf-outer-start-width'] = '100%';
-      vars['--daf-outer-start-pad'] = '0px';
-      vars['--daf-outer-start-gap'] = vertGap;
-      vars['--daf-inner-start-width'] = '0%';
-      vars['--daf-inner-start-pad'] = '0px';
-      vars['--daf-inner-start-gap'] = '0px';
-    } else {
-      vars['--daf-inner-start-width'] = halfwayStr;
-      vars['--daf-inner-start-pad'] = halfPad;
-      vars['--daf-inner-start-gap'] = '0px';
-      vars['--daf-outer-start-width'] = halfwayStr;
-      vars['--daf-outer-start-pad'] = halfPad;
-      vars['--daf-outer-start-gap'] = '0px';
-    }
-
-    return {
-      ...(vars as JSX.CSSProperties),
-      height: result ? `${result.totalHeight}px` : 'auto',
-    };
-  });
+  const rootStyle = createMemo<JSX.CSSProperties>(
+    () => dafRootVars(options(), props.amud ?? 'a', shape()) as JSX.CSSProperties,
+  );
 
   let rootRef: HTMLDivElement | undefined;
 
-  createEffect(() => {
-    if (!layout() || !rootRef) return;
-    queueMicrotask(() => {
-      if (!rootRef) return;
-      const q = (sel: string) => rootRef!.querySelector(sel) as HTMLElement | null;
-      const h = (el: HTMLElement | null) =>
-        el ? Math.round(el.getBoundingClientRect().height) : 0;
-      const spans = {
-        main: h(q('.daf-main .daf-text span')),
-        inner: h(q('.daf-inner .daf-text span')),
-        outer: h(q('.daf-outer .daf-text span')),
-      };
-      const spacers = {
-        'main-start': h(q('.daf-main .daf-start')),
-        'main-inner-mid': h(q('.daf-main .daf-inner-mid')),
-        'main-outer-mid': h(q('.daf-main .daf-outer-mid')),
-        'inner-mid': h(q('.daf-inner .daf-mid')),
-        'outer-mid': h(q('.daf-outer .daf-mid')),
-        'inner-end': h(q('.daf-inner .daf-end')),
-        'outer-end': h(q('.daf-outer .daf-end')),
-      };
-      console.log('[daf-render DOM] spans:', spans, 'spacers:', spacers);
-    });
-  });
+  createEffect(
+    () => layout(),
+    (result) => {
+      if (!result || !rootRef) return;
+      queueMicrotask(() => {
+        if (!rootRef) return;
+        const q = (sel: string) => rootRef!.querySelector(sel) as HTMLElement | null;
+        const h = (el: HTMLElement | null) =>
+          el ? Math.round(el.getBoundingClientRect().height) : 0;
+        const spans = {
+          main: h(q('.daf-main .daf-text span')),
+          inner: h(q('.daf-inner .daf-text span')),
+          outer: h(q('.daf-outer .daf-text span')),
+        };
+        const spacers = {
+          'main-start': h(q('.daf-main .daf-start')),
+          'main-inner-mid': h(q('.daf-main .daf-inner-mid')),
+          'main-outer-mid': h(q('.daf-main .daf-outer-mid')),
+          'inner-mid': h(q('.daf-inner .daf-mid')),
+          'outer-mid': h(q('.daf-outer .daf-mid')),
+          'inner-end': h(q('.daf-inner .daf-end')),
+          'outer-end': h(q('.daf-outer .daf-end')),
+          'inner-gap': h(q('.daf-inner .daf-gap')),
+          'outer-gap': h(q('.daf-outer .daf-gap')),
+        };
+        console.log('[daf-render DOM] spans:', spans, 'spacers:', spacers);
+      });
+    },
+  );
 
   return (
-    <div class="daf-root" style={rootStyle()} ref={rootRef}>
-      <Show when={!fontsReady()}>
+    <div class={dafRootClass(shape()?.spacers)} style={rootStyle()} ref={rootRef}>
+      <Show when={!fontsReady() && !props.savedShape && !planned()}>
         <div style={{ padding: '1rem', color: '#888', 'font-style': 'italic' }}>Loading fonts…</div>
       </Show>
 
-      <div class="daf-outer">
+      <div class={sideColumnClass('outer', props.amud ?? 'a', shape()?.spacers.outerEnd, outer())}>
         <div class="daf-spacer daf-start" />
         <div class="daf-spacer daf-mid" />
-        <div class="daf-spacer daf-end" />
+        <div class={gapSpacerClass(shape()?.spacers.outerGap)} />
+        <div class={endSpacerClass(shape()?.spacers.outerEnd)} />
         <div class="daf-text">
-          <span innerHTML={props.outer} />
+          <span innerHTML={outer()} />
         </div>
       </div>
 
-      <div class="daf-inner">
+      <div class={sideColumnClass('inner', props.amud ?? 'a', shape()?.spacers.innerEnd, inner())}>
         <div class="daf-spacer daf-start" />
         <div class="daf-spacer daf-mid" />
-        <div class="daf-spacer daf-end" />
+        <div class={gapSpacerClass(shape()?.spacers.innerGap)} />
+        <div class={endSpacerClass(shape()?.spacers.innerEnd)} />
         <div class="daf-text">
-          <span innerHTML={props.inner} />
+          <span innerHTML={inner()} />
         </div>
       </div>
 
@@ -177,7 +221,7 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
         <div class="daf-spacer daf-inner-mid" />
         <div class="daf-spacer daf-outer-mid" />
         <div class="daf-text">
-          <span innerHTML={props.main} />
+          <span innerHTML={main()} />
         </div>
       </div>
     </div>

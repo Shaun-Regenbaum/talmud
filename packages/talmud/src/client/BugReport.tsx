@@ -1,4 +1,5 @@
-import { createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { t } from './i18n';
 
 export interface BugReportProps {
@@ -58,7 +59,6 @@ export function BugReport(props: BugReportProps): JSX.Element {
             fallback={
               <button
                 type="button"
-                data-tour="report"
                 onClick={() => setStatus('open')}
                 style={{
                   background: 'transparent',

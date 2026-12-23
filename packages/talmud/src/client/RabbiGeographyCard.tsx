@@ -10,8 +10,10 @@
  * the daf via onHighlightRange.
  */
 
-import { createEffect, createSignal, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, Show } from 'solid-js';
 import { t } from './i18n';
+import { nameText, proseText } from './prose';
 
 // `seq` is the chronological life-order index from rabbi.geography (v4+),
 // shared across all four arrays so the timeline can interleave the events in
@@ -102,11 +104,13 @@ export default function RabbiGeographyCard(props: Props): JSX.Element {
   // previous rabbi's picked-evidence state and clear its daf highlight — the old
   // key won't match any new row, so without this a stale highlight could linger.
   // Mirrors RabbiTrajectoryMap's reset-on-data-change.
-  createEffect(() => {
-    void props.data;
-    setActiveEvidenceKey(null);
-    props.onHighlightRange?.(null);
-  });
+  createEffect(
+    () => props.data,
+    () => {
+      setActiveEvidenceKey(null);
+      props.onHighlightRange?.(null);
+    },
+  );
 
   // Index evidence by kind + place so a chip can light up when this daf
   // references it. First-match wins (multiple evidence rows for the same
@@ -189,9 +193,9 @@ export default function RabbiGeographyCard(props: Props): JSX.Element {
             'flex-shrink': 0,
           }}
         />
-        <span style={{ 'font-weight': 500 }}>{rp.label}</span>
+        <span style={{ 'font-weight': 500 }}>{nameText(rp.label)}</span>
         <Show when={rp.sublabel}>
-          <span style={{ color: '#888', 'font-size': '0.72rem' }}>· {rp.sublabel}</span>
+          <span style={{ color: '#888', 'font-size': '0.72rem' }}>· {proseText(rp.sublabel)}</span>
         </Show>
         <Show when={hasEv()}>
           <span style={{ color: '#a16207', 'font-size': '0.62rem', 'margin-left': '0.2rem' }}>

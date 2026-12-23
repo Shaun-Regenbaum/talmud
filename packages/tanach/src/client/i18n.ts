@@ -1,4 +1,11 @@
+import type { RootFact } from '../lib/wordLens';
+
 const messages = {
+  changelog: { en: 'Changelog', he: 'יומן שינויים' },
+  'study.allow': {
+    en: 'Allow anonymous study counts on this browser',
+    he: 'לאפשר ספירת פעולות לימוד ללא זיהוי בדפדפן הזה',
+  },
   parsha: { en: 'Parsha', he: 'פרשה' },
   geography: { en: 'Geography', he: 'מקומות' },
   rishonim: { en: 'Commentary', he: 'פירושים' },
@@ -75,14 +82,183 @@ const messages = {
   previous: { en: 'Previous chapter', he: 'הפרק הקודם' },
   next: { en: 'Next chapter', he: 'הפרק הבא' },
   chapter: { en: 'Chapter', he: 'פרק' },
-  usage: { en: 'Usage', he: 'שימוש' },
+  usage: { en: 'Analytics', he: 'נתוני שימוש' },
+  backReader: { en: 'Back to Tanach', he: 'חזרה לתנ״ך' },
+  trafficReport: { en: 'Traffic and API reports', he: 'דוחות תעבורה ו־API' },
+  costReport: { en: 'Tanach generation costs', he: 'עלויות יצירת תוכן לתנ״ך' },
   connect: { en: 'Connect', he: 'חיבור' },
   align: { en: 'Alignment', he: 'התאמה' },
   inspect: { en: 'Inspect', he: 'בדיקה' },
   nikud: { en: 'Vowel marks', he: 'ניקוד' },
+  // Two counts in the same words, one under the other: this dictionary word in
+  // all its forms, then every word of its root.
+  lensFactWord: { en: 'This word', he: 'מילה זו' },
+  lensFactRoot: { en: 'Its shoresh', he: 'השורש שלה' },
+  lensFactRelated: { en: 'Related', he: 'מילה קרובה' },
+  lensInTanach: { en: '{n} in Tanach', he: '{n} בתנ״ך' },
+  lensFactForm: { en: 'Form', he: 'צורה' },
+  lensFactKind: { en: 'Kind', he: 'סוג' },
+  lensFactWhere: { en: 'Where', he: 'היכן' },
+  lensOnce: { en: 'once', he: 'פעם אחת' },
+  lensTwice: { en: 'twice', he: 'פעמיים' },
+  lensTimes: { en: '{n} times', he: '{n} פעמים' },
+  lensRootRare: { en: 'rare', he: 'נדיר' },
+  lensRootCommon: { en: 'common', he: 'נפוץ' },
+  lensFormOf: { en: 'another form of', he: 'צורה אחרת של' },
+  lensFormOfCommon: { en: 'another form of a common word', he: 'צורה אחרת של מילה נפוצה' },
+  lensRootUnclear: { en: 'unclear how rare', he: 'לא ברור עד כמה נדיר' },
+  lensKindName: { en: 'a name', he: 'שם פרטי' },
+  lensTagUncertain: { en: 'meaning uncertain', he: 'המשמעות אינה ודאית' },
+  lensTagAramaic: { en: 'Aramaic', he: 'ארמית' },
+  lensMorePlaces: { en: 'and {n} more', he: 'ועוד {n}' },
+  lensSourcesOne: { en: '1 source', he: 'מקור אחד' },
+  lensSources: { en: '{n} sources', he: '{n} מקורות' },
+  lensSourcesForNote: { en: '{n} for the note on this verse', he: '{n} להערה על הפסוק' },
+  lensSourcesForEntry: { en: '{n} for the meaning of this word', he: '{n} למשמעות המילה' },
+  lensWritten: {
+    en: 'Written this way, read differently (ketiv).',
+    he: 'כך כתוב, ונקרא אחרת (כתיב).',
+  },
+  lensRead: {
+    en: 'Read this way, written differently (qere).',
+    he: 'כך נקרא, וכתוב אחרת (קרי).',
+  },
   weekly: { en: "This week's reading", he: 'קריאת השבוע' },
+  // The guided tour (/tutorial): the card's buttons, the first-visit bar, then each step.
+  'tour.help': { en: 'Help', he: 'עזרה' },
+  'tour.help.title': { en: 'Open the tour', he: 'פתחו את הסיור' },
+  'tour.next': { en: 'Next', he: 'הבא' },
+  'tour.back': { en: 'Back', he: 'הקודם' },
+  'tour.start': { en: 'Start', he: 'התחלה' },
+  'tour.showMe': { en: 'Show me', he: 'הראו לי' },
+  'tour.end': { en: 'End tour', he: 'סיום הסיור' },
+  'tour.finish': { en: 'Start reading', he: 'התחילו ללמוד' },
+  'tour.progress': { en: 'Step {n} of {total}', he: 'שלב {n} מתוך {total}' },
+  'tour.banner.text': { en: 'New here?', he: 'חדשים כאן?' },
+  'tour.banner.action': { en: 'Take the one-minute tour', he: 'סיור של דקה' },
+  'tour.banner.dismiss': { en: 'Dismiss', he: 'סגירה' },
+  'tour.welcome.title': { en: 'Learn this page in a minute', he: 'הכירו את הדף בדקה' },
+  'tour.welcome.body': {
+    en: 'This is a real chapter of the Torah: Genesis 12, where Abram is told to go. You will try a few things on it yourself.',
+    he: 'זהו פרק אמיתי מן התורה: בראשית י״ב, "לך לך". תנסו בו בעצמכם כמה דברים.',
+  },
+  'tour.word.title': { en: 'Click an underlined word', he: 'לחצו על מילה עם קו תחתון' },
+  'tour.word.titleMobile': { en: 'Tap an underlined word', he: 'הקישו על מילה עם קו תחתון' },
+  'tour.word.body': {
+    en: 'Underlined words are rare in Tanach. Try the ringed one, or any other.',
+    he: 'מילים עם קו תחתון הן נדירות בתנ״ך. נסו את המילה המוקפת, או כל מילה אחרת.',
+  },
+  'tour.word.doneTitle': { en: 'What makes this word stand out', he: 'מה מיוחד במילה הזאת' },
+  'tour.word.doneBody': {
+    en: 'A solid line means the commentators say something about the word here. A dotted line means the word is rare, and the card says how rare. Double-click any other word to translate it.',
+    he: 'קו רצוף: המפרשים אומרים כאן משהו על המילה. קו מנוקד: המילה נדירה, והכרטיס מראה עד כמה. לחיצה כפולה על כל מילה אחרת מתרגמת אותה.',
+  },
+  'tour.word.doneBodyMobile': {
+    en: 'A solid line means the commentators say something about the word here. A dotted line means the word is rare, and the card says how rare.',
+    he: 'קו רצוף: המפרשים אומרים כאן משהו על המילה. קו מנוקד: המילה נדירה, והכרטיס מראה עד כמה.',
+  },
+  'tour.verse.title': { en: 'Click a verse number', he: 'לחצו על מספר פסוק' },
+  'tour.verse.titleMobile': { en: 'Tap a verse number', he: 'הקישו על מספר פסוק' },
+  'tour.verse.body': {
+    en: 'The small red letters number the verses. Click the ringed one.',
+    he: 'האותיות האדומות הקטנות הן מספרי הפסוקים. לחצו על המוקפת.',
+  },
+  'tour.verse.bodyMobile': {
+    en: 'The small red letters number the verses. Tap the ringed one.',
+    he: 'האותיות האדומות הקטנות הן מספרי הפסוקים. הקישו על המוקפת.',
+  },
+  'tour.verse.doneTitle': { en: 'The commentators on this verse', he: 'המפרשים על הפסוק הזה' },
+  'tour.verse.doneBody': {
+    en: 'A short summary, then each commentator in turn. The icons beside each verse also show where the Talmud and the Midrash quote it.',
+    he: 'סיכום קצר, ואחריו כל מפרש בתורו. הסמלים שלצד כל פסוק מראים גם היכן התלמוד והמדרש מביאים אותו.',
+  },
+  'tour.verse.doneBodyMobile': {
+    en: 'A short summary, then each commentator in turn. Scroll to read them.',
+    he: 'סיכום קצר, ואחריו כל מפרש בתורו. גללו כדי לקרוא אותם.',
+  },
+  'tour.section.title': { en: 'Read a short note on a passage', he: 'קראו הערה קצרה על קטע' },
+  'tour.section.body': {
+    en: 'The titles in the margin name each passage. Click the ringed one.',
+    he: 'הכותרות שבשוליים נותנות שם לכל קטע. לחצו על המוקפת.',
+  },
+  'tour.section.doneTitle': { en: 'The passage in plain words', he: 'הקטע במילים פשוטות' },
+  'tour.section.doneBody': {
+    en: 'A few sentences on what happens in these verses, and where they sit in the story.',
+    he: 'כמה משפטים על מה שקורה בפסוקים האלה, ועל מקומם בסיפור.',
+  },
+  'tour.map.title': { en: 'See where it happens', he: 'ראו איפה זה קורה' },
+  'tour.map.body': {
+    en: 'The buttons above the text are about the whole chapter. Click {geography}.',
+    he: 'הכפתורים שמעל הטקסט עוסקים בפרק כולו. לחצו על "{geography}".',
+  },
+  'tour.map.bodyMobile': {
+    en: 'The buttons above the text are about the whole chapter. Tap {geography}.',
+    he: 'הכפתורים שמעל הטקסט עוסקים בפרק כולו. הקישו על "{geography}".',
+  },
+  'tour.map.doneTitle': { en: 'The places in this chapter', he: 'המקומות שבפרק' },
+  'tour.map.doneBody': {
+    en: 'Abram goes from Haran down to Egypt. The {parsha} button lays out this week’s Torah portion.',
+    he: 'אברם יורד מחרן עד מצרים. הכפתור "{parsha}" פורש את פרשת השבוע.',
+  },
+  'tour.nav.title': { en: 'Go to any chapter', he: 'עברו לכל פרק' },
+  'tour.nav.body': {
+    en: 'Choose a book and a chapter here. The red button opens this week’s Torah portion. The language buttons change the menus and the notes.',
+    he: 'כאן בוחרים ספר ופרק. הכפתור האדום פותח את פרשת השבוע. כפתורי השפה משנים את התפריטים ואת ההערות.',
+  },
+  'tour.finish.title': { en: 'You are ready', he: 'אתם מוכנים' },
+  'tour.finish.body': {
+    en: 'The notes are written by AI and can be wrong. To see this tour again, open {more} and choose {help}.',
+    he: 'ההערות נכתבות בבינה מלאכותית ועלולות לטעות. כדי לראות שוב את הסיור, פתחו את "{more}" ובחרו "{help}".',
+  },
+  'tour.finish.contact': {
+    en: 'Questions, ideas, or feedback? Feel free to reach out:',
+    he: 'שאלות, רעיונות או משוב? אתם מוזמנים לכתוב לי:',
+  },
 } as const;
+
+/** Every key in the catalog. */
+export type MessageKey = keyof typeof messages;
 
 export function t(key: keyof typeof messages, lang: 'en' | 'he'): string {
   return messages[key][lang];
+}
+
+export function checkedWordCount(count: number, lang: 'en' | 'he'): string {
+  if (count === 1) return t('lensOnce', lang);
+  if (count === 2) return t('lensTwice', lang);
+  return t('lensTimes', lang).replace('{n}', String(count));
+}
+
+/** The label over the card's line about the root: a variant is a form, a name is a kind. */
+export function rootFactLabel(kind: RootFact['kind'], lang: 'en' | 'he'): string {
+  if (kind === 'form') return t('lensFactForm', lang);
+  if (kind === 'name') return t('lensFactKind', lang);
+  return t('lensFactRoot', lang);
+}
+
+/** "twice in Tanach", "17 times in Tanach": the same words for a word's uses and for its root's. */
+export function usesInTanach(count: number, lang: 'en' | 'he'): string {
+  return t('lensInTanach', lang).replace('{n}', checkedWordCount(count, lang));
+}
+
+export function morePlacesLabel(count: number, lang: 'en' | 'he'): string {
+  return t('lensMorePlaces', lang).replace('{n}', String(count));
+}
+
+export function sourceCountLabel(count: number, lang: 'en' | 'he'): string {
+  return count === 1
+    ? t('lensSourcesOne', lang)
+    : t('lensSources', lang).replace('{n}', String(count));
+}
+
+/** What a screen reader calls a sources button: a card can have one for the note and one for the entry. */
+export function sourcesButtonName(
+  part: 'note' | 'entry',
+  count: number,
+  lang: 'en' | 'he',
+): string {
+  return t(part === 'note' ? 'lensSourcesForNote' : 'lensSourcesForEntry', lang).replace(
+    '{n}',
+    sourceCountLabel(count, lang),
+  );
 }

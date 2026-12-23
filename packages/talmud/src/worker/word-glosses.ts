@@ -8,6 +8,9 @@
  * Lookup is exact-match on the nikud-stripped, whitespace-collapsed key.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
+import { phraseGloss } from '../lib/translation-phrases';
+
 const NIKUD = /[֑-ׇ]/g;
 
 function normalize(word: string): string {
@@ -23,13 +26,11 @@ const GLOSSES: Record<string, string> = {
   אמר: 'said',
   אמרי: 'they say',
   תניא: 'it was taught (baraita)',
-  'תנו רבנן': 'our Rabbis taught',
   'ת"ר': 'our Rabbis taught',
   מתניתין: 'our Mishnah',
   "מתני'": 'our Mishnah',
   גמרא: 'Gemara',
   מאי: 'what',
-  'מאי טעמא': 'what is the reason',
   מנא: 'from where',
   מנלן: 'from where do we know',
   אלא: 'rather',
@@ -65,10 +66,8 @@ const GLOSSES: Record<string, string> = {
   היכי: 'how',
   היכא: 'where',
   'היכי דמי': 'what are the circumstances',
-  'שמע מינה': 'learn from this',
   'ש"מ': 'learn from this',
   'ת"ש': 'come and hear',
-  'תא שמע': 'come and hear',
 
   // Mishnaic structural / legal terms
   רישא: 'first clause',
@@ -97,7 +96,6 @@ const GLOSSES: Record<string, string> = {
   שנה: 'year',
   שנים: 'years',
   אדם: 'person',
-  'בני אדם': 'people',
   בית: 'house',
   בתים: 'houses',
   איש: 'man',
@@ -110,7 +108,10 @@ const NORMALIZED = new Map<string, string>(
   Object.entries(GLOSSES).map(([k, v]) => [normalize(k), v]),
 );
 
-export function lookupGloss(word: string): string | null {
+export function lookupGloss(word: string, lang: ContentLang = 'en'): string | null {
+  const phrase = phraseGloss(word);
+  if (phrase) return phrase.gloss[lang];
+  if (lang !== 'en') return null;
   const key = normalize(word);
   if (!key) return null;
   return NORMALIZED.get(key) ?? null;

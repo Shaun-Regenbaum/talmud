@@ -34,30 +34,30 @@ const noopKV: KVStore = {
 const store = new ArtifactStore(noopKV, talmudLegacyKeyScheme());
 
 describe('ArtifactStore.keyFor parity with the legacy derivation (Berakhot 5a)', () => {
-  it('every CODE_MARKS def, en + he (with the production he-collapse rule)', () => {
-    // Parity target is the PRODUCTION derivation (cacheKeyForRunBody), not a
-    // bare keyForMark(lang): a lang='he' request keys onto ':he' only when the
-    // def declares system_prompt_he, else it collapses to the English key.
-    // The store implements this via hasHePrompt derived from the producer's
+  it('every CODE_MARKS def, en + he + fr (computed marks stay English)', () => {
+    // Parity target is the PRODUCTION derivation (cacheKeyForRunBody): an LLM
+    // mark keys by the requested language; a computed mark has no language and
+    // keys onto the English entry. The store reads that from the producer's
     // recipe, so passing the full projected Producer must reproduce it.
     expect(CODE_MARKS.length).toBeGreaterThan(0);
-    let heCollapsed = 0;
-    let heKept = 0;
+    let computedCount = 0;
+    let llmCount = 0;
     for (const def of CODE_MARKS) {
       const producer = producerFromMark(def);
-      const ext = def.extractor as { system_prompt_he?: string };
-      for (const lang of ['en', 'he'] as const) {
-        const resolved = lang === 'he' && ext.system_prompt_he ? 'he' : 'en';
-        if (lang === 'he') resolved === 'he' ? heKept++ : heCollapsed++;
+      const computed = (def.extractor as { kind?: string }).kind === 'computed';
+      if (computed) computedCount++;
+      else llmCount++;
+      for (const lang of ['en', 'he', 'fr', 'es'] as const) {
+        const resolved = computed ? 'en' : lang;
         expect(store.keyFor(producer, { unit: UNIT, lang }), `${def.id} lang=${lang}`).toBe(
           keyForMark(def, DAF.tractate, DAF.page, resolved),
         );
       }
     }
-    // The registry exercises BOTH branches of the rule (otherwise this test
-    // proves less than it claims).
-    expect(heCollapsed).toBeGreaterThan(0);
-    expect(heKept).toBeGreaterThan(0);
+    // The registry exercises both branches (otherwise this test proves less
+    // than it claims).
+    expect(llmCount).toBeGreaterThan(0);
+    expect(computedCount).toBeGreaterThan(0);
   });
 
   it('every CODE_ENRICHMENTS def, named + whole-daf instance, en + he', async () => {

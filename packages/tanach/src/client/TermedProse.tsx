@@ -13,9 +13,10 @@
 
 import { BidiText } from '@corpus/ui/BidiText';
 import { InlineHint } from '@corpus/ui/InlineHint';
-import { For, type JSX, Show } from 'solid-js';
-import { formatGeneratedText } from '../lib/displayText';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { type ParshaTerm, tokenizeTermMentions } from '../lib/parsha.ts';
+import { proseText } from '../lib/prose';
 
 export interface TermedProseProps {
   en?: string;
@@ -37,15 +38,14 @@ export function TermedProse(props: TermedProseProps): JSX.Element {
   const paragraphs = (): string[] =>
     text()
       .split(/\n\s*\n/)
-      .map((p) => formatGeneratedText(p.trim(), shown(), props.terms ?? []))
+      .map((p) => proseText(p.trim(), shown(), props.terms ?? []))
       .filter(Boolean);
 
   return (
     <For each={paragraphs()}>
       {(para) => (
         <p
-          class="ui-prose"
-          classList={props.class ? { [props.class]: true } : undefined}
+          class={['ui-prose', props.class ? { [props.class]: true } : undefined]}
           dir={shown() === 'he' ? 'rtl' : 'ltr'}
         >
           <Show when={shown() === 'en'} fallback={para}>

@@ -21,6 +21,8 @@
 
 import { extractTalmudContent, normalizeHebrew, wordsMatchFuzzy } from '../lib/sefref/alignment';
 
+import { sourceBreaks } from './readingBoundaries';
+
 export interface SegmentStats {
   totalSegments: number;
   alignedSegments: number;
@@ -452,9 +454,9 @@ export function injectSegmentMarkers(
 
   // For each Sefaria segment, strip HTML, then split into words. Also keep
   // the empty-after-normalization marker list so we can skip such tokens.
-  const segWordLists: string[][] = segmentsHe.map((seg) => {
+  const segWordLists = segmentsHe.map((seg) => {
     const plain = extractTalmudContent(seg);
-    return plain.split(/\s+/).filter((w) => !!normalizeHebrew(w));
+    return sourceBreaks(plain.split(/\s+/), (w) => !!normalizeHebrew(w));
   });
 
   let hbPtr = 0;
@@ -463,7 +465,7 @@ export function injectSegmentMarkers(
   let alignedWords = 0;
 
   for (let segIdx = 0; segIdx < segWordLists.length; segIdx++) {
-    const segWords = segWordLists[segIdx];
+    const { words: segWords, ends } = segWordLists[segIdx];
     if (segWords.length === 0) continue;
 
     // Find the segment's start. Scan forward from hbPtr; at each candidate
@@ -534,17 +536,16 @@ export function injectSegmentMarkers(
         continue;
       }
       const abbrev = abbreviationMatches(raw, segWords, sj);
-      if (abbrev > 0) {
-        words[i].setAttribute('data-seg', String(segIdx));
+      const consumed = abbrev || (singleWordMatch(raw, segWords[sj]) ? 1 : 0);
+      if (consumed) {
+        const word = words[i];
+        word.dataset.seg = String(segIdx);
+        const start = sj === 0 ? 'sentence' : ends[sj - 1];
+        const end = ends[sj + consumed - 1];
+        if (start) word.dataset.readStart = start;
+        if (end) word.dataset.readEnd = end;
         i++;
-        sj += abbrev;
-        alignedWords++;
-        continue;
-      }
-      if (singleWordMatch(raw, segWords[sj])) {
-        words[i].setAttribute('data-seg', String(segIdx));
-        i++;
-        sj++;
+        sj += consumed;
         alignedWords++;
         continue;
       }

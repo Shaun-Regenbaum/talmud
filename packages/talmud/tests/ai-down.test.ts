@@ -107,6 +107,5 @@ describe('ai-down sentinel', () => {
     expect(isHardAiPause('key-limit')).toBe(true);
     expect(isHardAiPause('rate-limit')).toBe(false);
     expect(isHardAiPause('provider')).toBe(false);
-    expect(isHardAiPause('cost-control')).toBe(false);
   });
 });

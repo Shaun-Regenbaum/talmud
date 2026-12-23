@@ -103,9 +103,8 @@ const CLASSIFICATION: Record<string, Classification> = {
   keyForCodeSources: { role: 'not-source', note: 'reverse code-ref → sources index' },
   keyForCtxMatch: { role: 'not-source', note: 'derived AI context placement' },
   keyForTranslate: { role: 'not-source', note: 'derived per-word translation' },
-  keyForHebraize: { role: 'not-source', note: 'derived hebraised string' },
-  keyForBilingual: { role: 'not-source', note: 'derived Hebrew-once paragraph' },
-  keyForBilingualGlossary: { role: 'not-source', note: 'derived per-page name/term list' },
+  keyForWordInfo: { role: 'not-source', note: 'derived per-word language and shoresh' },
+  keyForLexiconNotes: { role: 'not-source', note: 'per-word dictionary lines, not per daf' },
 
   // --- daf → pieces reverse index (the inspector read side) -----------------
   keyForDafIndex: { role: 'not-source', note: 'daf → pieces reverse index entry' },

@@ -16,9 +16,13 @@
  */
 
 import { instanceIdOf } from '@corpus/core/cache/keys';
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
+import { buildProseList, type GlossedTerm, type ProseList } from '@corpus/core/text/prose';
 import { type AiUnavailableReason, noteAiResponse } from '@corpus/ui/aiStatus';
 import { createSignal } from 'solid-js';
 import type { RunResult } from './enrichmentQueue';
+import { readSaved, writeSaved } from './localViewCache';
+import { isSavedOnlyReader } from './readerMode';
 
 export interface DafViewPiece {
   producerId: string;
@@ -29,6 +33,10 @@ export interface DafViewPiece {
   parsed: unknown;
   content?: string;
   deps_resolved?: Record<string, unknown>;
+  anchors_resolved?: Record<string, unknown>;
+  stand_in?: boolean;
+  stale?: boolean;
+  refreshing?: boolean;
 }
 
 interface DafViewPayload {
@@ -43,7 +51,7 @@ interface DafViewPayload {
   reason?: AiUnavailableReason;
 }
 
-function dafKey(tractate: string, page: string, lang: 'en' | 'he'): string {
+function dafKey(tractate: string, page: string, lang: ContentLang): string {
   return `${tractate}:${page}:${lang}`;
 }
 
@@ -64,6 +72,69 @@ function setView(v: { key: string; pieces: Record<string, DafViewPiece> } | null
   setViewVersion((n) => n + 1);
 }
 
+type Loaded = NonNullable<ReturnType<typeof view>>;
+
+/** Keys whose strings are data or source text, not prose we wrote. */
+const NOT_PROSE = new Set([
+  'excerpt',
+  'nameHe',
+  'hebrew',
+  'quote',
+  'text',
+  'textHe',
+  'ref',
+  'refs',
+]);
+
+function* proseIn(value: unknown): Generator<string> {
+  if (typeof value === 'string') yield value;
+  else if (Array.isArray(value)) for (const v of value) yield* proseIn(v);
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) if (!NOT_PROSE.has(k)) yield* proseIn(v);
+  }
+}
+
+/** The names and terms of one loaded view: what its notes pair with Hebrew, its
+ *  sages, and the meanings in its background glossary. */
+function proseListOf(v: Loaded): ProseList {
+  const lang = parseLang(v.key.slice(v.key.lastIndexOf(':') + 1));
+  const rabbi = v.pieces.rabbi?.parsed as {
+    instances?: { fields?: { name?: string; nameHe?: string } }[];
+  } | null;
+  const background = v.pieces['daf-background.synthesis']?.deps_resolved?.[
+    'daf-background.concepts'
+  ] as { groups?: { terms?: { term?: string; termHe?: string; gloss?: string }[] }[] } | undefined;
+  const glosses: GlossedTerm[] = [];
+  for (const group of background?.groups ?? []) {
+    for (const t of group.terms ?? []) {
+      if (t.termHe && t.gloss)
+        glosses.push({ surfaces: t.term ? [t.termHe, t.term] : [t.termHe], gloss: t.gloss });
+    }
+  }
+  return buildProseList(lang, {
+    texts: new Set(proseIn(Object.values(v.pieces).map((p) => p.parsed))),
+    sages: (rabbi?.instances ?? []).map((i) => ({
+      name: i.fields?.name ?? '',
+      nameHe: i.fields?.nameHe ?? '',
+    })),
+    glosses,
+  });
+}
+
+let prose: { of: Loaded; list: ProseList } | null = null;
+
+/** The loaded page and its list, for formatting its prose (prose.ts). The list
+ *  comes from the same response as the notes, so it is always there before they
+ *  are drawn. Built when first asked for: many pages are read with no card open. */
+export function pageProse(): { key: string; list: ProseList | null } {
+  const v = view();
+  // Between two pages the view is still the last page's. The new page has no
+  // list yet, and must not borrow one.
+  if (!v || v.key !== latestKey) return { key: latestKey, list: null };
+  if (prose?.of !== v) prose = { of: v, list: proseListOf(v) };
+  return { key: v.key, list: prose.list };
+}
+
 /** Reactive view-write counter — read it in a card effect to re-render as the
  *  cold-generation poll delivers more pieces. */
 export function dafViewVersion(): number {
@@ -77,7 +148,7 @@ const [genKey, setGenKey] = createSignal<string | null>(null);
 
 /** True while a cold daf is rendering from the Workflow + view-poll. Cards and
  *  the prefetcher read this (reactive) to suppress their own /api/run fan-out. */
-export function isViewDriven(tractate: string, page: string, lang: 'en' | 'he'): boolean {
+export function isViewDriven(tractate: string, page: string, lang: ContentLang): boolean {
   return genKey() === dafKey(tractate, page, lang);
 }
 
@@ -85,6 +156,9 @@ export function isViewDriven(tractate: string, page: string, lang: 'en' | 'he'):
 // key is still the latest — so a slow/failed load for a daf the user already
 // navigated away from can never clobber the view of the daf now on screen.
 let latestKey = '';
+// Distinguish repeated openings of the same daf: an older trigger or poll
+// must never clear the generation state owned by the newer opening.
+let latestOpening = 0;
 
 // In-flight load promise per daf key, so concurrent callers (DafViewer's open
 // effect + the prefetcher) share ONE fetch instead of racing two. Cleared once
@@ -105,13 +179,13 @@ const inflight = new Map<string, Promise<DafViewPayload | null>>();
 export function loadDafView(
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<DafViewPayload | null> {
   const key = dafKey(tractate, page, lang);
+  latestKey = key;
   const existing = inflight.get(key);
   if (existing) return existing;
-  latestKey = key;
-  const run = fetchViewOnce(key, tractate, page, lang);
+  const run = fetchViewOnce(key, tractate, page, lang, true);
   inflight.set(key, run);
   void run.finally(() => {
     if (inflight.get(key) === run) inflight.delete(key);
@@ -130,11 +204,19 @@ async function fetchViewOnce(
   key: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
+  useSaved = false,
 ): Promise<DafViewPayload | null> {
+  let networkSettled = false;
   const settle = (pieces: Record<string, DafViewPiece>) => {
     if (latestKey === key) setView({ key, pieces });
   };
+  // A finished copy kept in the browser paints at once while the server check
+  // runs. The network answer always wins if it lands first or lands after.
+  const savedP = useSaved ? readSaved<DafViewPayload>(key) : Promise.resolve(null);
+  void savedP.then((saved) => {
+    if (saved && !networkSettled) settle(saved.value.pieces ?? {});
+  });
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
@@ -142,22 +224,41 @@ async function fetchViewOnce(
       signal: ctrl.signal,
     });
     if (!r.ok) {
-      settle({});
-      return null;
+      networkSettled = true;
+      return await savedOrEmpty(savedP, settle);
     }
     const j = (await r.json()) as DafViewPayload;
+    networkSettled = true;
     settle(j.pieces ?? {});
+    // Keep only finished dafs: a half-built daf saved here would hide the
+    // pieces still being generated.
+    if (j.complete && !j.aiUnavailable) void writeSaved(key, j);
     // An incomplete view carrying the AI-paused sentinel raises the shared
     // banner — so a reader who is mid-poll (already told `generating: true`)
     // still learns AI is down instead of spinning silently.
     noteAiResponse(j);
     return j;
   } catch {
-    settle({});
-    return null;
+    networkSettled = true;
+    return await savedOrEmpty(savedP, settle);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The server could not be reached: show the saved copy if there is one and
+ *  report it as complete, so no generation is started over a failed fetch. */
+async function savedOrEmpty(
+  savedP: Promise<{ value: DafViewPayload } | null>,
+  settle: (pieces: Record<string, DafViewPiece>) => void,
+): Promise<DafViewPayload | null> {
+  const saved = await savedP;
+  if (!saved) {
+    settle({});
+    return null;
+  }
+  settle(saved.value.pieces ?? {});
+  return { ...saved.value, complete: true };
 }
 
 /**
@@ -169,7 +270,7 @@ async function fetchViewOnce(
 export function ensureDafView(
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<DafViewPayload | null> {
   const key = dafKey(tractate, page, lang);
   const v = view();
@@ -197,22 +298,28 @@ function sleep(ms: number): Promise<void> {
 export async function openDafView(
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<void> {
   const key = dafKey(tractate, page, lang);
+  const opening = ++latestOpening;
+  const isCurrent = () => latestOpening === opening && latestKey === key;
+  setGenKey(null);
   const first = await loadDafView(tractate, page, lang);
-  if (latestKey !== key) return; // navigated away mid-load
-  if (!first || first.complete) return; // warm (or load failed → cards fetch as today)
+  if (!isCurrent()) return; // navigated away mid-load
+  if (isSavedOnlyReader() || !first || first.complete) return; // warm (or load failed → cards fetch as today)
 
   // Optimistically enter view-driven BEFORE the async trigger resolves, so the
   // prefetcher (firing around now) sees it and suppresses its fan-out.
   setGenKey(key);
   let triggered = false;
+  const triggerController = new AbortController();
+  const triggerTimer = setTimeout(() => triggerController.abort(), 15000);
   try {
     const r = await fetch(
       `/api/daf-generate/${encodeURIComponent(tractate)}/${page}?lang=${lang}`,
       {
         method: 'POST',
+        signal: triggerController.signal,
       },
     );
     // Parse the body even on a non-2xx: a refused trigger carries the AI-paused
@@ -221,14 +328,16 @@ export async function openDafView(
     // the cards' /api/run fallback.
     const resp = (await r.json().catch(() => null)) as { generating?: boolean } | null;
     if (resp) noteAiResponse(resp);
-    triggered = !!resp?.generating;
+    triggered = r.ok && !!resp?.generating;
   } catch {
     triggered = false;
+  } finally {
+    clearTimeout(triggerTimer);
   }
-  if (!triggered) {
+  if (!triggered || !isCurrent()) {
     // Couldn't kick generation (paused/error/network) — leave view-driven so the
     // cards fall back to their own /api/run exactly as before.
-    if (genKey() === key) setGenKey(null);
+    if (latestOpening === opening) setGenKey(null);
     return;
   }
 
@@ -241,9 +350,9 @@ export async function openDafView(
     let stalls = 0;
     while (Date.now() < deadline) {
       await sleep(POLL_MS);
-      if (latestKey !== key) return; // navigated away
+      if (!isCurrent()) return; // navigated away
       const payload = await fetchViewOnce(key, tractate, page, lang);
-      if (latestKey !== key) return;
+      if (!isCurrent()) return;
       if (payload?.complete) return; // fully generated
       // AI spending went unavailable mid-generation — the cold pieces can't
       // fill, so stop polling (fetchViewOnce already raised the banner) and let
@@ -259,7 +368,7 @@ export async function openDafView(
       if (stalls >= STALL_LIMIT) return; // stuck → drop view-driven, cards fetch
     }
   } finally {
-    if (genKey() === key) setGenKey(null);
+    if (latestOpening === opening) setGenKey(null);
   }
 }
 
@@ -276,7 +385,7 @@ export async function dafViewHas(
   instance: unknown,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<boolean> {
   const v = view();
   if (!v || v.key !== dafKey(tractate, page, lang)) return false;
@@ -296,6 +405,10 @@ export function synthRunResult(piece: DafViewPiece): RunResult {
     total_ms: 0,
     cache_hit: true,
     deps_resolved: piece.deps_resolved,
+    anchors_resolved: piece.anchors_resolved,
+    stand_in: piece.stand_in,
+    stale: piece.stale,
+    refreshing: piece.refreshing,
   };
 }
 
@@ -309,7 +422,7 @@ export function dafViewWholeDafResult(
   producerId: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): RunResult | undefined {
   const v = view();
   if (!v || v.key !== dafKey(tractate, page, lang)) return undefined;
@@ -320,7 +433,7 @@ export function dafViewWholeDafResult(
 /** True once the view has loaded for THIS daf+lang (reactive: reads the view
  *  signal). Per-instance card priming gates on this — only worth computing the
  *  instanceId hash + checking the view when a hit is actually possible. */
-export function dafViewLoaded(tractate: string, page: string, lang: 'en' | 'he'): boolean {
+export function dafViewLoaded(tractate: string, page: string, lang: ContentLang): boolean {
   const v = view();
   return !!v && v.key === dafKey(tractate, page, lang);
 }
@@ -337,10 +450,27 @@ export function dafViewPieceResult(
   instanceId: string,
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): RunResult | undefined {
   const v = view();
   if (!v || v.key !== dafKey(tractate, page, lang)) return undefined;
   const piece = v.pieces[`${producerId}::${instanceId}`];
   return piece ? synthRunResult(piece) : undefined;
+}
+
+/** Return every cached piece for a given producerId in the loaded view (both
+ *  whole-daf and per-instance `producerId::*` entries). */
+export function dafViewPiecesByProducer(
+  producerId: string,
+  tractate: string,
+  page: string,
+  lang: ContentLang,
+): DafViewPiece[] {
+  const v = view();
+  if (!v || v.key !== dafKey(tractate, page, lang)) return [];
+  const out: DafViewPiece[] = [];
+  for (const piece of Object.values(v.pieces)) {
+    if (piece.producerId === producerId) out.push(piece);
+  }
+  return out;
 }

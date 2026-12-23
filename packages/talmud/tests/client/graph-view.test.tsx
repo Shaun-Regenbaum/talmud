@@ -1,6 +1,6 @@
 import { GraphView } from '@corpus/ui/GraphView';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphLabels } from '../../src/client/graphLabels';
 import { setLang } from '../../src/client/i18n';
@@ -9,6 +9,7 @@ import { edges, graphs, groups } from '../fixtures/argument-graph';
 
 beforeEach(() => {
   setLang('en');
+  flush();
   HTMLElement.prototype.scrollIntoView = vi.fn();
   SVGElement.prototype.scrollIntoView = vi.fn();
   // jsdom has no top-layer dialog implementation. The browser check covers it.
@@ -133,6 +134,7 @@ describe('shared full-screen graph', () => {
     fireEvent.focus(line);
     fireEvent.keyDown(line, { key: ' ' });
     setCurrent(edges.map((edge) => ({ ...edge })));
+    flush();
     expect(line.isConnected).toBe(true);
     expect(line.getAttribute('aria-pressed')).toBe('true');
     const annotated = {
@@ -141,11 +143,13 @@ describe('shared full-screen graph', () => {
       label: groups.flatMap((g) => g.children ?? []).find((n) => n.id === edges[0].from)!.label,
     };
     setCurrent([annotated, ...edges.slice(1)]);
+    flush();
     expect(line.getAttribute('aria-label')).toContain(annotated.kindLabel);
     expect(container.querySelector('.ui-graph-connection-detail')?.textContent).toContain(
       annotated.label,
     );
     setCurrent(edges.slice(1));
+    flush();
     expect(container.querySelector('.ui-graph-connection-detail')).toBeNull();
     expect(
       [...container.querySelectorAll<HTMLElement>('.ui-graph-node-wrap')].every(
@@ -153,10 +157,13 @@ describe('shared full-screen graph', () => {
       ),
     ).toBe(true);
     setCurrent(edges);
+    flush();
     expect(container.querySelector('.ui-graph-connection-detail')).toBeNull();
     fireEvent.click(container.querySelector(`[data-graph-edge="${edges[0].id}"]`)!);
     setCurrentGroups([]);
+    flush();
     setCurrentGroups(groups);
+    flush();
     expect(container.querySelector('.ui-graph-connection-detail')).toBeNull();
   });
 

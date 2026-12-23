@@ -2,7 +2,7 @@
 
 **A daf-first study reader that covers the Vilna page in smart, source-aware notes.**
 
-[Open the reader](https://talmud.dev) · [Take the guided tour](https://talmud.dev/#tutorial) · [See how it works](https://talmud.dev/#howitworks) · [About the project](https://talmud.dev/#about)
+[Open the reader](https://talmud.dev) · [Take the guided tour](https://talmud.dev/tutorial) · [See how it works](https://talmud.dev/howitworks) · [About the project](https://talmud.dev/about)
 
 [![Release](https://github.com/Shaun-Regenbaum/talmud/actions/workflows/release.yml/badge.svg?branch=staging)](https://github.com/Shaun-Regenbaum/talmud/actions/workflows/release.yml)
 
@@ -10,7 +10,7 @@
 
 Talmud.dev keeps the daf at the center of study. It layers explanations and connections onto the text at the place where they belong, and every note says where it came from, how it was made, and how precisely it was placed. When the system cannot place a note confidently, it leaves it on the whole daf rather than guess.
 
-It started in 2019 as a Georgia Tech digital-humanities project by Shaun Regenbaum and Dan Jutan. Their layout library, [daf-renderer](https://github.com/TalmudLab/daf-renderer), is still underneath. The rest of the story is on the [About page](https://talmud.dev/#about).
+It started in 2019 as a Georgia Tech digital-humanities project by Shaun Regenbaum and Dan Jutan. Their layout library, [daf-renderer](https://github.com/TalmudLab/daf-renderer), is still underneath. The rest of the story is on the [About page](https://talmud.dev/about).
 
 ## What it does
 
@@ -82,4 +82,4 @@ Changes merge into `staging` first and deploy to staging.talmud.dev for review. 
 
 ## Sources and license
 
-The code is MIT licensed (see [LICENSE](LICENSE)). The texts and study material the readers show stay under their own terms: Sefaria for the text and commentary links, HebrewBooks for the printed-page typography, Kollel Iyun HaDaf for per-daf study aids. The full credits are on the [About page](https://talmud.dev/#about/credits). Conduct and security reporting: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md).
+The code is MIT licensed (see [LICENSE](LICENSE)). The texts and study material the readers show stay under their own terms: Sefaria for the text and commentary links, HebrewBooks for the printed-page typography, Kollel Iyun HaDaf for per-daf study aids. The full credits are on the [About page](https://talmud.dev/about/credits). Conduct and security reporting: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md).

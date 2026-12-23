@@ -1,4 +1,5 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+
 /** Reference and title shared by chapter and portion overviews. Text stays with the caller. */
 export function StudyOverview(props: {
   reference: string;

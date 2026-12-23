@@ -7,9 +7,11 @@
  * an LLM call only when a dev opens a narrative section.
  */
 
-import { createEffect, createResource, createSignal, For, type JSX, Show } from 'solid-js';
-import { finishDisplayText } from './displayText';
-import { lang } from './i18n';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, Show } from 'solid-js';
+import { lang, t } from './i18n';
+import { proseText } from './prose';
 import { runProducer } from './runProducer';
 
 interface Actor {
@@ -80,12 +82,13 @@ export default function ArgumentNarrative(props: {
   // card kind, not the section), so reset the active beat + clear any daf
   // highlight when the section changes — otherwise the previous section's beat
   // selection bleeds into the next one.
-  createEffect(() => {
-    void props.section.startSegIdx;
-    void props.section.endSegIdx;
-    setActiveBeat(null);
-    props.onHighlight?.(null);
-  });
+  createEffect(
+    () => [props.section.startSegIdx, props.section.endSegIdx],
+    () => {
+      setActiveBeat(null);
+      props.onHighlight?.(null);
+    },
+  );
 
   return (
     <div style={{ 'margin-top': '0.6rem' }}>
@@ -118,7 +121,7 @@ export default function ArgumentNarrative(props: {
       </div>
 
       <Show when={data.loading}>
-        <div style={{ color: '#999', 'font-size': '0.8rem' }}>Composing the story…</div>
+        <div style={{ color: '#999', 'font-size': '0.8rem' }}>{t('narrative.composing')}</div>
       </Show>
       <Show when={data.error}>
         <div style={{ color: '#9a6a2a', 'font-size': '0.78rem' }}>
@@ -138,7 +141,7 @@ export default function ArgumentNarrative(props: {
                   'margin-bottom': '0.6rem',
                 }}
               >
-                {finishDisplayText(d().summary, { english: lang() === 'en' })}
+                {proseText(d().summary)}
               </div>
             </Show>
 
@@ -161,9 +164,9 @@ export default function ArgumentNarrative(props: {
                         border: `1px solid ${ROLE_COLOR[a.role] ?? '#ccc'}`,
                         color: ROLE_COLOR[a.role] ?? '#666',
                       }}
-                      title={finishDisplayText(a.role, { english: lang() === 'en' })}
+                      title={proseText(a.role)}
                     >
-                      {finishDisplayText(a.name, { english: lang() === 'en' })}
+                      {proseText(a.name)}
                     </span>
                   )}
                 </For>
@@ -212,7 +215,7 @@ export default function ArgumentNarrative(props: {
                         }}
                         // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the beat stays an li in the DOM so the ol keeps valid children; a nested button would change the reader layout
                         role="button"
-                        tabIndex={0}
+                        tabindex={0}
                         title={anchored() ? 'Highlight this beat on the daf' : undefined}
                         style={{
                           'font-size': '0.82rem',
@@ -254,10 +257,10 @@ export default function ArgumentNarrative(props: {
                         <span>
                           <Show when={b.actor}>
                             <span style={{ 'font-weight': 600, color: '#222' }}>
-                              {finishDisplayText(b.actor, { english: lang() === 'en' })}:{' '}
+                              {proseText(b.actor)}:{' '}
                             </span>
                           </Show>
-                          {finishDisplayText(b.action, { english: lang() === 'en' })}
+                          {proseText(b.action)}
                         </span>
                       </li>
                     );

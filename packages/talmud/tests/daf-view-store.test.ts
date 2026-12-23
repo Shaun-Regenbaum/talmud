@@ -186,6 +186,21 @@ describe('ensureDafView', () => {
 // A slow load for a daf the reader already left must never overwrite the view of
 // the daf now on screen (the user navigates while a fetch is in flight).
 describe('loadDafView latest-key guard', () => {
+  it('restores A as current when returning while its first load is in flight', async () => {
+    const resolvers: Array<(response: Response) => void> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((resolve) => resolvers.push(resolve))),
+    );
+    const firstA = loadDafView('Berakhot', '13a', 'en');
+    const b = loadDafView('Berakhot', '13b', 'en');
+    const secondA = loadDafView('Berakhot', '13a', 'en');
+    expect(firstA).toBe(secondA);
+    resolvers[0](Response.json({ complete: true, pieces: {} }));
+    resolvers[1](Response.json({ complete: true, pieces: {} }));
+    await Promise.all([firstA, b, secondA]);
+    expect(dafViewLoaded('Berakhot', '13a', 'en')).toBe(true);
+  });
   it('a stale load resolving LAST does not clobber the current daf', async () => {
     const resolvers: Record<string, (r: Response) => void> = {};
     vi.stubGlobal(
@@ -328,6 +343,39 @@ describe('client lookups agree with the server pieceKey format', () => {
 // view-driven mode ALWAYS releases — on completion, generate-failure, a stall,
 // or navigation — so cards can never be stuck waiting forever.
 describe('openDafView (cold-path, view-driven)', () => {
+  it('an older same-daf trigger timeout cannot release the newer opening', async () => {
+    vi.useFakeTimers();
+    try {
+      let triggers = 0;
+      let finishNew: (response: Response) => void = () => {};
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string, init?: RequestInit) => {
+          if (!url.includes('/api/daf-generate'))
+            return Promise.resolve(Response.json({ complete: false, pieces: {} }));
+          return new Promise<Response>((resolve, reject) => {
+            if (++triggers === 2) finishNew = resolve;
+            init?.signal?.addEventListener(
+              'abort',
+              () => reject(new DOMException('Aborted', 'AbortError')),
+              { once: true },
+            );
+          });
+        }),
+      );
+      const old = openDafView('Berakhot', '14a', 'en');
+      await vi.advanceTimersByTimeAsync(1000);
+      const newer = openDafView('Berakhot', '14a', 'en');
+      await vi.advanceTimersByTimeAsync(14001);
+      await old;
+      expect(isViewDriven('Berakhot', '14a', 'en')).toBe(true);
+      finishNew(Response.json({ generating: false }));
+      await newer;
+      expect(isViewDriven('Berakhot', '14a', 'en')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   // Route fetches by URL so one stub serves daf-view + daf-generate.
   function routeFetch(opts: {
     generate: { generating: boolean } & Record<string, unknown>;
@@ -373,6 +421,35 @@ describe('openDafView (cold-path, view-driven)', () => {
       await vi.advanceTimersByTimeAsync(9000); // drive one poll → complete
       await p;
       expect(isViewDriven('Cold', '3a', 'en')).toBe(false); // released
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('releases view-driven if the generation POST never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string, init?: RequestInit) => {
+          if (url.includes('/api/daf-generate')) {
+            return new Promise<Response>((_resolve, reject) => {
+              init?.signal?.addEventListener(
+                'abort',
+                () => reject(new DOMException('Aborted', 'AbortError')),
+                { once: true },
+              );
+            });
+          }
+          return Promise.resolve(Response.json({ complete: false, cached: 0, pieces: {} }));
+        }),
+      );
+      const pending = openDafView('Berakhot', '12a', 'en');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(isViewDriven('Berakhot', '12a', 'en')).toBe(true);
+      await vi.advanceTimersByTimeAsync(15000);
+      await pending;
+      expect(isViewDriven('Berakhot', '12a', 'en')).toBe(false);
     } finally {
       vi.useRealTimers();
     }

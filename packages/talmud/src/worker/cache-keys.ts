@@ -16,6 +16,7 @@
  */
 
 import { slugDaf, slugTractate } from '@corpus/core/cache/keys';
+import { type ContentLang, langKeySeg } from '@corpus/core/cache/lang';
 
 export {
   instanceIdOf,
@@ -61,6 +62,10 @@ export function keyForCommentaries(tractate: string, page: string): string {
 // "Bava Kamma" is part of the key as-is). Do NOT normalise them or every cached
 // daf cold-misses and re-fetches.
 export function keyForHebrewBooks(tractate: string, page: string): string {
+  // v3 for Shekalim only: its v2 entries lack the commentaries (HebrewBooks
+  // blocks 9 and 10, read since). Every other tractate keeps v2, so nothing
+  // else has to be fetched again.
+  if (tractate === 'Shekalim') return `hb:v3:${tractate}:${page}`;
   return `hb:v2:${tractate}:${page}`;
 }
 export function keyForSefariaBundle(tractate: string, page: string): string {
@@ -131,7 +136,7 @@ export function keyForDafIndex(
   page: string,
   producerId: string,
   instanceToken: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): string {
   return `dafidx:v1:${slugDaf(tractate, page)}:${producerId}:${instanceToken}:${lang}`;
 }
@@ -144,7 +149,7 @@ export function prefixForDafIndex(tractate: string, page: string): string {
  *  instead of probing): a daf with only scattered fresh-write entries but no
  *  completed backfill has no sentinel, so it still takes the probe path. Kept in
  *  a SEPARATE namespace so it doesn't appear under `prefixForDafIndex`. */
-export function keyForDafIndexDone(tractate: string, page: string, lang: 'en' | 'he'): string {
+export function keyForDafIndexDone(tractate: string, page: string, lang: ContentLang): string {
   // v2: the backfill now also indexes the per-section `argument` facets, so a v1
   // "complete" is stale. Bumping forces one re-backfill per daf (off the request
   // path) that adds the argument entries, then writes v2.
@@ -226,28 +231,28 @@ export function keyForTranslate(
   page: string,
   word: string,
   ctxHash: string,
-  lang: 'en' | 'he' = 'en',
+  lang: ContentLang = 'en',
 ): string {
-  return `translate:v3:${tractate}:${page}:${word}${ctxHash}${lang === 'he' ? ':he' : ''}`;
+  return `translate:v3:${tractate}:${page}:${word}${ctxHash}${langKeySeg(lang)}`;
 }
 
-/** A hebraised English string, keyed by a content hash. */
-export function keyForHebraize(hash: string): string {
-  return `hebraize:v2:${hash}`;
+/** The language, borrowed-from language and shoresh of one tapped word in its
+ *  sentence (`ctxHash` is the same context hash the translation uses). No
+ *  language part: the answer is the same whatever language the reader uses. */
+export function keyForWordInfo(
+  tractate: string,
+  page: string,
+  word: string,
+  ctxHash: string,
+): string {
+  return `word-info:v1:${tractate}:${page}:${word}${ctxHash}`;
 }
 
-/** An English paragraph after the bilingual house rule (Hebrew once, on first
- *  mention), keyed by a content hash of the paragraph as generated. Bump the
- *  version when the Jev questions or applyBilingual change what comes out. */
-export function keyForBilingual(hash: string): string {
-  return `bilingual:v3:${hash}`;
-}
-
-/** A page's bilingual glossary: the name/term pairs (English + Hebrew) its
- *  saved prose pins down, used to give every paragraph on the page the same
- *  Hebrew on first mention. */
-export function keyForBilingualGlossary(tractate: string, page: string): string {
-  return `bilingual-glossary:v2:${tractate}:${page}`;
+/** Sefaria's dictionary entries for a word as the lines sent to the model for
+ *  the word's language and shoresh. Beside `lexicon:<word>`, which keeps only
+ *  the definitions the translation uses. */
+export function keyForLexiconNotes(word: string): string {
+  return `lexicon-notes:v1:${word}`;
 }
 
 /** A rabbi's global bio enrichment, keyed by slug alone. */

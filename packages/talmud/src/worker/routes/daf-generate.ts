@@ -10,10 +10,12 @@
  * tests/worker-route-table.test.ts pins it.
  */
 
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import { aiUnavailableMessage } from '@corpus/core/llm/ai-status';
 import { checkBudget } from '@corpus/core/llm/budget';
 import type { Hono } from 'hono';
 import { isValidAmud } from '../../lib/sefref/amudim';
+import { notesRefusal } from '../../lib/yerushalmi-trial';
 import { resolveAiDown } from '../ai-credits';
 import { dafGenerationFollowUp } from '../follow-up';
 import { isTrustedRequest, pausedAiFields, pauseErrorMessage } from '../request-guards';
@@ -40,7 +42,7 @@ export async function startDafGeneration(
   c: { env: Bindings },
   tractate: string,
   page: string,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): Promise<DafGenerateOutcome> {
   const wf = c.env.DAF_WARM_WORKFLOW;
   // A page outside the tractate's real extent (e.g. Megillah 32b — Megillah
@@ -50,6 +52,9 @@ export async function startDafGeneration(
   if (!isValidAmud(tractate, page)) {
     return { status: 404, body: { generating: false, error: `unknown daf: ${tractate} ${page}` } };
   }
+  // The Yerushalmi trial writes notes on staging only, and only for its pages.
+  const refusal = notesRefusal(tractate, page);
+  if (refusal) return { status: 404, body: { generating: false, error: refusal } };
   const gate = await checkBudget(c.env, { custom: false });
   if (!gate.ok) {
     return {
@@ -124,7 +129,9 @@ export function registerDafGenerateRoutes(app: Hono<{ Bindings: Bindings }>): vo
     if (!wf) return c.json({ error: 'DAF_WARM_WORKFLOW binding not available' }, 503);
     const tractate = c.req.param('tractate');
     const page = c.req.param('page');
-    const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+    const lang: ContentLang = parseLang(c.req.query('lang'));
+    const refusal = notesRefusal(tractate, page);
+    if (refusal) return c.json({ error: refusal }, 404);
     const instance = await wf.create({ params: { tractate, page, lang } });
     return c.json({ ok: true, id: instance.id, tractate, page, lang });
   });
@@ -132,7 +139,7 @@ export function registerDafGenerateRoutes(app: Hono<{ Bindings: Bindings }>): vo
   app.post('/api/daf-generate/:tractate/:page', async (c) => {
     const tractate = c.req.param('tractate');
     const page = c.req.param('page');
-    const lang: 'en' | 'he' = c.req.query('lang') === 'he' ? 'he' : 'en';
+    const lang: ContentLang = parseLang(c.req.query('lang'));
     const out = await startDafGeneration(c, tractate, page, lang);
     return c.json(out.body, out.status);
   });

@@ -1,8 +1,10 @@
 /**
  * The usage dashboard and the bug-report intake behind it.
  *
- * POST /api/report takes a reader's bug report; the dashboard's backlog
- * section lists the reports and POST /api/admin/report-dismiss checks one off.
+ * POST /api/report takes a reader's bug report. The owner reads them with
+ * GET /api/admin/reports and checks one off with POST /api/admin/report-dismiss,
+ * both only through talmud.dev's MCP with the studio secret (isOwnerViaMcp).
+ * No dashboard section carries them.
  * GET /api/usage returns the whole dashboard payload and GET /api/usage/<section>
  * returns one card's worth, from the same builders. GET /api/shas-cost,
  * GET /api/worker-health and GET /api/usage/daf/:tractate/:page round it out.
@@ -11,12 +13,14 @@
  * tests/worker-route-table.test.ts pins it.
  */
 
+import { recentModelCalls } from '@corpus/core/telemetry/billing';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { estimateShasCost } from '../../lib/shasCost';
 import { fetchGatewayCost } from '../aigw-analytics';
+import { attemptsToTelemetry } from '../billing-telemetry';
 import { readCachedCacheStats } from '../cache-stats';
-import { fetchZoneActivity } from '../cf-zone-analytics';
+import { fetchZoneActivity, type UsageSite, usageSite } from '../cf-zone-analytics';
 import { dafCostReport } from '../daf-cost';
 import { readJsonBody } from '../http-helpers';
 import { parseJSONAs } from '../kv-json';
@@ -24,6 +28,7 @@ import { opaqueListShape, recordListShape } from '../kv-shapes';
 import { readLintFailures } from '../lint-failures';
 import { applicationKeyHash, fetchOpenRouterCost } from '../openrouter-cost';
 import { RECENT_ERRORS_KEY, type RecentJobError } from '../recent-errors';
+import { isOwnerViaMcp } from '../request-guards';
 import { fetchSurfaceUsage } from '../surface-analytics';
 import type { TelemetryRecord } from '../telemetry';
 import type { Bindings, WaitUntilCtx } from '../types';
@@ -117,21 +122,25 @@ async function loadOpenRouterCostCached(
   c.executionCtx.waitUntil(cache.put(billingKey, JSON.stringify(fresh), { expirationTtl: 300 }));
   return fresh;
 }
+/** Talmud keeps the key it always had. Each other site gets its own, so one
+ *  site's traffic is never served as another's. */
+const siteKey = (base: string, site: UsageSite) => (site === 'talmud' ? base : `${base}:${site}`);
+
 async function loadActivityCached(
   c: UsageCtx,
   cache?: KVNamespace,
+  site: UsageSite = 'talmud',
 ): Promise<Awaited<ReturnType<typeof fetchZoneActivity>>> {
-  if (!cache) return fetchZoneActivity(c.env);
+  if (!cache) return fetchZoneActivity(c.env, 30, site);
+  const key = siteKey('zone-activity:v1', site);
   const hit = parseJSONAs<Awaited<ReturnType<typeof fetchZoneActivity>>>(
-    await cache.get('zone-activity:v1'),
+    await cache.get(key),
     analyticsResultShape,
-    'zone-activity:v1',
+    key,
   );
   if (hit) return hit;
-  const fresh = await fetchZoneActivity(c.env);
-  c.executionCtx.waitUntil(
-    cache.put('zone-activity:v1', JSON.stringify(fresh), { expirationTtl: 300 }),
-  );
+  const fresh = await fetchZoneActivity(c.env, 30, site);
+  c.executionCtx.waitUntil(cache.put(key, JSON.stringify(fresh), { expirationTtl: 300 }));
   return fresh;
 }
 
@@ -164,8 +173,14 @@ function rollupTelemetry(rows: TelemetryRecord[]): TelemetryRollup {
 
 async function buildTelemetrySection(cache?: KVNamespace) {
   const telRaw = cache ? await cache.get('telemetry:v1:recent') : null;
-  const telemetry =
-    parseJSONAs<TelemetryRecord[]>(telRaw, recordListShape, 'telemetry:v1:recent') ?? [];
+  return telemetrySection(
+    parseJSONAs<TelemetryRecord[]>(telRaw, recordListShape, 'telemetry:v1:recent') ?? [],
+  );
+}
+
+/** The Health tab's numbers from a list of records, oldest first. Talmud's
+ *  come from its request log, Tanach's from its calls to the model. */
+export function telemetrySection(telemetry: TelemetryRecord[]) {
   // Group dynamically over whatever endpoint/mark/enrichment values appear, so
   // the dashboard stays correct without code changes as new producers record.
   const group = (
@@ -234,8 +249,8 @@ async function buildCostSection(c: UsageCtx, cache?: KVNamespace) {
   };
 }
 
-async function buildActivitySection(c: UsageCtx, cache?: KVNamespace) {
-  return loadActivityCached(c, cache);
+async function buildActivitySection(c: UsageCtx, cache?: KVNamespace, site: UsageSite = 'talmud') {
+  return { ...(await loadActivityCached(c, cache, site)), site };
 }
 
 const REPORTS_DISMISSED_KEY = 'reports:v1:dismissed';
@@ -250,27 +265,56 @@ async function buildBacklogSection(cache?: KVNamespace) {
       console.error('[usage/backlog] registry scan failed:', err);
       return empty;
     });
-  const [rabbis, places, concepts, repRaw, disRaw] = await Promise.all([
+  const [rabbis, places, concepts] = await Promise.all([
     cache ? guarded(listUnknownRabbis(cache)) : empty,
     cache ? guarded(listObservedPlaces(cache)) : empty,
     cache ? guarded(listObservedConcepts(cache)) : empty,
-    cache ? cache.get('reports:v1:recent') : null,
-    cache ? cache.get(REPORTS_DISMISSED_KEY) : null,
   ]);
-  // Bug reports, split into active vs. checked-off ("done"). The dismissed set
-  // is a list of report timestamps (a report's `ts` is its id).
-  // recordListShape here, unlike the append path: the two filters below read
-  // `r.ts` off each report, so a member that is not an object would throw.
-  const allReports = [
+  return { rabbis, places, concepts };
+}
+
+/** The reader bug reports, newest first, split into active and checked off
+ *  ("done"). The dismissed set is a list of report timestamps (a report's `ts`
+ *  is its id). recordListShape here, unlike the append path: the two filters
+ *  below read `r.ts` off each report, so a member that is not an object would
+ *  throw. */
+async function readReports(cache: KVNamespace) {
+  const [repRaw, disRaw] = await Promise.all([
+    cache.get('reports:v1:recent'),
+    cache.get(REPORTS_DISMISSED_KEY),
+  ]);
+  const all = [
     ...(parseJSONAs<BugReport[]>(repRaw, recordListShape, 'reports:v1:recent') ?? []),
   ].reverse();
   const dismissed = parseJSONAs<number[]>(disRaw, dismissedShape, REPORTS_DISMISSED_KEY) ?? [];
   const dset = new Set(dismissed);
-  const reports = {
-    active: allReports.filter((r) => !dset.has(r.ts)),
-    done: allReports.filter((r) => dset.has(r.ts)),
+  return {
+    active: all.filter((r) => !dset.has(r.ts)),
+    done: all.filter((r) => dset.has(r.ts)),
   };
-  return { rabbis, places, concepts, reports };
+}
+
+/**
+ * Reader bug reports carry each sender's words, the page they were on, their
+ * country and their browser. They are no longer part of any dashboard payload,
+ * but a section cached by an earlier build may still hold them (the backlog
+ * section's `reports`, or the combined /api/usage payload's `reports` and
+ * `unknowns.reports`) until it expires. This takes them out on the way out, so
+ * no cached copy can hand them to anyone.
+ */
+export function withoutReports(body: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(body)) {
+    if (k === 'reports' || k === 'reportsLocked') continue;
+    if (k === 'unknowns' && v && typeof v === 'object' && !Array.isArray(v)) {
+      out[k] = Object.fromEntries(
+        Object.entries(v).filter(([uk]) => uk !== 'reports' && uk !== 'reportsLocked'),
+      );
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
 }
 
 async function buildHealthSection(cache?: KVNamespace) {
@@ -289,6 +333,8 @@ async function buildHealthSection(cache?: KVNamespace) {
  * cached value instantly; once past `freshMs` it refreshes in the background
  * (a best-effort lock collapses concurrent rebuilds). A true cold miss builds
  * synchronously. `build` returns the section data; this stamps `generatedAt`.
+ * `view`, when given, shapes what this caller is sent; the cache always keeps
+ * the full value.
  */
 async function serveUsageSection<T>(
   c: { env: Bindings; executionCtx: WaitUntilCtx; json: (v: unknown) => Response },
@@ -296,7 +342,9 @@ async function serveUsageSection<T>(
   key: string,
   freshMs: number,
   build: () => Promise<T>,
+  view?: (body: Record<string, unknown>) => unknown,
 ): Promise<Response> {
+  const send = (body: Record<string, unknown>) => c.json(view ? view(body) : body);
   if (cache) {
     const cachedRaw = await cache.get(key);
     if (cachedRaw) {
@@ -327,13 +375,13 @@ async function serveUsageSection<T>(
             );
           }
         }
-        return c.json(parsed);
+        return send(parsed);
       }
     }
   }
   const data = { ...(await build()), generatedAt: new Date().toISOString() };
   if (cache) c.executionCtx.waitUntil(cache.put(key, JSON.stringify(data), { expirationTtl: 600 }));
-  return c.json(data);
+  return send(data);
 }
 
 export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
@@ -378,7 +426,12 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
         console.warn('[report] KV write failed:', String(err));
       }
     }
-    console.warn('[bug-report]', JSON.stringify(rec));
+    // Not the report itself: Workers logs are another place it could be read,
+    // and reports are read only through talmud.dev's MCP.
+    console.warn(
+      '[bug-report]',
+      JSON.stringify({ ts: rec.ts, tractate, page, chars: description.length }),
+    );
     return c.json({ ok: true });
   });
 
@@ -401,7 +454,6 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
         unknowns: backlog,
         jobErrors: health.jobErrors,
         lintFailures: health.lintFailures,
-        reports: backlog.reports.active, // back-compat: the legacy combined payload
       };
     };
     return serveUsageSection(
@@ -410,6 +462,7 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       `usage-payload:v2:${await applicationKeyHash(c.env.OPENROUTER_API_KEY ?? '')}`,
       30_000,
       build,
+      withoutReports,
     );
   });
 
@@ -463,19 +516,46 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       };
     });
   });
-  app.get('/api/usage/telemetry', (c) =>
-    serveUsageSection(c, c.env.CACHE, 'usage-telemetry:v1', 30_000, () =>
-      buildTelemetrySection(c.env.CACHE),
-    ),
-  );
-  app.get('/api/usage/activity', (c) =>
-    serveUsageSection(c, c.env.CACHE, 'usage-activity:v1', 60_000, () =>
-      buildActivitySection(c, c.env.CACHE),
-    ),
-  );
+  // `?site=tanach` answers from Tanach's newest calls to the model, in the
+  // billing database (see billing-telemetry.ts). Every answer names its site, so the
+  // page can refuse one from a server that does not know about sites.
+  app.get('/api/usage/telemetry', (c) => {
+    const site = usageSite(c.req.query('site'));
+    if (site === 'talmud') {
+      return serveUsageSection(c, c.env.CACHE, 'usage-telemetry:v1', 30_000, async () => ({
+        ...(await buildTelemetrySection(c.env.CACHE)),
+        site,
+      }));
+    }
+    const db = c.env.BILLING_DB;
+    if (!db) return c.json({ error: 'Billing ledger unavailable' }, 503);
+    return serveUsageSection(
+      c,
+      c.env.CACHE,
+      siteKey('usage-telemetry:v1', site),
+      30_000,
+      async () => ({
+        ...telemetrySection(attemptsToTelemetry(await recentModelCalls(db, site))),
+        site,
+      }),
+    );
+  });
+  // `?site=tanach` answers for tanach.dev's zone. The analytics page's site
+  // switch sends it; with no site this is Talmud's traffic, as before.
+  app.get('/api/usage/activity', (c) => {
+    const site = usageSite(c.req.query('site'));
+    return serveUsageSection(c, c.env.CACHE, siteKey('usage-activity:v1', site), 60_000, () =>
+      buildActivitySection(c, c.env.CACHE, site),
+    );
+  });
   app.get('/api/usage/backlog', (c) =>
-    serveUsageSection(c, c.env.CACHE, 'usage-backlog:v1', 60_000, () =>
-      buildBacklogSection(c.env.CACHE),
+    serveUsageSection(
+      c,
+      c.env.CACHE,
+      'usage-backlog:v1',
+      60_000,
+      () => buildBacklogSection(c.env.CACHE),
+      withoutReports,
     ),
   );
   app.get('/api/usage/health', (c) =>
@@ -506,10 +586,29 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
     return c.json({ ...reader, generator });
   });
 
+  // Reader bug reports. Owner only, and only through talmud.dev's MCP: a
+  // direct request is refused even with the secret, so the reports never reach
+  // a browser. Neither route may use c.executionCtx: the MCP bridge calls the
+  // app without one.
+  //
+  // Staging refuses both. Its storage falls back to production's for any key
+  // it lacks, so on staging these would read production's reports with
+  // staging's secret, and a check-off would land only in staging.
+  const ownerOnly = { error: 'owner only: use talmud.dev/mcp with the studio secret' };
+  const onStaging = { error: 'reader reports are read on production: talmud.dev/mcp' };
+  app.get('/api/admin/reports', async (c) => {
+    if (c.env.APP_ENV === 'staging') return c.json(onStaging, 403);
+    if (!isOwnerViaMcp(c)) return c.json(ownerOnly, 403);
+    const cache = c.env.CACHE;
+    if (!cache) return c.json({ error: 'no cache binding' }, 503);
+    return c.json(await readReports(cache));
+  });
+
   // Check off / restore a bug report (by its timestamp id). Toggles membership in
-  // the dismissed set; the backlog payload splits reports into active vs. done
-  // from it. Open + reversible — it's dev triage, not destructive.
+  // the dismissed set, which GET /api/admin/reports splits active vs. done by.
   app.post('/api/admin/report-dismiss', async (c) => {
+    if (c.env.APP_ENV === 'staging') return c.json(onStaging, 403);
+    if (!isOwnerViaMcp(c)) return c.json(ownerOnly, 403);
     const cache = c.env.CACHE;
     if (!cache) return c.json({ error: 'no cache binding' }, 503);
     let body: { ts?: number; done?: boolean };
@@ -519,13 +618,22 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
       return c.json({ error: 'bad JSON body' }, 400);
     }
     if (typeof body.ts !== 'number') return c.json({ error: 'ts (number) required' }, 400);
-    const dismissed =
-      parseJSONAs<number[]>(
-        await cache.get(REPORTS_DISMISSED_KEY),
-        dismissedShape,
-        REPORTS_DISMISSED_KEY,
-      ) ?? [];
-    const set = new Set(dismissed);
+    // Only the id of a report that exists is accepted, so the stored list can
+    // never grow past the reports buffer, even from a caller with the secret.
+    const [repRaw, disRaw] = await Promise.all([
+      cache.get('reports:v1:recent'),
+      cache.get(REPORTS_DISMISSED_KEY),
+    ]);
+    const known = new Set(
+      (parseJSONAs<BugReport[]>(repRaw, opaqueListShape, 'reports:v1:recent') ?? [])
+        .map((r) => (r as { ts?: unknown } | null)?.ts)
+        .filter((ts): ts is number => typeof ts === 'number'),
+    );
+    if (!known.has(body.ts)) return c.json({ error: 'no report with that ts' }, 404);
+    const dismissed = parseJSONAs<number[]>(disRaw, dismissedShape, REPORTS_DISMISSED_KEY) ?? [];
+    // Ids of reports that have since rolled out of the buffer are dropped here,
+    // so the list can never hold more than the buffer does.
+    const set = new Set(dismissed.filter((ts) => known.has(ts)));
     if (body.done === false) set.delete(body.ts);
     else set.add(body.ts);
     // Match the reports ring buffer's own 365-day TTL so a done report can't
@@ -533,17 +641,6 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
     await cache.put(REPORTS_DISMISSED_KEY, JSON.stringify([...set]), {
       expirationTtl: 60 * 60 * 24 * 365,
     });
-    // Invalidate the cached backlog payload AND the legacy combined /api/usage
-    // payload (which also carries reports) so the next load reflects the change.
-    // The client also updates optimistically.
-    c.executionCtx.waitUntil(
-      Promise.all([
-        cache.delete('usage-backlog:v1').catch(() => {}),
-        applicationKeyHash(c.env.OPENROUTER_API_KEY ?? '')
-          .then((hash) => cache.delete(`usage-payload:v2:${hash}`))
-          .catch(() => {}),
-      ]),
-    );
     return c.json({ ok: true });
   });
 

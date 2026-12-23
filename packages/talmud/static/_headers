@@ -1,0 +1,28 @@
+# Response headers for the files the asset pipeline serves on its own: the page
+# shell, scripts, styles, fonts and pictures. Those requests never reach the
+# worker. Responses the worker builds (/api/*, /mcp, the home page) get the same
+# first four from packages/core/src/http/security-headers.ts. Keep the two lists
+# in step.
+#
+# The last header is a Content-Security-Policy in REPORT-ONLY mode. It blocks
+# nothing. The browser only writes a "[Report Only]" line in the console for
+# anything the policy would have refused, which is how to find out what an
+# enforcing policy must allow before turning one on.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+# Built scripts and styles have a fingerprint of their content in the file
+# name, so a changed file always has a new name. Browsers may keep them for a
+# year without asking again. Without this they were sent with max-age=0 and
+# re-checked on every visit.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Fonts keep the same name when they change, so browsers keep them for a day
+# and may use a saved copy for a week while they check for a new one.
+/fonts/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

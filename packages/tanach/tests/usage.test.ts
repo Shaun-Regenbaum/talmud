@@ -127,3 +127,27 @@ describe('usage ledger', () => {
     expect(summary.totals.calls).toBe(105);
   });
 });
+
+describe('per-perek fold', () => {
+  it('maps verse, note, chapter, parsha and word-lookup refs to one row each', async () => {
+    const { chapterKeyOf, foldByChapter, WORD_LOOKUPS_KEY } = await import('../src/worker/usage');
+    expect(chapterKeyOf('Genesis 38')).toBe('Genesis 38');
+    expect(chapterKeyOf('Genesis 38:14')).toBe('Genesis 38');
+    expect(chapterKeyOf('Genesis 38:12-26')).toBe('Genesis 38');
+    expect(chapterKeyOf('I Samuel 3:4')).toBe('I Samuel 3');
+    expect(chapterKeyOf('Genesis 37:1-40:23')).toBe('Genesis 37:1-40:23');
+    expect(chapterKeyOf('בראשית')).toBe(WORD_LOOKUPS_KEY);
+
+    const kv = kvStub();
+    await recordUsage(kv, entry({ ref: 'Genesis 38', costUsd: 0.001 }));
+    await recordUsage(kv, entry({ ref: 'Genesis 38:14', costUsd: 0.002 }));
+    await recordUsage(kv, entry({ ref: 'Genesis 38:12-26', costUsd: 0.004 }));
+    await recordUsage(kv, entry({ ref: 'Genesis 39:1', costUsd: 0.008 }));
+    const folded = foldByChapter((await readUsage(kv)).summary);
+    expect(Object.keys(folded.byRef).sort()).toEqual(['Genesis 38', 'Genesis 39']);
+    expect(folded.byRef['Genesis 38'].costUsd).toBeCloseTo(0.007);
+    expect(folded.byRef['Genesis 38'].calls).toBe(3);
+    // spend is only regrouped, never changed
+    expect(folded.totals.costUsd).toBeCloseTo(0.015);
+  });
+});

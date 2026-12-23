@@ -57,12 +57,20 @@ STORES = {
 NEWEST = "SELECT id FROM sage_graph_revisions WHERE state='verified' ORDER BY created_at DESC, id DESC LIMIT 1"
 KINDS = v1.KINDS | {'source_reading_run'}
 # Every kind a store revision may hold, compact or checked; a contract 1 store refuses the checked ones.
+# Edges of machine readings that a second model checked (machine_edge_store.KINDS). A contract 2 store holds them too.
+EDGE_KINDS = {'machine_edge_release', 'machine_verified_edge'}
+# Which sage each name in a machine reading was placed on (machine_placement_store.KINDS). A contract 2 store holds them too.
+PLACEMENT_KINDS = {'machine_placement_release', 'machine_name_placement'}
 STORE_KINDS = KINDS | {'checked_reading', 'checked_person', 'checked_connection', 'checked_decision',
-                       'checked_coverage', 'checked_unit', 'checked_ownership'}
+                       'checked_coverage', 'checked_unit', 'checked_ownership'} | EDGE_KINDS | PLACEMENT_KINDS
+EDGE_FIELDS = {'parentRevision', 'description', 'sourceReadingStore', 'machineEdgeSelection', 'machineEdgeArtifact', 'records'}
+PLACEMENT_FIELDS = {'parentRevision', 'description', 'sourceReadingStore', 'machinePlacementSelection', 'machinePlacementArtifact', 'records'}
 CHANGE_FIELDS = {'parentRevision', 'description', 'sourceReadingStore', 'sourceReadingVersion', 'sourceReadingBundles',
                  'sourceReadingInputs', 'sourceReadingOwnership', 'legacyGraphRevision', 'records'}
 CHECKED_FIELDS = {'parentRevision', 'description', 'sourceReadingStore', 'checkedSelection', 'checkedRootApprovals',
                   'checkedBundles', 'sourceReadingOwnership', 'legacyGraphRevision', 'records'}
+MACHINE_FIELDS = {'parentRevision', 'description', 'sourceReadingStore', 'machineSelection', 'machineArtifacts',
+                  'sourceReadingOwnership', 'legacyGraphRevision', 'records'}
 UPGRADE_FIELDS = {'parentRevision', 'description', 'sourceReadingStoreUpgrade', 'records'}
 COLUMNS = 'record_id,kind,passage_id,ref,subject_id,object_id,authority,decision,payload_sha256,payload_json'
 
@@ -191,6 +199,38 @@ def validate_changes(changes, rows, parent, checked_selections=()):
             changes['sourceReadingOwnership'], changes['parentRevision'], changes['legacyGraphRevision'], existing)
         require(changes == expected, 'Checked store records differ from strict reconstruction')
         return block
+    if 'machineEdgeSelection' in changes:
+        import machine_edge_store
+        require(set(changes) == EDGE_FIELDS, 'A machine edge import cannot carry other changes')
+        require(changes['sourceReadingStore'] == block, 'Parent revision belongs to another source-reading store')
+        pin = digest(changes['machineEdgeSelection'])
+        require(pin in set(checked_selections), 'Machine edge release selection is not pinned by the caller')
+        expected = machine_edge_store.changes_for(block, changes['machineEdgeSelection'], pin, changes['machineEdgeArtifact'],
+                                                  changes['parentRevision'], existing)
+        require(changes == expected, 'Machine edge records differ from strict reconstruction')
+        return block
+    if 'machinePlacementSelection' in changes:
+        import machine_placement_store
+        require(set(changes) == PLACEMENT_FIELDS, 'A machine placement import cannot carry other changes')
+        require(changes['sourceReadingStore'] == block, 'Parent revision belongs to another source-reading store')
+        pin = digest(changes['machinePlacementSelection'])
+        require(pin in set(checked_selections), 'Machine placement release selection is not pinned by the caller')
+        expected = machine_placement_store.changes_for(block, changes['machinePlacementSelection'], pin, changes['machinePlacementArtifact'],
+                                                       changes['parentRevision'], existing)
+        require(changes == expected, 'Machine placement records differ from strict reconstruction')
+        return block
+    if 'machineSelection' in changes:
+        import machine_source_store
+        require(set(changes) == MACHINE_FIELDS, 'A machine store import cannot carry other changes')
+        require(changes['sourceReadingStore'] == block, 'Parent revision belongs to another source-reading store')
+        pin = digest(changes['machineSelection'])
+        require(pin in set(checked_selections), 'Machine release selection is not pinned by the caller')
+        pinned_ownership(store, changes['sourceReadingOwnership'])
+        expected = machine_source_store.changes_for(
+            block, changes['machineSelection'], pin, changes['machineArtifacts'], changes['sourceReadingOwnership'],
+            changes['parentRevision'], changes['legacyGraphRevision'], existing)
+        require(changes == expected, 'Machine store records differ from strict reconstruction')
+        return block
     require(set(changes) == CHANGE_FIELDS, 'A source-reading store import cannot carry other changes')
     require(changes['sourceReadingStore'] == block, 'Parent revision belongs to another source-reading store')
     require(changes['sourceReadingVersion'] == v1.VERSION, 'Unknown source reading import')
@@ -265,14 +305,20 @@ def route(capture):
     return out, receipt
 
 
-def verify_store(export, manifest_path, artifacts, ownership_specs, parent_receipt=None, full=False, checked=None):
+def verify_store(export, manifest_path, artifacts, ownership_specs, parent_receipt=None, full=False, checked=None,
+                 machine_only=False):
     """Read a store export back after an import. Records new in this revision are rebuilt from their R2
     artifacts, downloaded again, and must equal the importer's rows. Records kept from the parent must be
     the parent's exact versions; the parent's own read-back receipt covers them. With `full`, every
     passage is rebuilt, whatever its parent's receipt says. `checked` lists root's checked selections,
     each `dict(selection=TEXT, pin=SHA256 given separately, approvals={file hash: text})`. A single dict
-    remains supported. All stored selections are required, including selections inherited from the parent."""
-    return _read_back(export, manifest_path, artifacts, ownership_specs, parent_receipt, full, checked)[0]
+    remains supported. All stored selections are required, including selections inherited from the parent.
+    With `machine_only`, only the unreviewed machine readings new in this revision are rebuilt. Passages
+    inherited from the parent are still required to be its exact record versions, but are not rebuilt, so no
+    parent receipt is needed. The receipt says `scope: machine-only`, and no full verification accepts it as a
+    parent receipt: it vouches for nothing but the machine readings."""
+    return _read_back(export, manifest_path, artifacts, ownership_specs, parent_receipt, full, checked,
+                      machine_only=machine_only)[0]
 
 
 def readback(export, manifest_path, artifacts, ownership_specs, checked=None, checked_rows=False):
@@ -293,7 +339,8 @@ def readback(export, manifest_path, artifacts, ownership_specs, checked=None, ch
 
 
 def _read_back(export, manifest_path, artifacts, ownership_specs, parent_receipt, full, checked=None, with_checked=False,
-               checked_rows=False):
+               checked_rows=False, machine_only=False):
+    require(not (machine_only and full), 'A machine-only verification cannot be a full one')
     from verify_d1 import verify
     exported = verify(export, manifest_path)
     manifest = json.loads(manifest_path.read_text())
@@ -304,7 +351,8 @@ def _read_back(export, manifest_path, artifacts, ownership_specs, parent_receipt
             'Store revision ID or storage format differs')
     indexes = {spec['expectedManifestSha256']: pinned_index(spec) for spec in ownership_specs}
     with tempfile.TemporaryDirectory() as temporary, closing(sqlite3.connect(Path(temporary) / 'store.sqlite')) as db:
-        db.executescript(export.read_text())
+        from verify_d1 import load_sql
+        load_sql(db, export)
         raw = list(db.execute(f'SELECT {COLUMNS} FROM {record_table(db)} WHERE revision_id=? ORDER BY record_id',
                               (manifest['revision'],)))
         found = [item(r) for r in raw]
@@ -320,19 +368,50 @@ def _read_back(export, manifest_path, artifacts, ownership_specs, parent_receipt
                     'A store release cannot change or drop a parent record')
             parent_manifest = json.loads(db.execute('SELECT manifest_json FROM sage_graph_revisions WHERE id=?',
                                                     (parent,)).fetchone()[0])
-            if inherited and not full:
+            if inherited and not full and not (machine_only and parent_receipt is None):
                 require(isinstance(parent_receipt, dict) and parent_receipt.get('revision') == parent
                         and parent_receipt.get('matchesImporter') is True
-                        and parent_receipt.get('recordSetSha256') == parent_manifest['recordSetSha256'],
+                        and parent_receipt.get('recordSetSha256') == parent_manifest['recordSetSha256']
+                        and (machine_only or parent_receipt.get('scope', 'all') == 'all'),
                         'The parent revision needs its own read-back receipt')
     import checked_source_store
-    allowed = KINDS | (checked_source_store.KINDS if contract == 2 else set())
+    allowed = KINDS | ((checked_source_store.KINDS | EDGE_KINDS | PLACEMENT_KINDS) if contract == 2 else set())
     require(all(r['kind'] in allowed for r in found), 'Unexpected record kind in a source-reading store')
+    import machine_source_store
+    given = [checked] if isinstance(checked, dict) else list(checked or [])
+    edge_inputs = [c for c in given if c.get('machine_edge')]
+    edge_cases = {}
+    for entry in edge_inputs:
+        import machine_edge_store
+        require(set(entry) == {'selection', 'pin', 'machine_edge'} and entry['pin'] not in edge_cases,
+                'Each machine edge selection needs its text and external pin once')
+        edge_cases[entry['pin']] = machine_edge_store.selected_cases(entry['selection'], entry['pin'])
+    given = [c for c in given if not c.get('machine_edge')]
+    placement_cases = {}
+    for entry in [c for c in given if c.get('machine_placement')]:
+        import machine_placement_store
+        require(set(entry) == {'selection', 'pin', 'machine_placement'} and entry['pin'] not in placement_cases,
+                'Each machine placement selection needs its text and external pin once')
+        placement_cases[entry['pin']] = machine_placement_store.selected_cases(entry['selection'], entry['pin'])
+    given = [c for c in given if not c.get('machine_placement')]
+    machine_inputs = [c for c in given if c.get('machine')]
+    machine_cases = {}
+    for entry in machine_inputs:
+        require(set(entry) == {'selection', 'pin', 'machine'} and entry['pin'] not in machine_cases,
+                'Each machine selection needs its text and external pin once')
+        machine_cases[entry['pin']] = machine_source_store.selected_cases(entry['selection'], entry['pin'])[1]
+    checked = [c for c in given if not c.get('machine')] or None
     selections = checked_source_store.selection_index(checked)
-    envelopes = [r for r in found if r['kind'] == 'checked_reading']
-    require({r['data']['selectionSha256'] for r in envelopes} <= set(selections),
+    all_envelopes = [r for r in found if r['kind'] == 'checked_reading']
+    envelopes = [r for r in all_envelopes if r['data'].get('origin') != machine_source_store.ORIGIN]
+    machine_envelopes = [r for r in all_envelopes if r['data'].get('origin') == machine_source_store.ORIGIN]
+    require(machine_only or {r['data']['selectionSha256'] for r in envelopes} <= set(selections),
             "Checked readings need root's pinned selection for every stored selection")
-    raw_results = [r['data']['supersedes']['rawResultHash'] for r in envelopes]
+    # A reading inherited unchanged from the verified parent is checked as that parent's exact record version, so its
+    # old selection file is only needed when the whole store is rebuilt (full).
+    require({r['data']['selectionSha256'] for r in machine_envelopes if full or r['record_id'] not in inherited} <= set(machine_cases),
+            'Machine readings need their pinned selection for every stored selection')
+    raw_results = [r['data']['supersedes']['rawResultHash'] for r in all_envelopes]
     require(len(raw_results) == len(set(raw_results)), 'Two checked versions of one raw result')
     checked_passages = {}
     runs = [r for r in found if r['kind'] == 'source_reading_run']
@@ -348,15 +427,58 @@ def _read_back(export, manifest_path, artifacts, ownership_specs, parent_receipt
             by_passage.setdefault(r['passage_id'], []).append(r)
     used, bundles, passages = set(), {}, {}
     for pid, group in by_passage.items():
+        if pid.startswith('mp1-'):
+            import machine_placement_store
+            envelope = [r for r in group if r['kind'] == 'machine_placement_release']
+            require(len(envelope) == 1, 'A machine placement release needs exactly one envelope')
+            data = envelope[0]['data']
+            if not full and all(r['record_id'] in inherited for r in group):
+                continue  # unchanged since the parent, whose receipt covers it; its pinned selection is not needed again
+            require(data['selectionSha256'] in placement_cases, 'Machine placement releases need their pinned selection')
+            path = artifacts / (data['artifact']['sha256'] + '.json')
+            require(path.exists(), 'Missing downloaded R2 artifact: ' + path.name)
+            raw = path.read_bytes()
+            require(hashlib.sha256(raw).hexdigest() == data['artifact']['sha256'] and len(raw) == data['artifact']['bytes'],
+                    'Downloaded R2 file differs from its envelope: ' + path.name)
+            by_id = {r['record_id']: r for r in found}
+            expected = machine_placement_store.records(raw.decode(), placement_cases[data['selectionSha256']], data['selectionSha256'], by_id.get)
+            require(sorted(group, key=lambda r: r['record_id']) == sorted(expected, key=lambda r: r['record_id']),
+                    'Stored machine placement release differs from its artifact: ' + pid)
+            bundles[pid] = data['artifact']['sha256']
+            continue
+        if pid.startswith('mv1-'):
+            import machine_edge_store
+            envelope = [r for r in group if r['kind'] == 'machine_edge_release']
+            require(len(envelope) == 1, 'A machine edge release needs exactly one envelope')
+            data = envelope[0]['data']
+            if not full and all(r['record_id'] in inherited for r in group):
+                continue  # unchanged since the parent, whose receipt covers it; its pinned selection is not needed again
+            require(data['selectionSha256'] in edge_cases, 'Machine edge releases need their pinned selection')
+            path = artifacts / (data['artifact']['sha256'] + '.json')
+            require(path.exists(), 'Missing downloaded R2 artifact: ' + path.name)
+            raw = path.read_bytes()
+            require(hashlib.sha256(raw).hexdigest() == data['artifact']['sha256'] and len(raw) == data['artifact']['bytes'],
+                    'Downloaded R2 file differs from its envelope: ' + path.name)
+            by_id = {r['record_id']: r for r in found}
+            expected = machine_edge_store.records(raw.decode(), edge_cases[data['selectionSha256']], data['selectionSha256'], by_id.get)
+            require(sorted(group, key=lambda r: r['record_id']) == sorted(expected, key=lambda r: r['record_id']),
+                    'Stored machine edge release differs from its artifact: ' + pid)
+            bundles[pid] = data['artifact']['sha256']
+            continue
         if pid.startswith('cs1-'):
             envelope = [r for r in group if r['kind'] == 'checked_reading']
             require(len(envelope) == 1, 'A checked reading needs exactly one envelope')
             data = envelope[0]['data']
             selection_pin = data['selectionSha256']
-            cases = selections[selection_pin]
-            require(data['jobId'] in cases, 'Checked reading is absent from its pinned selection')
+            is_machine = data.get('origin') == machine_source_store.ORIGIN
+            if machine_only and not is_machine:
+                require(all(r['record_id'] in inherited for r in group),
+                        'A machine-only verification found a new reading that is not a machine reading: ' + pid)
+                continue
             if not full and all(r['record_id'] in inherited for r in group):
-                continue  # unchanged since the parent, whose receipt covers it
+                continue  # unchanged since the parent, whose receipt covers it; its old selection is not needed again
+            cases = (machine_cases if is_machine else selections)[selection_pin]
+            require(data['jobId'] in cases, 'Checked reading is absent from its pinned selection')
             path = artifacts / (data['artifact']['sha256'] + '.json')
             require(path.exists(), 'Missing downloaded R2 artifact: ' + path.name)
             raw = path.read_bytes()
@@ -364,7 +486,8 @@ def _read_back(export, manifest_path, artifacts, ownership_specs, parent_receipt
                     and len(raw) == data['artifact']['bytes'], 'Downloaded R2 file differs from its envelope: ' + path.name)
             pin = STORES[store]['ownershipManifestSha256']
             require(pin in indexes, 'Ownership manifest is not pinned for this check')
-            name, expected = checked_source_store.records(raw.decode(), cases[data['jobId']], indexes[pin], selection_pin)
+            build = machine_source_store.records if is_machine else checked_source_store.records
+            name, expected = build(raw.decode(), cases[data['jobId']], indexes[pin], selection_pin)
             require(name == store and sorted(group, key=lambda r: r['record_id']) == sorted(expected, key=lambda r: r['record_id']),
                     'Stored checked reading differs from its approved artifact: ' + pid)
             bundles[pid] = data['artifact']['sha256']
@@ -416,6 +539,8 @@ def _read_back(export, manifest_path, artifacts, ownership_specs, parent_receipt
                    countsByKind=dict(sorted(Counter(r['kind'] for r in found).items())),
                    artifactsChecked=len(bundles), matchesImporter=True, revisionState=state,
                    checkedPassages=len(checked_passages))
+    if machine_only:
+        receipt['scope'] = 'machine-only'
     return (receipt, passages, checked_passages) if with_checked else (receipt, passages)
 
 
@@ -519,6 +644,140 @@ def prepare_checked(store, selection_path, selection_pin, parent_db, parent_revi
                 parentRevision=parent_revision, legacyGraph=legacy_revision, rawResultsInLegacyGraph=0)
 
 
+def prepare_machine(store, selection_path, selection_pin, artifacts_dir, parent_db, parent_revision, ownership, legacy_db,
+                    legacy_revision, output):
+    """Changes and R2 files for a machine release. `selection_pin` is the hash the caller pinned for the
+    selection file; the artifact files named in it are found in `artifacts_dir` and checked through it."""
+    import machine_source_store
+    selection_text = selection_path.read_text()
+    _, cases = machine_source_store.selected_cases(selection_text, selection_pin)
+    artifacts = {job: (artifacts_dir / (case['bundleFileSha256'] + '.json')).read_text() for job, case in cases.items()}
+    rows = machine_source_store.rows_for(store, cases, artifacts, pinned_index(ownership), selection_pin)
+    keys = sorted({r['record_id'] for r in rows})
+    parent, existing = _read_rows(parent_db, parent_revision, keys)
+    block = parent.get('sourceReadingStore')
+    require(contract_of(block) == 2 and block['name'] == store, 'Upgrade the store before adding machine readings')
+    require(parent['newest'], 'A store release must extend the newest verified revision')
+    legacy, overlap = _read_rows(legacy_db, legacy_revision, keys)
+    require(not is_store(legacy), 'The legacy revision is a source-reading store')
+    require(legacy['newest'], 'The legacy graph copy must be its newest verified revision')
+    require(not overlap, 'The legacy graph already holds these records: ' + ', '.join(sorted(overlap)[:5]))
+    with closing(sqlite3.connect(parent_db.resolve().as_uri() + '?mode=ro', uri=True)) as db:
+        stored = {r[0]: item(r) for r in db.execute(
+            f"SELECT {COLUMNS} FROM {record_table(db)} WHERE revision_id=? AND kind='checked_reading'", (parent_revision,))}
+    changes = machine_source_store.changes_for(block, selection_text, selection_pin, artifacts, ownership,
+                                               parent_revision, legacy_revision,
+                                               {**{k: item(r) for k, r in existing.items()}, **stored})
+    output.mkdir(parents=True, exist_ok=False)
+    (output / 'artifacts').mkdir()
+    mine = {r['data']['jobId'] for r in rows if r['kind'] == 'checked_reading'}
+    for job in mine:
+        (output / 'artifacts' / (cases[job]['bundleFileSha256'] + '.json')).write_text(artifacts[job])
+    (output / 'changes.json').write_text(json.dumps(changes, ensure_ascii=False, indent=2) + '\n')
+    return dict(store=store, readings=len(mine), selectedReadings=len(cases), records=len(changes['records']),
+                parentRevision=parent_revision, legacyGraph=legacy_revision)
+
+
+def prepare_edges(store, selection_path, selection_pin, artifact_path, parent_db, parent_revision, output):
+    """Changes and the R2 file for a release of checked machine edges. The edges must refer to machine readings
+    that the parent revision already holds."""
+    import machine_edge_store
+    selection_text = selection_path.read_text()
+    artifact_text = artifact_path.read_text()
+    selection = machine_edge_store.selected_cases(selection_text, selection_pin)
+    artifact = machine_edge_store.parse_artifact(artifact_text)
+    keys = set()
+    for checked_item in artifact['items']:
+        passage = checked_item['reading_passage_id']
+        keys.add('checked_reading:' + passage)
+        keys.update(f"checked_connection:{passage}/{v['id']}" for v in checked_item['verdicts'])
+    parent, existing = _read_rows(parent_db, parent_revision, sorted(keys))
+    block = parent.get('sourceReadingStore')
+    require(contract_of(block) == 2 and block['name'] == store, 'Upgrade the store before adding checked edges')
+    require(parent['newest'], 'A store release must extend the newest verified revision')
+    rows = {k: item(r) for k, r in existing.items()}
+    # The people of each kept connection are read next.
+    people = set()
+    for key, row in rows.items():
+        if row['kind'] != 'checked_connection':
+            continue
+        passage = key.split(':', 1)[1].split('/')[0]
+        d = row['data']
+        for local in ((d['direction']['subject'], d['direction']['object']) if d['direction']['status'] == 'supported' else d['participants']):
+            people.add(f'checked_person:{passage}/{local}')
+    _, more = _read_rows(parent_db, parent_revision, sorted(people))
+    rows.update({k: item(r) for k, r in more.items()})
+    # Include the release's records as well as its envelope so an imported release adds nothing.
+    release = machine_edge_store.PASSAGE_PREFIX + selection['artifactSha256']
+    with closing(sqlite3.connect(parent_db.resolve().as_uri() + '?mode=ro', uri=True)) as db:
+        rows.update((r[0], item(r)) for r in db.execute(
+            f'SELECT {COLUMNS} FROM {record_table(db)} WHERE revision_id=? AND passage_id=?',
+            (parent_revision, release)))
+    changes = machine_edge_store.changes_for(block, selection_text, selection_pin, artifact_text, parent_revision, rows)
+    output.mkdir(parents=True, exist_ok=False)
+    (output / 'artifacts').mkdir()
+    (output / 'artifacts' / (selection['artifactSha256'] + '.json')).write_text(artifact_text)
+    (output / 'changes.json').write_text(json.dumps(changes, ensure_ascii=False, indent=2) + '\n')
+    return dict(store=store, passages=selection['passages'], edgesChecked=selection['edgesChecked'], edgesKept=selection['edgesKept'],
+                records=len(changes['records']), parentRevision=parent_revision)
+
+
+def prepare_placements(store, selection_path, selection_pin, artifact_path, parent_db, parent_revision, output):
+    """Changes and the R2 file for a release of name placements. The names must belong to machine readings
+    that the parent revision already holds."""
+    import machine_placement_store
+    selection_text = selection_path.read_text()
+    artifact_text = artifact_path.read_text()
+    selection = machine_placement_store.selected_cases(selection_text, selection_pin)
+    artifact = machine_placement_store.parse_artifact(artifact_text)
+    keys = set()
+    for placed_item in artifact['items']:
+        passage = placed_item['reading_passage_id']
+        keys.add('checked_reading:' + passage)
+        keys.update(f"checked_person:{passage}/{n['person']}" for n in placed_item['names'])
+    parent, existing = _read_rows(parent_db, parent_revision, sorted(keys))
+    block = parent.get('sourceReadingStore')
+    require(contract_of(block) == 2 and block['name'] == store, 'Upgrade the store before adding name placements')
+    require(parent['newest'], 'A store release must extend the newest verified revision')
+    rows = {k: item(r) for k, r in existing.items()}
+    release = machine_placement_store.PASSAGE_PREFIX + selection['artifactSha256']
+    with closing(sqlite3.connect(parent_db.resolve().as_uri() + '?mode=ro', uri=True)) as db:
+        rows.update((r[0], item(r)) for r in db.execute(
+            f'SELECT {COLUMNS} FROM {record_table(db)} WHERE revision_id=? AND passage_id=?',
+            (parent_revision, release)))
+    changes = machine_placement_store.changes_for(block, selection_text, selection_pin, artifact_text, parent_revision, rows)
+    output.mkdir(parents=True, exist_ok=False)
+    (output / 'artifacts').mkdir()
+    (output / 'artifacts' / (selection['artifactSha256'] + '.json')).write_text(artifact_text)
+    (output / 'changes.json').write_text(json.dumps(changes, ensure_ascii=False, indent=2) + '\n')
+    return dict(store=store, passages=selection['passages'], names=selection['names'], byStatus=selection['byStatus'],
+                records=len(changes['records']), parentRevision=parent_revision)
+
+
+def placement_inputs(selection_path, selection_pin):
+    """A machine placement selection for verify and readback."""
+    import machine_placement_store
+    text = selection_path.read_text()
+    require(machine_placement_store.sha(text) == selection_pin, 'Machine placement release selection is not the one that was pinned')
+    return dict(selection=text, pin=selection_pin, machine_placement=True)
+
+
+def edge_inputs(selection_path, selection_pin):
+    """A machine edge selection for verify and readback."""
+    import machine_edge_store
+    text = selection_path.read_text()
+    require(machine_edge_store.sha(text) == selection_pin, 'Machine edge release selection is not the one that was pinned')
+    return dict(selection=text, pin=selection_pin, machine_edge=True)
+
+
+def machine_inputs(selection_path, selection_pin):
+    """A machine selection for verify and readback."""
+    import machine_source_store
+    text = selection_path.read_text()
+    require(machine_source_store.sha(text) == selection_pin, 'Machine release selection is not the one that was pinned')
+    return dict(selection=text, pin=selection_pin, machine=True)
+
+
 def checked_inputs(selection_path, selection_pin):
     """Root's checked selection and the approval files it names, for verify and readback."""
     import checked_source_store
@@ -552,6 +811,25 @@ def main():
         p.add_argument(name, type=Path, required=True)
     for name in ('--parent-revision', '--ownership-hash', '--legacy-revision'):
         p.add_argument(name, required=True)
+    p = sub.add_parser('prepare-edges', help='Edges of machine readings that a second model checked')
+    p.add_argument('--store', choices=sorted(STORES), required=True)
+    p.add_argument('--edge-selection', nargs=2, required=True, metavar=('SELECTION_JSON', 'SHA256'))
+    for name in ('--artifact', '--parent-db', '--output'):
+        p.add_argument(name, type=Path, required=True)
+    p.add_argument('--parent-revision', required=True)
+    p = sub.add_parser('prepare-placements', help='Which sage each name in machine readings was placed on')
+    p.add_argument('--store', choices=sorted(STORES), required=True)
+    p.add_argument('--placement-selection', nargs=2, required=True, metavar=('SELECTION_JSON', 'SHA256'))
+    for name in ('--artifact', '--parent-db', '--output'):
+        p.add_argument(name, type=Path, required=True)
+    p.add_argument('--parent-revision', required=True)
+    p = sub.add_parser('prepare-machine', help='Unreviewed machine readings, pinned by their own selection')
+    p.add_argument('--store', choices=sorted(STORES), required=True)
+    p.add_argument('--machine-selection', nargs=2, required=True, metavar=('SELECTION_JSON', 'SHA256'))
+    for name in ('--artifacts', '--parent-db', '--ownership', '--legacy-db', '--output'):
+        p.add_argument(name, type=Path, required=True)
+    for name in ('--parent-revision', '--ownership-hash', '--legacy-revision'):
+        p.add_argument(name, required=True)
     for command in ('verify', 'readback'):
         p = sub.add_parser(command)
         for name in ('--export', '--manifest', '--artifacts', '--receipt' if command == 'verify' else '--output'):
@@ -559,14 +837,29 @@ def main():
         p.add_argument('--ownership', nargs=2, action='append', required=True, metavar=('MANIFEST_JSON', 'REVIEWED_SHA256'))
         p.add_argument('--checked-selection', nargs=2, action='append', metavar=('SELECTION_JSON', 'ROOT_SHA256'),
                        help='Repeat for every selection held by the revision, including inherited readings')
+        p.add_argument('--machine-selection', nargs=2, action='append', metavar=('SELECTION_JSON', 'SHA256'),
+                       help='Repeat for every machine selection held by the revision, including inherited readings')
+        p.add_argument('--edge-selection', nargs=2, action='append', metavar=('SELECTION_JSON', 'SHA256'),
+                       help='Repeat for every checked machine edge release held by the revision')
+        p.add_argument('--placement-selection', nargs=2, action='append', metavar=('SELECTION_JSON', 'SHA256'),
+                       help='Repeat for every machine placement release held by the revision')
         if command == 'verify':
             p.add_argument('--parent-receipt', type=Path, help="The parent revision's read-back receipt, unless it is empty")
+            p.add_argument('--machine-only', action='store_true',
+                           help='Rebuild only the new unreviewed machine readings; the receipt then covers nothing else')
         else:
             p.add_argument('--with-checked-rows', action='store_true',
                            help='Also carry each checked passage\'s stored rows, for the name-candidate importer')
     args = parser.parse_args()
     checked = ([checked_inputs(Path(path), pin) for path, pin in args.checked_selection]
-               if getattr(args, 'checked_selection', None) and args.command in ('verify', 'readback') else None)
+               if getattr(args, 'checked_selection', None) and args.command in ('verify', 'readback') else [])
+    if getattr(args, 'machine_selection', None) and args.command in ('verify', 'readback'):
+        checked += [machine_inputs(Path(path), pin) for path, pin in args.machine_selection]
+    if getattr(args, 'edge_selection', None) and args.command in ('verify', 'readback'):
+        checked += [edge_inputs(Path(path), pin) for path, pin in args.edge_selection]
+    if getattr(args, 'placement_selection', None) and args.command in ('verify', 'readback'):
+        checked += [placement_inputs(Path(path), pin) for path, pin in args.placement_selection]
+    checked = checked or None
     if args.command == 'route':
         parts, receipt = route(json.loads(args.capture.read_text()))
         args.output.mkdir(parents=True, exist_ok=False)
@@ -592,6 +885,17 @@ def main():
         ownership = dict(manifest=json.loads(args.ownership.read_text()), expectedManifestSha256=args.ownership_hash)
         result = prepare_checked(args.store, Path(args.checked_selection[0]), args.checked_selection[1], args.parent_db,
                                  args.parent_revision, ownership, args.legacy_db, args.legacy_revision, args.output)
+    elif args.command == 'prepare-edges':
+        result = prepare_edges(args.store, Path(args.edge_selection[0]), args.edge_selection[1], args.artifact, args.parent_db,
+                               args.parent_revision, args.output)
+    elif args.command == 'prepare-placements':
+        result = prepare_placements(args.store, Path(args.placement_selection[0]), args.placement_selection[1], args.artifact, args.parent_db,
+                                    args.parent_revision, args.output)
+    elif args.command == 'prepare-machine':
+        ownership = dict(manifest=json.loads(args.ownership.read_text()), expectedManifestSha256=args.ownership_hash)
+        result = prepare_machine(args.store, Path(args.machine_selection[0]), args.machine_selection[1], args.artifacts,
+                                 args.parent_db, args.parent_revision, ownership, args.legacy_db, args.legacy_revision,
+                                 args.output)
     elif args.command == 'readback':
         specs = [dict(manifest=json.loads(Path(m).read_text()), expectedManifestSha256=h) for m, h in args.ownership]
         result = readback(args.export, args.manifest, args.artifacts, specs, checked, args.with_checked_rows)
@@ -600,7 +904,8 @@ def main():
     else:
         specs = [dict(manifest=json.loads(Path(m).read_text()), expectedManifestSha256=h) for m, h in args.ownership]
         parent = json.loads(args.parent_receipt.read_text()) if args.parent_receipt else None
-        result = verify_store(args.export, args.manifest, args.artifacts, specs, parent, checked=checked)
+        result = verify_store(args.export, args.manifest, args.artifacts, specs, parent, checked=checked,
+                              machine_only=args.machine_only)
         args.receipt.write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result))
 

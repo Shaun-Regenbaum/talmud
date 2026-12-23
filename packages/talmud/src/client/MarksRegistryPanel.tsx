@@ -27,18 +27,10 @@ import {
   reverseDependencyIndex,
 } from '@corpus/core/registry/depGraph';
 import type { SidebarRecipe } from '@corpus/core/sidebar/recipe';
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  onMount,
-  Show,
-  untrack,
-} from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import { notesAllowedOn } from '../lib/yerushalmi-trial';
 import { trackAI } from './aiActivity';
 import { devModeActive } from './DevModeShelf';
 import type { RunResult } from './enrichmentQueue';
@@ -196,78 +188,6 @@ export function shouldRefireTransientMark(args: {
   });
 }
 
-const ENABLED_KEY = 'marks-registry:enabled:v1';
-
-/** First-visit detection. When the localStorage key is missing entirely,
- *  we auto-enable every mark in the registry (default-on) once it loads.
- *  After any user toggle writes the key, this flag flips off so the
- *  user's explicit choice is respected (including "all off"). */
-function hasEverSavedEnabled(): boolean {
-  try {
-    return localStorage.getItem(ENABLED_KEY) !== null;
-  } catch {
-    return true;
-  }
-}
-
-function readEnabled(): Set<string> {
-  try {
-    const raw = localStorage.getItem(ENABLED_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed))
-      return new Set(parsed.filter((s): s is string => typeof s === 'string'));
-  } catch {
-    /* ignore */
-  }
-  return new Set();
-}
-
-function writeEnabled(s: Set<string>) {
-  try {
-    localStorage.setItem(ENABLED_KEY, JSON.stringify([...s]));
-  } catch {
-    /* ignore */
-  }
-}
-
-// Marks introduced after the "enable all on first visit" default should still
-// turn ON for users who already have a saved set (otherwise a new mark is
-// invisible to every existing user). Each entry is applied AT MOST ONCE — its
-// tag is recorded so a later explicit toggle-off sticks. Append a new entry
-// (with a fresh tag) whenever a new default-on mark ships.
-const DEFAULTS_APPLIED_KEY = 'marks-registry:defaults-applied:v1';
-const FORCE_ON_DEFAULTS: { tag: string; ids: string[] }[] = [
-  { tag: 'argument-overview-2026-05', ids: ['argument-overview'] },
-  { tag: 'daf-background-2026-05', ids: ['daf-background'] },
-  { tag: 'tidbit-2026-06', ids: ['tidbit'] },
-  { tag: 'biyun-2026-06', ids: ['biyun'] },
-  { tag: 'yerushalmi-2026-06', ids: ['yerushalmi'] },
-  { tag: 'geography-2026-06', ids: ['geography'] },
-];
-
-function readAppliedDefaults(): Set<string> {
-  try {
-    const raw = localStorage.getItem(DEFAULTS_APPLIED_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as unknown;
-      if (Array.isArray(parsed))
-        return new Set(parsed.filter((s): s is string => typeof s === 'string'));
-    }
-  } catch {
-    /* ignore */
-  }
-  return new Set();
-}
-
-function writeAppliedDefaults(tags: Iterable<string>) {
-  try {
-    localStorage.setItem(DEFAULTS_APPLIED_KEY, JSON.stringify([...tags]));
-  } catch {
-    /* ignore */
-  }
-}
-
 async function fetchAll(): Promise<{
   marks: WorkerMarkDefinition[];
   enrichments: EnrichmentDefinition[];
@@ -352,15 +272,32 @@ export default function MarksRegistryPanel(props: Props) {
   const visibleMarks = (
     reg: { marks: WorkerMarkDefinition[] } | undefined,
   ): WorkerMarkDefinition[] =>
-    reg ? reg.marks.filter((m) => !m.experimental || devModeActive()) : [];
+    reg
+      ? reg.marks.filter((m) => m.category !== 'archived' && (!m.experimental || devModeActive()))
+      : [];
   // An enrichment is hidden when its parent mark is experimental and dev is off
   // — so a hidden mark's enrichments neither show in the panel nor auto-run.
   const hiddenEnrichment = (markId: string | undefined): boolean => {
-    if (devModeActive() || !markId) return false;
+    if (!markId) return false;
     const reg = registry();
-    return (reg?.marks ?? []).some((m) => m.id === markId && m.experimental === true);
+    return (reg?.marks ?? []).some(
+      (m) =>
+        m.id === markId &&
+        (m.category === 'archived' || (!devModeActive() && m.experimental === true)),
+    );
   };
-  const [enabled, setEnabled] = createSignal<Set<string>>(readEnabled());
+  // Everything that is not archived (or dev-only while dev mode is off) is on.
+  // There is no per-user switch any more: a saved on/off list kept hiding chips.
+  const enabled = createMemo<Set<string>>(() => {
+    const reg = registry();
+    const ids = new Set<string>();
+    if (!reg) return ids;
+    for (const m of visibleMarks(reg)) if (m.status !== 'draft') ids.add(m.id);
+    for (const e of reg.enrichments) {
+      if (!hiddenEnrichment(e.mark) && e.status !== 'draft') ids.add(e.id);
+    }
+    return ids;
+  });
   const [runs, setRuns] = createSignal<Record<string, RunState>>({});
   // Expand state per mark id — enrichments under each mark are hidden
   // until the user clicks the mark row's chevron. Default collapsed so the
@@ -382,112 +319,81 @@ export default function MarksRegistryPanel(props: Props) {
   // a successful save. We clear all panel-side run state so enabled marks
   // re-fire under the new model. Without this, switching default models
   // leaves stale results visible until the user navigates pages.
-  onMount(() => {
+  onSettled(() => {
     const onInv = () => setRuns({});
     window.addEventListener('marks-runs-invalidate', onInv);
-    onCleanup(() => window.removeEventListener('marks-runs-invalidate', onInv));
-  });
-
-  // Default-on for first-time visitors. When the user has never explicitly
-  // toggled anything (localStorage key absent), turn every promoted mark
-  // on automatically once the registry loads. Subsequent visits with a
-  // saved set — even "all off" — are respected. Effect runs once: it
-  // checks the sentinel before writing.
-  createEffect(() => {
-    const reg = registry();
-    if (!reg) return;
-    const promoted = visibleMarks(reg)
-      .filter((m) => m.status !== 'draft')
-      .map((m) => m.id);
-    if (promoted.length === 0) return;
-
-    if (!hasEverSavedEnabled()) {
-      // First visit: every promoted mark on. Record all force-on tags as
-      // applied so the migration below never re-enables them later.
-      const next = new Set([...enabled(), ...promoted]);
-      setEnabled(next);
-      writeEnabled(next);
-      writeAppliedDefaults(FORCE_ON_DEFAULTS.map((d) => d.tag));
-      return;
-    }
-
-    // Returning user with a saved set: apply any not-yet-applied force-on
-    // defaults exactly once, so newly-shipped default-on marks turn on without
-    // clobbering the user's explicit choices for everything else.
-    const applied = readAppliedDefaults();
-    const pending = FORCE_ON_DEFAULTS.filter((d) => !applied.has(d.tag));
-    if (pending.length === 0) return;
-    const ids = pending.flatMap((d) => d.ids).filter((id) => promoted.includes(id));
-    if (ids.length > 0) {
-      const next = new Set([...enabled(), ...ids]);
-      setEnabled(next);
-      writeEnabled(next);
-    }
-    writeAppliedDefaults([...applied, ...pending.map((d) => d.tag)]);
+    return () => window.removeEventListener('marks-runs-invalidate', onInv);
   });
 
   // Re-publish enabled marks (with their definitions) and the parsed run
   // outputs to the global signals so DafViewer's renderer dispatcher can
   // pick them up.
-  createEffect(() => {
-    const reg = registry();
-    if (!reg) return;
-    const on = enabled();
-    const defs: RendererMarkDef[] = [];
-    for (const m of visibleMarks(reg)) {
-      if (!on.has(m.id)) continue;
-      defs.push({ id: m.id, anchor: m.anchor, render: m.render });
-    }
-    setGlobalEnabledMarks(defs);
-  });
+  createEffect(
+    () => {
+      const reg = registry();
+      if (!reg) return null;
+      const on = enabled();
+      const defs: RendererMarkDef[] = [];
+      for (const m of visibleMarks(reg)) {
+        if (!on.has(m.id)) continue;
+        defs.push({ id: m.id, anchor: m.anchor, render: m.render });
+      }
+      return defs;
+    },
+    (defs) => {
+      if (defs) setGlobalEnabledMarks(defs);
+    },
+  );
 
-  createEffect(() => {
-    const next: Record<string, RendererMarkRunOutput | undefined> = {};
-    const r = runs();
-    for (const id of Object.keys(r)) {
-      const s = r[id];
-      if (s?.kind === 'ok') {
-        const parsed = s.result.parsed as { instances?: unknown } | null;
-        if (parsed && Array.isArray((parsed as { instances?: unknown }).instances)) {
-          next[id] = { parsed: parsed as { instances: never[] } };
+  createEffect(
+    () => {
+      const next: Record<string, RendererMarkRunOutput | undefined> = {};
+      const r = runs();
+      for (const id of Object.keys(r)) {
+        const s = r[id];
+        if (s?.kind === 'ok') {
+          const parsed = s.result.parsed as { instances?: unknown } | null;
+          if (parsed && Array.isArray((parsed as { instances?: unknown }).instances)) {
+            next[id] = { parsed: parsed as { instances: never[] } };
+          }
         }
       }
-    }
-    setGlobalMarkRuns(next);
-  });
+      return next;
+    },
+    (next) => {
+      setGlobalMarkRuns(next);
+    },
+  );
 
   // Publish a slim per-mark status feed for the daf header indicator. Only
   // includes worker-defined marks (from the registry); legacy seeds drive
   // their own loading via existing createResource calls.
-  createEffect(() => {
-    const reg = registry();
-    if (!reg) return;
-    const on = enabled();
-    const r = runs();
-    const out: MarkStatusEntry[] = [];
-    for (const m of visibleMarks(reg)) {
-      if (!on.has(m.id)) continue;
-      const s = r[m.id];
-      if (!s || s.kind === 'idle') {
-        out.push({ id: m.id, label: m.label, kind: 'idle' });
-      } else if (s.kind === 'loading') {
-        out.push({ id: m.id, label: m.label, kind: 'loading' });
-      } else if (s.kind === 'ok') {
-        out.push({ id: m.id, label: m.label, kind: 'ok', ms: s.result.total_ms });
-      } else {
-        out.push({ id: m.id, label: m.label, kind: 'error', error: s.error });
+  createEffect(
+    () => {
+      const reg = registry();
+      if (!reg) return null;
+      const on = enabled();
+      const r = runs();
+      const out: MarkStatusEntry[] = [];
+      for (const m of visibleMarks(reg)) {
+        if (!on.has(m.id)) continue;
+        const s = r[m.id];
+        if (!s || s.kind === 'idle') {
+          out.push({ id: m.id, label: m.label, kind: 'idle' });
+        } else if (s.kind === 'loading') {
+          out.push({ id: m.id, label: m.label, kind: 'loading' });
+        } else if (s.kind === 'ok') {
+          out.push({ id: m.id, label: m.label, kind: 'ok', ms: s.result.total_ms });
+        } else {
+          out.push({ id: m.id, label: m.label, kind: 'error', error: s.error });
+        }
       }
-    }
-    setGlobalMarkStatuses(out);
-  });
-
-  const toggle = (id: string) => {
-    const next = new Set(enabled());
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setEnabled(next);
-    writeEnabled(next);
-  };
+      return out;
+    },
+    (out) => {
+      if (out) setGlobalMarkStatuses(out);
+    },
+  );
 
   // Enrichments that some other producer (a synthesis mark/enrichment) lists as
   // a dependency. The worker resolves these unconditionally as part of the
@@ -509,8 +415,8 @@ export default function MarksRegistryPanel(props: Props) {
   });
 
   // Fire a run for any enabled mark or enrichment, on mount + on daf change.
-  // untrack() around the runs() read + setRun() write so the effect doesn't
-  // self-trigger on its own writes. The stamp (`tractate/page`) is stored on
+  // The runs() read + setRun() write sit in the effect half (untracked) so the
+  // effect doesn't self-trigger on its own writes. The stamp (`tractate/page`) is stored on
   // every non-idle state so we can cheaply detect "already done for this
   // daf" and skip duplicate fires.
   /** Resolve callbacks ignore stale results — if the user navigated to a
@@ -523,17 +429,22 @@ export default function MarksRegistryPanel(props: Props) {
    *  resolve-time (reactive — reflects the current daf). */
   const currentStamp = () => `${props.tractate}/${props.page}/${lang()}`;
 
-  createEffect(() => {
-    const reg = registry();
-    if (!reg) return;
-    const on = enabled();
-    // lang() is in the stamp so a language switch re-fires every enabled mark
-    // and enrichment under the new lang (each run threads lang() into the
-    // request + the worker's :he cache namespace). Without it, switching
-    // EN↔HE left the previous language's mark output rendered until reload.
-    const stamp = `${props.tractate}/${props.page}/${lang()}`;
-
-    untrack(() => {
+  createEffect(
+    () => {
+      const reg = registry();
+      if (!reg) return null;
+      // lang() is in the stamp so a language switch re-fires every enabled mark
+      // and enrichment under the new lang (each run threads lang() into the
+      // request + the worker's :he cache namespace). Without it, switching
+      // EN↔HE left the previous language's mark output rendered until reload.
+      const stamp = `${props.tractate}/${props.page}/${lang()}`;
+      // A Yerushalmi page outside the trial has no notes to load or write.
+      if (!notesAllowedOn(props.tractate, props.page)) return null;
+      return { reg, on: enabled(), stamp };
+    },
+    (v) => {
+      if (!v) return;
+      const { reg, on, stamp } = v;
       for (const m of visibleMarks(reg)) {
         if (!on.has(m.id)) continue;
         const cur = runs()[m.id];
@@ -578,8 +489,8 @@ export default function MarksRegistryPanel(props: Props) {
           },
         );
       }
-    });
-  });
+    },
+  );
 
   // --- Transient re-fire: re-run a "serve-but-don't-write" mark once its deps land ---
   // A computed mark (geography) reads its DEPENDENCY marks' caches (rabbi +
@@ -613,14 +524,18 @@ export default function MarksRegistryPanel(props: Props) {
     return ids;
   };
 
-  createEffect(() => {
-    const reg = registry();
-    if (!reg) return;
-    const on = enabled();
-    const r = runs();
-    const stamp = `${props.tractate}/${props.page}/${lang()}`;
-
-    untrack(() => {
+  createEffect(
+    () => {
+      const reg = registry();
+      if (!reg) return null;
+      const stamp = `${props.tractate}/${props.page}/${lang()}`;
+      // A Yerushalmi page outside the trial has no notes to load or write.
+      if (!notesAllowedOn(props.tractate, props.page)) return null;
+      return { reg, on: enabled(), r: runs(), stamp };
+    },
+    (v) => {
+      if (!v) return;
+      const { reg, on, r, stamp } = v;
       for (const m of visibleMarks(reg)) {
         if (!on.has(m.id)) continue;
         const countKey = `${m.id}:${stamp}`;
@@ -655,8 +570,8 @@ export default function MarksRegistryPanel(props: Props) {
           },
         );
       }
-    });
-  });
+    },
+  );
 
   /** Merge legacy seeds + worker-side marks (code + KV) + KV enrichments.
    *  Worker-side marks take priority over a same-id legacy seed (so a
@@ -818,7 +733,6 @@ export default function MarksRegistryPanel(props: Props) {
           const isFail = () => state().kind === 'error';
           const setOn = (v: boolean) => {
             if (row.source === 'seed') row.seed.setValue(v);
-            else toggle(row.def.id);
           };
           const isDraft = () =>
             (row.source === 'mark' || row.source === 'enrichment') && row.def.status === 'draft';
@@ -910,9 +824,9 @@ export default function MarksRegistryPanel(props: Props) {
                   <button
                     type="button"
                     role="switch"
-                    aria-checked={isOn()}
+                    aria-checked={isOn() ? 'true' : 'false'}
                     onClick={() => setOn(!isOn())}
-                    title={isOn() ? 'turn off' : 'turn on'}
+                    title={row.source === 'seed' ? (isOn() ? 'turn off' : 'turn on') : 'always on'}
                     style={{
                       background: 'transparent',
                       border: 'none',
@@ -1154,6 +1068,20 @@ export default function MarksRegistryPanel(props: Props) {
       })()}
 
       <div style={{ display: 'flex', gap: '0.4rem', 'margin-top': '0.4rem', 'flex-wrap': 'wrap' }}>
+        <Show when={(registry()?.marks ?? []).some((m) => m.category === 'archived')}>
+          <details style={{ 'margin-top': '0.75rem', color: '#888' }}>
+            <summary style={{ cursor: 'pointer' }}>
+              Archived ({(registry()?.marks ?? []).filter((m) => m.category === 'archived').length})
+            </summary>
+            <ul style={{ margin: '0.25rem 0 0 1rem', padding: 0, 'list-style': 'none' }}>
+              <For each={(registry()?.marks ?? []).filter((m) => m.category === 'archived')}>
+                {(m) => (
+                  <li title="Switched off. Kept in the code, not shown to readers.">○ {m.label}</li>
+                )}
+              </For>
+            </ul>
+          </details>
+        </Show>
         <button
           type="button"
           onClick={() => refetchDefs()}

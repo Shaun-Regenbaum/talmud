@@ -36,7 +36,7 @@ describe('perInstanceEnrichments', () => {
   it('EXCLUDES whole-daf, argument, global, and no-target enrichments', () => {
     const out = perInstanceEnrichments(MARKS, [
       { id: 'tidbit.essay', scope: 'local', target_mark: 'tidbit' }, // whole-daf
-      { id: 'argument.synthesis', scope: 'local', target_mark: 'argument' }, // argument
+      { id: 'argument.voices', scope: 'local', target_mark: 'argument' }, // argument facet, not warmed
       { id: 'rabbi.identity', scope: 'global', target_mark: 'rabbi' }, // global
       { id: 'standalone', scope: 'local' }, // no target
     ]);
@@ -57,14 +57,16 @@ describe('perInstanceEnrichments', () => {
       { id: 'argument-overview.synthesis', scope: 'local', target_mark: 'argument-overview' },
       { id: 'pesukim.synthesis', scope: 'local', target_mark: 'pesukim' },
       { id: 'argument.synthesis', scope: 'local', target_mark: 'argument' },
+      { id: 'argument.voices', scope: 'local', target_mark: 'argument' },
     ];
     const whole = new Set(wholeDafEnrichmentIds(MARKS, enrichments));
     const perInst = new Set(perInstanceEnrichments(MARKS, enrichments).map((e) => e.id));
     // disjoint
     for (const id of whole) expect(perInst.has(id)).toBe(false);
-    // argument excluded from both
+    // argument.synthesis is warmed per section; the other argument facets are not
     expect(whole.has('argument.synthesis')).toBe(false);
-    expect(perInst.has('argument.synthesis')).toBe(false);
+    expect(perInst.has('argument.synthesis')).toBe(true);
+    expect(perInst.has('argument.voices')).toBe(false);
     // each non-argument piece is in exactly one bucket
     expect(whole.has('argument-overview.synthesis')).toBe(true);
     expect(perInst.has('pesukim.synthesis')).toBe(true);

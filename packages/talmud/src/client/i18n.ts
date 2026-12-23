@@ -15,19 +15,26 @@
  * existing `marks-runs-invalidate` event) so cards re-fetch under the new
  * lang's cache key instead of showing the previous language's text.
  */
+import { CONTENT_LANGS, type ContentLang, isContentLang } from '@corpus/core/cache/lang';
 import { createSignal } from 'solid-js';
+import { detectBrowserLang } from '../lib/browserLang';
+import { goTo } from './navigate';
 
-export type Lang = 'en' | 'he';
+/** One language runs the whole page: the interface text, the cards the
+ *  worker writes, and the cache they are stored under. */
+export type Lang = ContentLang;
+export type UiLang = ContentLang;
 
 const STORAGE_KEY = 'talmud:lang';
 
 // Language resolution order: an explicit `?lang=` in the URL wins (so a shared
 // link presets the language regardless of the recipient's history), then the
-// per-browser localStorage preference, then English.
-function initialLang(): Lang {
+// per-browser localStorage preference, then the browser’s language list.
+
+function initialLang(): UiLang {
   if (typeof window === 'undefined') return 'en';
   const urlLang = new URLSearchParams(window.location.search).get('lang');
-  if (urlLang === 'he' || urlLang === 'en') {
+  if (isContentLang(urlLang)) {
     // Make the shared link's choice sticky for this browser too.
     try {
       window.localStorage.setItem(STORAGE_KEY, urlLang);
@@ -36,16 +43,62 @@ function initialLang(): Lang {
     }
     return urlLang;
   }
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  return stored === 'he' ? 'he' : 'en';
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (isContentLang(stored)) return stored;
+  } catch {
+    // Some browsers allow the reader to run with storage disabled.
+  }
+  // First visit, no choice made yet: follow the browser's language list.
+  return detectBrowserLang(window.navigator.languages ?? [window.navigator.language]) ?? 'en';
 }
 
-const [lang, setLangSignal] = createSignal<Lang>(initialLang());
+const [uiLang, setLangSignal] = createSignal<UiLang>(initialLang());
 
-export { lang };
+/**
+ * French and Spanish interface text, each in its own file. Most readers use
+ * English or Hebrew, so these are fetched only when someone picks the
+ * language. Until a file arrives, t() shows the English text.
+ */
+type PackLang = 'es' | 'fr';
+const [packs, setPacks] = createSignal<Partial<Record<PackLang, Record<string, string>>>>({});
+const packLoads = new Map<PackLang, Promise<void>>();
+
+/** Fetch a language's interface text, once. Settles when it is ready, or
+ *  when it failed (English stays, and the next call tries again). */
+export function loadLangPack(l: UiLang): Promise<void> {
+  if (l !== 'es' && l !== 'fr') return Promise.resolve();
+  let load = packLoads.get(l);
+  if (!load) {
+    const pack =
+      l === 'es' ? import('./i18n-es').then((m) => m.ES) : import('./i18n-fr').then((m) => m.FR);
+    load = pack.then(
+      (text) => {
+        setPacks((cur) => ({ ...cur, [l]: text }));
+      },
+      () => {
+        packLoads.delete(l);
+      },
+    );
+    packLoads.set(l, load);
+  }
+  return load;
+}
+
+/**
+ * The buttons the language switch shows, in order: the left-to-right languages
+ * first (EN, FR, ES), then Hebrew, the only right-to-left one.
+ */
+export const UI_LANGS: readonly UiLang[] = [...CONTENT_LANGS.filter((l) => l !== 'he'), 'he'];
+
+/** The language the interface is shown in. */
+export { uiLang };
+
+/** The language the page is shown in, and the cards are generated in. */
+export const lang = uiLang;
 
 /** Reflect the active language onto <html lang dir>. he → rtl. */
-function applyToDocument(l: Lang): void {
+function applyToDocument(l: UiLang): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.lang = l;
@@ -54,13 +107,15 @@ function applyToDocument(l: Lang): void {
 
 /** Keep `?lang=` in the address bar in sync with the active language (without a
  *  history entry), so the URL the user copies always carries the language. */
-function applyLangToUrl(l: Lang): void {
+function applyLangToUrl(l: UiLang): void {
   if (typeof window === 'undefined') return;
   try {
     const url = new URL(window.location.href);
     if (url.searchParams.get('lang') === l) return;
     url.searchParams.set('lang', l);
-    window.history.replaceState(window.history.state, '', url.toString());
+    // Through the router once it runs, so pages that read the query from the
+    // router see the new language. Before that, goTo edits history directly.
+    goTo(`${url.pathname}${url.search}${url.hash}`, { replace: true, scroll: false });
   } catch {
     /* non-browser / malformed URL — localStorage still carries it */
   }
@@ -68,14 +123,19 @@ function applyLangToUrl(l: Lang): void {
 
 // Apply once at module load so the very first paint has the right dir, and the
 // URL reflects the active language even before the user touches the switch.
-applyToDocument(lang());
-applyLangToUrl(lang());
+applyToDocument(uiLang());
+applyLangToUrl(uiLang());
 
-export function setLang(next: Lang): void {
-  if (next === lang()) return;
+export function setLang(next: UiLang): void {
+  if (next === uiLang()) return;
+  void loadLangPack(next);
   setLangSignal(next);
   if (typeof window !== 'undefined') {
-    window.localStorage.setItem(STORAGE_KEY, next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // The URL still carries the selected language.
+    }
   }
   applyToDocument(next);
   applyLangToUrl(next);
@@ -88,7 +148,7 @@ export function setLang(next: Lang): void {
 }
 
 export function toggleLang(): void {
-  setLang(lang() === 'en' ? 'he' : 'en');
+  setLang(uiLang() === 'en' ? 'he' : 'en');
 }
 
 // ===========================================================================
@@ -107,6 +167,72 @@ export function toggleLang(): void {
 type Entry = { en: string; he: string };
 
 const CATALOG = {
+  'yerushalmi.title': { en: 'Yerushalmi', he: 'תלמוד ירושלמי' },
+  'yerushalmi.bavli': { en: 'Back to Bavli', he: 'חזרה לבבלי' },
+  'yerushalmi.notesLater': {
+    en: 'Notes for this page are not written yet. The trial covers pages 1a to 2b.',
+    he: 'ההערות לדף הזה עוד לא נכתבו. הניסיון כולל את הדפים א. עד ב:.',
+  },
+  'shiur.studyNotes': { en: 'Occasional study notes', he: 'הערות לימוד מדי פעם' },
+  'shiur.openStudyNote': { en: 'Open study note', he: 'פתח הערת לימוד' },
+  'shiur.details': { en: 'Player details', he: 'פרטי הנגן' },
+  'shiur.sources': { en: 'Sources', he: 'מקורות' },
+  'shiur.close': { en: 'Close', he: 'סגור' },
+  'shiur.held': { en: 'Current passage', he: 'הקטע הנוכחי' },
+  'shiur.savedMissing': {
+    en: 'This note is not saved yet. This demo reads saved content only.',
+    he: 'הערה זו טרם נשמרה. ההדגמה מציגה תוכן שמור בלבד.',
+  },
+  'shiur.savedOnly': {
+    en: 'Saved study content only · new generation is off',
+    he: 'תוכן לימוד שמור בלבד · יצירה חדשה כבויה',
+  },
+  'shiur.title': { en: 'Follow the shiur', he: 'ללמוד עם השיעור' },
+  'shiur.subtitle': {
+    en: 'Berakhot 33a · Rabbi Shmuel Silber',
+    he: 'ברכות לג ע״א · הרב שמואל זילבר',
+  },
+  'shiur.play': { en: 'Play', he: 'נגן' },
+  'shiur.pause': { en: 'Pause', he: 'השהה' },
+  'shiur.seek': { en: 'Position in shiur', he: 'מיקום בשיעור' },
+  'shiur.speed': { en: 'Playback speed', he: 'מהירות ניגון' },
+  'shiur.chapters': { en: 'Chapters', he: 'פרקים' },
+  'shiur.chapterNote': {
+    en: 'Generated chapters · approximate timing',
+    he: 'פרקים שנוצרו אוטומטית · תזמון משוער',
+  },
+  'shiur.source': { en: 'Original shiur', he: 'השיעור המקורי' },
+  'shiur.daf': { en: 'Open daf', he: 'פתח דף' },
+  'shiur.loading': { en: 'Loading the shiur…', he: 'טוענים את השיעור…' },
+  'shiur.error': {
+    en: 'Could not load the shiur. Reload to try again.',
+    he: 'לא ניתן לטעון את השיעור. נסו לרענן.',
+  },
+  'shiur.audioError': {
+    en: 'Audio unavailable. Open the original shiur to listen.',
+    he: 'השמע אינו זמין. פתחו את השיעור המקורי.',
+  },
+  'shiur.disclosure': {
+    en: 'Experimental matches and timings. Sefaria text in the Talmud reader layout; not a page scan.',
+    he: 'התאמות ותזמון ניסיוניים. טקסט ספריא בעימוד הקורא; לא סריקת דף.',
+  },
+  'shiur.noMatch': { en: 'Listening · no source highlighted', he: 'מקשיבים · אין מקור מודגש' },
+  'shiur.following': { en: 'Following audio', he: 'עוקב אחר השמע' },
+  'shiur.follow': { en: 'Follow audio', he: 'עקוב אחר השמע' },
+  'shiur.transcript': { en: 'Current words', he: 'המילים הנוכחיות' },
+  'shiur.reading': { en: 'Reading', he: 'קריאה' },
+  'shiur.meaning': { en: 'Explaining', he: 'הסבר' },
+  'shiur.zoom': { en: 'Enlarge daf', he: 'הגדל דף' },
+  'shiur.fit': { en: 'Fit whole daf', he: 'הצג דף שלם' },
+  'shiur.credit': {
+    en: 'Texts: Sefaria · William Davidson edition (CC-BY-NC). Commentary editions retain their licenses.',
+    he: 'טקסטים: ספריא · מהדורת ויליאם דייווידסון (CC-BY-NC). זכויות המפרשים בהתאם למהדורות.',
+  },
+  'narrative.composing': { en: 'Composing the story…', he: 'כותבים את הסיפור…' },
+  'about.title': { en: 'About', he: 'אודות' },
+  'daf.opening': { en: 'Opening the daf…', he: 'פותחים את הדף…' },
+  // Shown under a daf laid out from TorahLM's printed-page layout; their terms
+  // ask for the link text "Made by TorahApp", which follows this label.
   'person.era': { en: 'Era', he: 'תקופה' },
   'person.possibleAccepted': {
     en: 'Possible era from the accepted identity: {name}.',
@@ -187,6 +313,53 @@ const CATALOG = {
   'checked.partial': {
     en: 'These people and connections were checked. Other details in this passage still need review.',
     he: 'הדמויות והקשרים האלה נבדקו. פרטים נוספים בקטע עדיין טעונים בדיקה.',
+  },
+  'machine.sages.title': { en: 'Machine readings, not reviewed', he: 'קריאות מכונה, שלא נבדקו' },
+  'machine.sages.lead': {
+    en: 'A computer read these passages and listed the people and connections it found. No person has checked them, so they are counted here apart from the reviewed network above. A sample was checked by a second model: about 95 in 100 connections held up.',
+    he: 'מחשב קרא את הקטעים האלה ורשם את הדמויות והקשרים שמצא. אף אדם עדיין לא בדק אותם, ולכן הם נספרים כאן בנפרד מהרשת שנבדקה למעלה. מדגם נבדק על ידי מודל שני: כ־95 מכל 100 קשרים עמדו בבדיקה.',
+  },
+  'machine.sages.readings': { en: 'passages read by a computer', he: 'קטעים שנקראו על ידי מחשב' },
+  'machine.sages.people': {
+    en: 'people and other actors listed, {named} of them named in the text',
+    he: 'דמויות ומשתתפים אחרים ברשימה, {named} מהם בשמם בטקסט',
+  },
+  'machine.sages.connections': {
+    en: 'connections kept. {held} more were held back as too unclear',
+    he: 'קשרים שנשמרו. עוד {held} נעצרו כי היו לא ברורים מספיק',
+  },
+  'machine.sages.kindsTitle': { en: 'What kinds of connection', he: 'אילו סוגי קשרים' },
+  'machine.sages.pairsTitle': {
+    en: 'Names that appear together most often',
+    he: 'שמות שמופיעים יחד לרוב',
+  },
+  'machine.sages.pairsNote': {
+    en: 'Names as written in the passage. The same name can be more than one sage, so these count passages, not people.',
+    he: 'השמות כפי שנכתבו בקטע. אותו שם יכול להיות יותר מחכם אחד, ולכן הספירה היא של קטעים ולא של אנשים.',
+  },
+  'machine.sages.worksTitle': { en: 'Where the readings are', he: 'באילו מסכתות הקריאות' },
+  'machine.rel.child_of': { en: 'Child of', he: 'בן או בת של' },
+  'machine.rel.child_in_law_of': { en: 'Child-in-law of', he: 'חתן או כלה של' },
+  'machine.rel.spouse_of': { en: 'Spouse of', he: 'בן או בת זוג של' },
+  'machine.rel.sibling_of': { en: 'Sibling of', he: 'אח או אחות של' },
+  'machine.rel.acts_on': { en: 'Acts on', he: 'פועל כלפי' },
+  'machine.rel.speaks_to': { en: 'Speaks to', he: 'מדבר אל' },
+  'machine.rel.asks': { en: 'Asks', he: 'שואל את' },
+  'machine.rel.answers': { en: 'Answers', he: 'משיב ל' },
+  'machine.rel.opposes': { en: 'Opposes', he: 'חולק על' },
+  'machine.rel.supports': { en: 'Supports', he: 'תומך ב' },
+  'machine.rel.responds_to_teaching': { en: 'Responds to the teaching of', he: 'מגיב לדבריו של' },
+  'machine.rel.teaches': { en: 'Teaches', he: 'מלמד את' },
+  'machine.rel.student_of': { en: 'Student of', he: 'תלמיד של' },
+  'machine.rel.reports_in_name_of': { en: 'Reports in the name of', he: 'אומר בשם' },
+  'machine.cardTitle': { en: 'Machine reading, not reviewed', he: 'קריאת מכונה, שלא נבדקה' },
+  'machine.note': {
+    en: 'A computer read this passage and found these people and connections. No person has checked them yet, so some may be wrong.',
+    he: 'מחשב קרא את הקטע ומצא את הדמויות והקשרים האלה. אף אדם עדיין לא בדק אותם, ולכן חלקם עלולים להיות שגויים.',
+  },
+  'machine.counts': {
+    en: 'Counted from a machine reading that no person has checked. These local connections do not establish historical identities or dates.',
+    he: 'הספירה מבוססת על קריאת מכונה שאף אדם לא בדק. הקשרים המקומיים אינם קובעים זהויות היסטוריות או תאריכים.',
   },
   'checked.counts': {
     en: 'Counted from checked source passages. These local connections do not establish historical identities or dates.',
@@ -344,45 +517,31 @@ const CATALOG = {
     en: 'Lines connect places in the saved order, not a known travel route.',
     he: 'הקווים מחברים מקומות לפי הסדר השמור, לא לפי נתיב נסיעה ידוע.',
   },
-  'usage.daily.scale': {
-    en: 'Requests \u00b7 one scale across all days and channels',
-    he: 'בקשות · קנה מידה אחיד לכל הימים והערוצים',
-  },
-  'usage.daily.app': { en: 'App', he: 'יישום' },
-  'usage.daily.mcp': { en: 'MCP', he: 'MCP' },
-  'usage.daily.api': { en: 'API', he: 'API' },
-  'usage.ledger.title': { en: 'Recorded charges', he: 'חיובים מתועדים' },
-  'usage.ledger.known': { en: 'in known charges', he: 'בחיובים ידועים' },
-  'usage.ledger.attempts': { en: 'Attempts', he: 'ניסיונות' },
-  'usage.ledger.cached': { en: 'Cached replies', he: 'תשובות ממטמון' },
-  'usage.ledger.unknown': { en: 'Unknown costs', he: 'עלויות לא ידועות' },
-  'usage.ledger.cachedDetail': { en: 'Served from the gateway cache', he: 'נשלפו ממטמון השער' },
-  'usage.ledger.unknownDetail': { en: 'Not counted as zero', he: 'אינן נספרות כאפס' },
-  'usage.ledger.scope': {
-    en: 'Earlier charges and list-price estimates are not included.',
-    he: 'חיובים קודמים והערכות לפי מחירון אינם נכללים.',
-  },
-  'usage.ledger.first': {
-    en: 'First record in this period: {date}.',
-    he: 'הרישום הראשון בתקופה זו: {date}.',
-  },
-  'usage.ledger.producers': { en: 'Charges by producer', he: 'חיובים לפי פעולה' },
-  'usage.ledger.producersHint': {
-    en: 'Known charges and attempts for each operation',
-    he: 'חיובים ידועים וניסיונות לכל פעולה',
-  },
-  'usage.ledger.producer': { en: 'Producer', he: 'פעולה' },
   'usage.ledger.unavailable': {
-    en: 'Recorded charges are unavailable right now.',
-    he: 'החיובים המתועדים אינם זמינים כרגע.',
+    en: 'The 30-day spend is unavailable right now.',
+    he: 'ההוצאה של 30 הימים האחרונים אינה זמינה כרגע.',
   },
-  'usage.ledger.loading': { en: 'Loading charges\u2026', he: 'טוען חיובים…' },
+  'usage.cost.spent': { en: 'Spent on AI · last 30 days', he: 'הוצאה על AI · 30 הימים האחרונים' },
+  'usage.cost.notRefreshed': { en: 'could not be refreshed', he: 'לא ניתן היה לרענן' },
+  'usage.spend.calls': { en: '{count} calls to the AI model', he: '{count} קריאות למודל ה־AI' },
+  'usage.spend.cached': {
+    en: '{count} answered from a cache at no charge',
+    he: '{count} נענו ממטמון ללא חיוב',
+  },
+  'usage.spend.unknown': {
+    en: '{count} with no cost on record, so not in the total',
+    he: '{count} ללא עלות רשומה, ולכן אינן בסכום',
+  },
   // — App / daf header —
   'app.title': { en: 'Talmud', he: 'תלמוד' },
   'header.more': { en: 'More', he: 'עוד' },
   'header.about': { en: 'About', he: 'אודות' },
-  'header.usage': { en: 'Usage', he: 'שימוש' },
+  'header.usage': {
+    en: 'Analytics',
+    he: 'אנליטיקה',
+  },
   'header.connect': { en: 'Connect', he: 'חיבור' },
+  'header.data': { en: 'Data', he: 'נתונים' },
   'header.align': { en: 'Alignment', he: 'התאמה' },
   'header.tractate': { en: 'Tractate', he: 'מסכת' },
   'header.pages': { en: 'Page navigation', he: 'ניווט בדפים' },
@@ -390,9 +549,18 @@ const CATALOG = {
   'header.next': { en: 'Next page', he: 'הדף הבא' },
   'header.page': { en: 'Page', he: 'דף' },
   'header.nav.hint': {
-    en: '← / → to navigate · click any word to translate',
-    he: 'חיצי המקלדת לניווט · לחצו על מילה לתרגום',
+    en: '← / → to navigate · + / − text size · click any word to translate',
+    he: 'חיצי המקלדת לניווט · + / − לגודל הטקסט · לחצו על מילה לתרגום',
   },
+  'header.textSize': { en: 'Text size', he: 'גודל הטקסט' },
+  'header.textSize.smaller': { en: 'Smaller text', he: 'הקטנת הטקסט' },
+  'header.textSize.smaller.title': { en: 'Smaller text (−)', he: 'הקטנת הטקסט (−)' },
+  'header.textSize.larger': { en: 'Larger text', he: 'הגדלת הטקסט' },
+  'header.textSize.larger.title': { en: 'Larger text (+)', he: 'הגדלת הטקסט (+)' },
+  'header.textSize.reset': { en: 'Reset text size', he: 'איפוס גודל הטקסט' },
+  'header.textSize.reset.short': { en: 'Reset', he: 'איפוס' },
+  'header.textSize.reset.title': { en: 'Reset text size (0)', he: 'איפוס גודל הטקסט (0)' },
+  'header.textSize.level': { en: 'Text size {percent}%', he: 'גודל הטקסט {percent}%' },
   'header.todaysDaf': { en: "Today's Daf", he: 'הדף היומי' },
   'header.todaysDaf.finding': { en: 'Finding today’s daf…', he: 'מאתר את דף היום…' },
   'header.todaysDaf.title': { en: "Jump to today's Daf Yomi", he: 'מעבר לדף היומי של היום' },
@@ -404,9 +572,586 @@ const CATALOG = {
     en: 'Toggle the Inspect panel (build provenance · marks · checks)',
     he: 'פתיחת לוח הבדיקה (מקור הבנייה · סימונים · בדיקות)',
   },
-  'dev.usageReports': { en: 'Usage & reports', he: 'שימוש ודוחות' },
+  'data.title': { en: 'Data', he: 'נתונים' },
+  'data.back': { en: '← Back to the daf', he: '← חזרה לדף' },
+  'data.intro': {
+    en: 'What we collect, what we make from it, and how it is lined up with the text. This page is a first draft and will change.',
+    he: 'מה אנחנו אוספים, מה אנחנו מפיקים ממנו, ואיך הוא מותאם לטקסט. זו טיוטה ראשונה והיא תשתנה.',
+  },
+  'data.tab.gaps': { en: 'Not matched yet', he: 'עדיין לא הותאם' },
+  'data.tab.overview': { en: 'On the daf', he: 'על הדף' },
+  'data.tab.flow': { en: "How it's made", he: 'איך זה נבנה' },
+  'data.tab.sages': { en: 'The sages', he: 'החכמים' },
+  'data.made.lede': {
+    en: 'Every page on this site is built in two steps. First we gather texts about the daf. Then we write notes from them. On the left is what we read, on the right what we write, and a line joins each note to the texts it is written from. Point at a card to follow its lines. Click it to open it.',
+    he: 'כל עמוד באתר נבנה בשני שלבים. קודם אנו אוספים טקסטים על הדף. אחר כך אנו כותבים מהם הערות. מימין מה שאנו קוראים, משמאל מה שאנו כותבים, וקו מחבר כל הערה לטקסטים שהיא נכתבת מהם. העבירו עכבר על כרטיס כדי לעקוב אחרי הקווים שלו. לחצו כדי לפתוח אותו.',
+  },
+  'data.made.stat.pages': {
+    en: 'pages in the Talmud, counting each side of a daf',
+    he: 'עמודים בתלמוד, כל צד של דף נספר לחוד',
+  },
+  'data.made.stat.sources': {
+    en: 'kinds of text we read',
+    he: 'סוגי טקסטים שאנו קוראים',
+  },
+  'data.made.stat.notes': {
+    en: 'notes written so far, of {kinds} kinds',
+    he: 'הערות נכתבו עד כה, מ-{kinds} סוגים',
+  },
+  'data.made.stat.deeper': {
+    en: "deeper notes inside them, like a sage's life or a law's sources",
+    he: 'הערות מעמיקות בתוכן, כמו תולדות חכם או מקורות הלכה',
+  },
+  'data.made.ofPages': {
+    en: '{n} of {of} pages',
+    he: '{n} מתוך {of} עמודים',
+  },
+  'data.made.english': {
+    en: 'In English',
+    he: 'באנגלית',
+  },
+  'data.made.hebrew': {
+    en: 'In Hebrew',
+    he: 'בעברית',
+  },
+  'data.made.deeperTitle': {
+    en: '{n} deeper notes inside:',
+    he: '{n} הערות מעמיקות בתוכה:',
+  },
+  'data.made.foot': {
+    en: "Counts are pages that have each text or note so far, out of every page of the Talmud. A dashed line means the text is used inside that note's deeper notes. More is added every day.",
+    he: 'המספרים הם העמודים שיש בהם כל טקסט או הערה עד כה, מתוך כל עמודי התלמוד. קו מקווקו פירושו שהטקסט משמש בתוך ההערות המעמיקות של אותה הערה. בכל יום נוסף עוד.',
+  },
+  'data.flow.src.reference': {
+    en: 'People, places and verses',
+    he: 'אנשים, מקומות ופסוקים',
+  },
+  'data.flow.src.reference.from': {
+    en: 'Sefaria, Wikipedia and our own lists',
+    he: 'ספריא, ויקיפדיה ורשימות משלנו',
+  },
+  'data.flow.src.reference.why': {
+    en: 'Facts kept once and used on every daf: the text of each verse, the life of each sage, where places are on the map.',
+    he: 'עובדות שנשמרות פעם אחת ומשמשות בכל דף: נוסח כל פסוק, תולדות כל חכם, והיכן נמצא כל מקום על המפה.',
+  },
+  'data.made.part.hb': {
+    en: 'The printed page, from HebrewBooks',
+    he: 'הדף המודפס, מהיברובוקס',
+  },
+  'data.made.part.gemara': {
+    en: 'Gemara text matched to the page',
+    he: 'נוסח הגמרא מותאם לדף',
+  },
+  'data.made.part.commentaries': {
+    en: 'Rashi and Tosafot',
+    he: 'רש״י ותוספות',
+  },
+  'data.made.part.rishonim': {
+    en: 'Other Rishonim',
+    he: 'ראשונים אחרים',
+  },
+  'data.made.part.commentary-works': {
+    en: 'Every commentary Sefaria links',
+    he: 'כל הפירושים שספריא מקשרת',
+  },
+  'data.made.part.mishna': {
+    en: 'The Mishnah',
+    he: 'המשנה',
+  },
+  'data.made.part.dy.insights': {
+    en: 'Insights',
+    he: 'תובנות',
+  },
+  'data.made.part.dy.background': {
+    en: 'Background',
+    he: 'רקע',
+  },
+  'data.made.part.dy.halacha': {
+    en: 'Law in brief',
+    he: 'הלכה בקצרה',
+  },
+  'data.made.part.dy.tosfos': {
+    en: 'Tosafot explained',
+    he: 'תוספות מבוארות',
+  },
+  'data.made.part.dy.review': {
+    en: 'Review questions',
+    he: 'שאלות חזרה',
+  },
+  'data.made.part.dy.points': {
+    en: 'Main points',
+    he: 'עיקרי הדברים',
+  },
+  'data.made.part.dy.hebcharts': {
+    en: 'Charts',
+    he: 'טבלאות',
+  },
+  'data.made.part.dy.yerushalmi': {
+    en: 'Yerushalmi notes',
+    he: 'הערות על הירושלמי',
+  },
+  'data.made.part.dy.revach': {
+    en: "Revach l'Daf",
+    he: 'רווח לדף',
+  },
+  'data.made.part.daf-topics': {
+    en: 'Sefaria topics',
+    he: 'נושאים בספריא',
+  },
+  'data.made.part.halacha-refs': {
+    en: 'Links to Rambam, Tur and Shulchan Aruch',
+    he: 'קישורים לרמב״ם, לטור ולשולחן ערוך',
+  },
+  'data.made.part.yerushalmi': {
+    en: 'The Jerusalem Talmud',
+    he: 'התלמוד הירושלמי',
+  },
+  'data.made.part.yerushalmi-curated': {
+    en: 'Parallels we checked by hand',
+    he: 'מקבילות שבדקנו ביד',
+  },
+  'data.made.part.talmud-parallels': {
+    en: 'Parallel passages (Mesorat HaShas)',
+    he: 'מקבילות (מסורת הש״ס)',
+  },
+  'data.made.part.pasuk': {
+    en: 'Verses of Tanach',
+    he: 'פסוקי התנ״ך',
+  },
+  'data.made.part.rabbi-enriched': {
+    en: 'Sages Sefaria has a page for',
+    he: 'חכמים שיש להם דף בספריא',
+  },
+  'data.made.part.rabbi-bio-sefaria': {
+    en: 'Lives of the sages, from Sefaria',
+    he: 'תולדות החכמים, מספריא',
+  },
+  'data.made.part.rabbi-bio-wiki': {
+    en: 'Lives of the sages, from Wikipedia',
+    he: 'תולדות החכמים, מוויקיפדיה',
+  },
+  'data.made.part.rabbi-places': {
+    en: 'Where each sage lived',
+    he: 'היכן חי כל חכם',
+  },
+  'data.made.part.geo-coords': {
+    en: 'Places placed on the map by hand',
+    he: 'מקומות שסומנו על המפה ביד',
+  },
+  'data.made.part.basemap': {
+    en: 'The map itself',
+    he: 'המפה עצמה',
+  },
+  'data.made.part.rabbi-family': {
+    en: 'Family ties between sages',
+    he: 'קשרי משפחה בין חכמים',
+  },
+  'data.made.part.rabbi-hierarchy': {
+    en: 'Teachers and students',
+    he: 'רבנים ותלמידים',
+  },
+  'data.made.part.rabbi-orientation': {
+    en: 'Generation and place of each sage',
+    he: 'הדור והמקום של כל חכם',
+  },
+  'data.made.unit.verses': {
+    en: '{n} verses',
+    he: '{n} פסוקים',
+  },
+  'data.made.unit.rabbis': {
+    en: '{n} sages',
+    he: '{n} חכמים',
+  },
+  'data.made.unit.places': {
+    en: '{n} places',
+    he: '{n} מקומות',
+  },
+  'data.made.unit.map-paths': {
+    en: '{n} map layers',
+    he: '{n} שכבות מפה',
+  },
+  'data.made.unit.edges': {
+    en: '{n} links',
+    he: '{n} קשרים',
+  },
+  'data.made.unit.parallels': {
+    en: '{n} parallels',
+    he: '{n} מקבילות',
+  },
+  'data.made.unit.items': {
+    en: '{n}',
+    he: '{n}',
+  },
+  'data.sky.lede': {
+    en: 'Pick any sage and see everyone we found them talking with in the text. Rows run from the earliest generation at the top to the latest at the bottom. The left column is the Land of Israel, the right column Babylonia. Each name is coloured by how the two are linked most often, and the number is how many times we found them together.',
+    he: 'בחרו חכם וראו את כל מי שמצאנו אותו מדבר איתו בטקסט. השורות עוברות מהדור הקדום למעלה ועד המאוחר למטה. העמודה הימנית היא ארץ ישראל, השמאלית בבל. כל שם צבוע לפי הקשר הנפוץ ביותר בין השניים, והמספר הוא כמה פעמים מצאנו אותם יחד.',
+  },
+  'data.sky.search': {
+    en: 'Find any sage: Rava, רבי עקיבא, Hillel…',
+    he: 'חיפוש כל חכם: רבא, רבי עקיבא, הלל…',
+  },
+  'data.sky.noHit': {
+    en: 'No sage by that name yet.',
+    he: 'אין עדיין חכם בשם הזה.',
+  },
+  'data.sky.onDaf': {
+    en: 'On your daf:',
+    he: 'בדף שלכם:',
+  },
+  'data.sky.try': {
+    en: 'Or try:',
+    he: 'או נסו:',
+  },
+  'data.sky.back': {
+    en: 'Back to:',
+    he: 'חזרה אל:',
+  },
+  'data.sky.linked': {
+    en: 'Linked to {n} sages, found {m} times in the text.',
+    he: 'מקושר ל-{n} חכמים, נמצא {m} פעמים בטקסט.',
+  },
+  'data.sky.others': {
+    en: '+ {n} others',
+    he: '+ {n} נוספים',
+  },
+  'data.sky.clickToGo': {
+    en: 'Click to see their links',
+    he: 'לחצו כדי לראות את הקשרים שלו',
+  },
+  'data.sky.israelName': {
+    en: 'Land of Israel',
+    he: 'ארץ ישראל',
+  },
+  'data.sky.bavelName': {
+    en: 'Babylonia',
+    he: 'בבל',
+  },
+  'data.sky.row.zugot': {
+    en: 'The Zugot',
+    he: 'הזוגות',
+  },
+  'data.sky.row.tanna': {
+    en: 'Tannaim, generation {n}',
+    he: 'תנאים, דור {n}',
+  },
+  'data.sky.row.amora': {
+    en: 'Amoraim, generation {n}',
+    he: 'אמוראים, דור {n}',
+  },
+  'data.sky.row.savora': {
+    en: 'Savoraim',
+    he: 'סבוראים',
+  },
+  'data.sky.years': {
+    en: 'about {a}–{b} CE',
+    he: 'בערך {a}–{b} לספירה',
+  },
+  'data.sky.yearsBce': {
+    en: 'about {a} BCE – {b} CE',
+    he: 'בערך {a} לפנה״ס – {b} לספירה',
+  },
+  'data.sky.g.disagree': {
+    en: 'Disagree',
+    he: 'חולקים',
+  },
+  'data.sky.g.agree': {
+    en: 'Agree',
+    he: 'מסכימים',
+  },
+  'data.sky.g.discuss': {
+    en: 'Ask, answer or respond',
+    he: 'שואלים, עונים או מגיבים',
+  },
+  'data.sky.g.quote': {
+    en: 'Quote or speak in the name of',
+    he: 'מצטטים או אומרים בשם',
+  },
+  'data.sky.g.family': {
+    en: 'Teacher, student or family',
+    he: 'רב, תלמיד או משפחה',
+  },
+  'data.sky.g.other': {
+    en: 'Appear together',
+    he: 'מופיעים יחד',
+  },
+  'data.made.ofDafim': {
+    en: '{n} of {of} dafim',
+    he: '{n} מתוך {of} דפים',
+  },
+  'data.daf.lede': {
+    en: 'This is the daf as it was printed in Vilna: the Gemara in the middle, Rashi on the inside edge, Tosafot on the outside. You can look at it two ways. Our notes puts each note we wrote in the margin, with a line to the words it is about. What we read lists every text we gathered for this page. Point at one to see which lines of the Gemara it belongs to.',
+    he: 'זה הדף כפי שנדפס בווילנא: הגמרא באמצע, רש״י בצד הפנימי ותוספות בצד החיצוני. אפשר להסתכל עליו בשתי דרכים. ההערות שלנו מציגות כל הערה שכתבנו בשוליים, עם קו למילים שהיא עוסקת בהן. מה שקראנו מציג כל טקסט שאספנו לעמוד הזה. העבירו עכבר על אחד מהם כדי לראות לאילו שורות בגמרא הוא שייך.',
+  },
+  'data.daf.lens.notes': {
+    en: 'Our notes ({n})',
+    he: 'ההערות שלנו ({n})',
+  },
+  'data.daf.lens.read': {
+    en: 'What we read ({n})',
+    he: 'מה שקראנו ({n})',
+  },
+  'data.daf.stats': {
+    en: 'For this page we read {read} texts. {line} are tied to a line of the Gemara and {whole} are about the page as a whole. We wrote {notes} notes on it, and {exact} of them are tied to exact words.',
+    he: 'לעמוד הזה קראנו {read} טקסטים. {line} קשורים לשורה בגמרא ו-{whole} עוסקים בעמוד כולו. כתבנו עליו {notes} הערות, ו-{exact} מהן קשורות למילים מדויקות.',
+  },
+  'data.daf.prev': {
+    en: 'Previous side',
+    he: 'העמוד הקודם',
+  },
+  'data.daf.next': {
+    en: 'Next side',
+    he: 'העמוד הבא',
+  },
+  'data.daf.how.tokens': {
+    en: 'Placed by the word positions we stored',
+    he: 'מוקמה לפי מיקומי המילים ששמרנו',
+  },
+  'data.daf.how.excerpt': {
+    en: 'Placed by finding its quoted words on the page',
+    he: 'מוקמה לפי מציאת המילים שהיא מצטטת בדף',
+  },
+  'data.daf.how.lines': {
+    en: 'Tied to whole sentences, not exact words',
+    he: 'קשורה למשפטים שלמים, לא למילים מדויקות',
+  },
+  'data.daf.read.mishnah': {
+    en: 'The Mishnah',
+    he: 'המשנה',
+  },
+  'data.daf.read.rashi': {
+    en: 'Rashi',
+    he: 'רש״י',
+  },
+  'data.daf.read.tosafot': {
+    en: 'Tosafot',
+    he: 'תוספות',
+  },
+  'data.daf.read.rishonim': {
+    en: 'Other Rishonim',
+    he: 'ראשונים אחרים',
+  },
+  'data.daf.read.halacha': {
+    en: 'Where the law is written down',
+    he: 'היכן נפסקה ההלכה',
+  },
+  'data.daf.read.aids': {
+    en: 'Daf Yomi study aids',
+    he: 'עזרי לימוד לדף היומי',
+  },
+  'data.daf.read.topics': {
+    en: 'Sefaria topics',
+    he: 'נושאים בספריא',
+  },
+  'data.daf.read.onLine': {
+    en: '{n} of {of} tied to a line',
+    he: '{n} מתוך {of} קשורים לשורה',
+  },
+  'data.daf.tie.whole': {
+    en: 'About the page as a whole',
+    he: 'עוסק בעמוד כולו',
+  },
+  'data.daf.tie.opening': {
+    en: 'Matched by its opening words',
+    he: 'הותאם לפי מילותיו הראשונות',
+  },
+  'data.daf.tie.link': {
+    en: 'Sefaria links it to this line',
+    he: 'ספריא מקשרת אותו לשורה הזו',
+  },
+  'data.daf.tie.mishnah': {
+    en: 'The Mishnah printed on this page',
+    he: 'המשנה שנדפסה בעמוד הזה',
+  },
+  'data.daf.tie.term': {
+    en: 'We found the term in the text',
+    he: 'מצאנו את המונח בטקסט',
+  },
+  'data.daf.tie.phrase': {
+    en: 'We found a phrase both share',
+    he: 'מצאנו ביטוי משותף לשניהם',
+  },
+  'data.daf.tie.line': {
+    en: 'Tied to a line',
+    he: 'קשור לשורה',
+  },
+  'data.daf.pick': { en: 'Which daf, for example Berakhot 2a', he: 'איזה דף, למשל Berakhot 2a' },
+  'data.daf.go': { en: 'Show', he: 'הצג' },
+  'data.daf.loading': { en: 'Opening the daf…', he: 'פותח את הדף…' },
+  'data.daf.missing': {
+    en: 'We could not open that daf. Check the name, for example Berakhot 2a.',
+    he: 'לא הצלחנו לפתוח את הדף הזה. בדקו את השם, למשל Berakhot 2a.',
+  },
+  'data.daf.noNotes': {
+    en: 'We have not written notes for this daf yet. Open it in the reader first.',
+    he: 'עדיין לא כתבנו הערות לדף הזה. פתחו אותו קודם בקורא.',
+  },
+  'data.daf.kind.pesukim': { en: 'Verse quoted', he: 'פסוק מצוטט' },
+  'data.daf.kind.rabbi': { en: 'Sage', he: 'חכם' },
+  'data.daf.kind.halacha': { en: 'Law', he: 'הלכה' },
+  'data.daf.kind.aggadata': { en: 'Story', he: 'סיפור' },
+  'data.daf.kind.yerushalmi': { en: 'Parallel', he: 'מקבילה' },
+  'data.flow.read': { en: 'WHAT WE READ', he: 'מה אנו קוראים' },
+  'data.flow.write': { en: 'WHAT WE WRITE', he: 'מה אנו כותבים' },
+  'data.flow.builtOn': { en: 'Also built on:', he: 'נבנה גם על:' },
+  'data.flow.usedFor': { en: 'Used for:', he: 'משמש עבור:' },
+  'data.flow.src.gemara': { en: 'The Gemara', he: 'הגמרא' },
+  'data.flow.src.gemara.from': {
+    en: 'The printed page, and Sefaria in Hebrew and English',
+    he: 'הדף המודפס, וספריא בעברית ובאנגלית',
+  },
+  'data.flow.src.gemara.why': {
+    en: 'Everything starts here. Every note is written from the words of the daf itself.',
+    he: 'הכול מתחיל כאן. כל הערה נכתבת מתוך מילות הדף עצמו.',
+  },
+  'data.flow.src.mishna': { en: 'The Mishnah', he: 'המשנה' },
+  'data.flow.src.mishna.from': { en: 'Sefaria', he: 'ספריא' },
+  'data.flow.src.mishna.why': {
+    en: 'So a note on the Gemara knows which Mishnah it explains.',
+    he: 'כדי שהערה על הגמרא תדע איזו משנה היא מסבירה.',
+  },
+  'data.flow.src.commentaries': {
+    en: 'Rashi, Tosafot and other commentaries',
+    he: 'רש״י, תוספות ופרשנים נוספים',
+  },
+  'data.flow.src.commentaries.from': { en: 'Sefaria', he: 'ספריא' },
+  'data.flow.src.commentaries.why': {
+    en: 'The classic reading of each line. It keeps our notes close to how the daf has always been learned.',
+    he: 'הקריאה הקלאסית של כל שורה. היא שומרת את ההערות שלנו קרובות לאופן שבו הדף נלמד תמיד.',
+  },
+  'data.flow.src.context': { en: 'Study aids', he: 'עזרי לימוד' },
+  'data.flow.src.context.from': {
+    en: 'Daf Yomi notes from Kollel Iyun HaDaf, and Sefaria topics',
+    he: 'סיכומי דף יומי של כולל עיון הדף, ונושאים מספריא',
+  },
+  'data.flow.src.context.why': {
+    en: 'Background, key points and charts other teachers wrote for the daf.',
+    he: 'רקע, נקודות מרכזיות וטבלאות שמלמדים אחרים כתבו לדף.',
+  },
+  'data.flow.src.halacha-refs': { en: 'Where the law is written down', he: 'היכן נפסקה ההלכה' },
+  'data.flow.src.halacha-refs.from': {
+    en: 'Sefaria links to Rambam, Tur and Shulchan Aruch',
+    he: 'קישורי ספריא לרמב״ם, טור ושולחן ערוך',
+  },
+  'data.flow.src.halacha-refs.why': {
+    en: 'So a law note can point to where the ruling is actually written.',
+    he: 'כדי שהערת הלכה תוכל להצביע היכן הפסק כתוב בפועל.',
+  },
+  'data.flow.src.yerushalmi-text': { en: 'The Jerusalem Talmud', he: 'התלמוד הירושלמי' },
+  'data.flow.src.yerushalmi-text.from': { en: 'Sefaria', he: 'ספריא' },
+  'data.flow.src.yerushalmi-text.why': {
+    en: 'To find the same discussion in the other Talmud and say how it differs.',
+    he: 'כדי למצוא את אותו דיון בתלמוד האחר ולומר במה הוא שונה.',
+  },
+  'data.flow.src.parallel-sources': { en: 'Parallel passages', he: 'מקבילות' },
+  'data.flow.src.parallel-sources.from': { en: 'Sefaria links', he: 'קישורי ספריא' },
+  'data.flow.src.parallel-sources.why': {
+    en: 'The same story or teaching elsewhere in Rabbinic writing.',
+    he: 'אותו סיפור או לימוד במקום אחר בספרות חז״ל.',
+  },
+  'data.flow.src.incoming': { en: 'The daf before', he: 'הדף הקודם' },
+  'data.flow.src.incoming.from': {
+    en: 'Our own note on the previous daf',
+    he: 'ההערה שלנו על הדף הקודם',
+  },
+  'data.flow.src.incoming.why': {
+    en: 'So the overview knows where the argument is coming from.',
+    he: 'כדי שהסקירה תדע מאין הדיון מגיע.',
+  },
+  'data.flow.mark.argument-move': { en: 'Each step of the argument', he: 'כל שלב בדיון' },
+  'data.flow.mark.argument-move.desc': {
+    en: 'Splits the daf into moves: a question, an answer, a challenge, a proof, and who says each one.',
+    he: 'מחלק את הדף לשלבים: שאלה, תשובה, קושיה, ראיה, ומי אומר כל אחד.',
+  },
+  'data.flow.mark.argument': { en: 'Sections', he: 'סעיפים' },
+  'data.flow.mark.argument.desc': {
+    en: 'Groups the steps into the sections a teacher would mark, with a title and a summary.',
+    he: 'מקבץ את השלבים לסעיפים שמלמד היה מסמן, עם כותרת וסיכום.',
+  },
+  'data.flow.mark.argument-overview': { en: 'The daf in one view', he: 'הדף במבט אחד' },
+  'data.flow.mark.argument-overview.desc': {
+    en: 'How the sections connect, and where the daf picks up from the one before.',
+    he: 'איך הסעיפים מתחברים, ומאיפה הדף ממשיך את הקודם.',
+  },
+  'data.flow.mark.rabbi': { en: 'Sages', he: 'חכמים' },
+  'data.flow.mark.rabbi.desc': {
+    en: 'Every sage named, matched to the right person and era.',
+    he: 'כל חכם שנזכר, מותאם לאדם ולתקופה הנכונים.',
+  },
+  'data.flow.mark.pesukim': { en: 'Verses quoted', he: 'פסוקים מצוטטים' },
+  'data.flow.mark.pesukim.desc': {
+    en: 'Every verse the daf cites, tied to its words, and why it is quoted here.',
+    he: 'כל פסוק שהדף מצטט, קשור למילים, ומדוע הוא מובא כאן.',
+  },
+  'data.flow.mark.halacha': { en: 'Law', he: 'הלכה' },
+  'data.flow.mark.halacha.desc': {
+    en: 'The practical rule each part teaches, and where it is written down.',
+    he: 'הכלל המעשי שכל חלק מלמד, והיכן הוא נפסק.',
+  },
+  'data.flow.mark.aggadata': { en: 'Stories', he: 'סיפורים' },
+  'data.flow.mark.aggadata.desc': {
+    en: 'The stories in the daf, with their background and parallels.',
+    he: 'הסיפורים שבדף, עם הרקע והמקבילות שלהם.',
+  },
+  'data.flow.mark.yerushalmi': { en: 'Jerusalem Talmud parallels', he: 'מקבילות בירושלמי' },
+  'data.flow.mark.yerushalmi.desc': {
+    en: 'The same discussion in the Yerushalmi, and how it differs.',
+    he: 'אותו דיון בירושלמי, ובמה הוא שונה.',
+  },
+  'data.flow.mark.rishonim': { en: 'Rishonim on each line', he: 'ראשונים על כל שורה' },
+  'data.flow.mark.rishonim.desc': {
+    en: 'Medieval commentators lined up with the lines they explain.',
+    he: 'פרשני ימי הביניים מסודרים מול השורות שהם מסבירים.',
+  },
+  'data.flow.mark.places': { en: 'Places', he: 'מקומות' },
+  'data.flow.mark.places.desc': {
+    en: 'Towns and regions named, placed on a map.',
+    he: 'ערים ואזורים שנזכרים, ממוקמים על מפה.',
+  },
+  'data.flow.mark.geography': { en: 'Map of the daf', he: 'מפת הדף' },
+  'data.flow.mark.geography.desc': {
+    en: 'Where the sages of this daf lived.',
+    he: 'היכן חיו חכמי הדף.',
+  },
+  'data.flow.mark.daf-background': { en: 'Background', he: 'רקע' },
+  'data.flow.mark.daf-background.desc': {
+    en: 'What you need to know before you start.',
+    he: 'מה צריך לדעת לפני שמתחילים.',
+  },
+  'data.flow.mark.tidbit': { en: 'Did you notice', he: 'שמתם לב' },
+  'data.flow.mark.tidbit.desc': {
+    en: 'One surprising thing about the daf.',
+    he: 'דבר מפתיע אחד בדף.',
+  },
+  'data.flow.mark.biyun': { en: "Bi'yun", he: 'עיון' },
+  'data.flow.mark.biyun.desc': {
+    en: 'A deeper essay on one idea in the daf.',
+    he: 'מאמר מעמיק על רעיון אחד בדף.',
+  },
+  'data.flow.mark.chart': { en: 'Charts', he: 'טבלאות' },
+  'data.flow.mark.chart.desc': {
+    en: 'Tables for passages with many opinions.',
+    he: 'טבלאות לקטעים עם דעות רבות.',
+  },
+  'data.flow.mark.questions': { en: 'Questions', he: 'שאלות' },
+  'data.flow.mark.questions.desc': {
+    en: 'Starter questions to discuss.',
+    he: 'שאלות פתיחה לדיון.',
+  },
+  'data.sky.loading': { en: 'Loading the sages…', he: 'טוען את החכמים…' },
+  'data.sky.open': { en: 'Open their page', he: 'לדף שלו' },
+  'data.sky.caveat': {
+    en: 'A line does not mean two sages met. When a later sage answers an earlier one, he is usually discussing his teaching, often generations later.',
+    he: 'קו אינו אומר ששני החכמים נפגשו. כשחכם מאוחר עונה לקודם, בדרך כלל הוא דן בתורתו, לעיתים קרובות דורות אחריו.',
+  },
+  'dev.usageReports': {
+    en: 'Analytics',
+    he: 'אנליטיקה',
+  },
   'dev.alignmentDebug': { en: 'Alignment debug', he: 'ניפוי יישור' },
-  'dev.mcpGuide': { en: 'Connect via MCP', he: 'חיבור דרך MCP' },
+  'dev.mcpGuide': {
+    en: 'Connect',
+    he: 'חיבור',
+  },
   'dev.people': { en: 'People', he: 'חכמים' },
   'dev.github': { en: 'GitHub', he: 'GitHub' },
   'dev.tanach': { en: 'Tanach', he: 'תנ״ך' },
@@ -414,6 +1159,7 @@ const CATALOG = {
   'dev.howItWorks': { en: 'How it works', he: 'איך זה עובד' },
 
   // — Argument sidebar —
+  'dev.changelog': { en: 'Changelog', he: 'יומן שינויים' },
   'argument.title': { en: 'Argument', he: 'סוגיה' },
   'argument.moves': { en: 'Moves', he: 'מהלכים' },
   'argument.questions': { en: 'Questions', he: 'שאלות' },
@@ -540,6 +1286,224 @@ const CATALOG = {
   },
   'sages.welcome.eyebrow': { en: 'People of the Talmud', he: 'חכמי התלמוד' },
   'sages.welcome.title': { en: 'Start with a sage', he: 'התחילו בחכם' },
+  'sages.overview.title': { en: 'The sage network so far', he: 'רשת החכמים עד כה' },
+  'sages.overview.allTitle': { en: 'Everyone in one graph', he: 'כולם בגרף אחד' },
+  'sages.overview.groupsTitle': {
+    en: 'The checked connections, group by group',
+    he: 'הקשרים הבדוקים, קבוצה אחר קבוצה',
+  },
+  'sages.network.caption': {
+    en: '{people} sages and {links} links, in columns by period. Hover a sage to see their links, click to open them. {noEra} of the {registry} sages in our list have no era yet.',
+    he: '{people} חכמים ו־{links} קשרים, בעמודות לפי תקופה. העבירו את העכבר על חכם כדי לראות את קשריו, ולחצו כדי לפתוח אותו. ל־{noEra} מתוך {registry} החכמים ברשימה שלנו אין עדיין תקופה.',
+  },
+  'sages.network.captionShort': {
+    en: '{people} sages and {links} links. Hover a sage to see their links, click to open them.',
+    he: '{people} חכמים ו־{links} קשרים. העבירו את העכבר על חכם כדי לראות את קשריו, ולחצו כדי לפתוח אותו.',
+  },
+  'sages.network.view': { en: 'How to draw the graph', he: 'איך לצייר את הגרף' },
+  'sages.network.view.circle': { en: 'Circle', he: 'מעגל' },
+  'sages.network.view.period': { en: 'By period', he: 'לפי תקופה' },
+  'sages.seen.asks.subject': { en: 'Asked', he: 'שאל את' },
+  'sages.seen.asks.object': { en: 'Was asked by', he: 'נשאל על ידי' },
+  'sages.seen.answers.subject': { en: 'Answered', he: 'ענה ל' },
+  'sages.seen.answers.object': { en: 'Was answered by', he: 'נענה על ידי' },
+  'sages.seen.opposes.subject': { en: 'Disagreed with', he: 'חלק על' },
+  'sages.seen.opposes.object': { en: 'Was disagreed with by', he: 'נחלק עליו על ידי' },
+  'sages.seen.supports.subject': { en: 'Agreed with', he: 'הסכים עם' },
+  'sages.seen.supports.object': { en: 'Was agreed with by', he: 'הסכימו איתו' },
+  'sages.seen.responds_to_teaching.subject': { en: 'Responded to', he: 'הגיב על דברי' },
+  'sages.seen.responds_to_teaching.object': { en: 'Was responded to by', he: 'הגיבו על דבריו' },
+  'sages.seen.reports_in_name_of.subject': { en: 'Reported in the name of', he: 'אמר משם' },
+  'sages.seen.reports_in_name_of.object': {
+    en: 'Had teachings reported by',
+    he: 'נאמר משמו על ידי',
+  },
+  'sages.seen.speaks_to.subject': { en: 'Spoke to', he: 'דיבר אל' },
+  'sages.seen.speaks_to.object': { en: 'Was spoken to by', he: 'דיברו אליו' },
+  'sages.seen.acts_on.subject': { en: 'Acted toward', he: 'פעל כלפי' },
+  'sages.seen.acts_on.object': { en: 'Was acted on by', he: 'פעלו כלפיו' },
+  'sages.seen.teaches.subject': { en: 'Taught', he: 'לימד את' },
+  'sages.seen.teaches.object': { en: 'Was taught by', he: 'למד מ' },
+  'sages.seen.student_of.subject': { en: 'Studied under', he: 'למד אצל' },
+  'sages.seen.student_of.object': { en: 'Was the teacher of', he: 'היה רבו של' },
+  'sages.seen.child_of.subject': { en: 'Son or daughter of', he: 'בן או בת של' },
+  'sages.seen.child_of.object': { en: 'Parent of', he: 'הורה של' },
+  'sages.seen.child_in_law_of.subject': {
+    en: 'Son-in-law or daughter-in-law of',
+    he: 'חתן או כלה של',
+  },
+  'sages.seen.child_in_law_of.object': { en: 'Parent-in-law of', he: 'חם או חמות של' },
+  'sages.seen.interacts_with.subject': { en: 'Had dealings with', he: 'היה בדין ודברים עם' },
+  'sages.seen.interacts_with.object': { en: 'Had dealings with', he: 'היה בדין ודברים עם' },
+  'sages.seen.spouse_of.subject': { en: 'Married to', he: 'נשוי ל' },
+  'sages.seen.spouse_of.object': { en: 'Married to', he: 'נשוי ל' },
+  'sages.seen.sibling_of.subject': { en: 'Sibling of', he: 'אח או אחות של' },
+  'sages.seen.sibling_of.object': { en: 'Sibling of', he: 'אח או אחות של' },
+  'sages.seen.title': { en: 'Seen in the text', he: 'כפי שמופיע בטקסט' },
+  'sages.seen.error': {
+    en: 'These links could not be loaded.',
+    he: 'לא ניתן לטעון את הקשרים האלה.',
+  },
+  'sages.seen.note': { en: 'Still being added to.', he: 'עדיין בתוספת.' },
+  'sages.seen.passage': { en: ' · 1 passage', he: ' · מקור אחד' },
+  'sages.seen.more': { en: 'Show {count} more', he: 'הציגו עוד {count}' },
+  'sages.seen.passages': { en: ' · {count} passages', he: ' · {count} מקורות' },
+  'sages.maybe.unplaced': {
+    en: 'The identity of “{name}” was left unresolved.',
+    he: 'זהותו של “{name}” נשארה לא פתורה.',
+  },
+  'sages.maybe.not_on_list': {
+    en: '“{name}” was judged not to match a person on our list.',
+    he: 'נקבע כי “{name}” אינו תואם אדם ברשימה שלנו.',
+  },
+  'sages.maybe.truncated': {
+    en: 'This is a partial list. More saved cases or answers may exist.',
+    he: 'זו רשימה חלקית. ייתכנו מקרים או תשובות שמורים נוספים.',
+  },
+  'sages.maybe.conflicted': {
+    en: 'Saved readings differ about who “{name}” is.',
+    he: 'הקריאות השמורות חלוקות בשאלה מיהו “{name}”.',
+  },
+  'sages.maybe.noExactRef': {
+    en: 'The exact name location could not be verified.',
+    he: 'לא ניתן לאמת את המיקום המדויק של השם.',
+  },
+  'sages.maybe.history': { en: 'Show {count} saved answers', he: 'הציגו {count} תשובות שמורות' },
+  'sages.maybe.savedRecords': { en: 'Saved records ({count})', he: 'רשומות שמורות ({count})' },
+  'sages.maybe.title': { en: 'Names that might be this sage', he: 'שמות שאולי הם החכם הזה' },
+  'sages.maybe.error': {
+    en: 'These names could not be loaded.',
+    he: 'לא ניתן לטעון את השמות האלה.',
+  },
+  'sages.maybe.note': {
+    en: 'A name in the text can fit more than one sage. These were placed on someone else, or left open. Machine reading, not checked by a person.',
+    he: 'שם בטקסט יכול להתאים ליותר מחכם אחד. אלה שובצו אצל אחר או נשארו פתוחים. קריאת מכונה, לא נבדקה בידי אדם.',
+  },
+  'sages.maybe.which_one': {
+    en: 'Two models could not agree who “{name}” is.',
+    he: 'שני מודלים לא הסכימו מיהו “{name}”.',
+  },
+  'sages.maybe.one_model': {
+    en: '“{name}” was placed on {placed} by one model.',
+    he: '“{name}” שובץ אצל {placed} על ידי מודל אחד.',
+  },
+  'sages.maybe.ruled_out': {
+    en: '“{name}” was placed on {placed} by two models.',
+    he: '“{name}” שובץ אצל {placed} על ידי שני מודלים.',
+  },
+  'sages.maybe.why': { en: 'Why it might be this sage: ', he: 'למה אולי זה החכם הזה: ' },
+  'sages.maybe.whynot': { en: 'Why not: ', he: 'למה לא: ' },
+  'sages.maybe.also': { en: 'Also possible: ', he: 'אפשרויות נוספות: ' },
+  'sages.maybe.more': { en: 'Show {count} more', he: 'הציגו עוד {count}' },
+  'sages.network.layers': { en: 'Which links to show', he: 'אילו קשרים להציג' },
+  'sages.network.layer.checked': {
+    en: 'Read and checked in the text ({count})',
+    he: 'נקראו ונבדקו בטקסט ({count})',
+  },
+  'sages.network.layer.crosschecked': {
+    en: 'Read in the text, then confirmed by a second model ({count})',
+    he: 'נקראו בטקסט ואושרו על ידי מודל שני ({count})',
+  },
+  'sages.network.layer.curated': {
+    en: 'Teacher, student, colleague, from Sefaria ({count})',
+    he: 'רב, תלמיד, חבר, מספריא ({count})',
+  },
+  'sages.network.layer.learned': {
+    en: 'Argues with, answers or cites, found by AI reading dapim ({count})',
+    he: 'חולק על, משיב או מצטט, נמצאו בקריאת דפים בבינה מלאכותית ({count})',
+  },
+  'sages.network.label': {
+    en: 'Graph of every sage link we hold, in columns by period',
+    he: 'גרף של כל הקשרים בין חכמים שיש לנו, בעמודות לפי תקופה',
+  },
+  'sages.network.noEra': { en: 'No era', he: 'בלי תקופה' },
+  'sages.network.note': {
+    en: 'The AI-found links are not checked. {dropped} links to figures who are not sages, such as God, Elijah and the Mishnah, are left out. Another {unplaced} names in the checked connections are not matched to a person yet, so they are not in this graph. They are in the groups below.',
+    he: 'הקשרים שנמצאו בבינה מלאכותית לא נבדקו. {dropped} קשרים לדמויות שאינן חכמים, כמו אלוהים, אליהו והמשנה, הושמטו. עוד {unplaced} שמות בקשרים הבדוקים עדיין לא הותאמו לאדם, ולכן אינם בגרף הזה. הם בקבוצות שלמטה.',
+  },
+  'sages.overview.lead': {
+    en: 'This is the latest saved study. It finds the names in the texts, then checks which names are the same person. Most of that checking is still waiting for a decision.',
+    he: 'זהו המחקר השמור האחרון. הוא מוצא את השמות בטקסטים ובודק אילו שמות הם אותו אדם. רוב הבדיקה עדיין ממתינה להכרעה.',
+  },
+  'sages.overview.loading': {
+    en: 'Loading the network. This takes a moment.',
+    he: 'טוענים את הרשת. זה לוקח רגע.',
+  },
+  'sages.overview.smallGroups': {
+    en: 'Show the {count} small groups (two or three names each)',
+    he: 'הצגת {count} הקבוצות הקטנות (שניים או שלושה שמות בכל אחת)',
+  },
+  'sages.overview.error': {
+    en: 'The network could not be loaded.',
+    he: 'לא ניתן לטעון את הרשת.',
+  },
+  'sages.overview.graphLabel': {
+    en: 'Network of sages and the checked connections between them',
+    he: 'רשת של חכמים והקשרים הבדוקים ביניהם',
+  },
+  'sages.overview.graphCaption': {
+    en: '{connections} checked connections between {names} names, in {groups} separate groups. Click a filled dot to open that sage.',
+    he: '{connections} קשרים בדוקים בין {names} שמות, ב־{groups} קבוצות נפרדות. לחצו על נקודה מלאה כדי לפתוח את החכם.',
+  },
+  'sages.overview.confirmedPassages': {
+    en: 'confirmed, {count} passages',
+    he: 'אושר, {count} מקורות',
+  },
+  'sages.overview.key.confirmed': {
+    en: 'Read in the text, confirmed by a second model',
+    he: 'נקרא במקור ואושר במודל שני',
+  },
+  'sages.overview.key.tanna': { en: 'Tanna (earlier sages)', he: 'תנא' },
+  'sages.overview.key.amoraEy': { en: 'Amora in the Land of Israel', he: 'אמורא בארץ ישראל' },
+  'sages.overview.key.amoraBavel': { en: 'Amora in Babylonia', he: 'אמורא בבבל' },
+  'sages.overview.key.noEra': { en: 'A person with no era yet', he: 'אדם בלי תקופה עדיין' },
+  'sages.overview.key.local': {
+    en: 'A name seen in one passage, not yet matched to a person',
+    he: 'שם שנראה במקור אחד ועוד לא הותאם לאדם',
+  },
+  'sages.overview.key.shown': {
+    en: 'The passage shows it happening',
+    he: 'המקור מראה שזה קרה',
+  },
+  'sages.overview.key.stated': { en: 'The passage only says so', he: 'המקור רק אומר זאת' },
+  'sages.overview.openTitle': { en: 'What is still open', he: 'מה עוד פתוח' },
+  'sages.overview.open.proposals': {
+    en: 'name readings are waiting for someone to decide who they are.',
+    he: 'קריאות של שמות ממתינות להכרעה מי הם.',
+  },
+  'sages.overview.open.proposalsLink': { en: 'Look at some', he: 'לצפייה בדוגמאות' },
+  'sages.overview.open.accepted': {
+    en: 'identities are fully accepted. {supported} more readings are supported and {uncertain} are marked uncertain.',
+    he: 'זהויות התקבלו במלואן. עוד {supported} קריאות נתמכות ו־{uncertain} מסומנות כלא בטוחות.',
+  },
+  'sages.overview.open.local': {
+    en: 'of the {total} names in the network are seen in one passage only. We do not yet know who they are, so they have no dates. {named} are matched to a person.',
+    he: 'מתוך {total} השמות ברשת נראים במקור אחד בלבד. אנחנו עוד לא יודעים מי הם, ולכן אין להם תאריכים. {named} הותאמו לאדם.',
+  },
+  'sages.overview.open.noEra': {
+    en: 'of the {total} names have no era yet.',
+    he: 'מתוך {total} השמות עדיין בלי תקופה.',
+  },
+  'sages.overview.open.coverage': {
+    en: 'passages have a checked connection, out of {passages}. They come from {works} texts. The rest of the Talmud has none yet.',
+    he: 'מקורות עם קשר בדוק, מתוך {passages}. הם מגיעים מ־{works} חיבורים. בשאר התלמוד עדיין אין.',
+  },
+  'sages.overview.open.stated': {
+    en: 'of the {total} connections are only stated by the text. The text does not show them happening.',
+    he: 'מתוך {total} הקשרים נאמרים רק בטקסט. הטקסט לא מראה שהם קרו.',
+  },
+  'sages.overview.open.held': {
+    en: 'items are held back: {pending} name mentions wait for their page to be checked, and {withheld} passages were withheld.',
+    he: 'פריטים מוחזקים: {pending} אזכורי שמות ממתינים לבדיקת הדף, ו־{withheld} מקורות נעצרו.',
+  },
+  'sages.overview.worksTitle': {
+    en: 'Texts with checked connections',
+    he: 'חיבורים עם קשרים בדוקים',
+  },
+  'sages.overview.foot': {
+    en: 'Saved study from {date}. Latest change:',
+    he: 'מחקר שמור מתאריך {date}. השינוי האחרון:',
+  },
   'sages.welcome.description': {
     en: 'Search in English or Hebrew, or choose a name below. Follow a connection to another sage or open its source passage.',
     he: 'חפשו בעברית או באנגלית, או בחרו שם למטה. עברו דרך קשר לחכם אחר או פתחו את המקור.',
@@ -902,6 +1866,74 @@ const CATALOG = {
   'sidebar.kind.tidbit': { en: 'Tidbit', he: 'תובנה' },
   'sidebar.kind.biyun': { en: "Bi'yun", he: 'עיון' },
   'sidebar.kind.geography': { en: 'Geography', he: 'גאוגרפיה' },
+  'sidebar.kind.argument-map': { en: 'Argument map', he: 'מפת הסוגיה' },
+
+  // — Whole-daf argument map & physical overview —
+  'argmap.chip': { en: 'Argument Map', he: 'מפת הסוגיה' },
+  'argmap.title': { en: 'Argument map', he: 'מפת הסוגיה' },
+  'argmap.open': { en: 'Open Argument Map →', he: 'פתח מפת סוגיה ←' },
+  'argmap.tab.shape': { en: 'Shape', he: 'מבנה' },
+  'argmap.tab.rishonim': { en: 'Rishonim', he: 'ראשונים' },
+  'argmap.tab.halacha': { en: 'Halacha', he: 'הלכה' },
+  'argmap.tab.aggadah': { en: 'Aggadah', he: 'אגדה' },
+  'argmap.topOfDaf': { en: 'Top of daf', he: 'ראש הדף' },
+  'argmap.endOfDaf': { en: 'End of daf', he: 'סוף הדף' },
+  'argmap.fromPrev': { en: '← from {page}', he: '← מדף {page}' },
+  'argmap.ontoNext': { en: 'onto {page} →', he: 'לדף {page} →' },
+  'argmap.kind.mishnah': { en: 'Mishnah', he: 'משנה' },
+  'argmap.kind.dialectic': { en: 'Back & forth', he: 'משא ומתן' },
+  'argmap.kind.dispute': { en: 'Dispute', he: 'מחלוקת' },
+  'argmap.kind.story': { en: 'Story', he: 'אגדה' },
+  'argmap.kind.transition': { en: 'Break', he: 'מעבר' },
+  'argmap.density.light': { en: 'Light', he: 'קל' },
+  'argmap.density.moderate': { en: 'Moderate', he: 'בינוני' },
+  'argmap.density.dense': { en: 'Dense', he: 'צפוף' },
+  'argmap.parts': { en: '{count} parts', he: '{count} חלקים' },
+  'argmap.partOne': { en: '1 part', he: 'חלק אחד' },
+  'argmap.topicsParts': {
+    en: '{topics} topics · {parts} parts',
+    he: '{topics} נושאים · {parts} חלקים',
+  },
+  'argmap.ofDaf': { en: '{pct}% of daf', he: '{pct}% מהדף' },
+  'argmap.noCommentators': {
+    en: 'No commentator notes on this part',
+    he: 'אין הערות מפרשים בחלק זה',
+  },
+  'argmap.noHalacha': {
+    en: 'No practical halacha ruled from this part',
+    he: 'אין פסק הלכה מחלק זה',
+  },
+  'argmap.noAggadah': {
+    en: 'Pure legal discussion (no stories)',
+    he: 'סוגיה הלכתית ללא אגדה',
+  },
+  'argmap.notesCount': { en: '{count} notes', he: '{count} הערות' },
+  'argmap.codeOne': { en: '1 code', he: 'פוסק אחד' },
+  'argmap.codesCount': { en: '{count} codes', he: '{count} פוסקים' },
+  'argmap.lawShort': { en: 'Law', he: 'הלכה' },
+  'argmap.storyShort': { en: 'Story', he: 'אגדה' },
+  'argmap.era.today': { en: 'Applies today', he: 'נוהג בזמן הזה' },
+  'argmap.era.todayShort': { en: 'Today', he: 'היום' },
+  'argmap.era.land': { en: 'Land of Israel', he: 'מצוות התלויות בארץ' },
+  'argmap.era.landShort': { en: 'Israel', he: 'בארץ' },
+  'argmap.era.temple': { en: 'Temple era', he: 'בזמן המקדש' },
+  'argmap.era.templeShort': { en: 'Temple', he: 'מקדש' },
+  'argmap.era.sanhedrin': { en: 'Sanhedrin era', he: 'בזמן הסנהדרין' },
+  'argmap.era.sanhedrinShort': { en: 'Court', he: 'בי״ד' },
+  'argmap.era.historical': { en: 'Rambam only', he: 'רמב״ם בלבד' },
+  'argmap.era.historicalShort': { en: 'Rambam', he: 'רמב״ם' },
+  'argmap.era.discussed': { en: 'Discussed', he: 'נדון' },
+  'overview.contextTitle': { en: 'Context for this daf', he: 'רקע והקשר לדף' },
+  'overview.allTerms': { en: 'All {count} terms →', he: 'כל {count} המושגים ←' },
+  'overview.tag.concept': { en: 'Concept', he: 'מושג' },
+  'overview.tag.halacha': { en: 'Halacha', he: 'הלכה' },
+  'overview.tag.story': { en: 'Story', he: 'אגדה' },
+  'overview.tag.question': { en: 'Question', he: 'שאלה' },
+  'overview.tag.tidbit': { en: 'Tidbit', he: 'פנינה' },
+  'overview.codifiedIn': { en: 'Codified in: {codes}', he: 'נפסק ב: {codes}' },
+  'overview.openHalacha': { en: 'Open halacha →', he: 'פתח הלכה ←' },
+  'overview.openStory': { en: 'Open story →', he: 'פתח אגדה ←' },
+  'overview.openTidbit': { en: 'Read full tidbit →', he: 'קרא את הפנינה המלאה ←' },
 
   // — Whole-daf argument overview —
   'overview.chip': { en: 'Overview', he: 'סקירה' },
@@ -992,8 +2024,55 @@ const CATALOG = {
   'background.cat.legal-concepts': { en: 'Legal concepts', he: 'מושגים הלכתיים' },
   'background.cat.realia': { en: 'Everyday life', he: 'מציאות' },
   'background.cat.assumed-prior': { en: 'Assumed background', he: 'רקע מוקדם' },
+  'background.keyTitle': { en: 'Start with these', he: 'התחילו מאלה' },
+  'background.moreLegal': { en: 'More legal concepts', he: 'עוד מושגים הלכתיים' },
+  'background.expandAll': { en: 'Expand all', he: 'פתח הכול' },
+  'background.collapseAll': { en: 'Collapse all', he: 'כווץ הכול' },
 
   // — Whole-daf Tidbit (one curated "did you notice…" reading) —
+  // — Whole-daf Questions chip —
+  'questions.chip': { en: 'Questions', he: 'שאלות' },
+  'questions.title': { en: 'Questions', he: 'שאלות' },
+  'sidebar.kind.questions': { en: 'Questions', he: 'שאלות' },
+  'questions.loading': {
+    en: 'Reading the daf for good questions…',
+    he: 'קורא את הדף כדי למצוא שאלות טובות…',
+  },
+  'questions.empty': { en: 'No questions for this daf yet.', he: 'אין עדיין שאלות לדף זה.' },
+  'questions.error': {
+    en: 'Could not load the questions. Try again in a moment.',
+    he: 'לא הצלחנו לטעון את השאלות. נסו שוב עוד רגע.',
+  },
+  'questions.inference': { en: 'our reading', he: 'קריאתנו' },
+  'questions.showOnDaf': { en: 'Show on the daf', he: 'הצג בדף' },
+  'questions.openSefaria': { en: 'Open in Sefaria', he: 'פתח בספריא' },
+  'questions.lowConfidence': {
+    en: 'The sources only partly settle this one.',
+    he: 'המקורות מכריעים בזה רק בחלקו.',
+  },
+  'questions.beginner': { en: 'Start here', he: 'להתחיל כאן' },
+  'questions.advanced': { en: 'Go deeper', he: 'להעמיק' },
+  'questions.askLabel': { en: 'Ask your own question', he: 'שאלה משלכם' },
+  'questions.askPlaceholder': {
+    en: 'Ask about this daf, for example: what does Rashi mean by…',
+    he: 'שאלו על הדף, למשל: מה כוונת רש״י ב…',
+  },
+  'questions.askButton': { en: 'Ask', he: 'שאל' },
+  'questions.quotaLeft': {
+    en: 'new questions left today. Questions others already asked are free.',
+    he: 'שאלות חדשות נותרו היום. שאלות ששאלו אחרים כבר פתוחות בחינם.',
+  },
+  'questions.asking': { en: 'Reading the daf for your answer…', he: 'קורא את הדף כדי לענות…' },
+  'questions.noAnswer': {
+    en: "This daf's sources don't answer that.",
+    he: 'מקורות הדף אינם עונים על כך.',
+  },
+  'questions.searchSefaria': { en: 'Search Sefaria', he: 'חפשו בספריא' },
+  'questions.unquoted': { en: 'source not quoted', he: 'המקור לא צוטט' },
+  'questions.showPassage': { en: 'Full passage', he: 'הקטע המלא' },
+  'questions.hidePassage': { en: 'Hide passage', he: 'הסתר קטע' },
+  'questions.yourQuestions': { en: 'Your questions', he: 'השאלות שלכם' },
+  'questions.of': { en: 'of', he: 'מתוך' },
   'tidbit.chip': { en: 'Tidbit', he: 'תובנה' },
   'tidbit.title': { en: 'Tidbit', he: 'תובנה' },
   // — Whole-daf Bi'yun (deep dive into a rishonim problem) —
@@ -1324,6 +2403,10 @@ const CATALOG = {
   'settings.probing': { en: 'probing…', he: 'בודק…' },
   'settings.probePing': { en: 'probe (ping)', he: 'בדיקה (פינג)' },
   'settings.probe': { en: 'probe', he: 'בדיקה' },
+  'settings.probeOwnerOnly': {
+    en: 'Only the site owner can run this check.',
+    he: 'רק בעל האתר יכול להריץ בדיקה זו.',
+  },
   'settings.remove': { en: 'remove', he: 'הסרה' },
   'settings.moveUp': { en: 'Move up', he: 'הזזה למעלה' },
   'settings.moveDown': { en: 'Move down', he: 'הזזה למטה' },
@@ -1347,7 +2430,42 @@ const CATALOG = {
   },
 
   // — Usage page —
-  'usage.title': { en: 'Usage', he: 'שימוש' },
+  'usage.title': {
+    en: 'Analytics',
+    he: 'אנליטיקה',
+  },
+  'usage.tanach.back': { en: 'Back to Tanach', he: 'חזרה לתנ״ך' },
+  'usage.site': { en: 'Site', he: 'אתר' },
+  'usage.notLiveYet': {
+    en: 'Not available for tanach.dev yet. This page reads the live site’s numbers, and the live site does not have this update. It fills in after the next release.',
+    he: 'עדיין לא זמין עבור tanach.dev. הדף הזה קורא את הנתונים של האתר החי, והעדכון הזה עוד לא הגיע אליו. הנתונים יופיעו אחרי הגרסה הבאה.',
+  },
+  'usage.health.tanachSource': {
+    en: 'For tanach.dev these are its 500 most recent calls to the AI model, read from the billing record. A page served from cache makes no call, so it is not counted here.',
+    he: 'עבור tanach.dev אלה 500 הקריאות האחרונות למודל, מתוך רישום החיובים. דף שמוגש מהמטמון אינו מבצע קריאה, ולכן אינו נספר כאן.',
+  },
+  'usage.latency.barsHint.calls': {
+    en: 'p95 latency · tick = p50 · calls',
+    he: 'זמן p95 · סימן = p50 · קריאות',
+  },
+  'usage.recentErrors.hint.calls': { en: 'from calls to the AI model', he: 'מתוך הקריאות למודל' },
+  'usage.col.passage': { en: 'Passage', he: 'קטע' },
+  'usage.col.chapter': { en: 'Chapter', he: 'פרק' },
+  'usage.tanach.perChapter': { en: 'Cost per chapter', he: 'עלות לפרק' },
+  'usage.tanach.perChapter.sub': {
+    en: 'average over {count} chapters, all time',
+    he: 'ממוצע על פני {count} פרקים, מאז ההתחלה',
+  },
+  'usage.tanach.perCall': { en: 'Cost per call', he: 'עלות לקריאה' },
+  'usage.tanach.perCall.sub': { en: 'average, last 30 days', he: 'ממוצע, 30 הימים האחרונים' },
+  'usage.chart.perCall.title': { en: 'Cost per call over time', he: 'עלות לקריאה לאורך זמן' },
+  'usage.byChapter.title': { en: 'Cost by chapter', he: 'עלות לפי פרק' },
+  'usage.byChapter.sub': {
+    en: 'all recorded spend, {count} chapters',
+    he: 'כל ההוצאה המתועדת, {count} פרקים',
+  },
+  'usage.recentCalls.title': { en: 'Recent calls', he: 'קריאות אחרונות' },
+  'usage.recentCalls.sub': { en: 'the last {count}', he: '{count} האחרונות' },
   'usage.backToDaf': { en: '← back to daf', he: '← חזרה לדף' },
   'usage.refresh': { en: 'Refresh', he: 'רענון' },
   'usage.refreshing': { en: 'Refreshing…', he: 'מרענן…' },
@@ -1384,40 +2502,262 @@ const CATALOG = {
   'usage.tab.coverage': { en: 'Coverage', he: 'כיסוי' },
   'usage.tab.health': { en: 'Health', he: 'תקינות' },
   'usage.tab.backlog': { en: 'Backlog', he: 'מצבור' },
+  'study.allow': {
+    en: 'Allow anonymous study counts on this browser',
+    he: 'לאפשר ספירת פעולות לימוד ללא זיהוי בדפדפן הזה',
+  },
+  'study.title': { en: 'Study journeys', he: 'מסלולי לימוד' },
   'usage.tab.traffic': { en: 'Traffic', he: 'תנועה' },
   'usage.tab.contentIn': { en: 'Content-In', he: 'מקורות' },
   'usage.tab.contentOut': { en: 'Content-Out', he: 'תוצרים' },
-  'usage.tab.mcp': { en: 'MCP', he: 'MCP' },
-  'usage.surfaces.intro': {
-    en: 'Requests that reached the worker, by surface: app (a browser on the site), mcp (through the MCP bridge), api (curl, servers, other sites). Warm pages are served from the edge cache and never reach the worker, so app is an undercount; Traffic has the true total.',
-    he: 'בקשות שהגיעו ל-worker, לפי ערוץ: app (דפדפן באתר), mcp (דרך גשר ה-MCP), api (curl, שרתים, אתרים אחרים). דפים חמים מוגשים ממטמון הקצה ואינם מגיעים ל-worker, ולכן app הוא ספירת חסר; בלשונית תנועה הסכום האמיתי.',
+  'usage.tab.api': { en: 'API', he: 'API' },
+  'usage.api.intro': {
+    en: 'Calls to the site that are not a reader in a browser, over the last 30 days: scripts and other websites using the API, and AI assistants using the MCP, which is the same API reached another way.',
+    he: 'קריאות לאתר שאינן של קורא בדפדפן, ב־30 הימים האחרונים: סקריפטים ואתרים אחרים שמשתמשים ב־API, ועוזרי בינה מלאכותית שמשתמשים ב־MCP, שהוא אותו API בדרך אחרת.',
   },
+  'usage.api.card.calls': { en: 'API calls · last 30 days', he: 'קריאות API · 30 הימים האחרונים' },
+  'usage.api.card.callers': { en: 'Addresses calling', he: 'כתובות שקוראות' },
+  'usage.api.card.callers.sub': {
+    en: 'across the {count} callers below · addresses, not people',
+    he: 'ב־{count} הקוראים שלמטה · כתובות, לא אנשים',
+  },
+  'usage.api.card.mcp': {
+    en: 'MCP tool calls · last 30 days',
+    he: 'קריאות לכלי MCP · 30 הימים האחרונים',
+  },
+  'usage.api.card.mcp.sub': {
+    en: '{connects} connections from {callers} addresses',
+    he: '{connects} חיבורים מ־{callers} כתובות',
+  },
+  'usage.api.card.mcpFailed': { en: 'MCP calls that failed', he: 'קריאות MCP שנכשלו' },
+  'usage.api.chart.api': { en: 'API', he: 'API' },
+  'usage.api.chart.mcp': { en: 'MCP', he: 'MCP' },
+  'usage.api.chart.app': { en: 'Readers on the site', he: 'קוראים באתר' },
+  'usage.api.chart.perDay': { en: 'requests per day', he: 'בקשות ליום' },
+  'usage.api.chart.app.sub': { en: 'per day, for comparison', he: 'ליום, לשם השוואה' },
+  'usage.api.callersHint': { en: 'last 30 days', he: '30 הימים האחרונים' },
+  'usage.api.title.browser': { en: 'Browsers on other websites', he: 'דפדפנים באתרים אחרים' },
+  'usage.api.title.silent': { en: 'No name given', he: 'ללא שם' },
+  'usage.api.what.site': {
+    en: 'A website whose pages load data from here.',
+    he: 'אתר שהדפים שלו טוענים נתונים מכאן.',
+  },
+  'usage.api.what.browser': {
+    en: 'Pages on someone else’s site that load data from here. Which site was not recorded at the time.',
+    he: 'דפים באתר של מישהו אחר שטוענים נתונים מכאן. האתר לא נרשם באותה עת.',
+  },
+  'usage.api.what.ownJob': {
+    en: 'A script run by the site’s owner.',
+    he: 'סקריפט שבעל האתר מריץ.',
+  },
+  'usage.api.what.app': {
+    en: 'An app that sends its name with each request.',
+    he: 'אפליקציה ששולחת את שמה עם כל בקשה.',
+  },
+  'usage.api.what.named': {
+    en: 'A program that names itself this way.',
+    he: 'תוכנה שמזדהה בשם הזה.',
+  },
+  'usage.api.what.assistant': {
+    en: 'An AI assistant fetching pages for the person using it.',
+    he: 'עוזר בינה מלאכותית שמביא דפים עבור מי שמשתמש בו.',
+  },
+  'usage.api.what.crawler': {
+    en: 'A search engine reading the site for its index.',
+    he: 'מנוע חיפוש שקורא את האתר בשביל האינדקס שלו.',
+  },
+  'usage.api.what.aiCrawler': {
+    en: 'An AI company’s crawler reading the site.',
+    he: 'סורק של חברת בינה מלאכותית שקורא את האתר.',
+  },
+  'usage.api.what.linkPreview': {
+    en: 'An app fetching a page to show a preview of a shared link.',
+    he: 'אפליקציה שמביאה דף כדי להציג תצוגה מקדימה של קישור ששותף.',
+  },
+  'usage.api.what.tool': {
+    en: 'Someone’s script or program using this tool. It did not say whose.',
+    he: 'סקריפט או תוכנה של מישהו שמשתמשים בכלי הזה. לא נאמר של מי.',
+  },
+  'usage.api.what.silent': {
+    en: 'Sent no name at all, so there is nothing to go on.',
+    he: 'לא נשלח שום שם, ולכן אין במה להיאחז.',
+  },
+  'usage.study.liveCounts': {
+    en: 'These are the live site’s counts.',
+    he: 'אלה הספירות של האתר החי.',
+  },
+  'usage.study.ownCounts': {
+    en: 'These are staging’s own counts. Most come from automated test visits.',
+    he: 'אלה הספירות של סביבת הבדיקות עצמה. רובן מביקורי בדיקה אוטומטיים.',
+  },
+  'usage.study.showOwn': { en: 'Show staging’s own', he: 'הצגת הספירות של סביבת הבדיקות' },
+  'usage.study.showLive': { en: 'Show the live site’s', he: 'הצגת הספירות של האתר החי' },
+  'usage.api.kind.site': { en: 'Website', he: 'אתר' },
+  'usage.api.kind.privateSite': { en: 'Private page', he: 'דף פרטי' },
+  'usage.api.kind.browser': { en: 'Website, name unknown', he: 'אתר, שם לא ידוע' },
+  'usage.api.kind.ownJob': { en: 'Owner’s script', he: 'סקריפט של בעל האתר' },
+  'usage.api.kind.app': { en: 'Named app', he: 'אפליקציה מזוהה' },
+  'usage.api.kind.named': { en: 'Named program', he: 'תוכנה מזוהה' },
+  'usage.api.kind.assistant': { en: 'AI assistant', he: 'עוזר בינה מלאכותית' },
+  'usage.api.kind.crawler': { en: 'Search engine', he: 'מנוע חיפוש' },
+  'usage.api.kind.aiCrawler': { en: 'AI crawler', he: 'סורק בינה מלאכותית' },
+  'usage.api.kind.linkPreview': { en: 'Link preview', he: 'תצוגה מקדימה לקישור' },
+  'usage.api.kind.tool': { en: 'Unnamed script', he: 'סקריפט ללא שם' },
+  'usage.api.kind.silent': { en: 'No name', he: 'ללא שם' },
+  'usage.api.kinds': { en: 'What the kinds mean', he: 'מה פירוש הסוגים' },
+  'usage.api.col.kind': { en: 'Kind', he: 'סוג' },
+  'usage.api.col.from': { en: 'From', he: 'מהיכן' },
+  'usage.api.mcp.view': { en: 'Detail', he: 'פירוט' },
+  'usage.api.mcp.view.asked': { en: 'What the code asked for', he: 'מה הקוד ביקש' },
+  'usage.api.mcp.view.runs': { en: 'Latest runs', he: 'ההרצות האחרונות' },
+  'usage.api.mcp.view.failures': { en: 'Latest failures', he: 'הכשלים האחרונים' },
+  'usage.api.mcp.sub.asked': {
+    en: 'Requests in the last 30 days: {requests}',
+    he: 'בקשות ב־30 הימים האחרונים: {requests}',
+  },
+  'usage.api.mcp.sub.runs': {
+    en: 'The last 7 days. Only the kind of request is kept: not the code, and not which daf or verse was asked about. Times are UTC.',
+    he: '7 הימים האחרונים. נשמר רק סוג הבקשה: לא הקוד, ולא על איזה דף או פסוק שאלו. השעות לפי UTC.',
+  },
+  'usage.api.mcp.sub.failures': {
+    en: 'The last 7 days, the newest 20 at most. Times are UTC.',
+    he: '7 הימים האחרונים, 20 האחרונים לכל היותר. השעות לפי UTC.',
+  },
+  'usage.api.mcp.col.time': { en: 'Usual time · slow', he: 'זמן רגיל · איטי' },
+  'usage.api.tool.search': { en: 'Searched the list of routes', he: 'חיפוש ברשימת הנתיבים' },
+  'usage.api.tool.execute': {
+    en: 'Ran code that asks the API for data',
+    he: 'הרצת קוד שמבקש נתונים מה־API',
+  },
+  'usage.api.mcp.toolsHint': { en: 'last 30 days', he: '30 הימים האחרונים' },
+  'usage.api.tool.search.short': { en: 'Searched routes', he: 'חיפוש נתיבים' },
+  'usage.api.tool.execute.short': { en: 'Ran code', he: 'הרצת קוד' },
+  'usage.api.mcp.col.run': { en: 'Run', he: 'הרצה' },
+  'usage.api.mcp.col.when': { en: 'When', he: 'מתי' },
+  'usage.api.mcp.col.asked': { en: 'Asked for', he: 'מה התבקש' },
+  'usage.api.mcp.result.ok': { en: 'worked', he: 'הצליח' },
+  'usage.api.mcp.result.error': { en: 'failed', he: 'נכשל' },
+  'usage.api.mcp.result.timeout': { en: 'timed out', he: 'תם הזמן' },
+  'usage.api.mcp.asked.none': { en: 'nothing', he: 'שום דבר' },
+  'usage.api.mcp.asked.search': { en: 'the list of routes only', he: 'רשימת הנתיבים בלבד' },
+  'usage.api.mcp.asked.unknown': { en: 'not recorded for this run', he: 'לא נרשם להרצה זו' },
+  'usage.api.mcp.asked.failed': { en: '(failed: {n})', he: '(נכשלו: {n})' },
+  'usage.route.dafText': { en: 'Text of a daf', he: 'נוסח של דף' },
+  'usage.route.dafAll': { en: 'Everything ready for a daf', he: 'כל מה שמוכן לדף' },
+  'usage.route.dafLayout': { en: 'Printed line layout of a daf', he: 'עימוד השורות של דף כבדפוס' },
+  'usage.route.dafGenerate': { en: 'Start preparing a daf', he: 'התחלת הכנה של דף' },
+  'usage.route.dafyomi': { en: 'Dafyomi study notes for a daf', he: 'חומר הלימוד של דף היומי לדף' },
+  'usage.route.dafSources': { en: 'Outside sources for a daf', he: 'מקורות חיצוניים לדף' },
+  'usage.route.dafReferences': { en: 'Cross-references for a daf', he: 'הפניות לדף' },
+  'usage.route.dafCommentaries': { en: 'Commentaries on a daf', he: 'פירושים על דף' },
+  'usage.route.noteTypes': {
+    en: 'The kinds of notes the site makes',
+    he: 'סוגי ההערות שהאתר מפיק',
+  },
+  'usage.route.dafNotes': { en: 'Notes placed on a daf', he: 'הערות שמוקמו על דף' },
+  'usage.route.makeNote': { en: 'Make a note for a daf', he: 'הפקת הערה לדף' },
+  'usage.route.noteReady': { en: 'Check whether a note is ready', he: 'בדיקה אם הערה מוכנה' },
+  'usage.route.sages': { en: 'List of all sages', he: 'רשימת כל החכמים' },
+  'usage.route.sage': { en: 'One sage’s record', he: 'פרטי חכם אחד' },
+  'usage.route.sageLinks': { en: 'Who a sage is linked to', he: 'למי חכם קשור' },
+  'usage.route.sageDafs': { en: 'Every daf where a sage appears', he: 'כל הדפים שבהם חכם מופיע' },
+  'usage.route.sageNotes': { en: 'Notes about a sage', he: 'הערות על חכם' },
+  'usage.route.placeNotes': { en: 'Notes about a place', he: 'הערות על מקום' },
+  'usage.route.dafTeachers': {
+    en: 'Teacher and student chains on a daf',
+    he: 'שרשראות רב ותלמיד בדף',
+  },
+  'usage.route.dafRegions': { en: 'Where a daf’s sages lived', he: 'היכן חיו חכמי הדף' },
+  'usage.route.translate': { en: 'Translate a word', he: 'תרגום מילה' },
+  'usage.route.wordInfo': { en: 'A word’s language and root', he: 'שפה ושורש של מילה' },
+  'usage.route.verse': { en: 'One verse of Tanach', he: 'פסוק אחד מהתנ״ך' },
+  'usage.route.dafVerses': { en: 'Verses a daf quotes', he: 'פסוקים שדף מצטט' },
+  'usage.route.dafStructure': { en: 'How a daf’s discussion is built', he: 'מבנה הדיון בדף' },
+  'usage.route.tractateMap': { en: 'Map of a whole tractate', he: 'מפת מסכת שלמה' },
+  'usage.route.dafHalacha': {
+    en: 'Halacha texts a daf leads to',
+    he: 'מקורות ההלכה שדף מוביל אליהם',
+  },
+  'usage.route.dafYerushalmi': { en: 'Yerushalmi parallel to a daf', he: 'מקבילה בירושלמי לדף' },
+  'usage.route.siteWorking': { en: 'Whether the site is working', he: 'האם האתר פועל' },
+  'usage.route.siteNumbers': {
+    en: 'The site’s own numbers and logs',
+    he: 'הנתונים והיומנים של האתר עצמו',
+  },
+  'usage.route.readerReports': { en: 'Problem reports from readers', he: 'דיווחי תקלות מקוראים' },
+  'usage.route.chapterText': { en: 'Text of a chapter', he: 'נוסח של פרק' },
+  'usage.route.chapterMikraot': {
+    en: 'A chapter with Rashi and Onkelos',
+    he: 'פרק עם רש״י ואונקלוס',
+  },
+  'usage.route.chapterEvents': {
+    en: 'Where each story in a chapter begins',
+    he: 'היכן מתחיל כל סיפור בפרק',
+  },
+  'usage.route.chapterOverview': { en: 'Overview of a chapter', he: 'סקירה של פרק' },
+  'usage.route.chapterPlaces': { en: 'Places in a chapter', he: 'מקומות בפרק' },
+  'usage.route.chapterTidbit': { en: 'Tidbit about a chapter', he: 'תובנה על פרק' },
+  'usage.route.chapterSources': {
+    en: 'Which verses have commentary',
+    he: 'לאילו פסוקים יש פירושים',
+  },
+  'usage.route.parsha': { en: 'This week’s portion', he: 'פרשת השבוע' },
+  'usage.route.parshaStudy': {
+    en: 'Study notes for this week’s portion',
+    he: 'חומר לימוד לפרשת השבוע',
+  },
+  'usage.route.verseNote': { en: 'Short note on a few verses', he: 'הערה קצרה על כמה פסוקים' },
+  'usage.route.verseCommentary': { en: 'Commentaries on a verse', he: 'פירושים על פסוק' },
+  'usage.route.verseSummary': {
+    en: 'Summary of the commentaries on a verse',
+    he: 'סיכום הפירושים על פסוק',
+  },
+  'usage.route.verseTalmud': { en: 'Where the Talmud quotes a verse', he: 'היכן התלמוד מצטט פסוק' },
+  'usage.route.verseMidrash': { en: 'Midrash on a verse', he: 'מדרש על פסוק' },
+  'usage.route.verseWhy': { en: 'Why a source uses a verse', he: 'מדוע מקור משתמש בפסוק' },
+  'usage.route.other': { en: 'Other routes', he: 'נתיבים אחרים' },
+  'usage.api.title.privateSite': { en: 'Private pages', he: 'דפים פרטיים' },
+  'usage.api.what.privateSite': {
+    en: 'Pages opened on a private network or on someone’s own computer, such as a site being built.',
+    he: 'דפים שנפתחו ברשת פרטית או במחשב של מישהו, למשל אתר בבנייה.',
+  },
+  'usage.api.callers': { en: 'Who calls the API', he: 'מי קורא ל-API' },
+  'usage.api.col.caller': { en: 'Caller', he: 'קורא' },
+  'usage.api.col.calls': { en: 'Calls', he: 'קריאות' },
+  'usage.api.col.addresses': { en: 'Addresses', he: 'כתובות' },
+  'usage.api.col.last': { en: 'Last seen', he: 'נראה לאחרונה' },
+  'usage.api.reported': { en: 'Reported by apps', he: 'דווח על ידי אפליקציות' },
+  'usage.api.reportedHint': {
+    en: 'Apps that keep their own copy tell us how much they use it (POST /api/usage-report). These numbers are their own word, not counted here, so they are kept apart from the table above.',
+    he: 'אפליקציות ששומרות עותק משלהן מדווחות כמה הן משתמשות בו (POST /api/usage-report). המספרים הם דברי האפליקציה, לא נספרו כאן, ולכן הם נפרדים מהטבלה למעלה.',
+  },
+  'usage.api.col.app': { en: 'App', he: 'אפליקציה' },
+  'usage.api.col.reportedCalls': { en: 'Reported calls', he: 'קריאות מדווחות' },
+  'usage.api.col.routes': { en: 'Kinds of page', he: 'סוגי דפים' },
+  'usage.api.col.lastReport': { en: 'Last report', he: 'דיווח אחרון' },
+  'usage.api.overLimit': { en: 'Went over the speed limit', he: 'חרגו ממגבלת המהירות' },
+  'usage.api.overLimitHint': {
+    en: 'Requests over the per-address limit. The limit is only logged for now; nobody is refused.',
+    he: 'בקשות מעל המגבלה לכל כתובת. כרגע המגבלה רק נרשמת; איש אינו נדחה.',
+  },
+  'usage.api.col.bucket': { en: 'Limit', he: 'מגבלה' },
+  'usage.api.none': { en: 'Nothing yet', he: 'אין עדיין' },
   'usage.surfaces.notConfigured': {
     en: 'Not configured: set CF_ANALYTICS_TOKEN (Account Analytics: Read) and CLOUDFLARE_ACCOUNT_ID.',
     he: 'לא מוגדר: יש להגדיר CF_ANALYTICS_TOKEN (Account Analytics: Read) ו-CLOUDFLARE_ACCOUNT_ID.',
   },
   'usage.surfaces.noData': { en: 'No rows yet ({error})', he: 'אין נתונים עדיין ({error})' },
-  'usage.surfaces.mcpCalls': { en: 'MCP tool calls', he: 'קריאות כלי MCP' },
-  'usage.surfaces.clients': { en: 'Distinct MCP callers', he: 'קוראי MCP שונים' },
-  'usage.surfaces.connects': { en: 'MCP connects', he: 'חיבורי MCP' },
-  'usage.surfaces.timeoutRate': { en: 'Timeouts (30 days)', he: 'פסקי זמן (30 יום)' },
   'usage.surfaces.ofCalls': { en: '{n} of {calls} calls', he: '{n} מתוך {calls} קריאות' },
-  'usage.surfaces.trend': { en: 'Requests per day by surface', he: 'בקשות ליום לפי ערוץ' },
-  'usage.surfaces.tools': { en: 'MCP tools (30 days)', he: 'כלי MCP (30 יום)' },
-  'usage.surfaces.routes': {
-    en: 'Routes called from MCP code (30 days)',
-    he: 'נתיבים שנקראו מקוד MCP (30 יום)',
+  'usage.surfaces.tools': {
+    en: 'What assistants did through the MCP',
+    he: 'מה עוזרים עשו דרך ה־MCP',
   },
-  'usage.surfaces.errors': { en: 'Latest MCP failures (7 days)', he: 'כשלי MCP אחרונים (7 ימים)' },
   'usage.surfaces.none': { en: 'nothing yet', he: 'אין עדיין' },
   'usage.surfaces.col.tool': { en: 'Tool', he: 'כלי' },
-  'usage.surfaces.col.ok': { en: 'OK', he: 'תקין' },
-  'usage.surfaces.col.errors': { en: 'Errors', he: 'שגיאות' },
-  'usage.surfaces.col.timeouts': { en: 'Timeouts', he: 'פסקי זמן' },
-  'usage.surfaces.col.p50': { en: 'p50', he: 'p50' },
-  'usage.surfaces.col.p95': { en: 'p95', he: 'p95' },
-  'usage.surfaces.col.route': { en: 'Route', he: 'נתיב' },
-  'usage.surfaces.col.hits': { en: 'Hits', he: 'קריאות' },
+  'usage.surfaces.col.errors': { en: 'Failed', he: 'נכשלו' },
+  'usage.surfaces.col.p95': { en: 'Slow time', he: 'זמן איטי' },
+  'usage.surfaces.col.route': { en: 'Asked for', he: 'מה התבקש' },
+  'usage.surfaces.col.hits': { en: 'Requests', he: 'בקשות' },
   // Traffic
   'usage.activity.reqPerVisitor': {
     en: '{requests} requests · {avg}/visitor',
@@ -1509,6 +2849,7 @@ const CATALOG = {
   'usage.run.enrichment': { en: 'Enrichments', he: 'העשרות' },
   'usage.run.adhoc': { en: 'Ad-hoc', he: 'אד-הוק' },
   'usage.run.translate': { en: 'Translations', he: 'תרגומים' },
+  'usage.run.wordInfo': { en: 'Word language and root', he: 'שפה ושורש של מילה' },
   'usage.cacheStat.hitRate': { en: 'Cache hit rate', he: 'שיעור פגיעות מטמון' },
   'usage.cacheStat.hitRate.sub': {
     en: '{hits} of {calls} served from cache',
@@ -1540,16 +2881,16 @@ const CATALOG = {
   'usage.cost.total.tracked': { en: 'tracked to date', he: 'נרשם עד כה' },
   'usage.cost.remaining': { en: 'Left to finish Shas', he: 'להשלמת הש״ס' },
   'usage.cost.remaining.sub': {
-    en: 'of ~{full} full depth (est.)',
-    he: 'מתוך ~{full} עומק מלא (הערכה)',
+    en: 'of an estimated {full} to write every note',
+    he: 'מתוך כ־{full}, אומדן לכתיבת כל ההערות',
   },
   'usage.cost.remaining.pending': { en: 'awaiting coverage data', he: 'ממתין לנתוני כיסוי' },
   'usage.cost.perDaf30': { en: 'Cost per daf', he: 'עלות לדף' },
-  'usage.cost.perDaf30.sub': { en: '30-day rolling avg', he: 'ממוצע נע 30 יום' },
-  'usage.cost.warmed': { en: 'Full-depth done', he: 'הושלם בעומק מלא' },
+  'usage.cost.perDaf30.sub': { en: 'average, last 30 days', he: 'ממוצע, 30 הימים האחרונים' },
+  'usage.cost.warmed': { en: 'Done so far', he: 'הושלם עד כה' },
   'usage.cost.warmed.sub': {
-    en: 'anchors ~100%; deep enrichments lag',
-    he: 'עוגנים ~100%; העשרות עומק מפגרות',
+    en: 'share of that estimate already spent',
+    he: 'החלק מאותו אומדן שכבר הוצא',
   },
   'usage.cost.warmed.pending': { en: 'awaiting coverage data', he: 'ממתין לנתוני כיסוי' },
   'usage.chart.spend.title': { en: 'Spend over time', he: 'הוצאה לאורך זמן' },
@@ -1565,7 +2906,10 @@ const CATALOG = {
   'usage.chart.measured': { en: 'measured', he: 'נמדד' },
   'usage.chart.est': { en: 'est.', he: 'משוער' },
   'usage.byProducer.title': { en: 'Spend by producer', he: 'הוצאה לפי מפיק' },
-  'usage.byProducer.sub': { en: '{count} producers, marks + enrichments', he: '{count} מפיקים' },
+  'usage.byProducer.sub30': {
+    en: '{count} producers · last 30 days',
+    he: '{count} מפיקים · 30 הימים האחרונים',
+  },
   'usage.byProducer.other': { en: 'other', he: 'אחר' },
   'usage.cost.detail.title': { en: 'Billing & projection details', he: 'פירוט חיוב ותחזית' },
   'usage.cost.detail.sub': {
@@ -1674,25 +3018,37 @@ const CATALOG = {
     he: 'ישויות שנצפו באפליקציה ואין להן עדיין רשומה גלובלית — גדל ככל שמשתמשים מתעמקים',
   },
   'usage.backlog.combined': {
-    en: '{count} distinct entities awaiting global context (rabbis + places + concepts).',
-    he: '{count} ישויות ייחודיות הממתינות להקשר גלובלי (חכמים + מקומות + מונחים).',
+    en: '{count} names and terms we have seen in the text but hold no record for yet.',
+    he: '{count} שמות ומונחים שנראו בטקסט ואין לנו עדיין רשומה עבורם.',
   },
-  'usage.backlog.rabbis.title': { en: 'Rabbis not in dataset', he: 'חכמים שאינם במאגר' },
-  'usage.backlog.distinct': { en: '· {count} distinct', he: '· {count} ייחודיים' },
+  'usage.backlog.rabbis.title': {
+    en: 'Rabbis missing from our people list',
+    he: 'חכמים שחסרים ברשימת החכמים שלנו',
+  },
+  'usage.backlog.distinct': {
+    en: '· {count} different',
+    he: '· {count} שונים',
+  },
   'usage.backlog.rabbis.empty': {
     en: 'None yet — every rabbi seen so far resolved to the dataset.',
     he: 'אין עדיין — כל חכם שנצפה עד כה זוהה במאגר.',
   },
-  'usage.backlog.places.title': { en: 'Places observed', he: 'מקומות שנצפו' },
+  'usage.backlog.places.title': {
+    en: 'Places we have seen',
+    he: 'מקומות שנראו',
+  },
   'usage.backlog.places.distinct': {
-    en: '· {count} distinct (no gazetteer)',
-    he: '· {count} ייחודיים (ללא מאגר מקומות)',
+    en: '· {count} different, no place list yet',
+    he: '· {count} שונים, עדיין בלי רשימת מקומות',
   },
   'usage.backlog.places.empty': { en: 'No places observed yet.', he: 'לא נצפו עדיין מקומות.' },
-  'usage.backlog.concepts.title': { en: 'Concepts observed', he: 'מונחים שנצפו' },
+  'usage.backlog.concepts.title': {
+    en: 'Terms we have seen',
+    he: 'מונחים שנראו',
+  },
   'usage.backlog.concepts.distinct': {
-    en: '· {count} distinct (no glossary)',
-    he: '· {count} ייחודיים (ללא מילון מונחים)',
+    en: '· {count} different, no glossary yet',
+    he: '· {count} שונים, עדיין בלי מילון מונחים',
   },
   'usage.backlog.concepts.empty': { en: 'No concepts observed yet.', he: 'לא נצפו עדיין מונחים.' },
   'usage.cost.title': { en: 'Cost', he: 'עלות' },
@@ -1750,11 +3106,7 @@ const CATALOG = {
   'usage.cost.win30': { en: 'Last 30 days', he: '30 ימים אחרונים' },
   'usage.cost.winAll': { en: 'All time', he: 'מאז ומתמיד' },
   'usage.cost.winCalls': { en: '{count} calls', he: '{count} קריאות' },
-  'usage.cost.applicationKey': { en: 'Talmud · current key', he: 'תלמוד · המפתח הנוכחי' },
-  'usage.cost.billingUnavailable': {
-    en: 'Application billing unavailable',
-    he: 'נתוני החיוב של היישום אינם זמינים',
-  },
+  'usage.cost.applicationKey': { en: 'Billed by OpenRouter', he: 'חויב על ידי OpenRouter' },
   'usage.cost.historicalTracking': {
     en: 'Historical app records are estimates and may include retired keys. They cannot yet be reconciled with the current-key bill.',
     he: 'רישומי העבר של היישום הם אומדנים ועשויים לכלול מפתחות קודמים. עדיין אי אפשר להתאים אותם לחשבון של המפתח הנוכחי.',
@@ -1870,15 +3222,6 @@ const CATALOG = {
   },
   'usage.bugReports.title': { en: 'Bug reports ({count})', he: 'דיווחי תקלות ({count})' },
   'usage.bugReports.empty': { en: 'Inbox empty.', he: 'תיבת הדואר ריקה.' },
-  // Actionable bug reports at the top of Backlog
-  'usage.reports.title': { en: 'User reports ({count})', he: 'דיווחי משתמשים ({count})' },
-  'usage.reports.empty': {
-    en: 'No open reports — nicely done.',
-    he: 'אין דיווחים פתוחים — כל הכבוד.',
-  },
-  'usage.reports.doneTitle': { en: 'Done ({count})', he: 'טופלו ({count})' },
-  'usage.reports.markDone': { en: 'Mark done', he: 'סמן כטופל' },
-  'usage.reports.restore': { en: 'Restore', he: 'שחזר' },
   'usage.notTracked': { en: 'not tracked', he: 'לא במעקב' },
   'usage.missing': { en: '{count} missing', he: '{count} חסרים' },
   'usage.activity.title': { en: 'Activity', he: 'פעילות' },
@@ -2087,8 +3430,20 @@ const CATALOG = {
   'commentary.noText': { en: '(No text available)', he: '(אין טקסט זמין)' },
 
   // — Geography map —
-  'geography.chip': { en: 'Geography', he: 'גאוגרפיה' },
-  'geography.title': { en: 'Geography', he: 'גאוגרפיה' },
+  'geography.chip': { en: 'Bavel & Israel', he: 'בבל וא״י' },
+  'geography.title': { en: 'Bavel and Eretz Yisrael', he: 'בבל וארץ ישראל' },
+  'geography.split.traveled': {
+    en: '{n} lived in both lands',
+    he: '{n} חיו בשתי הארצות',
+  },
+  'geography.split.noTravel': {
+    en: 'None of them moved between the lands',
+    he: 'אף אחד מהם לא עבר בין הארצות',
+  },
+  'geography.split.aria': {
+    en: '{israel} sages from Eretz Yisrael, {bavel} from Bavel',
+    he: '{israel} חכמים מארץ ישראל, {bavel} מבבל',
+  },
   'geography.empty': {
     en: 'No rabbis on this daf could be placed on the map yet.',
     he: 'לא ניתן עדיין למקם חכמים מדף זה על המפה.',
@@ -2117,7 +3472,6 @@ const CATALOG = {
   'geography.euphrates': { en: 'Euphrates', he: 'פרת' },
   'geography.tigris': { en: 'Tigris', he: 'חידקל' },
   'geography.migration': { en: 'Migration', he: 'הגירה' },
-  'geography.view.fit': { en: 'Fit', he: 'הכל' },
   'geography.trajectory.hint': {
     en: 'click a rabbi to trace their path',
     he: 'לחצו על חכם כדי לעקוב אחר מסלולו',
@@ -2125,8 +3479,26 @@ const CATALOG = {
   'geography.trajectory.clear': { en: 'clear', he: 'נקה' },
   'geography.trajectory.tracing': { en: 'Tracing {name}', he: 'מסלול {name}' },
 
+  'aiSponsor.message': {
+    en: "This is a self-funded project (about $300/week of AI).{figure} If you'd like to help finish Shas, get in touch.",
+    he: 'זה פרויקט במימון עצמי (כ-300 דולר לשבוע ל-AI).{figure} אם תרצו לעזור לסיים את הש"ס, צרו קשר.',
+  },
+  'aiSponsor.estimate': {
+    en: ' Bringing the whole Talmud online at full depth takes an estimated ~${amount} more in AI.',
+    he: ' העלאת כל התלמוד לרמת העומק המלאה תעלה בערך {amount} דולר נוספים ב-AI.',
+  },
+  'aiSponsor.contact': { en: 'Sponsor / get in touch', he: 'לתמיכה / ליצירת קשר' },
+
   // — Translation popup —
+  'translation.scope': { en: 'Translate', he: 'תרגום' },
+  'translation.word': { en: 'Word', he: 'מילה' },
+  'translation.sentence': { en: 'Sentence', he: 'משפט' },
+  'translation.phrase': { en: 'Phrase', he: 'ביטוי' },
   'translation.loading': { en: 'Translating…', he: 'מתרגם…' },
+  'translation.unavailable': {
+    en: 'Translation is unavailable right now. Please try again later.',
+    he: 'התרגום אינו זמין כרגע. נסו שוב מאוחר יותר.',
+  },
   'translation.mobileHint': {
     en: 'Tap another word within {max} words to translate a region · tap again to close',
     he: 'הקישו על מילה נוספת בטווח {max} מילים לתרגום קטע · הקישו שוב לסגירה',
@@ -2134,6 +3506,18 @@ const CATALOG = {
 
   'translation.seeProfile': { en: 'See profile →', he: 'לדף החכם ←' },
   'translation.aboutPlace': { en: 'About this place →', he: 'על המקום ←' },
+  // The line under a one-word translation: its language and shoresh, or the
+  // language it was borrowed from. Lower case where it follows the language.
+  'translation.language.hebrew': { en: 'Hebrew', he: 'עברית' },
+  'translation.language.aramaic': { en: 'Aramaic', he: 'ארמית' },
+  'translation.root': { en: 'root', he: 'שורש' },
+  'translation.from.greek': { en: 'From Greek', he: 'מיוונית' },
+  'translation.from.latin': { en: 'From Latin', he: 'מלטינית' },
+  'translation.from.persian': { en: 'From Persian', he: 'מפרסית' },
+  'translation.from.akkadian': { en: 'From Akkadian', he: 'מאכדית' },
+  'translation.from.sumerian': { en: 'From Sumerian', he: 'משומרית' },
+  'translation.from.arabic': { en: 'From Arabic', he: 'מערבית' },
+  'translation.from.egyptian': { en: 'From Egyptian', he: 'ממצרית' },
 
   // — Mobile top drawer (daf picker / nav) —
   'header.drawer.expand': { en: 'Menu ▾', he: 'תפריט ▾' },
@@ -2255,149 +3639,115 @@ const CATALOG = {
   'tutorial.help.title': { en: 'Open the tutorial', he: 'פתחו את המדריך' },
   'tutorial.next': { en: 'Next', he: 'הבא' },
   'tutorial.back': { en: 'Back', he: 'הקודם' },
-  'tutorial.skip': { en: 'Skip', he: 'דילוג' },
-  'tutorial.done': { en: 'Done', he: 'סיום' },
-  'tutorial.progress': { en: '{n} of {total}', he: '{n} מתוך {total}' },
-
-  'tutorial.chapter.welcome': { en: 'Welcome', he: 'ברוכים הבאים' },
-  'tutorial.chapter.reading': { en: 'Reading the page', he: 'קריאת הדף' },
-  'tutorial.chapter.marks': { en: 'Smart notes', he: 'הערות חכמות' },
-  'tutorial.chapter.done': { en: 'All set', he: 'מוכנים' },
-
-  'tutorial.welcome.title': { en: 'Welcome to talmud.dev', he: 'ברוכים הבאים ל-talmud.dev' },
+  'tutorial.start': { en: 'Start', he: 'התחלה' },
+  'tutorial.showMe': { en: 'Show me', he: 'הראו לי' },
+  'tutorial.close': { en: 'End tour', he: 'סיום הסיור' },
+  'tutorial.progress': { en: 'Step {n} of {total}', he: 'שלב {n} מתוך {total}' },
+  'tutorial.welcome.title': { en: 'Learn this page in a minute', he: 'הכירו את הדף בדקה' },
   'tutorial.welcome.body': {
-    en: 'A short tour of how to read a daf here, and of the notes added around it. It takes about two minutes. You can skip at any time.',
-    he: 'סיור קצר על קריאת הדף כאן ועל ההערות שנוספו סביבו. הוא אורך כשתי דקות. אפשר לדלג בכל רגע.',
+    en: 'This is a real page of Talmud. You will try four things on it yourself.',
+    he: 'זהו דף גמרא אמיתי. תנסו בו בעצמכם ארבעה דברים.',
   },
-
-  'tutorial.lang.title': { en: 'Hebrew or English', he: 'עברית או אנגלית' },
-  'tutorial.lang.body': {
-    en: 'Switch the whole interface — and the AI explanations — between English and Hebrew here. The page itself stays in the original Aramaic and Hebrew.',
-    he: 'כאן מחליפים את כל הממשק — ואת הסברי הבינה המלאכותית — בין אנגלית לעברית. הדף עצמו נשאר בארמית ובעברית המקוריות.',
+  'tutorial.word.title': { en: 'Click any word', he: 'לחצו על מילה כלשהי' },
+  'tutorial.word.titleMobile': { en: 'Tap any word', he: 'הקישו על מילה כלשהי' },
+  'tutorial.word.body': {
+    en: 'You get its translation. Try the ringed word, or any other.',
+    he: 'תקבלו את התרגום שלה. נסו את המילה המוקפת, או כל מילה אחרת.',
   },
-
-  'tutorial.nav.title': { en: 'Move between pages', he: 'מעבר בין דפים' },
-  'tutorial.nav.body': {
-    en: 'Pick a tractate and page here, or step forward and back with the arrows. "Today\'s Daf" jumps to the daily Daf Yomi.',
-    he: 'בחרו מסכת ודף כאן, או דפדפו קדימה ואחורה עם החצים. "הדף היומי" מקפיץ אתכם לדף היומי של היום.',
+  'tutorial.word.doneTitle': { en: 'That is the translation', he: 'זה התרגום' },
+  'tutorial.word.doneBody': {
+    en: 'Drag across a few words to translate them together.',
+    he: 'גררו על פני כמה מילים כדי לתרגם אותן יחד.',
   },
-
-  'tutorial.translateWord.title': { en: 'Translate any word', he: 'תרגום כל מילה' },
-  'tutorial.translateWord.body': {
-    en: 'Click or tap any word in the text to see its translation.',
-    he: 'לחצו או הקישו על כל מילה בטקסט כדי לראות את תרגומה.',
+  'tutorial.word.doneBodyMobile': {
+    en: 'Tap a second word nearby. Everything between the two is translated together.',
+    he: 'הקישו על מילה נוספת בקרבתה. כל מה שבין השתיים יתורגם יחד.',
   },
-  'tutorial.translateWord.example': { en: 'man', he: 'אִישׁ' },
-
-  'tutorial.translatePhrase.title': { en: '…or a whole phrase', he: '…או ביטוי שלם' },
-  'tutorial.translatePhrase.body': {
-    en: 'Drag across a few words to translate them as one phrase. This helps when the meaning comes from the words together. You can also highlight the selected words and keep them.',
-    he: 'גררו על פני כמה מילים כדי לתרגם אותן כביטוי אחד. זה עוזר כשהמשמעות באה מהמילים יחד. אפשר גם להדגיש את המילים שסימנתם ולשמור אותן.',
+  'tutorial.note.title': { en: 'Open a note', he: 'פתחו הערה' },
+  'tutorial.note.body': {
+    en: 'The small icons beside the text are notes. Point at the ringed ones, then click one.',
+    he: 'הסמלים הקטנים שלצד הטקסט הם הערות. הצביעו על המוקפים, ואז לחצו על אחד.',
   },
-  'tutorial.translatePhrase.bodyMobile': {
-    en: "Tap a word, then tap a second word nearby. Everything between them is translated as one phrase. Tap a rabbi's name or a place to see who or what it is, with a link to read more. Tap anywhere else to close.",
-    he: 'הקישו על מילה, ואז על מילה נוספת בקרבתה. כל מה שביניהן יתורגם כביטוי אחד. הקישו על שם של חכם או של מקום כדי לראות מי או מה הוא, עם קישור להרחבה. הקישו במקום אחר כדי לסגור.',
+  'tutorial.note.bodyMobile': {
+    en: 'The small icons beside the text are notes. Tap the ringed ones, then pick one.',
+    he: 'הסמלים הקטנים שלצד הטקסט הם הערות. הקישו על המוקפים, ואז בחרו אחד.',
   },
-  'tutorial.translatePhrase.exampleHe': { en: 'כָּל הָעוֹלָם כֻּלּוֹ', he: 'כָּל הָעוֹלָם כֻּלּוֹ' },
-  'tutorial.translatePhrase.exampleEn': { en: 'the whole world', he: 'כל העולם' },
-
-  'tutorial.marks.title': { en: 'Notes in the margins', he: 'הערות בשוליים' },
-  'tutorial.marks.body': {
-    en: 'The small icons in the margins show where a note sits. When one line has several notes, their icons stack together. Hover over them, or tap them on a phone, to spread them out, then pick one. The note opens beside the page on a computer, or from the bottom on a phone. Each colour is a different kind of note:',
-    he: 'הסמלים הקטנים בשוליים מראים היכן יושבת הערה. כשבשורה אחת יש כמה הערות, הסמלים שלהן נערמים יחד. רחפו מעליהם, או הקישו עליהם בטלפון, כדי לפרוש אותם, ואז בחרו אחד. ההערה נפתחת לצד הדף במחשב, או מלמטה בטלפון. כל צבע הוא סוג הערה אחר:',
+  'tutorial.note.doneTitle': { en: 'This is a note', he: 'זו הערה' },
+  'tutorial.note.doneBody': {
+    en: 'It is about the highlighted lines. Scroll to read it. Each colour is a different kind of note.',
+    he: 'היא עוסקת בשורות המודגשות. גללו כדי לקרוא אותה. כל צבע הוא סוג אחר של הערה.',
   },
   'tutorial.icon.argument.label': { en: 'Argument', he: 'מהלך הסוגיה' },
-  'tutorial.icon.argument.desc': {
-    en: 'how the sugya builds its case, step by step',
-    he: 'כיצד הסוגיה בונה את טיעונה, שלב אחר שלב',
-  },
   'tutorial.icon.halacha.label': { en: 'Halacha', he: 'הלכה' },
-  'tutorial.icon.halacha.desc': { en: 'the practical legal ruling', he: 'הפסיקה המעשית' },
   'tutorial.icon.aggadata.label': { en: 'Aggada', he: 'אגדה' },
-  'tutorial.icon.aggadata.desc': { en: 'story, ethics, and lore', he: 'סיפור, מוסר ומחשבה' },
   'tutorial.icon.yerushalmi.label': { en: 'Yerushalmi', he: 'ירושלמי' },
-  'tutorial.icon.yerushalmi.desc': {
-    en: 'the parallel passage in the Jerusalem Talmud',
-    he: 'המקבילה בתלמוד הירושלמי',
-  },
   'tutorial.icon.pesuk.label': { en: 'Verses', he: 'פסוקים' },
-  'tutorial.icon.pesuk.desc': { en: 'Tanakh quoted or alluded to', he: 'מקראות שצוטטו או נרמזו' },
   'tutorial.icon.rishonim.label': { en: 'Rishonim', he: 'ראשונים' },
-  'tutorial.icon.rishonim.desc': {
-    en: 'medieval commentary anchored here',
-    he: 'פירוש הראשונים על המקום',
+  'tutorial.overview.title': { en: 'See the whole page', he: 'ראו את כל הדף' },
+  'tutorial.overview.body': {
+    en: 'The buttons above the text are about the whole page, not one spot. Click {overview}.',
+    he: 'הכפתורים שמעל הטקסט עוסקים בדף כולו, ולא בנקודה אחת. לחצו על "{overview}".',
   },
-
-  'tutorial.chips.title': { en: 'Notes on the whole daf', he: 'הערות על כל הדף' },
-  'tutorial.chips.body': {
-    en: 'The buttons at the top open notes about the whole page, not one spot. Overview gives a short summary above the same map. Background covers what you need to know going in. Tidbit points out something worth noticing. Geography shows the places the page mentions on a map.',
-    he: 'הכפתורים שלמעלה פותחים הערות על כל הדף, ולא על נקודה אחת. סקירה נותנת סיכום קצר מעל אותה מפה. רקע מסביר מה כדאי לדעת לפני הלימוד. תובנה מצביעה על משהו ששווה לשים לב אליו. גאוגרפיה מראה על מפה את המקומות שהדף מזכיר.',
+  'tutorial.overview.bodyMobile': {
+    en: 'The buttons above the text are about the whole page, not one spot. Tap {overview}.',
+    he: 'הכפתורים שמעל הטקסט עוסקים בדף כולו, ולא בנקודה אחת. הקישו על "{overview}".',
   },
-
-  'tutorial.argument.title': { en: 'Following the argument', he: 'מעקב אחר מהלך הסוגיה' },
-  'tutorial.argument.body': {
-    en: 'This is a real argument note. Its map lists the sections of the daf in order. The lines on the side show how they connect: which one answers, objects to, or builds on another. Open a section to see its statements. Point at or tap a statement to highlight its words on the page.',
-    he: 'זו הערת מהלך אמיתית. המפה שלה מונה את קטעי הדף לפי הסדר. הקווים שבצד מראים איך הם מתחברים: איזה קטע עונה, מקשה או ממשיך קטע אחר. פתחו קטע כדי לראות את אמירותיו. הצביעו על אמירה או הקישו עליה כדי להדגיש את מילותיה בדף.',
+  'tutorial.overview.doneTitle': { en: 'The page at a glance', he: 'הדף במבט אחד' },
+  'tutorial.overview.doneBody': {
+    en: 'A short summary, then a map of the argument. Click a numbered section to open it.',
+    he: 'סיכום קצר, ואחריו מפה של מהלך הסוגיה. לחצו על קטע ממוספר כדי לפתוח אותו.',
   },
-  'tutorial.fullMap.title': { en: 'See the whole map at once', he: 'כל המפה במבט אחד' },
-  'tutorial.fullMap.body': {
-    en: '"Full-screen map" opens the same map across the whole screen. Each section becomes a column, with its statements listed underneath. Arrows run between the columns, so you can follow the argument across the page. From there you can zoom, switch to a stacked view, or carry on to the next page.',
-    he: '"מפה במסך מלא" פותח את אותה מפה על כל המסך. כל קטע הופך לעמודה, ואמירותיו רשומות תחתיו. חצים עוברים בין העמודות, כך שאפשר לעקוב אחר הטיעון לרוחב הדף. משם אפשר להגדיל, לעבור לתצוגה מוערמת, או להמשיך לדף הבא.',
+  'tutorial.overview.doneBodyMobile': {
+    en: 'A short summary, then a map of the argument. Tap a numbered section to open it.',
+    he: 'סיכום קצר, ואחריו מפה של מהלך הסוגיה. הקישו על קטע ממוספר כדי לפתוח אותו.',
   },
-
-  'tutorial.halacha.title': { en: 'The practical ruling', he: 'הפסיקה למעשה' },
-  'tutorial.halacha.body': {
-    en: 'A halacha note traces how the discussion settles into law — the codification, from the Gemara through the Rishonim to the Shulchan Aruch.',
-    he: 'הערת הלכה עוקבת אחר האופן שבו הדיון מתגבש לפסיקה — מהגמרא דרך הראשונים ועד השולחן ערוך.',
+  'tutorial.names.title': { en: 'See who is speaking', he: 'ראו מי מדבר' },
+  'tutorial.names.body': {
+    en: 'Underlined names are rabbis. The colour shows when they lived. Click the ringed name.',
+    he: 'שמות עם קו תחתון הם חכמים. הצבע מראה מתי חיו. לחצו על השם המוקף.',
   },
-
-  'tutorial.underline.title': { en: 'The colored names', he: 'השמות הצבעוניים' },
-  'tutorial.underline.body': {
-    en: "Rabbis' names are underlined by when they lived: a red scale for the Talmudic era (darker = earlier) and a blue scale for the Geonim onward. Click or tap a name to read about that rabbi. Dotted underlines mark key terms. Point at or tap them for a short explanation.",
-    he: 'שמות החכמים מסומנים בקו תחתון לפי תקופתם: סולם אדום לתקופת התלמוד (כהה = מוקדם יותר) וסולם כחול מהגאונים ואילך. לחצו או הקישו על שם כדי לקרוא על החכם. קווים מקווקווים מסמנים מונחי מפתח. הצביעו או הקישו עליהם להסבר קצר.',
+  'tutorial.names.bodyMobile': {
+    en: 'Underlined names are rabbis. The colour shows when they lived. Tap the ringed name.',
+    he: 'שמות עם קו תחתון הם חכמים. הצבע מראה מתי חיו. הקישו על השם המוקף.',
   },
-  'tutorial.underline.early': {
-    en: 'Talmudic era (earlier → later)',
-    he: 'תקופת התלמוד (מוקדם ← מאוחר)',
+  'tutorial.underline.early': { en: 'In the Talmud, earliest first', he: 'בתלמוד, מהקדום למאוחר' },
+  'tutorial.underline.late': { en: 'Later authorities', he: 'חכמים מאוחרים יותר' },
+  'tutorial.names.doneTitle': { en: 'Every rabbi has a page', he: 'לכל חכם יש דף' },
+  'tutorial.names.doneBody': {
+    en: 'It shows when he lived, where, and who taught him. A dotted underline marks a key term. Point at it for a short explanation.',
+    he: 'הוא מראה מתי חי, איפה, ומי לימד אותו. קו מקווקו מסמן מונח מפתח. הצביעו עליו להסבר קצר.',
   },
-  'tutorial.underline.late': { en: 'Geonim onward', he: 'מהגאונים ואילך' },
-  'tutorial.underline.dotted': {
-    en: 'dotted = a key term; tap for a gloss',
-    he: 'מקווקו = מונח מפתח; הקישו להסבר',
+  'tutorial.names.doneBodyMobile': {
+    en: '"{profile}" opens it: when he lived, where, and who taught him. A dotted underline marks a key term. Tap it for a short explanation.',
+    he: '"{profile}" פותח אותו: מתי חי, איפה, ומי לימד אותו. קו מקווקו מסמן מונח מפתח. הקישו עליו להסבר קצר.',
   },
-
-  'tutorial.qa.title': { en: 'Ask your own question', he: 'שאלו שאלה משלכם' },
-  'tutorial.qa.body': {
-    en: 'Most notes end with a Q&A box like this. Pick a suggested question or type your own about the passage — the answer is written for you and grounded in the text.',
-    he: 'רוב ההערות מסתיימות בתיבת שאלות ותשובות כזו. בחרו שאלה מוצעת או הקלידו שאלה משלכם על הקטע — התשובה נכתבת עבורכם ומעוגנת בטקסט.',
+  'tutorial.nav.title': { en: 'Go to any page', he: 'עברו לכל דף' },
+  'tutorial.nav.body': {
+    en: 'Choose a tractate and a page here, or click {today}. The language buttons change the menus and the explanations.',
+    he: 'כאן בוחרים מסכת ודף, או לוחצים על "{today}". כפתורי השפה משנים את התפריטים ואת ההסברים.',
   },
-  'tutorial.qa.example1': { en: 'Why this order?', he: 'למה הסדר הזה?' },
-  'tutorial.qa.example2': { en: 'Who disagrees?', he: 'מי חולק?' },
-  'tutorial.qa.placeholder': { en: 'Ask about this passage…', he: 'שאלו על הקטע הזה…' },
-  'tutorial.report.title': { en: 'Spot a problem?', he: 'מצאתם תקלה?' },
-  'tutorial.report.body': {
-    en: 'These notes are generated and not perfect. If something looks wrong — a mistranslation, a misplaced note, a bad reading — use "Report a problem" at the bottom of the daf to flag it. It genuinely helps.',
-    he: 'ההערות נוצרות אוטומטית ואינן מושלמות. אם משהו נראה שגוי — תרגום, מיקום הערה, או קריאה — השתמשו ב"דיווח על תקלה" בתחתית הדף כדי לסמן זאת. זה באמת עוזר.',
+  'tutorial.nav.bodyMobile': {
+    en: '{menu}, at the top, opens this. Choose a tractate and a page, or tap {today}. The language buttons change the menus and the explanations.',
+    he: '"{menu}", בראש הדף, פותח את זה. בוחרים מסכת ודף, או מקישים על "{today}". כפתורי השפה משנים את התפריטים ואת ההסברים.',
   },
-
-  'tutorial.finish.title': { en: "You're ready", he: 'אתם מוכנים' },
+  'tutorial.finish.title': { en: 'You are ready', he: 'אתם מוכנים' },
   'tutorial.finish.body': {
-    en: "That's the tour. To see it again, open More at the top of the page and choose Help. On a phone, open Menu first. Enjoy learning.",
-    he: 'זה הסיור. כדי לראות אותו שוב, פתחו את "עוד" בראש הדף ובחרו "עזרה". בטלפון, פתחו קודם את התפריט. למידה נעימה.',
+    en: 'The notes are written by AI and can be wrong. If something looks off, use "{report}" under the page. To see this tour again, open {more} and choose {help}.',
+    he: 'ההערות נכתבות בבינה מלאכותית ועלולות לטעות. אם משהו נראה שגוי, השתמשו ב"{report}" שמתחת לדף. כדי לראות שוב את הסיור, פתחו את "{more}" ובחרו "{help}".',
   },
-  'tutorial.explore.title': { en: 'More to explore', he: 'עוד מה לגלות' },
-  'tutorial.explore.body': {
-    en: "The links at the bottom lead further. People has a page for each rabbi: when they lived, where, and who they learned with and argued with. Argument graph shows this daf's argument on one large page. Tanach opens the sister site for the Bible.",
-    he: 'הקישורים בתחתית מובילים הלאה. חכמים: דף לכל חכם, מתי ואיפה חי, ועם מי למד והתווכח. גרף הסוגיה: הטיעון של הדף הזה על דף אחד גדול. תנ״ך: אתר האחות למקרא.',
+  'tutorial.finish.bodyMobile': {
+    en: 'The notes are written by AI and can be wrong. If something looks off, use "{report}" under the page. To see this tour again, open {menu}, then {more}, then {help}.',
+    he: 'ההערות נכתבות בבינה מלאכותית ועלולות לטעות. אם משהו נראה שגוי, השתמשו ב"{report}" שמתחת לדף. כדי לראות שוב את הסיור, פתחו את "{menu}", אחר כך "{more}", ואז "{help}".',
   },
   'tutorial.finish.contact': {
     en: 'Questions, ideas, or feedback? Feel free to reach out:',
     he: 'שאלות, רעיונות או משוב? אתם מוזמנים לכתוב לי:',
   },
+  'tutorial.finish.action': { en: 'Start reading', he: 'התחילו ללמוד' },
 
   // — First-visit banner on the reader —
-  'tutorial.banner.text': { en: 'New here? Take a quick tour.', he: 'חדשים כאן? צאו לסיור קצר.' },
-  'tutorial.banner.action': { en: 'Take the tour', he: 'צאו לסיור' },
+  'tutorial.banner.text': { en: 'New here?', he: 'חדשים כאן?' },
+  'tutorial.banner.action': { en: 'Take the one-minute tour', he: 'סיור של דקה' },
   'tutorial.banner.dismiss': { en: 'Dismiss', he: 'סגירה' },
 } satisfies Record<string, Entry>;
 
@@ -2412,7 +3762,9 @@ export type CatalogKey = keyof typeof CATALOG;
  */
 export function t(key: string, params?: Record<string, string | number>): string {
   const entry = (CATALOG as Record<string, Entry>)[key];
-  let s = entry ? (lang() === 'he' ? entry.he : entry.en) : key;
+  const ui = uiLang();
+  const translations = ui === 'es' || ui === 'fr' ? packs()[ui] : undefined;
+  let s = entry ? (translations?.[key] ?? (ui === 'he' ? entry.he : entry.en)) : key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));

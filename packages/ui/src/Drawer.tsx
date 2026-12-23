@@ -8,7 +8,8 @@
  * in components.css.
  */
 
-import { createUniqueId, type JSX, onCleanup, onMount } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createUniqueId, onCleanup, onSettled } from 'solid-js';
 
 export interface DrawerProps {
   /** The reference shown at the head, e.g. "Genesis 22" or "Genesis 22:5". */
@@ -31,7 +32,7 @@ export function Drawer(props: DrawerProps): JSX.Element {
       props.onClose();
     }
   };
-  onMount(() => {
+  onSettled(() => {
     closeButton?.focus({ preventScroll: true });
     document.addEventListener('keydown', onKey);
   });

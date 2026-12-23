@@ -13,14 +13,16 @@ import {
   routeConnector,
   assignLanes as sharedLanes,
 } from '@corpus/ui/graph/geometry';
-import { createMemo, createSignal, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For } from 'solid-js';
 import { linkTarget } from '../lib/context/linkTarget';
 import type { SectionExit } from '../lib/context/sectionExits';
 import type { StatementLink, StatementNode } from '../lib/typing/statementSpine';
 import { ArgumentPassageDialog } from './ArgumentPassageDialog';
-import { finishDisplayText } from './displayText';
 import { graphLabels } from './graphLabels';
 import { lang, t } from './i18n';
+import { goTo } from './navigate';
+import { proseText } from './prose';
 
 export interface FlowConnection {
   from: number;
@@ -41,6 +43,8 @@ export interface FlowNode {
   /** 0-based section index (matches connection from/to). */
   index: number;
   title: string;
+  /** Optional kind color for the numbered circle badge (syncs with Skyline). */
+  badgeColor?: string;
   dimmed?: boolean;
   /** Off-node connections anchored to this section (cross-daf parallels, cites,
    *  pesukim, halacha) — rendered as a click-to-expand exit-marker band. The
@@ -56,7 +60,7 @@ export interface FlowNode {
 
 interface Props {
   initialFullscreen?: boolean;
-  /** Runs when the passage map is closed (the #argument page leaves for the daf). */
+  /** Runs when the passage map is closed (the /argument page leaves for the daf). */
   onFullscreenClose?: () => void;
   /** Hide the inline map and show only the expand control. */
   controlsOnly?: boolean;
@@ -200,20 +204,12 @@ export const statementLabel = (s: StatementNode): string => s.speaker || stateme
 export const statementGraphNode = (s: StatementNode, id = s.id): GraphNode => ({
   id,
   label: statementLabel(s),
-  summary: s.summary
-    ? finishDisplayText(s.summary, { english: lang() === 'en' })
-    : s.excerpt || undefined,
+  summary: s.summary ? proseText(s.summary) : s.excerpt || undefined,
   role: statementRole(s.role),
   color: statementRoleColor(s.role),
   badge: sideBadge(s.side),
   badgeColor: statementSideColor(s.side),
-  detail: [
-    s.speaker,
-    s.summary ? finishDisplayText(s.summary, { english: lang() === 'en' }) : '',
-    s.excerpt,
-  ]
-    .filter(Boolean)
-    .join('\n'),
+  detail: [s.speaker, s.summary ? proseText(s.summary) : '', s.excerpt].filter(Boolean).join('\n'),
   direction: 'auto',
 });
 export const statementGraphEdges = (links: StatementLink[], prefix = ''): GraphConnection[] =>
@@ -222,7 +218,7 @@ export const statementGraphEdges = (links: StatementLink[], prefix = ''): GraphC
     kindLabel: t(l.relation === 'continues' ? 'link.rel.continues' : `dafvoices.rel.${l.relation}`),
     from: `${prefix}${l.from}`,
     to: `${prefix}${l.to}`,
-    label: `${t(l.relation === 'continues' ? 'link.rel.continues' : `dafvoices.rel.${l.relation}`)}${l.note ? ` · ${finishDisplayText(l.note, { english: lang() === 'en' })}` : ''}`,
+    label: `${t(l.relation === 'continues' ? 'link.rel.continues' : `dafvoices.rel.${l.relation}`)}${l.note ? ` · ${proseText(l.note)}` : ''}`,
     color: statementColor(l.relation),
     provenance: t(l.source === 'voices' ? 'graph.source.voices' : 'graph.source.roles'),
     dash: l.relation === 'opposes' ? KIND_DASH.contrasts : undefined,
@@ -344,8 +340,9 @@ export default function ArgumentFlowGraph(props: Props): JSX.Element {
   const groups = createMemo<GraphGroup[]>(() =>
     props.nodes.map((n) => ({
       id: `section:${n.index}`,
-      label: finishDisplayText(n.title, { english: lang() === 'en' }),
+      label: proseText(n.title),
       badge: String(n.index + 1),
+      badgeColor: n.badgeColor,
       selected: n.index === props.activeIndex,
       dimmed: n.dimmed,
       expanded: n.index === props.activeIndex && closed() !== n.index,
@@ -372,7 +369,7 @@ export default function ArgumentFlowGraph(props: Props): JSX.Element {
       kindLabel: t(`link.rel.${c.kind}`),
       from: `section:${c.from}`,
       to: `section:${c.to}`,
-      label: `${t(`link.rel.${c.kind}`)}${c.note ? ` · ${c.note}` : ''}`,
+      label: `${t(`link.rel.${c.kind}`)}${c.note ? ` · ${proseText(c.note)}` : ''}`,
       color: KIND_COLOR[c.kind],
       dash: KIND_DASH[c.kind] ?? (c.derived ? '2 3' : undefined),
       provenance: c.derived ? t('graph.source.roles') : undefined,
@@ -398,7 +395,7 @@ export default function ArgumentFlowGraph(props: Props): JSX.Element {
         const target = linkTarget(ex.target);
         if (target.href) {
           if (target.external) window.open(target.href, '_blank', 'noopener');
-          else window.location.href = target.href;
+          else goTo(target.href);
         }
       }
       return;

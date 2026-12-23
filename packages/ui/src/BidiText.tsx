@@ -1,4 +1,5 @@
-import { createMemo, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For } from 'solid-js';
 
 // A maximal run of Hebrew/Aramaic — letters plus internal spaces, geresh/
 // gershayim, maqaf — starting and ending on a Hebrew character. We isolate each

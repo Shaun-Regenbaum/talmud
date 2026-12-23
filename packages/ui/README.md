@@ -18,12 +18,14 @@ Use `--bg`, `--fg`, `--muted`, `--line`, `--surface`, `--surface-sunk`, `--accen
 | `Button` | Native button attributes, `primary`/`secondary` variants and optional `active` pressed state. |
 | `ToolbarMenu` | Secondary links or controls. Native disclosure with Tab navigation, outside-click dismissal and Escape focus return. |
 | `LangToggle` | English/Hebrew selection with pressed states. |
+| `SegmentedSwitch` | Pick one of two or three choices, such as which site a page reports on. Looks like `LangToggle`. Apps pass the group name and translated option labels. |
 | `Pill`, `PillRow` | Reader topic choices. |
 | `Drawer`, `BottomSheet`, `Prose` | Side panel on desktop, bottom sheet on phones, and bilingual reading text. |
 | `Charts`, `DataTable` | Line charts, chart cards, sortable tables, ranked bars, meters and rate chips. Used by Talmud usage. |
 | `ReaderIcon` | One solid glyph per note kind (speech bubbles, scales, quill, oil lamp, Torah scroll, books, city wall, table) in muted inks that sit beside the maroon accent. Separate from placement. |
 | `palette` | `INK`, the muted inks for everything colored beside the text: margin icons, card titles, topic pills, links, argument-map tags and text highlights. Each hue leans toward the maroon accent. `tokens.css` mirrors them as `--ink-*`. `RETIRED_BRIGHT` lists the bright colors they replaced; a test keeps reader files free of them. |
 | `MarginPod` | Icons beside the text overlap until hover, tap, or Tab opens them. On touch, the first tap opens the group. Choosing an icon or tapping outside closes it. Mouse users get extra room and a short delay before it closes. Esc also closes it. `onPreview` reports the icon under the pointer so the reader can highlight its words. `clusterByLine` groups icons by line. |
+| `TourCoach`, `TourBanner` | The guided tour both readers share. `TourCoach` lays a card, a ring and a tap shield over the real page, asks the reader to do each step, and notices when they have. The app supplies the steps, every word on the card, what the reader has open, and how to clear the page or do a step on "Show me". `TourBanner` is the first-visit offer, one quiet line of text with a plain link, and the two flags a browser keeps about the tour. Each app's own stylesheet uses `html.tour-on` and `html[data-tour-step]` to decide what a step lets through. |
 | `GraphView`, `GraphEdge`, `GraphConnectionDetails` | Compact argument maps, full-screen passage maps, curved connectors and connection inspection. |
 | `Graph` | Card styles and basic SVG cards and paths for specialized diagrams. |
 | `Study` | Source cards, selectable rows, counted filters, section headings, inputs, summary cards and status messages. Used throughout Tanach. |

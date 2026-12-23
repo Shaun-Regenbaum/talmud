@@ -1,0 +1,381 @@
+{
+  "source": "Verse words and written/read notes from Open Scriptures Hebrew Bible (CC BY 4.0) and Sefaria Miqra according to the Masorah. Editorial notes unrelated to word forms are omitted. Captured 2026-12-15. Marks and notes from the committed concordance before remapping. Each row records SHA-256 of both full source book files.",
+  "verses": [
+    {
+      "book": "Exodus",
+      "ref": "26:24",
+      "oshb": "<verse osisID=\"Exod.26.24\">\n          <w lemma=\"c/1961\" morph=\"HC/Vqi3mp\" id=\"02rAT\">וְ/יִֽהְי֣וּ</w>\n          <w lemma=\"8382\" n=\"1.2.0\" morph=\"HNcmpa\" id=\"02BC4\">תֹֽאֲמִים֮</w>\n          <w lemma=\"m/l/4295\" n=\"1.2\" morph=\"HR/R/D\" id=\"02DKf\">מִ/לְּ/מַטָּה֒</w>\n          <w lemma=\"c/3162 b\" n=\"1.1.1\" morph=\"HC/D\" id=\"02uYL\">וְ/יַחְדָּ֗ו</w>\n          <w lemma=\"1961\" morph=\"HVqi3mp\" id=\"02m2P\">יִהְי֤וּ</w>\n          <w lemma=\"8535\" n=\"1.1.0\" morph=\"HAampa\" id=\"02wGB\">תַמִּים֙</w>\n          <w lemma=\"5921 a\" morph=\"HR\" id=\"021AN\">עַל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"7218 a\" n=\"1.1\" morph=\"HNcmsc/Sp3ms\" id=\"024iw\">רֹאשׁ֔/וֹ</w>\n          <w lemma=\"413\" morph=\"HR\" id=\"028TL\">אֶל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"d/2885\" n=\"1.0\" morph=\"HTd/Ncfsa\" id=\"02iQ3\">הַ/טַּבַּ֖עַת</w>\n          <w lemma=\"d/259\" n=\"1\" morph=\"HTd/Acfsa\" id=\"02qvq\">הָ/אֶחָ֑ת</w>\n          <w lemma=\"3651 c\" n=\"0.1.0\" morph=\"HTm\" id=\"02R1y\">כֵּ֚ן</w>\n          <w lemma=\"1961\" morph=\"HVqi3ms\" id=\"02xR5\">יִהְיֶ֣ה</w>\n          <w lemma=\"l/8147\" n=\"0.1\" morph=\"HR/Acmdc/Sp3mp\" id=\"02AR8\">לִ/שְׁנֵי/הֶ֔ם</w>\n          <w lemma=\"l/8147\" morph=\"HR/Acmdc\" id=\"02rgE\">לִ/שְׁנֵ֥י</w>\n          <w lemma=\"d/4740\" n=\"0.0\" morph=\"HTd/Ncmpa\" id=\"02SDe\">הַ/מִּקְצֹעֹ֖ת</w>\n          <w lemma=\"1961\" n=\"0\" morph=\"HVqi3mp\" id=\"02byL\">יִהְיֽוּ</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "וְיִֽהְי֣וּ תֹֽאֲמִם֮ מִלְּמַ֒טָּה֒ וְיַחְדָּ֗ו יִהְי֤וּ תַמִּים֙ עַל־רֹאשׁ֔וֹ אֶל־הַטַּבַּ֖עַת הָאֶחָ֑ת כֵּ֚ן יִהְיֶ֣ה לִשְׁנֵיהֶ֔ם לִשְׁנֵ֥י הַמִּקְצֹעֹ֖ת יִהְיֽוּ׃",
+      "marks": [["תאמים", 1, "8382", 1]],
+      "notes": [
+        {
+          "letters": "תמים",
+          "k": 1,
+          "kind": "rare-sense",
+          "headline": "Spelled like 'perfect', but here it means 'twins'",
+          "body": "תמים usually means whole or perfect. Rashi says here it means the same as תואמים, twins, the word used earlier in the verse for boards fitted side by side.",
+          "sources": [
+            {
+              "ref": "Rashi on Exodus 26:24:2",
+              "quote": "ויחדו יהיו תמים. כְּמוֹ תוֹאֲמִים",
+              "says": "Rashi says תמים here is like תואמים, twins."
+            },
+            {
+              "ref": "Rashi on Exodus 26:24:1",
+              "quote": "כָּל הַקְּרָשִׁים תּוֹאֲמִים זֶה לָזֶה מִלְּמַטָּה",
+              "says": "Rashi says all the boards are matched to one another at the bottom."
+            }
+          ]
+        }
+      ],
+      "oshbSha256": "04868367cdacb6ccdc61488e923e20f918172042e6437842a0621f63ac5b847f",
+      "sefariaSha256": "a35cf4d49777d792ba430f2324f8c8b778277328f19f7a290c61ab4c344747e5"
+    },
+    {
+      "book": "Exodus",
+      "ref": "39:13",
+      "oshb": "<verse osisID=\"Exod.39.13\">\n          <w lemma=\"c/d/2905\" n=\"1.1.0\" morph=\"HC/Td/Ncmsa\" id=\"02wDd\">וְ/הַ/טּוּר֙</w>\n          <w lemma=\"d/7243\" n=\"1.1\" morph=\"HTd/Aomsa\" id=\"02jef\">הָֽ/רְבִיעִ֔י</w>\n          <w lemma=\"8658\" morph=\"HNcmsa\" id=\"02q11\">תַּרְשִׁ֥ישׁ</w>\n          <w lemma=\"7718\" n=\"1.0\" morph=\"HNcmsa\" id=\"027KT\">שֹׁ֖הַם</w>\n          <w lemma=\"c/3471\" n=\"1\" morph=\"HC/Ncmsa\" id=\"02YSo\">וְ/יָשְׁפֵ֑ה</w>\n          <w lemma=\"4142\" n=\"0.0.0\" morph=\"HVHsfpa\" id=\"02ecH\">מֽוּסַבֹּ֛ת</w>\n          <w lemma=\"4865\" morph=\"HNcfpc\" id=\"02dcA\">מִשְׁבְּצ֥וֹת</w>\n          <w lemma=\"2091\" n=\"0.0\" morph=\"HNcmsa\" id=\"02QAU\">זָהָ֖ב</w>\n          <w lemma=\"b/4396\" n=\"0\" morph=\"HR/Ncfpc/Sp3mp\" id=\"02h9P\">בְּ/מִלֻּאֹתָֽ/ם</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "וְהַטּוּר֙ הָֽרְבִיעִ֔י תַּרְשִׁ֥ישׁ שֹׁ֖הַם וְיָשְׁפֵ֑ה מֽוּסַבֹּ֛ת מִשְׁבְּצֹ֥ת זָהָ֖ב בְּמִלֻּאֹתָֽם׃",
+      "marks": [
+        ["תרשיש", 1, "8658", 5],
+        ["וישפה", 1, "3471", 3],
+        ["מוסבת", 1, "4142", 1],
+        ["משבצות", 1, "4865", 2],
+        ["במלאתם", 1, "4396", 1]
+      ],
+      "notes": [
+        {
+          "letters": "וישפה",
+          "k": 1,
+          "kind": "wordplay",
+          "headline": "ישפה, Benjamin's stone: 'there is a mouth', yet he kept silent",
+          "body": "Rabbeinu Bahya reads ישפה as two words, יש פה, 'there is a mouth'. Benjamin wrestled over whether to tell his father about Joseph's sale, and he held his tongue.",
+          "sources": [
+            {
+              "ref": "Rabbeinu Bahya, Shemot 28:15:3",
+              "quote": "ונקראת ישפה שתי מלות יש פה, וזה יורה על מעלתו שאע\"פ שהיה לו פה והיה לו לגלות הדבר שתק ולא גלה",
+              "says": "Bahya says ישפה is two words, יש פה: though Benjamin had a mouth and could have revealed the matter, he kept silent."
+            }
+          ]
+        }
+      ],
+      "oshbSha256": "04868367cdacb6ccdc61488e923e20f918172042e6437842a0621f63ac5b847f",
+      "sefariaSha256": "a35cf4d49777d792ba430f2324f8c8b778277328f19f7a290c61ab4c344747e5"
+    },
+    {
+      "book": "Judges",
+      "ref": "8:26",
+      "oshb": "<verse osisID=\"Judg.8.26\">\n          <w lemma=\"c/1961\" n=\"1.1.1\" morph=\"HC/Vqw3ms\" id=\"07r5Y\">וַ/יְהִ֗י</w>\n          <w lemma=\"4948\" n=\"1.1.0.0\" morph=\"HNcmsc\" id=\"07nEK\">מִשְׁקַ֞ל</w>\n          <w lemma=\"5141\" morph=\"HNcmpc\" id=\"07B86\">נִזְמֵ֤י</w>\n          <w lemma=\"d/2091\" n=\"1.1.0\" morph=\"HTd/Ncmsa\" id=\"07CK1\">הַ/זָּהָב֙</w>\n          <w lemma=\"834 a\" morph=\"HTr\" id=\"07jAF\">אֲשֶׁ֣ר</w>\n          <w lemma=\"7592\" n=\"1.1\" morph=\"HVqp3ms\" id=\"07Gr7\">שָׁאָ֔ל</w>\n          <w lemma=\"505\" morph=\"HAcbsa\" id=\"07sWN\">אֶ֥לֶף</w>\n          <w lemma=\"c/7651\" morph=\"HC/Acfsa\" id=\"07DbU\">וּ/שְׁבַע</w><seg type=\"x-maqqef\">־</seg><w lemma=\"3967\" n=\"1.0\" morph=\"HAcbpa\" id=\"07eDs\">מֵא֖וֹת</w>\n          <w lemma=\"2091\" n=\"1\" morph=\"HNcmsa\" id=\"07M1k\">זָהָ֑ב</w>\n          <w lemma=\"l/905\" n=\"0.2.1.1\" morph=\"HR/Ncmsa\" id=\"07nt9\">לְ֠/בַד</w>\n          <w lemma=\"4480 a\" morph=\"HR\" id=\"07uo8\">מִן</w><seg type=\"x-maqqef\">־</seg><w lemma=\"d/7720\" morph=\"HTd/Ncmpa\" id=\"07wi3\">הַ/שַּׂהֲרֹנִ֨ים</w>\n          <w lemma=\"c/d/5188\" n=\"0.2.1.0\" morph=\"HC/Td/Ncfpa\" id=\"07mK4\">וְ/הַ/נְּטִפ֜וֹת</w>\n          <w lemma=\"c/899 b\" morph=\"HC/Ncmpc\" id=\"07dSA\">וּ/בִגְדֵ֣י</w>\n          <w lemma=\"d/713\" n=\"0.2.1\" morph=\"HTd/Ncmsa\" id=\"07P8j\">הָ/אַרְגָּמָ֗ן</w>\n          <w lemma=\"s/5921 a\" n=\"0.2.0\" morph=\"HTr/R\" id=\"07b9e\">שֶׁ/עַל֙</w>\n          <w lemma=\"4428\" morph=\"HNcmpc\" id=\"077pd\">מַלְכֵ֣י</w>\n          <w lemma=\"4080\" n=\"0.2\" morph=\"HNp\" id=\"07B4V\">מִדְיָ֔ן</w>\n          <w lemma=\"c/l/905\" n=\"0.1.0\" morph=\"HC/R/Ncmsa\" id=\"07ikF\">וּ/לְ/בַד֙</w>\n          <w lemma=\"4480 a\" morph=\"HR\" id=\"0766C\">מִן</w><seg type=\"x-maqqef\">־</seg><w lemma=\"d/6060 b\" n=\"0.1\" morph=\"HTd/Ncmpa\" id=\"074bg\">הָ֣/עֲנָק֔וֹת</w>\n          <w lemma=\"834 a\" n=\"0.0\" morph=\"HTr\" id=\"07Kgg\">אֲשֶׁ֖ר</w>\n          <w lemma=\"b/6677 a\" morph=\"HR/Ncmpc\" id=\"07M2B\">בְּ/צַוְּארֵ֥י</w>\n          <w lemma=\"1581\" n=\"0\" morph=\"HNcmpc/Sp3mp\" id=\"07NU6\">גְמַלֵּי/הֶֽם</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "וַיְהִ֗י מִשְׁקַ֞ל נִזְמֵ֤י הַזָּהָב֙ אֲשֶׁ֣ר שָׁאָ֔ל אֶ֥לֶף וּשְׁבַע־מֵא֖וֹת זָהָ֑ב לְ֠בַ֠ד מִן־הַשַּׂהֲרֹנִ֨ים וְהַנְּטִיפ֜וֹת וּבִגְדֵ֣י הָאַרְגָּמָ֗ן שֶׁעַל֙ מַלְכֵ֣י מִדְיָ֔ן וּלְבַד֙ מִן־הָ֣עֲנָק֔וֹת אֲשֶׁ֖ר בְּצַוְּארֵ֥י גְמַלֵּיהֶֽם׃",
+      "marks": [["השהרנים", 1, "7720", 2], ["והנטפות", 1, "5188", 1], ["הענקות", 1, "6060 b", 1]],
+      "notes": [],
+      "oshbSha256": "3b3a909f04041dbd52dc6b7293a96ce75d94db8a90fdeda878943db7b8fac57f",
+      "sefariaSha256": "76d97dec0cab797d5b15a7b0331d568c229fa5a79ff0583f1e76423b940193e7"
+    },
+    {
+      "book": "Judges",
+      "ref": "16:26",
+      "oshb": "<verse osisID=\"Judg.16.26\">\n          <w lemma=\"c/559\" morph=\"HC/Vqw3ms\" id=\"07PK4\">וַ/יֹּ֨אמֶר</w>\n          <w lemma=\"8123\" n=\"1.2.0.0\" morph=\"HNp\" id=\"07Dyz\">שִׁמְשׁ֜וֹן</w>\n          <w lemma=\"413\" morph=\"HR\" id=\"07zxQ\">אֶל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"d/5288\" morph=\"HTd/Ncmsa\" id=\"07TqK\">הַ/נַּ֨עַר</w>\n          <w lemma=\"d/2388\" morph=\"HTd/Vhrmsa\" id=\"07bn2\">הַ/מַּחֲזִ֣יק</w>\n          <w lemma=\"b/3027\" n=\"1.2.0\" morph=\"HR/Ncbsc/Sp3ms\" id=\"07ySt\">בְּ/יָד/וֹ֮</w>\n          <w lemma=\"3240\" morph=\"HVhv2ms/Sh\" id=\"07hyc\">הַנִּ֣יחָ/ה</w>\n          <w lemma=\"853\" n=\"1.2\" morph=\"HTo/Sp1cs\" id=\"07vka\">אוֹתִ/י֒</w>\n          <w type=\"x-ketiv\" lemma=\"c/3237\" morph=\"HC/Vhv2ms/Sp1cs\" id=\"07NTY\">ו/הימש/ני</w><note type=\"variant\"><catchWord>ו/הימש/ני</catchWord><rdg type=\"x-qere\"><w lemma=\"c/4184\" n=\"1.1.0\" morph=\"HC/Vhv2ms/Sp1cs\" id=\"07nfk\">וַ/הֲמִשֵׁ֨/נִי֙</w></rdg></note>\n          <w lemma=\"853\" morph=\"HTo\" id=\"07pd3\">אֶת</w><seg type=\"x-maqqef\">־</seg><w lemma=\"d/5982\" n=\"1.1\" morph=\"HTd/Ncmpa\" id=\"07Ash\">הָֽ/עַמֻּדִ֔ים</w>\n          <w lemma=\"834 a\" morph=\"HTr\" id=\"079UV\">אֲשֶׁ֥ר</w>\n          <w lemma=\"d/1004 b\" n=\"1.0\" morph=\"HTd/Ncmsa\" id=\"07n7q\">הַ/בַּ֖יִת</w>\n          <w lemma=\"3559 a\" morph=\"HVNrmsa\" id=\"078XN\">נָכ֣וֹן</w>\n          <w lemma=\"5921 a\" n=\"1\" morph=\"HR/Sp3mp\" id=\"07bGY\">עֲלֵי/הֶ֑ם</w>\n          <w lemma=\"c/8172\" n=\"0.0\" morph=\"HC/VNi1cs\" id=\"07Sqa\">וְ/אֶשָּׁעֵ֖ן</w>\n          <w lemma=\"5921 a\" n=\"0\" morph=\"HR/Sp3mp\" id=\"07QV1\">עֲלֵי/הֶֽם</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "וַיֹּ֨אמֶר שִׁמְשׁ֜וֹן אֶל־הַנַּ֨עַר הַמַּחֲזִ֣יק בְּיָדוֹ֮ הַנִּ֣יחָה אוֹתִי֒ <span class=\"mam-kq\"><span class=\"mam-kq-k\">(והימשני)</span> <span class=\"mam-kq-q\">[וַהֲמִישֵׁ֙נִי֙]</span></span> אֶת־הָֽעַמֻּדִ֔ים אֲשֶׁ֥ר הַבַּ֖יִת נָכ֣וֹן עֲלֵיהֶ֑ם וְאֶשָּׁעֵ֖ן עֲלֵיהֶֽם׃",
+      "marks": [["והימשני", 1, "3237", 1, "k"], ["והמשני", 1, "4184", 1, "q"]],
+      "notes": [
+        {
+          "letters": "והמישני",
+          "k": 1,
+          "kind": "rare-sense",
+          "headline": "'Let me feel the pillars', written two ways",
+          "body": "The written and the read forms come from two different roots. Rashi reads it as feeling with the hands, like Isaac feeling Jacob. Radak's own reading is 'bring me close to the pillars'.",
+          "sources": [
+            {
+              "ref": "Rashi on Judges 16:26:1",
+              "quote": "כְּמוֹ (בראשית כז:יב): ״אוּלַי יְמֻשֵּׁנִי״",
+              "says": "Rashi compares Jacob's fear in Genesis 27:12 that his father will feel him."
+            },
+            {
+              "ref": "Radak on Judges 16:26:1",
+              "quote": "והימשני. כתיב שרשו ימש והמישני קרי שרשו מוש והענין אחד",
+              "says": "Radak says the written form has the root ימש and the read form the root מוש, with the same meaning, and he takes it as moving toward something."
+            },
+            {
+              "ref": "Radak on Judges 16:26:2",
+              "quote": "וי\"מ אותו ענין מישוש וכן תירגם יונתן ואמישני",
+              "says": "Radak says some read it as touching, and the Targum translates it that way."
+            }
+          ]
+        }
+      ],
+      "oshbSha256": "3b3a909f04041dbd52dc6b7293a96ce75d94db8a90fdeda878943db7b8fac57f",
+      "sefariaSha256": "76d97dec0cab797d5b15a7b0331d568c229fa5a79ff0583f1e76423b940193e7"
+    },
+    {
+      "book": "I Kings",
+      "ref": "6:4",
+      "oshb": "<verse osisID=\"1Kgs.6.4\">\n          <w lemma=\"c/6213 a\" morph=\"HC/Vqw3ms\" id=\"11XV5\">וַ/יַּ֣עַשׂ</w>\n          <w lemma=\"l/1004 b\" n=\"0.1\" morph=\"HRd/Ncmsa\" id=\"119Xx\">לַ/בָּ֔יִת</w>\n          <w lemma=\"2474\" n=\"0.0\" morph=\"HNcbpc\" id=\"11hrb\">חַלּוֹנֵ֖י</w>\n          <w lemma=\"8261\" morph=\"HNcmpa\" id=\"111hG\">שְׁקֻפִ֥ים</w>\n          <w lemma=\"331\" n=\"0\" morph=\"HVqsmpa\" id=\"11qmG\">אֲטֻמִֽים</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "וַיַּ֣עַשׂ לַבָּ֔יִת חַלּוֹנֵ֖י שְׁקֻפִ֥ים אֲטוּמִֽים׃",
+      "marks": [["שקפים", 1, "8261", 1], ["אטמים", 1, "331", 1]],
+      "notes": [],
+      "oshbSha256": "832ba10f605dce34c4888ee0a795d91edc2b293391d6ae9c36c36c6350761a3e",
+      "sefariaSha256": "2ba723edc2cfd36b711f02394a3775fdb43f8d1cb11111b5bcfd702ad682bc8d"
+    },
+    {
+      "book": "II Kings",
+      "ref": "18:27",
+      "oshb": "<verse osisID=\"2Kgs.18.27\">\n          <w lemma=\"c/559\" morph=\"HC/Vqw3ms\" id=\"12Bmn\">וַ/יֹּ֨אמֶר</w>\n          <w lemma=\"413\" n=\"1.1.1.0\" morph=\"HR/Sp3mp\" id=\"12XMv\">אֲלֵי/הֶ֜ם</w>\n          <w lemma=\"7262+\" morph=\"HNcmsc\" id=\"12cFV\">רַב</w><seg type=\"x-maqqef\">־</seg><w lemma=\"7262\" n=\"1.1.1\" morph=\"HNp\" id=\"12RQq\">שָׁקֵ֗ה</w>\n          <w lemma=\"i/5921 a\" morph=\"HTi/R\" id=\"12Ppj\">הַ/עַ֨ל</w>\n          <w lemma=\"113\" morph=\"HNcmpc/Sp2ms\" id=\"12PXw\">אֲדֹנֶ֤י/ךָ</w>\n          <w lemma=\"c/413\" n=\"1.1.0\" morph=\"HC/R/Sp2ms\" id=\"12ZSs\">וְ/אֵלֶ֨י/ךָ֙</w>\n          <w lemma=\"7971\" morph=\"HVqp3ms/Sp1cs\" id=\"12kid\">שְׁלָחַ֣/נִי</w>\n          <w lemma=\"113\" n=\"1.1\" morph=\"HNcmsc/Sp1cs\" id=\"12ECC\">אֲדֹנִ֔/י</w>\n          <w lemma=\"l/1696\" n=\"1.0\" morph=\"HR/Vpc\" id=\"128aX\">לְ/דַבֵּ֖ר</w>\n          <w lemma=\"853\" morph=\"HTo\" id=\"12dCA\">אֶת</w><seg type=\"x-maqqef\">־</seg><w lemma=\"d/1697\" morph=\"HTd/Ncmpa\" id=\"12iYJ\">הַ/דְּבָרִ֣ים</w>\n          <w lemma=\"d/428\" n=\"1\" morph=\"HTd/Pdxcp\" id=\"124MR\">הָ/אֵ֑לֶּה</w>\n          <w lemma=\"i/3808\" morph=\"HTi/Tn\" id=\"12ZFU\">הֲ/לֹ֣א</w>\n          <w lemma=\"5921 a\" morph=\"HR\" id=\"12JTf\">עַל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"d/376\" n=\"0.1.1\" morph=\"HTd/Ncmpa\" id=\"12NEZ\">הָ/אֲנָשִׁ֗ים</w>\n          <w lemma=\"d/3427\" n=\"0.1.0\" morph=\"HTd/Vqrmpa\" id=\"12VWk\">הַ/יֹּֽשְׁבִים֙</w>\n          <w lemma=\"5921 a\" morph=\"HR\" id=\"12MRM\">עַל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"d/2346\" n=\"0.1\" morph=\"HTd/Ncfsa\" id=\"123Az\">הַ֣/חֹמָ֔ה</w>\n          <w lemma=\"l/398\" morph=\"HR/Vqc\" id=\"12Xvk\">לֶ/אֱכֹ֣ל</w>\n          <w lemma=\"853\" morph=\"HTo\" id=\"12hrr\">אֶת</w>\n          \n          <w type=\"x-ketiv\" lemma=\"2755\" morph=\"HNcmpc/Sp3mp\" id=\"12Zna\">חרי/הם</w><note type=\"variant\"><catchWord>חרי/הם</catchWord><rdg type=\"x-qere\"><w lemma=\"6675\" n=\"0.0.1\" morph=\"HNcfsc/Sp3mp\" id=\"1247T\">צוֹאָתָ֗/ם</w></rdg></note>\n          <w lemma=\"c/l/8354\" n=\"0.0.0\" morph=\"HC/R/Vqc\" id=\"12uEs\">וְ/לִ/שְׁתּ֛וֹת</w>\n          <w lemma=\"853\" morph=\"HTo\" id=\"12UhF\">אֶת</w><seg type=\"x-maqqef\">־</seg><w type=\"x-ketiv\" lemma=\"7890\" morph=\"HNcmpc/Sp3mp\" id=\"12AsV\">שיני/הם</w><note type=\"variant\"><catchWord>שיני/הם</catchWord><rdg type=\"x-qere\"><w lemma=\"4325\" morph=\"HNcmpc\" id=\"12cPo\">מימֵ֥י</w> <w lemma=\"7272\" n=\"0.0\" morph=\"HNcfdc/Sp3mp\" id=\"12HCo\">רַגְלֵי/הֶ֖ם</w></rdg></note>\n          \n          \n          <w lemma=\"5973 a\" n=\"0\" morph=\"HR/Sp2mp\" id=\"12Ncd\">עִמָּ/כֶֽם</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "וַיֹּ֨אמֶר אֲלֵיהֶ֜ם רַבְשָׁקֵ֗ה הַעַ֨ל אֲדֹנֶ֤יךָ וְאֵלֶ֙יךָ֙ שְׁלָחַ֣נִי אֲדֹנִ֔י לְדַבֵּ֖ר אֶת־הַדְּבָרִ֣ים הָאֵ֑לֶּה הֲלֹ֣א עַל־הָאֲנָשִׁ֗ים הַיֹּֽשְׁבִים֙ עַל־הַ֣חֹמָ֔ה לֶאֱכֹ֣ל אֶת־<span class=\"mam-kq\"><span class=\"mam-kq-q\">[צוֹאָתָ֗ם]</span> <span class=\"mam-kq-k\">(חריהם)</span></span> וְלִשְׁתּ֛וֹת אֶת־<span class=\"mam-kq\"><span class=\"mam-kq-q\">[מֵימֵ֥י רַגְלֵיהֶ֖ם]</span> <span class=\"mam-kq-k\">(שניהם)</span></span> עִמָּכֶֽם׃",
+      "marks": [
+        ["חריהם", 1, "2755", 1, "k"],
+        ["צואתם", 1, "6675", 2, "q"],
+        ["שיניהם", 1, "7890", 2, "k"]
+      ],
+      "notes": [
+        {
+          "letters": "חריהם",
+          "k": 1,
+          "kind": "other",
+          "headline": "Written crudely, read politely: a coarse word swapped when read aloud",
+          "body": "Rabshakeh's coarse word is written in the text, but readers say צואתם, a cleaner word, in its place. Radak says both mean the same, and Maimonides says Hebrew keeps no plain names for such things at all.",
+          "sources": [
+            {
+              "ref": "Radak on II Kings 18:27:2",
+              "quote": "חריהם. כן כתיב וקרי צואתם וענין אחד הוא והקרי הוא לשון נקיה",
+              "says": "Radak says the written word and the word read aloud mean the same, and the one read aloud is clean speech."
+            },
+            {
+              "ref": "Rashi on II Kings 18:27:2",
+              "quote": "וְרַבּוֹתֵינוּ פֵּרְשׁוּ: לְכַנּוֹתָם לָשׁוֹן נָאָה צוֹאָתָם",
+              "says": "Rashi says the Sages explained that it is read צואתם to call it by a nicer word."
+            },
+            {
+              "ref": "Guide for the Perplexed, Part 3 8:8",
+              "quote": "לכל הדברים האלה לא נקבעה כלל הוראה ראשונית בלשון העברית",
+              "says": "Maimonides says Hebrew has no plain words of its own for bodily waste or sex, and uses polite substitutes like צואה and מימי רגלים."
+            }
+          ]
+        },
+        {
+          "letters": "שניהם",
+          "k": 1,
+          "kind": "rare-sense",
+          "headline": "A coarse word for urine, read aloud as 'water of the feet'",
+          "body": "The written word is replaced in reading by מימי רגליהם, 'the water of their feet'. The Metzudat Zion says the written word means urine and is close to שתן, and Radak says it hints at the body's lower parts.",
+          "sources": [
+            {
+              "ref": "Metzudat Zion on II Kings 18:27:3",
+              "quote": "שיניהם. הוא מי רגלים, והוא קרוב מלשון שתן",
+              "says": "The Metzudat Zion says the word means urine and is close to the word שתן."
+            },
+            {
+              "ref": "Radak on II Kings 18:27:3",
+              "quote": "שניהם. כן כתיב וקרי מימי רגליהם והכתוב הוא רמז לתחתוניות",
+              "says": "Radak says it is written שניהם and read מימי רגליהם, and the written word hints at the lower parts of the body."
+            }
+          ]
+        }
+      ],
+      "oshbSha256": "056db5393beaef0a1159d9bcaac7dfd865df9bab2eb240ea90e9fa3f0c0e7449",
+      "sefariaSha256": "7157948e6e2065c8c41a84c7d0e263e0b599388177336bff916e314d20473729"
+    },
+    {
+      "book": "Song of Songs",
+      "ref": "2:15",
+      "oshb": "<verse osisID=\"Song.2.15\">\n          <w lemma=\"270\" morph=\"HVqv2mp\" id=\"22ZpQ\">אֶֽחֱזוּ</w><seg type=\"x-maqqef\">־</seg><w lemma=\"l\" n=\"1.1.0\" morph=\"HR/Sp1cp\" id=\"229gS\">לָ֨/נוּ֙</w>\n          <w lemma=\"7776\" n=\"1.1\" morph=\"HNcmpa\" id=\"22LAe\">שֽׁוּעָלִ֔ים</w>\n          <w lemma=\"7776\" morph=\"HNcmpa\" id=\"22qK3\">שֽׁוּעָלִ֥ים</w>\n          <w lemma=\"6996 a\" n=\"1.0\" morph=\"HAampa\" id=\"221Cv\">קְטַנִּ֖ים</w>\n          <w lemma=\"2254 b\" morph=\"HVprmpa\" id=\"22PBQ\">מְחַבְּלִ֣ים</w>\n          <w lemma=\"3754\" n=\"1\" morph=\"HNcbpa\" id=\"22mr5\">כְּרָמִ֑ים</w>\n          <w lemma=\"c/3754\" n=\"0.0\" morph=\"HC/Ncbpc/Sp1cp\" id=\"22QDu\">וּ/כְרָמֵ֖י/נוּ</w>\n          <w lemma=\"5563\" n=\"0\" morph=\"HNcmsa\" id=\"22PbY\">סְמָדַֽר</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "אֶֽחֱזוּ־לָ֙נוּ֙ שֻֽׁעָלִ֔ים שֻׁעָלִ֥ים קְטַנִּ֖ים מְחַבְּלִ֣ים כְּרָמִ֑ים וּכְרָמֵ֖ינוּ סְמָדַֽר׃",
+      "marks": [["שועלים", 1, "7776", 4], ["שועלים", 2, "7776", 4], ["סמדר", 1, "5563", 2]],
+      "notes": [],
+      "oshbSha256": "5cd6ae36d32c059aaf794af5a5eaed914ac643486db3e412eb0b969760db82ca",
+      "sefariaSha256": "b34058e1ed22cec68d4cb85980f7b81d4f1506874b8a6349928cfc610eb01e48"
+    },
+    {
+      "book": "Song of Songs",
+      "ref": "4:9",
+      "oshb": "<verse osisID=\"Song.4.9\">\n          <w lemma=\"3823 a\" n=\"1.0\" morph=\"HVpp2fs/Sp1cs\" id=\"22Cyx\">לִבַּבְתִּ֖/נִי</w>\n          <w lemma=\"269\" morph=\"HNcfsc/Sp1cs\" id=\"22qTT\">אֲחֹתִ֣/י</w>\n          <w lemma=\"3618\" n=\"1\" morph=\"HNcfsa\" id=\"22m55\">כַלָּ֑ה</w>\n          <w lemma=\"3823 a\" n=\"0.1.0\" morph=\"HVpp2fs/Sp1cs\" id=\"22AF1\">לִבַּבְתִּ֨י/נִי֙</w>\n          <w type=\"x-ketiv\" lemma=\"b/259\" morph=\"HR/Acmsa\" id=\"225ED\">ב/אחד</w><note type=\"variant\"><catchWord>ב/אחד</catchWord><rdg type=\"x-qere\"><w lemma=\"b/259\" morph=\"HR/Acfsa\" id=\"22zCS\">בְּ/אַחַ֣ת</w></rdg></note>\n          <w lemma=\"m/5869 a\" n=\"0.1\" morph=\"HR/Ncbdc/Sp2fs\" id=\"22LsC\">מֵ/עֵינַ֔יִ/ךְ</w>\n          <w lemma=\"b/259\" morph=\"HR/Acmsc\" id=\"22B4x\">בְּ/אַחַ֥ד</w>\n          <w lemma=\"6060 b\" n=\"0.0\" morph=\"HNcmsa\" id=\"22JB6\">עֲנָ֖ק</w>\n          <w lemma=\"m/6677 b\" n=\"0\" morph=\"HR/Ncmpc/Sp2fs\" id=\"22LzS\">מִ/צַּוְּרֹנָֽיִ/ךְ</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "לִבַּבְתִּ֖נִי אֲחֹתִ֣י כַלָּ֑ה לִבַּבְתִּ֙נִי֙ <span class=\"mam-kq\"><span class=\"mam-kq-k\">(באחד)</span> <span class=\"mam-kq-q\">[בְּאַחַ֣ת]</span></span> מֵעֵינַ֔יִךְ בְּאַחַ֥ד עֲנָ֖ק מִצַּוְּרֹנָֽיִךְ׃",
+      "marks": [
+        ["לבבתני", 1, "3823 a", 1],
+        ["לבבתיני", 1, "3823 a", 1],
+        ["ענק", 1, "6060 b", 1],
+        ["מצורניך", 1, "6677 b", 1]
+      ],
+      "notes": [],
+      "oshbSha256": "5cd6ae36d32c059aaf794af5a5eaed914ac643486db3e412eb0b969760db82ca",
+      "sefariaSha256": "b34058e1ed22cec68d4cb85980f7b81d4f1506874b8a6349928cfc610eb01e48"
+    },
+    {
+      "book": "Ezekiel",
+      "ref": "43:11",
+      "oshb": "<verse osisID=\"Ezek.43.11\">\n          <w lemma=\"c/518 a\" morph=\"HC/C\" id=\"26vAZ\">וְ/אִֽם</w><seg type=\"x-maqqef\">־</seg><w lemma=\"3637\" n=\"1.1.1.0\" morph=\"HVNp3cp\" id=\"26Aaq\">נִכְלְמ֞וּ</w>\n          <w lemma=\"m/3605\" morph=\"HR/Ncmsa\" id=\"26zPf\">מִ/כֹּ֣ל</w>\n          <w lemma=\"834 a\" morph=\"HTr\" id=\"26716\">אֲשֶׁר</w><seg type=\"x-maqqef\">־</seg><w lemma=\"6213 a\" n=\"1.1.1\" morph=\"HVqp3cp\" id=\"26GTt\">עָשׂ֗וּ</w>\n          <w lemma=\"6699\" morph=\"HNcfsc\" id=\"26vDu\">צוּרַ֣ת</w>\n          <w lemma=\"d/1004 b\" n=\"1.1.0.3\" morph=\"HTd/Ncmsa\" id=\"26sGC\">הַ/בַּ֡יִת</w>\n          <w lemma=\"c/8498\" n=\"1.1.0.2\" morph=\"HC/Ncfsc/Sp3ms\" id=\"26NKZ\">וּ/תְכוּנָת֡/וֹ</w>\n          <w lemma=\"c/4161\" n=\"1.1.0.1\" morph=\"HC/Ncmpc/Sp3ms\" id=\"26wf6\">וּ/מוֹצָאָ֡י/ו</w>\n          <w lemma=\"c/4126\" morph=\"HC/Ncmpc/Sp3ms\" id=\"26imb\">וּ/מוֹבָאָ֣י/ו</w>\n          <w lemma=\"c/3605\" morph=\"HC/Ncmsc\" id=\"26q8H\">וְֽ/כָל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"6699\" n=\"1.1.0.0\" morph=\"HNcfpc/Sp3ms\" id=\"26A9u\">צֽוּרֹתָ֡/ו</w>\n          \n          <w lemma=\"c/853\" morph=\"HC/To\" id=\"26Ttd\">וְ/אֵ֣ת</w>\n          <w lemma=\"3605\" morph=\"HNcmsc\" id=\"264Pg\">כָּל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"2708\" morph=\"HNcbpc/Sp3ms\" id=\"26THX\">חֻקֹּתָי/ו֩</w>\n          <w lemma=\"c/3605\" morph=\"HC/Ncmsc\" id=\"26kFz\">וְ/כָל</w><seg type=\"x-maqqef\">־</seg><w type=\"x-ketiv\" lemma=\"6699\" morph=\"HNcfpc/Sp1cs\" id=\"26WVg\">צורת/י</w><note type=\"variant\"><catchWord>צורת/י</catchWord><rdg type=\"x-qere\"><w lemma=\"6699\" morph=\"HNcfpc/Sp3ms\" id=\"26eP8\">צ֨וּרֹתָ֤י/ו</w></rdg></note>\n          <w lemma=\"c/3605\" morph=\"HC/Ncmsc\" id=\"26HGW\">וְ/כָל</w><seg type=\"x-maqqef\">־</seg><w type=\"x-ketiv\" lemma=\"8451\" morph=\"HNcfpc/Sp3ms\" id=\"26bie\">תורת/ו</w><note type=\"variant\"><catchWord>תורת/ו</catchWord><rdg type=\"x-qere\"><w lemma=\"8451\" n=\"1.1.0\" morph=\"HNcfpc/Sp3ms\" id=\"26Ape\">תּוֹרֹתָי/ו֙</w></rdg></note>\n          <w lemma=\"3045\" morph=\"HVhv2ms\" id=\"26yb6\">הוֹדַ֣ע</w>\n          <w lemma=\"853\" n=\"1.1\" morph=\"HTo/Sp3mp\" id=\"26jGr\">אוֹתָ֔/ם</w>\n          <w lemma=\"c/3789\" n=\"1.0\" morph=\"HC/Vqv2ms\" id=\"26uiJ\">וּ/כְתֹ֖ב</w>\n          <w lemma=\"l/5869 a\" n=\"1\" morph=\"HR/Ncbdc/Sp3mp\" id=\"26p4Z\">לְ/עֵֽינֵי/הֶ֑ם</w>\n          <w lemma=\"c/8104\" n=\"0.0.0.0\" morph=\"HC/Vqj3mp\" id=\"264vu\">וְ/יִשְׁמְר֞וּ</w>\n          <w lemma=\"853\" morph=\"HTo\" id=\"26fyN\">אֶת</w><seg type=\"x-maqqef\">־</seg><w lemma=\"3605\" morph=\"HNcmsc\" id=\"26hxG\">כָּל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"6699\" n=\"0.0.0\" morph=\"HNcfsc/Sp3ms\" id=\"261C4\">צוּרָת֛/וֹ</w>\n          <w lemma=\"c/853\" morph=\"HC/To\" id=\"264x9\">וְ/אֶת</w><seg type=\"x-maqqef\">־</seg><w lemma=\"3605\" morph=\"HNcmsc\" id=\"26EZL\">כָּל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"2708\" n=\"0.0\" morph=\"HNcbpc/Sp3ms\" id=\"26mfw\">חֻקֹּתָ֖י/ו</w>\n          <w lemma=\"c/6213 a\" morph=\"HC/Vqq3cp\" id=\"26dZ6\">וְ/עָשׂ֥וּ</w>\n          <w lemma=\"853\" n=\"0\" morph=\"HTo/Sp3mp\" id=\"26Tb3\">אוֹתָֽ/ם</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "וְאִֽם־נִכְלְמ֞וּ מִכֹּ֣ל אֲשֶׁר־עָשׂ֗וּ צוּרַ֣ת הַבַּ֡יִת וּתְכוּנָת֡וֹ וּמוֹצָאָ֡יו וּמוֹבָאָ֣יו וְֽכׇל־<span class=\"mam-kq-trivial\">צוּרֹתָ֡ו</span> וְאֵ֣ת כׇּל־חֻקֹּתָיו֩ וְכׇל־<span class=\"mam-kq-trivial\">צ֨וּרֹתָ֤ו</span> וְכׇל־<span class=\"mam-kq-trivial\">תּֽוֹרֹתָו֙</span> הוֹדַ֣ע אוֹתָ֔ם וּכְתֹ֖ב לְעֵינֵיהֶ֑ם וְיִשְׁמְר֞וּ אֶת־כׇּל־צוּרָת֛וֹ וְאֶת־כׇּל־חֻקֹּתָ֖יו וְעָשׂ֥וּ אוֹתָֽם׃",
+      "marks": [
+        ["צורת", 1, "6699", 1],
+        ["ותכונתו", 1, "8498", 1],
+        ["ומובאיו", 1, "4126", 1],
+        ["צורתו", 1, "6699", 2],
+        ["צורתי", 1, "6699", 1, "k"],
+        ["צורתיו", 1, "6699", 1, "q"],
+        ["צורתו", 2, "6699", 2]
+      ],
+      "notes": [],
+      "oshbSha256": "90bf8adfa66b2f6695c702263fe668755c99c6afc386202c12de4f704f5d4e46",
+      "sefariaSha256": "1f5abf7bd0efd6bed37266e6d24722f5bb8ba6bfa778520b776abf62681dfe63"
+    },
+    {
+      "book": "Daniel",
+      "ref": "1:8",
+      "oshb": "<verse osisID=\"Dan.1.8\">\n          <w lemma=\"c/7760 a\" morph=\"HC/Vqw3ms\" id=\"27nRZ\">וַ/יָּ֤שֶׂם</w>\n          <w lemma=\"1840\" n=\"1.1.0\" morph=\"HNp\" id=\"27cpb\">דָּנִיֵּאל֙</w>\n          <w lemma=\"5921 a\" morph=\"HR\" id=\"27zio\">עַל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"3820 a\" n=\"1.1\" morph=\"HNcmsc/Sp3ms\" id=\"27Qsh\">לִבּ֔/וֹ</w>\n          <w lemma=\"834 a\" morph=\"HTr\" id=\"27zTj\">אֲשֶׁ֧ר</w>\n          <w lemma=\"3808\" morph=\"HTn\" id=\"27fPi\">לֹֽא</w><seg type=\"x-maqqef\">־</seg><w lemma=\"1351\" n=\"1.0.0\" morph=\"HVti3ms\" id=\"27GYe\">יִתְגָּאַ֛ל</w>\n          <w lemma=\"b/6598\" morph=\"HR/Ncmsc\" id=\"27Bbz\">בְּ/פַתְבַּ֥ג</w>\n          <w lemma=\"d/4428\" n=\"1.0\" morph=\"HTd/Ncmsa\" id=\"27VA9\">הַ/מֶּ֖לֶךְ</w>\n          <w lemma=\"c/b/3196\" morph=\"HC/R/Ncmsc\" id=\"27fV3\">וּ/בְ/יֵ֣ין</w>\n          <w lemma=\"4960\" n=\"1\" morph=\"HNcmsc/Sp3ms\" id=\"27Sov\">מִשְׁתָּ֑י/ו</w>\n          <w lemma=\"c/1245\" n=\"0.1.0\" morph=\"HC/Vpw3ms\" id=\"27V27\">וַ/יְבַקֵּשׁ֙</w>\n          <w lemma=\"m/8269\" morph=\"HR/Ncmsc\" id=\"27ifp\">מִ/שַּׂ֣ר</w>\n          <w lemma=\"d/5631\" n=\"0.1\" morph=\"HTd/Ncmpa\" id=\"277ZG\">הַ/סָּרִיסִ֔ים</w>\n          <w lemma=\"834 a\" n=\"0.0\" morph=\"HTr\" id=\"27B2d\">אֲשֶׁ֖ר</w>\n          <w lemma=\"3808\" morph=\"HTn\" id=\"27ewe\">לֹ֥א</w>\n          <w lemma=\"1351\" n=\"0\" morph=\"HVti3ms\" id=\"27SV6\">יִתְגָּאָֽל</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "וַיָּ֤שֶׂם דָּנִיֵּאל֙ עַל־לִבּ֔וֹ אֲשֶׁ֧ר לֹֽא־יִתְגָּאַ֛ל בְּפַת־בַּ֥ג הַמֶּ֖לֶךְ וּבְיֵ֣ין מִשְׁתָּ֑יו וַיְבַקֵּשׁ֙ מִשַּׂ֣ר הַסָּרִיסִ֔ים אֲשֶׁ֖ר לֹ֥א יִתְגָּאָֽל׃",
+      "marks": [["בפתבג", 1, "6598", 1]],
+      "notes": [
+        {
+          "letters": "יתגאל",
+          "k": 1,
+          "kind": "other",
+          "headline": "Daniel would not 'soil himself' with the king's food",
+          "body": "Rashi and Metzudat Zion say יתגאל means to dirty oneself, as in לחם מגואל, 'defiled bread'. Malbim says Daniel used this blunt word to the officer, at great risk, instead of making an excuse.",
+          "sources": [
+            {
+              "ref": "Rashi on Daniel 1:8:1",
+              "quote": "יִתְגָּאַל. לְשׁוֹן לִכְלוּךְ",
+              "says": "Rashi says the word means getting dirty."
+            },
+            {
+              "ref": "Metzudat Zion on Daniel 1:8:1",
+              "quote": "יתגאל. ענין לכלוך וטנוף כמו לחם מגואל",
+              "says": "Metzudat Zion says it means dirt and filth, as in 'defiled bread' in Malachi."
+            },
+            {
+              "ref": "Malbim on Daniel 1:8:2",
+              "quote": "לא אמר לו אמתלאות וטעמים אחרים, רק אמר בפירוש אשר לא יתגאל",
+              "says": "Malbim says Daniel gave no excuses or other reasons, but said plainly that he would not defile himself."
+            }
+          ]
+        }
+      ],
+      "oshbSha256": "bc69d0fa9708dacb11ea6d587509250bf1bcc1b4343eac2d6e97f8b41518fc0d",
+      "sefariaSha256": "6ba2b57ce98b5340f2571f016079c87a1d8d7ce8356acf9720b91e81b94913ee"
+    },
+    {
+      "book": "Isaiah",
+      "ref": "27:2",
+      "oshb": "<verse osisID=\"Isa.27.2\">\n          <w lemma=\"b/3117\" n=\"1.0\" morph=\"HRd/Ncmsa\" id=\"23KnE\">בַּ/יּ֖וֹם</w>\n          <w lemma=\"d/1931\" n=\"1\" morph=\"HTd/Pp3ms\" id=\"23hDB\">הַ/ה֑וּא</w>\n          <w lemma=\"3754\" morph=\"HNcbsc\" id=\"23LFh\">כֶּ֥רֶם</w>\n          <w lemma=\"2531\" n=\"0.0\" morph=\"HNcmsa\" id=\"23EWr\">חֶ֖מֶד</w>\n          \n          <w lemma=\"6030 c\" morph=\"HVpv2mp\" id=\"23rHN\">עַנּוּ</w><seg type=\"x-maqqef\">־</seg><w lemma=\"l\" n=\"0\" morph=\"HR/Sp3fs\" id=\"23LDD\">לָֽ/הּ</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "בַּיּ֖וֹם הַה֑וּא כֶּ֥רֶם חֶ֖מֶר עַנּוּ־לָֽהּ׃",
+      "marks": [["חמד", 1, "2531", 6]],
+      "notes": [],
+      "oshbSha256": "0807678de609bdef284bed5400b94ddab570d101b593c7f59ae1939015572fa2",
+      "sefariaSha256": "28955f4625019ae8b927c71b49b7656ee826bc39711b4e347ae0df4f69b386bd"
+    },
+    {
+      "book": "Genesis",
+      "ref": "49:11",
+      "oshb": "<verse osisID=\"Gen.49.11\">\n          <w lemma=\"631\" morph=\"HVqrmsc\" id=\"01T8f\">אֹסְרִ֤י</w>\n          <w lemma=\"l/1612\" n=\"1.1.0\" morph=\"HRd/Ncbsa\" id=\"01eo1\">לַ/גֶּ֨פֶן֙</w>\n          <w type=\"x-ketiv\" lemma=\"5895\" morph=\"HNcmsc/Sp3ms\" id=\"017zp\">עיר/ה</w><note type=\"variant\"><catchWord>עיר/ה</catchWord><rdg type=\"x-qere\"><w lemma=\"5895\" n=\"1.1\" morph=\"HNcmsc/Sp3ms\" id=\"01BN1\">עִיר֔/וֹ</w></rdg></note>\n          <w lemma=\"c/l/8321 b\" n=\"1.0\" morph=\"HC/Rd/Ncfsa\" id=\"016wH\">וְ/לַ/שֹּׂרֵקָ֖ה</w>\n          <w lemma=\"1121 a\" morph=\"HNcmsc\" id=\"01RJX\">בְּנִ֣י</w>\n          <w lemma=\"860\" n=\"1\" morph=\"HNcfsc/Sp3ms\" id=\"01BGh\">אֲתֹנ֑/וֹ</w>\n          <w lemma=\"3526\" morph=\"HVpp3ms\" id=\"018qj\">כִּבֵּ֤ס</w>\n          <w lemma=\"b/3196\" n=\"0.1.0\" morph=\"HRd/Ncmsa\" id=\"01Ep9\">בַּ/יַּ֨יִן֙</w>\n          <w lemma=\"3830\" n=\"0.1\" morph=\"HNcmsc/Sp3ms\" id=\"011xm\">לְבֻשׁ֔/וֹ</w>\n          <w lemma=\"c/b/1818\" morph=\"HC/R/Ncmsc\" id=\"01hdA\">וּ/בְ/דַם</w><seg type=\"x-maqqef\">־</seg><w lemma=\"6025\" n=\"0.0\" morph=\"HNcmpa\" id=\"01AMs\">עֲנָבִ֖ים</w>\n          <w type=\"x-ketiv\" lemma=\"5497\" morph=\"HNcmsc/Sp3ms\" id=\"0186h\">סות/ה</w><note type=\"variant\"><catchWord>סות/ה</catchWord><rdg type=\"x-qere\"><w lemma=\"5497\" n=\"0\" morph=\"HNcmsc/Sp3ms\" id=\"01Chx\">סוּתֽ/וֹ</w></rdg></note><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "אֹסְרִ֤י לַגֶּ֙פֶן֙ <span class=\"mam-kq-trivial\">עִירֹ֔ה</span> וְלַשֹּׂרֵקָ֖ה בְּנִ֣י אֲתֹנ֑וֹ כִּבֵּ֤ס בַּיַּ֙יִן֙ לְבֻשׁ֔וֹ וּבְדַם־עֲנָבִ֖ים <span class=\"mam-kq-trivial\">סוּתֹֽה</span>׃",
+      "marks": [
+        ["עירה", 1, "5895", 1, "k"],
+        ["עירו", 1, "5895", 1, "q"],
+        ["ולשרקה", 1, "8321 b", 1],
+        ["סותה", 1, "5497", 1, "k"],
+        ["סותו", 1, "5497", 1, "q"]
+      ],
+      "notes": [
+        {
+          "letters": "עירה",
+          "k": 1,
+          "kind": "two-meanings",
+          "headline": "'His ass's colt': a real donkey, or Jerusalem?",
+          "body": "Rashi says it means a young donkey tied to a vine so loaded with grapes, and Onkelos reads it about the Messiah, with the vine as Israel and עירה as Jerusalem. Ibn Ezra links the word to 'thirty donkeys' in Judges.",
+          "sources": [
+            {
+              "ref": "Rashi on Genesis 49:11:1",
+              "quote": "אִישׁ יְהוּדָה יֶאֱסֹר לַגֶּפֶן עַיִר אֶחָד",
+              "says": "Rashi says a man of Judah would tie one donkey to a single vine."
+            },
+            {
+              "ref": "Rashi on Genesis 49:11:5",
+              "quote": "גֶּפֶן – הֵם יִשְׂרָאֵל; עִירֹה – זוֹ יְרוּשָׁלַיִם",
+              "says": "Rashi reports Onkelos: the vine is Israel and עירה is Jerusalem."
+            },
+            {
+              "ref": "Ibn Ezra on Genesis 49:11:2",
+              "quote": "עירה. כמו \"על שלשים עירים\"",
+              "says": "Ibn Ezra says עירה is like 'thirty donkey colts' in Judges."
+            }
+          ]
+        },
+        {
+          "letters": "סותה",
+          "k": 1,
+          "kind": "rare-sense",
+          "headline": "סותה: a rare word for a garment, linked to luring",
+          "body": "Rashi says סותה is a kind of cloth, and that it hints at tempting, since a woman's dyed cloth can tempt a man. Ibn Ezra links it to a word for veil.",
+          "sources": [
+            {
+              "ref": "Rashi on Genesis 49:11:4",
+              "quote": "סותה. לְשׁוֹן מִין בֶּגֶד הוּא, וְאֵין לוֹ דִּמְיוֹן בַּמִּקְרָא",
+              "says": "Rashi says סותה is a kind of garment, with no similar word in Scripture."
+            },
+            {
+              "ref": "Rashi on Genesis 49:11:7",
+              "quote": "לְשׁוֹן הֲסָתַת שִׁכְרוּת",
+              "says": "Rashi adds that the rabbis explained it as a word for being enticed to drunkenness."
+            },
+            {
+              "ref": "Ibn Ezra on Genesis 49:11:5",
+              "quote": "והנכון בעיני שהוא מגזרת \"מסוה\"",
+              "says": "Ibn Ezra says he thinks it comes from the word for 'veil'."
+            }
+          ]
+        },
+        {
+          "letters": "בני",
+          "k": 1,
+          "kind": "two-meanings",
+          "headline": "'The son of his donkey': also 'they will build his house'",
+          "body": "Rashi reads בני אתנו as 'son of his donkey', and also hears 'build': they will build his Temple, from the gate in Ezekiel. Ibn Ezra says the yod in בני is an added letter.",
+          "sources": [
+            {
+              "ref": "Rashi on Genesis 49:11:6",
+              "quote": "בני אתנו. יִבְנוּן הֵיכְלֵהּ, לְשׁוֹן שַׁעַר הָאִיתוֹן בְּסֵפֶר יְחֶזְקֵאל",
+              "says": "Rashi says בני אתנו means they will build his temple, from the gate in Ezekiel."
+            },
+            {
+              "ref": "Ibn Ezra on Genesis 49:11:3",
+              "quote": "ויו\"ד בני אתונו נוסף",
+              "says": "Ibn Ezra says the yod in 'his donkey's son' is added."
+            }
+          ]
+        }
+      ],
+      "oshbSha256": "0526e5c9a5fb4d907847645f954ed3d1268fa69decbd872056cedd2668d86449",
+      "sefariaSha256": "17c3794a96e5590cae19749ab9eaa50b63819f6363ed6a92683cbd5038c16c82"
+    },
+    {
+      "book": "Psalms",
+      "ref": "149:7",
+      "oshb": "<verse osisID=\"Ps.149.7\">\n          <w lemma=\"l/6213 a\" morph=\"HR/Vqc\" id=\"19hTG\">לַ/עֲשׂ֣וֹת</w>\n          <w lemma=\"5360\" n=\"1.0\" morph=\"HNcfsa\" id=\"19YBn\">נְ֭קָמָה</w>\n          <w lemma=\"b/1471 a\" n=\"1\" morph=\"HRd/Ncmpa\" id=\"19yRH\">בַּ/גּוֹיִ֑ם</w>\n          <w lemma=\"8433 a\" n=\"0.0\" morph=\"HNcfpa\" id=\"19iKS\">תּֽ֝וֹכֵחֹ֗ת</w>\n          <w lemma=\"1077\" morph=\"HTn\" id=\"19jhv\">בַּל</w><seg type=\"x-maqqef\">־</seg><w lemma=\"3816\" n=\"0\" morph=\"HNcmpa\" id=\"19Vf8\">אֻמִּֽים</w><seg type=\"x-sof-pasuq\">׃</seg>\n        </verse>",
+      "html": "לַעֲשׂ֣וֹת נְ֭קָמָה בַּגּוֹיִ֑ם תּ֝וֹכֵח֗וֹת בַּלְאֻמִּֽים׃",
+      "marks": [["תוכחת", 1, "8433 a", 1]],
+      "notes": [
+        {
+          "letters": "תוכחות",
+          "k": 1,
+          "kind": "two-meanings",
+          "headline": "תוכחות: punishments, or nations arguing with their own kings",
+          "body": "Metzudat Zion reads תוכחות as judgment through suffering, as in 'he is rebuked with pain' (Job 33:19). Radak reads it as the nations arguing with their kings over why this came on them.",
+          "sources": [
+            {
+              "ref": "Metzudat Zion on Psalms 149:7:1",
+              "quote": "תוכחות. ענין משפט יסורים כמו והוכח במכאוב",
+              "says": "Metzudat Zion says תוכחות means judgment by suffering, as in 'he is rebuked with pain'."
+            },
+            {
+              "ref": "Radak on Psalms 149:7:1",
+              "quote": "תוכחות שיתוכחו עם מלכיהם למה בא עליהם",
+              "says": "Radak says תוכחות means they will argue with their kings over why this came upon them."
+            }
+          ]
+        }
+      ],
+      "oshbSha256": "f8ca52eb40aff5bbcc69f5d9a4e6a668d93a5756d616e233986fa6602abec334",
+      "sefariaSha256": "c0ce534f8eae6f929e3be6707ae79c50bcb1ef27cf325942632c5ea2e183d4e6"
+    }
+  ]
+}

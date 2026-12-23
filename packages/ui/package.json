@@ -19,8 +19,10 @@
     "./worldbubblemap.css": "./src/worldbubblemap.css",
     "./loadprogress.css": "./src/loadprogress.css",
     "./inspector.css": "./src/inspector.css",
+    "./page-layout.css": "./src/page-layout.css",
     "./usage.css": "./src/usage.css",
     "./format": "./src/format.ts",
+    "./studyMetrics": "./src/studyMetrics.ts",
     "./aiStatus": "./src/aiStatus.ts",
     "./AiStatusBanner": "./src/AiStatusBanner.tsx",
     "./Pill": "./src/Pill.tsx",
@@ -28,6 +30,7 @@
     "./Button": "./src/Button.tsx",
     "./Prose": "./src/Prose.tsx",
     "./LangToggle": "./src/LangToggle.tsx",
+    "./SegmentedSwitch": "./src/SegmentedSwitch.tsx",
     "./GeoMap": "./src/GeoMap.tsx",
     "./geo/labels": "./src/geo/labels.ts",
     "./WorldBubbleMap": "./src/WorldBubbleMap.tsx",
@@ -36,6 +39,7 @@
     "./RunTreeCanvas": "./src/RunTreeCanvas.tsx",
     "./RunTreeDag": "./src/RunTreeDag.tsx",
     "./RunWaterfall": "./src/RunWaterfall.tsx",
+    "./StudyUsage": "./src/StudyUsage.tsx",
     "./UsagePage": "./src/UsagePage.tsx",
     "./ReaderHeader": "./src/ReaderHeader.tsx",
     "./Select": "./src/Select.tsx",
@@ -46,6 +50,9 @@
     "./ReaderIcon": "./src/ReaderIcon.tsx",
     "./palette": "./src/palette.ts",
     "./MarginPod": "./src/MarginPod.tsx",
+    "./TourCoach": "./src/TourCoach.tsx",
+    "./tourcoach.css": "./src/tourcoach.css",
+    "./TourBanner": "./src/TourBanner.tsx",
     "./BottomSheet": "./src/BottomSheet.tsx",
     "./Graph": "./src/Graph.tsx",
     "./ReadingMap": "./src/ReadingMap.tsx",
@@ -65,13 +72,22 @@
     "./highlightOverlay": "./src/highlightOverlay.ts",
     "./reveal": "./src/reveal.ts",
     "./hoverIntent": "./src/hoverIntent.ts",
-    "./BidiText": "./src/BidiText.tsx"
+    "./BidiText": "./src/BidiText.tsx",
+    "./changelog": "./src/changelog.ts",
+    "./ChangelogPage": "./src/ChangelogPage.tsx",
+    "./resource": "./src/resource.ts",
+    "./staleBuild": "./src/staleBuild.ts"
+  },
+  "dependencies": {
+    "@corpus/core": "workspace:*"
   },
   "peerDependencies": {
-    "solid-js": "^1.9.15"
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5"
   },
   "devDependencies": {
-    "solid-js": "^1.9.15",
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5",
     "typescript": "^5.7.0"
   }
 }

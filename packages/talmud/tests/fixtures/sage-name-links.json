@@ -1,0 +1,1134 @@
+{
+  "_source": "Captured from the reader's cache on 2026-12-07, trimmed, nothing invented. For each case: `html` is the printed Vilna text (HebrewBooks) of ONE segment as the reader tokenizes and aligns it (a word the aligner left out has no data-seg); `sefaria` is Sefaria's text for that segment; `rabbis` is the daf's cached sage list (the `rabbi` note, English unless `list` says otherwise), cut down to the one-word names and the names that share a word with the segment.",
+  "cases": {
+    "kiddushin-13b": {
+      "ref": "Kiddushin 13b:3",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">אלמא</span> <span class=\"daf-word\" data-seg=\"0\">קסבר</span> <span class=\"daf-word\" data-seg=\"0\">שיעבודא</span> <span class=\"daf-word\" data-seg=\"0\">לאו</span> <span class=\"daf-word\" data-seg=\"0\">דאורייתא</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">אסי</span> <span class=\"daf-word\" data-seg=\"0\">א\"ר</span> <span class=\"daf-word\" data-seg=\"0\">יוחנן</span> <span class=\"daf-word\" data-seg=\"0\">אע\"ג</span> <span class=\"daf-word\" data-seg=\"0\">שלא</span> <span class=\"daf-word\" data-seg=\"0\">הפרישה</span> <span class=\"daf-word\" data-seg=\"0\">מחיים</span> <span class=\"daf-word\" data-seg=\"0\">אלמא</span> <span class=\"daf-word\" data-seg=\"0\">קסבר</span> <span class=\"daf-word\" data-seg=\"0\">שיעבודא</span> <span class=\"daf-word\" data-seg=\"0\">הוה</span> <span class=\"daf-word\" data-seg=\"0\">דאורייתא</span>",
+      "sefaria": "אַלְמָא קָסָבַר שִׁיעְבּוּדָא לָאו דְּאוֹרָיְיתָא. אָמַר רַבִּי אַסִּי אָמַר רַבִּי יוֹחָנָן: אַף עַל גַּב שֶׁלֹּא הִפְרִישַׁתָּה מֵחַיִּים. אַלְמָא קָסָבַר: שִׁיעְבּוּדָא הָוֵה דְּאוֹרָיְיתָא.",
+      "rabbis": [
+        {
+          "name": "Shmuel",
+          "nameHe": "שְׁמוּאֵל",
+          "generation": "amora-bavel-1",
+          "slug": "shmuel-(amora)"
+        },
+        {
+          "name": "Rabbi Assi",
+          "nameHe": "רַבִּי אַסִּי",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-assi"
+        },
+        {
+          "name": "Rabbi Yochanan",
+          "nameHe": "רַבִּי יוֹחָנָן",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yochanan-b-napacha"
+        },
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        }
+      ]
+    },
+    "kiddushin-13b-es": {
+      "ref": "Kiddushin 13b:3",
+      "list": "es",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">אלמא</span> <span class=\"daf-word\" data-seg=\"0\">קסבר</span> <span class=\"daf-word\" data-seg=\"0\">שיעבודא</span> <span class=\"daf-word\" data-seg=\"0\">לאו</span> <span class=\"daf-word\" data-seg=\"0\">דאורייתא</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">אסי</span> <span class=\"daf-word\" data-seg=\"0\">א\"ר</span> <span class=\"daf-word\" data-seg=\"0\">יוחנן</span> <span class=\"daf-word\" data-seg=\"0\">אע\"ג</span> <span class=\"daf-word\" data-seg=\"0\">שלא</span> <span class=\"daf-word\" data-seg=\"0\">הפרישה</span> <span class=\"daf-word\" data-seg=\"0\">מחיים</span> <span class=\"daf-word\" data-seg=\"0\">אלמא</span> <span class=\"daf-word\" data-seg=\"0\">קסבר</span> <span class=\"daf-word\" data-seg=\"0\">שיעבודא</span> <span class=\"daf-word\" data-seg=\"0\">הוה</span> <span class=\"daf-word\" data-seg=\"0\">דאורייתא</span>",
+      "sefaria": "אַלְמָא קָסָבַר שִׁיעְבּוּדָא לָאו דְּאוֹרָיְיתָא. אָמַר רַבִּי אַסִּי אָמַר רַבִּי יוֹחָנָן: אַף עַל גַּב שֶׁלֹּא הִפְרִישַׁתָּה מֵחַיִּים. אַלְמָא קָסָבַר: שִׁיעְבּוּדָא הָוֵה דְּאוֹרָיְיתָא.",
+      "rabbis": [
+        {
+          "name": "Shmuel",
+          "nameHe": "שְׁמוּאֵל",
+          "generation": "amora-bavel-1",
+          "slug": "shmuel-(amora)"
+        },
+        {
+          "name": "Rabbi Asi",
+          "nameHe": "רַבִּי אַסִּי",
+          "generation": "amora-ey-3",
+          "slug": "rabbi-assi-2"
+        },
+        {
+          "name": "Rabbi Yochanan",
+          "nameHe": "רַבִּי יוֹחָנָן",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yochanan-b-napacha"
+        },
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        }
+      ]
+    },
+    "shabbat-50a": {
+      "ref": "Shabbat 50a:7",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">בשלמא</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">הוא</span> <span class=\"daf-word\" data-seg=\"0\">דאמר</span> <span class=\"daf-word\" data-seg=\"0\">כת\"ק</span> <span class=\"daf-word\" data-seg=\"0\">ושמואל</span> <span class=\"daf-word\" data-seg=\"0\">נמי</span> <span class=\"daf-word\" data-seg=\"0\">הוא</span> <span class=\"daf-word\" data-seg=\"0\">דאמר</span> <span class=\"daf-word\" data-seg=\"0\">כרשב\"ג</span> <span class=\"daf-word\" data-seg=\"0\">אלא</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">אסי</span> <span class=\"daf-word\" data-seg=\"0\">דאמר</span> <span class=\"daf-word\" data-seg=\"0\">כמאן</span>",
+      "sefaria": "בִּשְׁלָמָא רַב הוּא דְּאָמַר כְּתַנָּא קַמָּא, וּשְׁמוּאֵל נָמֵי הוּא דְּאָמַר כְּרַבָּן שִׁמְעוֹן בֶּן גַּמְלִיאֵל. אֶלָּא רַב אַסִּי דְּאָמַר כְּמַאן?",
+      "rabbis": [
+        {
+          "name": "Rava",
+          "nameHe": "רָבָא",
+          "generation": "amora-bavel-4",
+          "slug": "rava"
+        },
+        {
+          "name": "Ravin",
+          "nameHe": "רָבִין",
+          "generation": "amora-ey-4",
+          "slug": "rabbi-ravin"
+        },
+        {
+          "name": "Rabbi Asi ben Shaul",
+          "nameHe": "רַבִּי אַסִּי בֶּן שָׁאוּל",
+          "generation": "tanna-4"
+        },
+        {
+          "name": "Rabbi Yehuda HaNasi",
+          "nameHe": "רַבִּי",
+          "generation": "tanna-5",
+          "slug": "rabbi-yehudah-hanasi"
+        },
+        {
+          "name": "Ravina",
+          "nameHe": "רָבִינָא",
+          "generation": "amora-bavel-6",
+          "slug": "ravina-(i)"
+        },
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Shmuel",
+          "nameHe": "וּשְׁמוּאֵל",
+          "generation": "amora-bavel-1",
+          "slug": "shmuel-(amora)"
+        },
+        {
+          "name": "Rav Asi",
+          "nameHe": "וְרַב אַסִּי",
+          "generation": "amora-bavel-1"
+        },
+        {
+          "name": "Ze'iri",
+          "nameHe": "זְעֵירִי",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-zeiri"
+        },
+        {
+          "name": "Rabbi Assi",
+          "nameHe": "רבי אסי",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbah [b. Nachmani]",
+          "nameHe": "רבה",
+          "generation": "amora-bavel-3",
+          "slug": "rabbah-b-nachmani"
+        }
+      ]
+    },
+    "niddah-36a": {
+      "ref": "Niddah 36a:16",
+      "list": "en",
+      "html": "<span class=\"daf-word\">זיבתה</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">ליה</span> <span class=\"daf-word\" data-seg=\"0\">רבינא</span> <span class=\"daf-word\" data-seg=\"0\">לרב</span> <span class=\"daf-word\" data-seg=\"0\">אשי</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">לן</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">שמן</span> <span class=\"daf-word\" data-seg=\"0\">מסכרא</span> <span class=\"daf-word\" data-seg=\"0\">אקלע</span> <span class=\"daf-word\" data-seg=\"0\">מר</span> <span class=\"daf-word\" data-seg=\"0\">זוטרא</span> <span class=\"daf-word\" data-seg=\"0\">לאתרין</span> <span class=\"daf-word\" data-seg=\"0\">ודרש</span> <span class=\"daf-word\" data-seg=\"0\">הילכתא</span> <span class=\"daf-word\" data-seg=\"0\">כוותיה</span> <span class=\"daf-word\" data-seg=\"0\">דרב</span> <span class=\"daf-word\" data-seg=\"0\">לחומרא</span> <span class=\"daf-word\" data-seg=\"0\">והלכתא</span> <span class=\"daf-word\" data-seg=\"0\">כוותיה</span> <span class=\"daf-word\" data-seg=\"0\">דלוי</span> <span class=\"daf-word\" data-seg=\"0\">לחומרא</span>",
+      "sefaria": "אֲמַר לֵיהּ רָבִינָא לְרַב אָשֵׁי: אָמַר לַן רַב שֶׁמֶן מִסִּכְרָא: אִקְּלַע מָר זוּטְרָא לְאַתְרִין, וּדְרַשׁ: הִילְכְתָא כְּוָותֵיהּ דְּרַב לְחוּמְרָא, וְהִלְכְתָא כְּוָותֵיהּ דְּלֵוִי לְחוּמְרָא.",
+      "rabbis": [
+        {
+          "name": "Levi",
+          "nameHe": "לְלֵוִי",
+          "generation": "unknown",
+          "slug": "levi-b-sisi"
+        },
+        {
+          "name": "Rav",
+          "nameHe": "לְרַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Ravina",
+          "nameHe": "רָבִינָא",
+          "generation": "amora-bavel-6",
+          "slug": "ravina-(i)"
+        },
+        {
+          "name": "Rav Ashi",
+          "nameHe": "רַב אָשֵׁי",
+          "generation": "amora-bavel-6",
+          "slug": "rav-ashi"
+        },
+        {
+          "name": "Rav Shemen",
+          "nameHe": "רַב שֶׁמֶן",
+          "generation": "amora-bavel-5"
+        },
+        {
+          "name": "Mar Zutra",
+          "nameHe": "מָר זוּטְרָא",
+          "generation": "amora-bavel-6",
+          "slug": "mar-zutra"
+        },
+        {
+          "name": "Mareimar",
+          "nameHe": "מָרִימָר",
+          "generation": "amora-bavel-6",
+          "slug": "rav-mareimar"
+        },
+        {
+          "name": "Hillel",
+          "nameHe": "הִלֵּל",
+          "generation": "zugim",
+          "slug": "hillel"
+        }
+      ]
+    },
+    "sanhedrin-106b": {
+      "ref": "Sanhedrin 106b:16",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">א\"ר</span> <span class=\"daf-word\" data-seg=\"0\">אמי</span> <span class=\"daf-word\" data-seg=\"0\">לא</span> <span class=\"daf-word\" data-seg=\"0\">מת</span> <span class=\"daf-word\" data-seg=\"0\">דואג</span> <span class=\"daf-word\" data-seg=\"0\">עד</span> <span class=\"daf-word\" data-seg=\"0\">ששכח</span> <span class=\"daf-word\" data-seg=\"0\">תלמודו</span> <span class=\"daf-word\" data-seg=\"0\">שנא'</span> <span class=\"daf-word\" data-seg=\"0\">הוא</span> <span class=\"daf-word\" data-seg=\"0\">ימות</span> <span class=\"daf-word\" data-seg=\"0\">באין</span> <span class=\"daf-word\" data-seg=\"0\">מוסר</span> <span class=\"daf-word\" data-seg=\"0\">וברוב</span> <span class=\"daf-word\" data-seg=\"0\">אולתו</span> <span class=\"daf-word\" data-seg=\"0\">ישגה</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">(אשי)</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">נצטרע</span> <span class=\"daf-word\" data-seg=\"0\">שנאמר</span> <span class=\"daf-word\" data-seg=\"0\">הצמתה</span> <span class=\"daf-word\" data-seg=\"0\">כל</span> <span class=\"daf-word\" data-seg=\"0\">זונה</span> <span class=\"daf-word\" data-seg=\"0\">ממך</span>",
+      "sefaria": "אָמַר רַבִּי אַמֵּי: לֹא מֵת דּוֹאֵג עַד שֶׁשָּׁכַח תַּלְמוּדוֹ, שֶׁנֶּאֱמַר: ״הוּא יָמוּת בְּאֵין מוּסָר וּבְרֹב אִוַּלְתּוֹ יִשְׁגֶּה״. רַב אָשֵׁי אָמַר: נִצְטָרַע, שֶׁנֶּאֱמַר: ״הִצְמַתָּה כׇּל זוֹנֶה מִמֶּךָּ״.",
+      "rabbis": [
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Rabbi Ami",
+          "nameHe": "רַבִּי אַמֵּי",
+          "generation": "amora-ey-3",
+          "slug": "rabbi-ami"
+        },
+        {
+          "name": "Rabbi Yehuda HaNasi",
+          "nameHe": "רַבִּי",
+          "generation": "tanna-5",
+          "slug": "rabbi-yehudah-hanasi"
+        },
+        {
+          "name": "Rava",
+          "nameHe": "רָבָא",
+          "generation": "amora-bavel-4",
+          "slug": "rava"
+        },
+        {
+          "name": "Rav Ashi",
+          "nameHe": "רַב אָשֵׁי",
+          "generation": "amora-bavel-6",
+          "slug": "rav-ashi"
+        }
+      ]
+    },
+    "chullin-12a": {
+      "ref": "Chullin 12a:11",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">לימא</span> <span class=\"daf-word\" data-seg=\"0\">רוב</span> <span class=\"daf-word\" data-seg=\"0\">מצויין</span> <span class=\"daf-word\" data-seg=\"0\">אצל</span> <span class=\"daf-word\" data-seg=\"0\">שחיטה</span> <span class=\"daf-word\" data-seg=\"0\">מומחין</span> <span class=\"daf-word\" data-seg=\"0\">הן</span> <span class=\"daf-word\" data-seg=\"0\">תנאי</span> <span class=\"daf-word\" data-seg=\"0\">היא</span> <span class=\"daf-word\" data-seg=\"0\">דתניא</span> <span class=\"daf-word\" data-seg=\"0\">הרי</span> <span class=\"daf-word\" data-seg=\"0\">שאבדו</span> <span class=\"daf-word\" data-seg=\"0\">לו</span> <span class=\"daf-word\" data-seg=\"0\">גדייו</span> <span class=\"daf-word\" data-seg=\"0\">ותרנגוליו</span> <span class=\"daf-word\" data-seg=\"0\">והלך</span> <span class=\"daf-word\" data-seg=\"0\">ומצאן</span> <span class=\"daf-word\" data-seg=\"0\">שחוטים</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">יהודה</span> <span class=\"daf-word\" data-seg=\"0\">אוסר</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">חנינא</span> <span class=\"daf-word\" data-seg=\"0\">בנו</span> <span class=\"daf-word\" data-seg=\"0\">של</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">יוסי</span> <span class=\"daf-word\" data-seg=\"0\">הגלילי</span> <span class=\"daf-word\" data-seg=\"0\">מתיר</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">נראין</span> <span class=\"daf-word\" data-seg=\"0\">דברים</span> <span class=\"daf-word\" data-seg=\"0\">של</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">יהודה</span> <span class=\"daf-word\" data-seg=\"0\">שמצאן</span> <span class=\"daf-word\" data-seg=\"0\">באשפה</span> <span class=\"daf-word\" data-seg=\"0\">ודברי</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">חנינא</span> <span class=\"daf-word\" data-seg=\"0\">בנו</span> <span class=\"daf-word\" data-seg=\"0\">של</span> <span class=\"daf-word\" data-seg=\"0\">ר'</span> <span class=\"daf-word\" data-seg=\"0\">יוסי</span> <span class=\"daf-word\" data-seg=\"0\">הגלילי</span> <span class=\"daf-word\" data-seg=\"0\">שמצאן</span> <span class=\"daf-word\" data-seg=\"0\">בבית</span>",
+      "sefaria": "לֵימָא: רוֹב מְצוּיִין אֵצֶל שְׁחִיטָה מוּמְחִין הֵן תַּנָּאֵי הִיא? דְּתַנְיָא: הֲרֵי שֶׁאָבְדוּ לוֹ גְּדָיָיו וְתַרְנְגוֹלָיו וְהָלַךְ וּמְצָאָן שְׁחוּטִים – רַבִּי יְהוּדָה אוֹסֵר, רַבִּי חֲנִינָא בְּנוֹ שֶׁל רַבִּי יוֹסֵי הַגְּלִילִי מַתִּיר. אָמַר רַבִּי: נִרְאִין דְּבָרִים שֶׁל רַבִּי יְהוּדָה שֶׁמְּצָאָן בְּאַשְׁפָּה, וְדִבְרֵי רַבִּי חֲנִינָא בְּנוֹ שֶׁל רַבִּי יוֹסֵי הַגְּלִילִי שֶׁמְּצָאָן בְּבַיִת.",
+      "rabbis": [
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Rabbi Yehuda",
+          "nameHe": "רַבִּי יְהוּדָה",
+          "generation": "tanna-4",
+          "slug": "rabbi-yehudah-b-ilai"
+        },
+        {
+          "name": "Rabbi Chanina, son of Rabbi Yosei HaGelili",
+          "nameHe": "רַבִּי חֲנִינָא בְּנוֹ שֶׁל רַבִּי יוֹסֵי הַגְּלִילִי",
+          "generation": "tanna-4",
+          "slug": "rabbi-hanina-b-rabbi-yosei-hagelili"
+        },
+        {
+          "name": "Rabbi Yehuda HaNasi",
+          "nameHe": "רַבִּי",
+          "generation": "tanna-5",
+          "slug": "rabbi-yehudah-hanasi"
+        },
+        {
+          "name": "Rabbi Yose b. Chalafta",
+          "nameHe": "רבי יוסי",
+          "generation": "tanna-4",
+          "slug": "rabbi-yose-b-chalafta"
+        }
+      ]
+    },
+    "berakhot-26b": {
+      "ref": "Berakhot 26b:14",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">נימא</span> <span class=\"daf-word\" data-seg=\"0\">תיהוי</span> <span class=\"daf-word\" data-seg=\"0\">תיובתיה</span> <span class=\"daf-word\" data-seg=\"0\">דר'</span> <span class=\"daf-word\" data-seg=\"0\">יוסי</span> <span class=\"daf-word\" data-seg=\"0\">בר'</span> <span class=\"daf-word\" data-seg=\"0\">חנינא</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">לך</span> <span class=\"daf-word\" data-seg=\"0\">ר'</span> <span class=\"daf-word\" data-seg=\"0\">יוסי</span> <span class=\"daf-word\" data-seg=\"0\">בר'</span> <span class=\"daf-word\" data-seg=\"0\">חנינא</span> <span class=\"daf-word\" data-seg=\"0\">לעולם</span> <span class=\"daf-word\" data-seg=\"0\">אימא</span> <span class=\"daf-word\" data-seg=\"0\">לך</span> <span class=\"daf-word\" data-seg=\"0\">תפלות</span> <span class=\"daf-word\" data-seg=\"0\">אבות</span> <span class=\"daf-word\" data-seg=\"0\">תקנום</span> <span class=\"daf-word\" data-seg=\"0\">ואסמכינהו</span> <span class=\"daf-word\" data-seg=\"0\">רבנן</span> <span class=\"daf-word\" data-seg=\"0\">אקרבנות</span> <span class=\"daf-word\" data-seg=\"0\">דאי</span> <span class=\"daf-word\" data-seg=\"0\">לא</span> <span class=\"daf-word\" data-seg=\"0\">תימא</span> <span class=\"daf-word\" data-seg=\"0\">הכי</span> <span class=\"daf-word\" data-seg=\"0\">תפלת</span> <span class=\"daf-word\" data-seg=\"0\">מוסף</span> <span class=\"daf-word\" data-seg=\"0\">לר'</span> <span class=\"daf-word\" data-seg=\"0\">יוסי</span> <span class=\"daf-word\" data-seg=\"0\">בר'</span> <span class=\"daf-word\" data-seg=\"0\">חנינא</span> <span class=\"daf-word\" data-seg=\"0\">מאן</span> <span class=\"daf-word\" data-seg=\"0\">תקנה</span> <span class=\"daf-word\" data-seg=\"0\">אלא</span> <span class=\"daf-word\" data-seg=\"0\">תפלות</span> <span class=\"daf-word\" data-seg=\"0\">אבות</span> <span class=\"daf-word\" data-seg=\"0\">תקנום</span> <span class=\"daf-word\" data-seg=\"0\">ואסמכינהו</span> <span class=\"daf-word\" data-seg=\"0\">רבנן</span> <span class=\"daf-word\" data-seg=\"0\">אקרבנות:</span>",
+      "sefaria": "נֵימָא תֶּיהְוֵי תְּיוּבְתֵּיהּ דְּרַבִּי יוֹסֵי בְּרַבִּי חֲנִינָא? אָמַר לְךָ רַבִּי יוֹסֵי בְּרַבִּי חֲנִינָא: לְעוֹלָם אֵימָא לָךְ, תְּפִלּוֹת, אָבוֹת תִּקְּנוּם, וְאַסְמְכִינְהוּ רַבָּנַן אַקׇּרְבָּנוֹת. דְּאִי לָא תֵּימָא הָכִי, תְּפִלַּת מוּסָף לְרַבִּי יוֹסֵי בְּרַבִּי חֲנִינָא מַאן תַּקְּנַהּ. אֶלָּא תְּפִלּוֹת אָבוֹת תִּקְּנוּם, וְאַסְמְכִינְהוּ רַבָּנַן אַקׇּרְבָּנוֹת.",
+      "rabbis": [
+        {
+          "name": "Rabbi Yosei son of Rabbi Chanina",
+          "nameHe": "רַבִּי יוֹסֵי בְּרַבִּי חֲנִינָא",
+          "generation": "amora-ey-2"
+        },
+        {
+          "name": "Rabbi Yose b. Chalafta",
+          "nameHe": "רבי יוסי",
+          "generation": "tanna-4",
+          "slug": "rabbi-yose-b-chalafta"
+        }
+      ]
+    },
+    "megillah-5b": {
+      "ref": "Megillah 5b:4",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">איני</span> <span class=\"daf-word\" data-seg=\"0\">והא</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">בטבריא</span> <span class=\"daf-word\" data-seg=\"0\">הוה</span> <span class=\"daf-word\" data-seg=\"0\">וטבריא</span> <span class=\"daf-word\" data-seg=\"0\">מוקפת</span> <span class=\"daf-word\" data-seg=\"0\">חומה</span> <span class=\"daf-word\" data-seg=\"0\">מימות</span> <span class=\"daf-word\" data-seg=\"0\">יהושע</span> <span class=\"daf-word\" data-seg=\"0\">בן</span> <span class=\"daf-word\" data-seg=\"0\">נון</span> <span class=\"daf-word\" data-seg=\"0\">הואי</span> <span class=\"daf-word\" data-seg=\"0\">אלא</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">בר</span> <span class=\"daf-word\" data-seg=\"0\">חמיסר</span> <span class=\"daf-word\" data-seg=\"0\">הוה</span> <span class=\"daf-word\" data-seg=\"0\">וכי</span> <span class=\"daf-word\" data-seg=\"0\">נטע</span> <span class=\"daf-word\" data-seg=\"0\">בארביסר</span> <span class=\"daf-word\" data-seg=\"0\">הוה</span>",
+      "sefaria": "אִינִי? וְהָא רַבִּי בִּטְבֶרְיָא הֲוָה, וּטְבֶרְיָא מוּקֶּפֶת חוֹמָה מִימוֹת יְהוֹשֻׁעַ בִּן נוּן הֲוַאי! אֶלָּא, רַבִּי בַּר חֲמֵיסָר הֲוָה, וְכִי נְטַע — בְּאַרְבֵּיסַר הֲוָה.",
+      "rabbis": [
+        {
+          "name": "Rabbi Abba bar Zavda",
+          "nameHe": "רַבִּי אַבָּא בַּר זַבְדָּא",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-abba-bar-zavda"
+        },
+        {
+          "name": "Rabbi Yehuda HaNasi",
+          "nameHe": "רַבִּי",
+          "generation": "tanna-5",
+          "slug": "rabbi-yehudah-hanasi"
+        },
+        {
+          "name": "Hezekiah",
+          "nameHe": "חִזְקִיָּה",
+          "generation": "unknown",
+          "slug": "hezekiah"
+        },
+        {
+          "name": "Rava",
+          "nameHe": "רָבָא",
+          "generation": "amora-bavel-4",
+          "slug": "rava"
+        },
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Rabbi Yochanan",
+          "nameHe": "רַבִּי יוֹחָנָן",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yochanan-b-napacha"
+        },
+        {
+          "name": "Rabbi Abba",
+          "nameHe": "רבי אבא",
+          "generation": "amora-ey-3",
+          "slug": "rabbi-abba"
+        },
+        {
+          "name": "Rabbah [b. Nachmani]",
+          "nameHe": "רבה",
+          "generation": "amora-bavel-3",
+          "slug": "rabbah-b-nachmani"
+        }
+      ]
+    },
+    "pesachim-4a": {
+      "ref": "Pesachim 4a:1",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">בר</span> <span class=\"daf-word\" data-seg=\"0\">אחוה</span> <span class=\"daf-word\" data-seg=\"0\">דר'</span> <span class=\"daf-word\" data-seg=\"0\">חייא</span> <span class=\"daf-word\" data-seg=\"0\">ובר</span> <span class=\"daf-word\" data-seg=\"0\">אחתיה</span> <span class=\"daf-word\" data-seg=\"0\">כי</span> <span class=\"daf-word\" data-seg=\"0\">סליק</span> <span class=\"daf-word\" data-seg=\"0\">להתם</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">ליה</span> <span class=\"daf-word\" data-seg=\"0\">אייבו</span> <span class=\"daf-word\" data-seg=\"0\">קיים</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">ליה</span> <span class=\"daf-word\" data-seg=\"0\">אימא</span> <span class=\"daf-word\" data-seg=\"0\">קיימת</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">ליה</span> <span class=\"daf-word\" data-seg=\"0\">אימא</span> <span class=\"daf-word\" data-seg=\"0\">קיימת</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">ליה</span> <span class=\"daf-word\" data-seg=\"0\">אייבו</span> <span class=\"daf-word\" data-seg=\"0\">קיים</span>",
+      "sefaria": "רַב, בַּר אֲחוּהּ דְּרַבִּי חִיָּיא וּבַר אֲחָתֵיהּ. כִּי סְלֵיק לְהָתָם, אֲמַר לֵיהּ: אַיְיבוּ קַיָּים? אֲמַר לֵיהּ: אִימָּא קַיֶּימֶת?! אֲמַר לֵיהּ: אִימָּא קַיֶּימֶת? אֲמַר לֵיהּ: אַיְיבוּ קַיָּים?!",
+      "rabbis": [
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Rabbi Chiya",
+          "nameHe": "רַבִּי חִיָּיא",
+          "generation": "tanna-6",
+          "slug": "rabbi-chiyya"
+        },
+        {
+          "name": "Abaye",
+          "nameHe": "אַבָּיֵי",
+          "generation": "amora-bavel-4",
+          "slug": "abaye"
+        }
+      ]
+    },
+    "bava-kamma-117a": {
+      "ref": "Bava Kamma 117a:20",
+      "list": "en",
+      "html": "<span class=\"daf-word\">אין</span> <span class=\"daf-word\">מרחמין</span> <span class=\"daf-word\">עליו</span> <span class=\"daf-word\" data-seg=\"0\">א\"ל</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">כהנא</span> <span class=\"daf-word\" data-seg=\"0\">עד</span> <span class=\"daf-word\" data-seg=\"0\">האידנא</span> <span class=\"daf-word\" data-seg=\"0\">הוו</span> <span class=\"daf-word\" data-seg=\"0\">פרסאי</span> <span class=\"daf-word\" data-seg=\"0\">דלא</span> <span class=\"daf-word\" data-seg=\"0\">קפדי</span> <span class=\"daf-word\" data-seg=\"0\">אשפיכות</span> <span class=\"daf-word\" data-seg=\"0\">דמים</span> <span class=\"daf-word\" data-seg=\"0\">והשתא</span> <span class=\"daf-word\" data-seg=\"0\">איכא</span> <span class=\"daf-word\" data-seg=\"0\">יוונאי</span> <span class=\"daf-word\" data-seg=\"0\">דקפדו</span> <span class=\"daf-word\" data-seg=\"0\">אשפיכות</span> <span class=\"daf-word\" data-seg=\"0\">דמים</span> <span class=\"daf-word\" data-seg=\"0\">ואמרי</span> <span class=\"daf-word\" data-seg=\"0\">מרדין</span> <span class=\"daf-word\" data-seg=\"0\">מרדין</span> <span class=\"daf-word\" data-seg=\"0\">קום</span> <span class=\"daf-word\" data-seg=\"0\">סק</span> <span class=\"daf-word\" data-seg=\"0\">לארעא</span> <span class=\"daf-word\" data-seg=\"0\">דישראל</span> <span class=\"daf-word\" data-seg=\"0\">וקביל</span> <span class=\"daf-word\" data-seg=\"0\">עלך</span> <span class=\"daf-word\" data-seg=\"0\">דלא</span> <span class=\"daf-word\" data-seg=\"0\">תקשי</span> <span class=\"daf-word\" data-seg=\"0\">לרבי</span> <span class=\"daf-word\" data-seg=\"0\">יוחנן</span> <span class=\"daf-word\" data-seg=\"0\">שבע</span> <span class=\"daf-word\" data-seg=\"0\">שנין</span>",
+      "sefaria": "אֲמַר לֵיהּ רַב: ״כָּהֲנָא, עַד הָאִידָּנָא הֲווֹ פָּרְסָאֵי – דְּלָא קָפְדִי אַשְּׁפִיכוּת דָּמִים, וְהַשְׁתָּא אִיכָּא יַוְונָאֵי – דְּקָפְדוּ אַשְּׁפִיכוּת דָּמִים, וְאָמְרִי ׳מַרְדִּין, מַרְדִּין׳. קוּם סַק לְאַרְעָא דְיִשְׂרָאֵל, וְקַבֵּיל עֲלָךְ דְּלָא תַּקְשֵׁי לְרַבִּי יוֹחָנָן שֶׁבַע שְׁנִין״.",
+      "rabbis": [
+        {
+          "name": "Rava",
+          "nameHe": "רָבָא",
+          "generation": "amora-bavel-4",
+          "slug": "rava"
+        },
+        {
+          "name": "Abaye",
+          "nameHe": "אַבָּיֵי",
+          "generation": "amora-bavel-4",
+          "slug": "abaye"
+        },
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Rav Kahana",
+          "nameHe": "רַב כָּהֲנָא",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Yoḥanan",
+          "nameHe": "רַבִּי יוֹחָנָן",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yochanan-b-napacha"
+        },
+        {
+          "name": "Rabbah [b. Nachmani]",
+          "nameHe": "רבה",
+          "generation": "amora-bavel-3",
+          "slug": "rabbah-b-nachmani"
+        }
+      ]
+    },
+    "keritot-2b": {
+      "ref": "Keritot 2b:12",
+      "list": "en",
+      "html": "<span class=\"daf-word\">ואחת</span> <span class=\"daf-word\">אלא</span> <span class=\"daf-word\">ש\"מ</span> <span class=\"daf-word\">רבי</span> <span class=\"daf-word\">יוסי</span> <span class=\"daf-word\">בר'</span> <span class=\"daf-word\">יהודה</span> <span class=\"daf-word\">היא</span> <span class=\"daf-word\" data-seg=\"0\">מאי</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">ומאי</span> <span class=\"daf-word\" data-seg=\"0\">ר'</span> <span class=\"daf-word\" data-seg=\"0\">יוסי</span> <span class=\"daf-word\" data-seg=\"0\">בר'</span> <span class=\"daf-word\" data-seg=\"0\">יהודה</span> <span class=\"daf-word\" data-seg=\"0\">דתניא</span> <span class=\"daf-word\">י]</span> <span class=\"daf-word\" data-seg=\"0\">וקדש</span> <span class=\"daf-word\" data-seg=\"0\">את</span> <span class=\"daf-word\" data-seg=\"0\">ראשו</span> <span class=\"daf-word\" data-seg=\"0\">ביום</span> <span class=\"daf-word\" data-seg=\"0\">ההוא</span> <span class=\"daf-word\" data-seg=\"0\">ביום</span> <span class=\"daf-word\" data-seg=\"0\">הבאת</span> <span class=\"daf-word\" data-seg=\"0\">קרבנותיו</span> <span class=\"daf-word\" data-seg=\"0\">דברי</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">ר'</span> <span class=\"daf-word\" data-seg=\"0\">יוסי</span> <span class=\"daf-word\" data-seg=\"0\">בר'</span> <span class=\"daf-word\" data-seg=\"0\">יהודה</span> <span class=\"daf-word\" data-seg=\"0\">אומר</span> <span class=\"daf-word\" data-seg=\"0\">ביום</span> <span class=\"daf-word\" data-seg=\"0\">תגלחתו</span>",
+      "sefaria": "מַאי רַבִּי וּמַאי רַבִּי יוֹסֵי בְּרַבִּי יְהוּדָה? דְּתַנְיָא: ״וְקִדַּשׁ אֶת רֹאשׁוֹ בַּיּוֹם הַהוּא״ – בְּיוֹם הֲבָאַת קׇרְבְּנוֹתָיו, דִּבְרֵי רַבִּי. רַבִּי יוֹסֵי בְּרַבִּי יְהוּדָה אוֹמֵר: בְּיוֹם תִּגְלַחְתּוֹ.",
+      "rabbis": [
+        {
+          "name": "Rabbi Shimon",
+          "nameHe": "רבי שמעון",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Yosei bar Yehuda",
+          "nameHe": "ר' יוסי בר' יהודה",
+          "generation": "tanna-5",
+          "slug": "rabbi-yosei-b-yehuda-ish-kfar-habavli"
+        },
+        {
+          "name": "Rabbi Yehuda HaNasi",
+          "nameHe": "רבי",
+          "generation": "tanna-5",
+          "slug": "rabbi-yehudah-hanasi"
+        },
+        {
+          "name": "Rabbi Eliezer",
+          "nameHe": "ר\"א",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Oshaya",
+          "nameHe": "רבי אושעיא",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Chiya",
+          "nameHe": "רבי חייא",
+          "generation": "tanna-6",
+          "slug": "rabbi-chiyya"
+        },
+        {
+          "name": "Rabbi Yochanan",
+          "nameHe": "רבי יוחנן",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yochanan-b-napacha"
+        },
+        {
+          "name": "Rabbi Yitzchak",
+          "nameHe": "רבי יצחק",
+          "generation": "tanna-5",
+          "slug": "rabbi-yitzhak"
+        },
+        {
+          "name": "Rabbi Eliezer b. Yaakov",
+          "nameHe": "רבי אליעזר בן יעקב",
+          "generation": "tanna-2",
+          "slug": "rabbi-eliezer-b-yaakov"
+        },
+        {
+          "name": "Rabbi Eliezer b. Hyrcanus",
+          "nameHe": "רבי אליעזר",
+          "generation": "tanna-2",
+          "slug": "rabbi-eliezer-b-hyrcanus"
+        },
+        {
+          "name": "Rabbi Yose b. Chalafta",
+          "nameHe": "רבי יוסי",
+          "generation": "tanna-4",
+          "slug": "rabbi-yose-b-chalafta"
+        },
+        {
+          "name": "Rabbi Yonah",
+          "nameHe": "רבי יונה",
+          "generation": "amora-ey-4",
+          "slug": "rabbi-yonah"
+        },
+        {
+          "name": "Abaye",
+          "nameHe": "אביי",
+          "generation": "amora-bavel-4",
+          "slug": "abaye"
+        }
+      ]
+    },
+    "berakhot-34b": {
+      "ref": "Berakhot 34b:28",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">ושוב</span> <span class=\"daf-word\" data-seg=\"0\">מעשה</span> <span class=\"daf-word\" data-seg=\"0\">ברבי</span> <span class=\"daf-word\" data-seg=\"0\">חנינא</span> <span class=\"daf-word\" data-seg=\"0\">בן</span> <span class=\"daf-word\" data-seg=\"0\">דוסא</span> <span class=\"daf-word\" data-seg=\"0\">שהלך</span> <span class=\"daf-word\" data-seg=\"0\">ללמוד</span> <span class=\"daf-word\" data-seg=\"0\">תורה</span> <span class=\"daf-word\" data-seg=\"0\">אצל</span> <span class=\"daf-word\" data-seg=\"0\">ר'</span> <span class=\"daf-word\" data-seg=\"0\">יוחנן</span> <span class=\"daf-word\" data-seg=\"0\">בן</span> <span class=\"daf-word\" data-seg=\"0\">זכאי</span> <span class=\"daf-word\" data-seg=\"0\">וחלה</span> <span class=\"daf-word\" data-seg=\"0\">בנו</span> <span class=\"daf-word\" data-seg=\"0\">של</span> <span class=\"daf-word\" data-seg=\"0\">ריב\"ז</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">לו</span> <span class=\"daf-word\" data-seg=\"0\">חנינא</span> <span class=\"daf-word\" data-seg=\"0\">בני</span> <span class=\"daf-word\" data-seg=\"0\">בקש</span> <span class=\"daf-word\" data-seg=\"0\">עליו</span> <span class=\"daf-word\" data-seg=\"0\">רחמים</span> <span class=\"daf-word\" data-seg=\"0\">ויחיה</span> <span class=\"daf-word\" data-seg=\"0\">הניח</span> <span class=\"daf-word\" data-seg=\"0\">ראשו</span> <span class=\"daf-word\" data-seg=\"0\">בין</span> <span class=\"daf-word\" data-seg=\"0\">ברכיו</span> <span class=\"daf-word\" data-seg=\"0\">ובקש</span> <span class=\"daf-word\" data-seg=\"0\">עליו</span> <span class=\"daf-word\" data-seg=\"0\">רחמים</span> <span class=\"daf-word\" data-seg=\"0\">וחיה</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">יוחנן</span> <span class=\"daf-word\" data-seg=\"0\">בן</span> <span class=\"daf-word\" data-seg=\"0\">זכאי</span> <span class=\"daf-word\" data-seg=\"0\">אלמלי</span> <span class=\"daf-word\" data-seg=\"0\">הטיח</span> <span class=\"daf-word\" data-seg=\"0\">בן</span> <span class=\"daf-word\" data-seg=\"0\">זכאי</span> <span class=\"daf-word\" data-seg=\"0\">את</span> <span class=\"daf-word\" data-seg=\"0\">ראשו</span> <span class=\"daf-word\" data-seg=\"0\">בין</span> <span class=\"daf-word\" data-seg=\"0\">ברכיו</span> <span class=\"daf-word\" data-seg=\"0\">כל</span> <span class=\"daf-word\" data-seg=\"0\">היום</span> <span class=\"daf-word\" data-seg=\"0\">כולו</span> <span class=\"daf-word\" data-seg=\"0\">לא</span> <span class=\"daf-word\" data-seg=\"0\">היו</span> <span class=\"daf-word\" data-seg=\"0\">משגיחים</span> <span class=\"daf-word\" data-seg=\"0\">עליו</span> <span class=\"daf-word\" data-seg=\"0\">אמרה</span> <span class=\"daf-word\" data-seg=\"0\">לו</span> <span class=\"daf-word\" data-seg=\"0\">אשתו</span> <span class=\"daf-word\" data-seg=\"0\">וכי</span> <span class=\"daf-word\" data-seg=\"0\">חנינא</span> <span class=\"daf-word\" data-seg=\"0\">גדול</span> <span class=\"daf-word\" data-seg=\"0\">ממך</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">לה</span> <span class=\"daf-word\" data-seg=\"0\">לאו</span> <span class=\"daf-word\" data-seg=\"0\">אלא</span> <span class=\"daf-word\" data-seg=\"0\">הוא</span> <span class=\"daf-word\" data-seg=\"0\">דומה</span> <span class=\"daf-word\" data-seg=\"0\">כעבד</span> <span class=\"daf-word\" data-seg=\"0\">לפני</span> <span class=\"daf-word\" data-seg=\"0\">המלך</span> <span class=\"daf-word\" data-seg=\"0\">ואני</span> <span class=\"daf-word\" data-seg=\"0\">דומה</span> <span class=\"daf-word\" data-seg=\"0\">כשר</span> <span class=\"daf-word\" data-seg=\"0\">לפני</span> <span class=\"daf-word\" data-seg=\"0\">המלך:</span>",
+      "sefaria": "וְשׁוּב מַעֲשֶׂה בְּרַבִּי חֲנִינָא בֶּן דּוֹסָא שֶׁהָלַךְ לִלְמוֹד תּוֹרָה אֵצֶל רַבִּי יוֹחָנָן בֶּן זַכַּאי, וְחָלָה בְּנוֹ שֶׁל רַבִּי יוֹחָנָן בֶּן זַכַּאי. אָמַר לוֹ: חֲנִינָא בְּנִי, בַּקֵּשׁ עָלָיו רַחֲמִים וְיִחְיֶה. הִנִּיחַ רֹאשׁוֹ בֵּין בִּרְכָּיו וּבִקֵּשׁ עָלָיו רַחֲמִים, וְחָיָה. אָמַר רַבִּי יוֹחָנָן בֶּן זַכַּאי: אִלְמָלֵי הֵטִיחַ בֶּן זַכַּאי אֶת רֹאשׁוֹ בֵּין בִּרְכָּיו כׇּל הַיּוֹם כּוּלּוֹ — לֹא הָיוּ מַשְׁגִּיחִים עָלָיו. אָמְרָה לוֹ אִשְׁתּוֹ: וְכִי חֲנִינָא גָּדוֹל מִמְּךָ? אָמַר לָהּ: לָאו, אֶלָּא הוּא דּוֹמֶה כְּעֶבֶד לִפְנֵי הַמֶּלֶךְ, וַאֲנִי דּוֹמֶה כְּשַׂר לִפְנֵי הַמֶּלֶךְ.",
+      "rabbis": [
+        {
+          "name": "Rabbi Yitzchak bar Nachmani",
+          "nameHe": "רבי יצחק בר נחמני",
+          "generation": "amora-ey-3"
+        },
+        {
+          "name": "Rabbi Yehoshua ben Levi",
+          "nameHe": "ריב\"ל",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yehoshua-b-levi"
+        },
+        {
+          "name": "Abaye",
+          "nameHe": "אביי",
+          "generation": "amora-bavel-4",
+          "slug": "abaye"
+        },
+        {
+          "name": "Rava",
+          "nameHe": "רבא",
+          "generation": "amora-bavel-4",
+          "slug": "rava"
+        },
+        {
+          "name": "Rabbi Chanina ben Dosa",
+          "nameHe": "ר' חנינא בן דוסא",
+          "generation": "tanna-1",
+          "slug": "rabbi-chanina-b-dosa"
+        },
+        {
+          "name": "Rabbi Chanina",
+          "nameHe": "רבי חנינא",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-hanina"
+        },
+        {
+          "name": "Rabbi Yochanan",
+          "nameHe": "ר' יוחנן",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yochanan-b-napacha"
+        },
+        {
+          "name": "Shmuel",
+          "nameHe": "שמואל",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Shmuel bar Nachmani",
+          "nameHe": "רבי שמואל בר נחמני",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabban Gamliel",
+          "nameHe": "ר\"ג",
+          "generation": "tanna-2",
+          "slug": "rabban-gamliel"
+        },
+        {
+          "name": "Rabban Yochanan ben Zakkai",
+          "nameHe": "ר' יוחנן בן זכאי",
+          "generation": "tanna-1",
+          "slug": "rabban-yochanan-b-zakkai"
+        },
+        {
+          "name": "Rabban Yochanan ben Zakkai",
+          "nameHe": "ריב\"ז",
+          "generation": "tanna-1",
+          "slug": "rabban-yochanan-b-zakkai"
+        },
+        {
+          "name": "Rabbi Chanina b. Dosa",
+          "nameHe": "רבי חנינא בן דוסא",
+          "generation": "tanna-1",
+          "slug": "rabbi-chanina-b-dosa"
+        },
+        {
+          "name": "Rabbi Yehoshua ben Levi",
+          "nameHe": "רבי יהושע בן לוי",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yehoshua-b-levi"
+        },
+        {
+          "name": "Rabbi Chiyya b. Abba",
+          "nameHe": "רבי חייא בר אבא",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-chiyya-b-abba"
+        },
+        {
+          "name": "Rabbi Yochanan b. Napacha",
+          "nameHe": "רבי יוחנן",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yochanan-b-napacha"
+        },
+        {
+          "name": "Rebbi Samuel",
+          "nameHe": "רבי שמואל",
+          "generation": "amora-ey-4",
+          "slug": "rebbi-samuel"
+        },
+        {
+          "name": "Rabbi Chiyya",
+          "nameHe": "רבי חייא",
+          "generation": "tanna-6",
+          "slug": "rabbi-chiyya"
+        },
+        {
+          "name": "Rabbi Yitzhak",
+          "nameHe": "רבי יצחק",
+          "generation": "tanna-5",
+          "slug": "rabbi-yitzhak"
+        },
+        {
+          "name": "Hillel",
+          "nameHe": "הִלֵּל",
+          "generation": "zugim",
+          "slug": "hillel"
+        }
+      ]
+    },
+    "megillah-19a": {
+      "ref": "Megillah 19a:8",
+      "list": "en",
+      "html": "<span class=\"daf-word\">קרוי</span> <span class=\"daf-word\">מוקף</span> <span class=\"daf-word\" data-seg=\"0\">ואמר</span> <span class=\"daf-word\" data-seg=\"0\">רבא</span> <span class=\"daf-word\" data-seg=\"0\">בן</span> <span class=\"daf-word\" data-seg=\"0\">כפר</span> <span class=\"daf-word\" data-seg=\"0\">שהלך</span> <span class=\"daf-word\" data-seg=\"0\">לעיר</span> <span class=\"daf-word\" data-seg=\"0\">בין</span> <span class=\"daf-word\" data-seg=\"0\">כך</span> <span class=\"daf-word\" data-seg=\"0\">ובין</span> <span class=\"daf-word\" data-seg=\"0\">כך</span> <span class=\"daf-word\" data-seg=\"0\">קורא</span> <span class=\"daf-word\" data-seg=\"0\">עמהן</span> <span class=\"daf-word\" data-seg=\"0\">מאי</span> <span class=\"daf-word\" data-seg=\"0\">טעמא</span> <span class=\"daf-word\" data-seg=\"0\">האי</span> <span class=\"daf-word\" data-seg=\"0\">כבני</span> <span class=\"daf-word\" data-seg=\"0\">העיר</span> <span class=\"daf-word\" data-seg=\"0\">בעי</span> <span class=\"daf-word\" data-seg=\"0\">למקרי</span> <span class=\"daf-word\" data-seg=\"0\">ורבנן</span> <span class=\"daf-word\" data-seg=\"0\">הוא</span> <span class=\"daf-word\" data-seg=\"0\">דאקילו</span> <span class=\"daf-word\" data-seg=\"0\">על</span> <span class=\"daf-word\" data-seg=\"0\">הכפרים</span> <span class=\"daf-word\" data-seg=\"0\">כדי</span> <span class=\"daf-word\" data-seg=\"0\">שיספקו</span> <span class=\"daf-word\" data-seg=\"0\">מים</span> <span class=\"daf-word\" data-seg=\"0\">ומזון</span> <span class=\"daf-word\" data-seg=\"0\">לאחיהם</span> <span class=\"daf-word\" data-seg=\"0\">שבכרכין</span> <span class=\"daf-word\" data-seg=\"0\">הני</span> <span class=\"daf-word\" data-seg=\"0\">מילי</span> <span class=\"daf-word\" data-seg=\"0\">כי</span> <span class=\"daf-word\" data-seg=\"0\">איתיה</span> <span class=\"daf-word\" data-seg=\"0\">בדוכתיה</span> <span class=\"daf-word\" data-seg=\"0\">אבל</span> <span class=\"daf-word\" data-seg=\"0\">כי</span> <span class=\"daf-word\" data-seg=\"0\">איתיה</span> <span class=\"daf-word\" data-seg=\"0\">בעיר</span> <span class=\"daf-word\" data-seg=\"0\">כבני</span> <span class=\"daf-word\" data-seg=\"0\">עיר</span> <span class=\"daf-word\" data-seg=\"0\">בעי</span> <span class=\"daf-word\" data-seg=\"0\">למקרי</span>",
+      "sefaria": "וְאָמַר רָבָא: בֶּן כְּפָר שֶׁהָלַךְ לְעִיר — בֵּין כָּךְ וּבֵין כָּךְ קוֹרֵא עִמָּהֶן. מַאי טַעְמָא? הַאי כִּבְנֵי הָעִיר בָּעֵי לְמִקְרֵי, וְרַבָּנַן הוּא דַּאֲקִילּוּ עַל הַכְּפָרִים כְּדֵי שֶׁיְּסַפְּקוּ מַיִם וּמָזוֹן לַאֲחֵיהֶם שֶׁבַּכְּרַכִּין. הָנֵי מִילֵּי — כִּי אִיתֵיהּ בְּדוּכְתֵּיהּ, אֲבָל כִּי אִיתֵיהּ בְּעִיר — כִּבְנֵי עִיר בָּעֵי לְמִקְרֵי.",
+      "rabbis": [
+        {
+          "name": "Rava",
+          "nameHe": "רָבָא",
+          "generation": "amora-bavel-4",
+          "slug": "rava"
+        },
+        {
+          "name": "Abaye",
+          "nameHe": "אַבָּיֵי",
+          "generation": "amora-bavel-4",
+          "slug": "abaye"
+        },
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Shmuel",
+          "nameHe": "שְׁמוּאֵל",
+          "generation": "amora-bavel-1",
+          "slug": "shmuel-(amora)"
+        }
+      ]
+    },
+    "chullin-106b": {
+      "ref": "Chullin 106b:3",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">בר</span> <span class=\"daf-word\" data-seg=\"0\">הדיא</span> <span class=\"daf-word\" data-seg=\"0\">הוה</span> <span class=\"daf-word\" data-seg=\"0\">קאימנא</span> <span class=\"daf-word\" data-seg=\"0\">קמיה</span> <span class=\"daf-word\" data-seg=\"0\">דרבי</span> <span class=\"daf-word\" data-seg=\"0\">אמי</span> <span class=\"daf-word\" data-seg=\"0\">ואמר</span> <span class=\"daf-word\" data-seg=\"0\">עד</span> <span class=\"daf-word\" data-seg=\"0\">כאן</span> <span class=\"daf-word\" data-seg=\"0\">בין</span> <span class=\"daf-word\" data-seg=\"0\">לחולין</span> <span class=\"daf-word\" data-seg=\"0\">בין</span> <span class=\"daf-word\" data-seg=\"0\">לתרומה</span> <span class=\"daf-word\" data-seg=\"0\">לחומרא</span> <span class=\"daf-word\" data-seg=\"0\">ולא</span> <span class=\"daf-word\" data-seg=\"0\">תימא</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">אמי</span> <span class=\"daf-word\" data-seg=\"0\">משום</span> <span class=\"daf-word\" data-seg=\"0\">דכהן</span> <span class=\"daf-word\" data-seg=\"0\">הוא</span> <span class=\"daf-word\" data-seg=\"0\">דהא</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">מיישא</span> <span class=\"daf-word\" data-seg=\"0\">בר</span> <span class=\"daf-word\" data-seg=\"0\">בריה</span> <span class=\"daf-word\" data-seg=\"0\">דרבי</span> <span class=\"daf-word\" data-seg=\"0\">יהושע</span> <span class=\"daf-word\" data-seg=\"0\">בן</span> <span class=\"daf-word\" data-seg=\"0\">לוי</span> <span class=\"daf-word\" data-seg=\"0\">הוא</span> <span class=\"daf-word\" data-seg=\"0\">ליואי</span> <span class=\"daf-word\" data-seg=\"0\">ואמר</span> <span class=\"daf-word\" data-seg=\"0\">עד</span> <span class=\"daf-word\" data-seg=\"0\">כאן</span> <span class=\"daf-word\" data-seg=\"0\">בין</span> <span class=\"daf-word\" data-seg=\"0\">לחולין</span> <span class=\"daf-word\" data-seg=\"0\">בין</span> <span class=\"daf-word\" data-seg=\"0\">לתרומה</span> <span class=\"daf-word\" data-seg=\"0\">לחומרא</span>",
+      "sefaria": "אָמַר בַּר הֶדְיָא: הֲוָה קָאֵימְנָא קַמֵּיהּ דְּרַבִּי אַמֵּי, וְאָמַר: עַד כָּאן בֵּין לְחוּלִּין בֵּין לִתְרוּמָה לְחוּמְרָא, וְלָא תֵּימָא רַבִּי אַמֵּי מִשּׁוּם דְּכֹהֵן הוּא, דְּהָא רַבִּי מְיָישָׁא בַּר בְּרֵיהּ דְּרַבִּי יְהוֹשֻׁעַ בֶּן לֵוִי הוּא לֵיוַאי, וְאָמַר: עַד כָּאן בֵּין לְחוּלִּין בֵּין לִתְרוּמָה לְחוּמְרָא.",
+      "rabbis": [
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Shmuel",
+          "nameHe": "שְׁמוּאֵל",
+          "generation": "unknown"
+        },
+        {
+          "name": "Bar Hedya",
+          "nameHe": "בַּר הֶדְיָא",
+          "generation": "amora-bavel-4",
+          "slug": "bar-hedya"
+        },
+        {
+          "name": "Rabbi Ami",
+          "nameHe": "רַבִּי אַמֵּי",
+          "generation": "amora-ey-3",
+          "slug": "rabbi-ami"
+        },
+        {
+          "name": "Rabbi Meyasha",
+          "nameHe": "רַבִּי מְיָישָׁא",
+          "generation": "amora-ey-2"
+        },
+        {
+          "name": "Rabbi Yehoshua ben Levi",
+          "nameHe": "רַבִּי יְהוֹשֻׁעַ בֶּן לֵוִי",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yehoshua-b-levi"
+        },
+        {
+          "name": "Rabbi Avina",
+          "nameHe": "רַבִּי אֲבִינָא",
+          "generation": "amora-ey-3",
+          "slug": "rabbi-avina"
+        }
+      ]
+    },
+    "moed-katan-8b": {
+      "ref": "Moed Katan 8b:9",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">גמ'</span> <span class=\"daf-word\" data-seg=\"0\">וכי</span> <span class=\"daf-word\" data-seg=\"0\">שמחה</span> <span class=\"daf-word\" data-seg=\"0\">היא</span> <span class=\"daf-word\" data-seg=\"0\">לו</span> <span class=\"daf-word\" data-seg=\"0\">מאי</span> <span class=\"daf-word\" data-seg=\"0\">הוי</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">יהודה</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">שמואל</span> <span class=\"daf-word\" data-seg=\"0\">וכן</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">אלעזר</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">אושעיא</span> <span class=\"daf-word\" data-seg=\"0\">ואמרי</span> <span class=\"daf-word\" data-seg=\"0\">לה</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">ר'</span> <span class=\"daf-word\" data-seg=\"0\">אלעזר</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">ר'</span> <span class=\"daf-word\" data-seg=\"0\">חנינא</span> <span class=\"daf-word\" data-seg=\"0\">לפי</span> <span class=\"daf-word\" data-seg=\"0\">שאין</span> <span class=\"daf-word\" data-seg=\"0\">מערבין</span> <span class=\"daf-word\" data-seg=\"0\">שמחה</span> <span class=\"daf-word\" data-seg=\"0\">בשמחה</span> <span class=\"daf-word\" data-seg=\"0\">רבה</span> <span class=\"daf-word\" data-seg=\"0\">בר</span> <span class=\"daf-word\" data-seg=\"0\">[רב]</span> <span class=\"daf-word\" data-seg=\"0\">הונא</span> <span class=\"daf-word\" data-seg=\"0\">אמר</span> <span class=\"daf-word\" data-seg=\"0\">מפני</span> <span class=\"daf-word\" data-seg=\"0\">שמניח</span> <span class=\"daf-word\" data-seg=\"0\">שמחת</span> <span class=\"daf-word\" data-seg=\"0\">הרגל</span> <span class=\"daf-word\" data-seg=\"0\">ועוסק</span> <span class=\"daf-word\" data-seg=\"0\">בשמחת</span> <span class=\"daf-word\" data-seg=\"0\">אשתו</span>",
+      "sefaria": "<big><strong>גְּמָ׳</strong></big> וְכִי שִׂמְחָה הִיא לוֹ, מַאי הָוֵי? אָמַר רַב יְהוּדָה אָמַר שְׁמוּאֵל, וְכֵן אָמַר רַבִּי אֶלְעָזָר אָמַר רַבִּי אוֹשַׁעְיָא, וְאָמְרִי לַהּ: אָמַר רַבִּי אֶלְעָזָר אָמַר רַבִּי חֲנִינָא: לְפִי שֶׁאֵין מְעָרְבִין שִׂמְחָה בְּשִׂמְחָה. רַבָּה בַּר [רַב] הוּנָא אָמַר: מִפְּנֵי שֶׁמַּנִּיחַ שִׂמְחַת הָרֶגֶל וְעוֹסֵק בְּשִׂמְחַת אִשְׁתּוֹ.",
+      "rabbis": [
+        {
+          "name": "Rav Yehuda",
+          "nameHe": "רַב יְהוּדָה",
+          "generation": "amora-bavel-2",
+          "slug": "rav-yehudah-b-yechezkel"
+        },
+        {
+          "name": "Abaye",
+          "nameHe": "אַבָּיֵי",
+          "generation": "amora-bavel-4",
+          "slug": "abaye"
+        },
+        {
+          "name": "Rabbi Yehuda",
+          "nameHe": "רַבִּי יְהוּדָה",
+          "generation": "tanna-4",
+          "slug": "rabbi-yehudah-b-ilai"
+        },
+        {
+          "name": "Rabbi Yosei",
+          "nameHe": "רַבִּי יוֹסֵי",
+          "generation": "tanna-4",
+          "slug": "rabbi-yose-b-chalafta"
+        },
+        {
+          "name": "Shmuel",
+          "nameHe": "שְׁמוּאֵל",
+          "generation": "amora-bavel-1",
+          "slug": "shmuel-(amora)"
+        },
+        {
+          "name": "Rabbi Elazar",
+          "nameHe": "רַבִּי אֶלְעָזָר",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-elazar-b-pedat"
+        },
+        {
+          "name": "Rabbi Oshaya",
+          "nameHe": "רַבִּי אוֹשַׁעְיָא",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Chanina",
+          "nameHe": "רַבִּי חֲנִינָא",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-hanina"
+        },
+        {
+          "name": "Rabbah bar Rav Huna",
+          "nameHe": "רַבָּה בַּר רַב הוּנָא",
+          "generation": "amora-bavel-3",
+          "slug": "rabbah-b-rav-huna"
+        },
+        {
+          "name": "Rav",
+          "nameHe": "רַב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Ulla",
+          "nameHe": "עוּלָּא",
+          "generation": "amora-ey-3",
+          "slug": "ulla"
+        },
+        {
+          "name": "Rabbi Yitzchak Nappacha",
+          "nameHe": "רַבִּי יִצְחָק נַפָּחָא",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-yitzhak-nappaha"
+        },
+        {
+          "name": "Rabbi Yitzhak",
+          "nameHe": "רבי יצחק",
+          "generation": "tanna-5",
+          "slug": "rabbi-yitzhak"
+        },
+        {
+          "name": "Rav Huna",
+          "nameHe": "רב הונא",
+          "generation": "amora-bavel-2",
+          "slug": "rav-huna"
+        },
+        {
+          "name": "Rabbah [b. Nachmani]",
+          "nameHe": "רבה",
+          "generation": "amora-bavel-3",
+          "slug": "rabbah-b-nachmani"
+        }
+      ]
+    },
+    "chullin-85a": {
+      "ref": "Chullin 85a:6",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">אלא</span> <span class=\"daf-word\" data-seg=\"0\">מה</span> <span class=\"daf-word\" data-seg=\"0\">למילה</span> <span class=\"daf-word\" data-seg=\"0\">שכן</span> <span class=\"daf-word\" data-seg=\"0\">אינה</span> <span class=\"daf-word\" data-seg=\"0\">נוהגת</span> <span class=\"daf-word\" data-seg=\"0\">בלילות</span> <span class=\"daf-word\" data-seg=\"0\">כבימים</span> <span class=\"daf-word\" data-seg=\"0\">תאמר</span> <span class=\"daf-word\" data-seg=\"0\">בכסוי</span> <span class=\"daf-word\" data-seg=\"0\">שנוהג</span> <span class=\"daf-word\" data-seg=\"0\">בלילות</span> <span class=\"daf-word\" data-seg=\"0\">כבימים</span> <span class=\"daf-word\" data-seg=\"0\">א\"ר</span> <span class=\"daf-word\" data-seg=\"0\">אבא</span> <span class=\"daf-word\" data-seg=\"0\">זה</span> <span class=\"daf-word\" data-seg=\"0\">אחד</span> <span class=\"daf-word\" data-seg=\"0\">מן</span> <span class=\"daf-word\" data-seg=\"0\">הדברים</span> <span class=\"daf-word\" data-seg=\"0\">שאמר</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">חייא</span> <span class=\"daf-word\" data-seg=\"0\">אין</span> <span class=\"daf-word\" data-seg=\"0\">[לי]</span> <span class=\"daf-word\">עליהן</span> <span class=\"daf-word\" data-seg=\"0\">תשובה</span> <span class=\"daf-word\" data-seg=\"0\">והשיב</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">אלעזר</span> <span class=\"daf-word\">[הקפר]</span> <span class=\"daf-word\" data-seg=\"0\">ברבי</span> <span class=\"daf-word\" data-seg=\"0\">תשובה:</span>",
+      "sefaria": "אֶלָּא, מָה לְמִילָה – שֶׁכֵּן אֵינָהּ נוֹהֶגֶת בַּלֵּילוֹת כְּבַיָּמִים, תֹּאמַר בְּכִסּוּי – שֶׁנּוֹהֵג בַּלֵּילוֹת כְּבַיָּמִים! אָמַר רַבִּי אַבָּא: זֶה אֶחָד מִן הַדְּבָרִים שֶׁאָמַר רַבִּי חִיָּיא אֵין עֲלֵיהֶן תְּשׁוּבָה, וְהֵשִׁיב רַבִּי אֶלְעָזָר בְּרַבִּי תְּשׁוּבָה.",
+      "rabbis": [
+        {
+          "name": "Rabbi Yosei",
+          "nameHe": "רַבִּי יוֹסֵי",
+          "generation": "tanna-4",
+          "slug": "rabbi-yose-b-chalafta"
+        },
+        {
+          "name": "Rabbi Shimon",
+          "nameHe": "רַבִּי שִׁמְעוֹן",
+          "generation": "unknown"
+        },
+        {
+          "name": "Ravina",
+          "nameHe": "רָבִינָא",
+          "generation": "unknown"
+        },
+        {
+          "name": "The Rabbis",
+          "nameHe": "רַבָּנַן",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Elazar HaKappar",
+          "nameHe": "רַבִּי אֶלְעָזָר הַקַּפָּר בְּרִיבִּי",
+          "generation": "tanna-6"
+        },
+        {
+          "name": "Rabbi Abba",
+          "nameHe": "רַבִּי אַבָּא",
+          "generation": "amora-ey-3",
+          "slug": "rabbi-abba"
+        },
+        {
+          "name": "Rabbi Chiya",
+          "nameHe": "רַבִּי חִיָּיא",
+          "generation": "tanna-6",
+          "slug": "rabbi-chiyya"
+        },
+        {
+          "name": "Rabbi Meir",
+          "nameHe": "רַבִּי מֵאִיר",
+          "generation": "tanna-4",
+          "slug": "rabbi-meir"
+        },
+        {
+          "name": "The Sages",
+          "nameHe": "חֲכָמִים",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Chiya bar Abba",
+          "nameHe": "רַבִּי חִיָּיא בַּר אַבָּא",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-chiyya-b-abba"
+        },
+        {
+          "name": "Rabbi Yochanan",
+          "nameHe": "רַבִּי יוֹחָנָן",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yochanan-b-napacha"
+        },
+        {
+          "name": "Rabbi Yehuda HaNasi",
+          "nameHe": "רַבִּי",
+          "generation": "tanna-5",
+          "slug": "rabbi-yehudah-hanasi"
+        },
+        {
+          "name": "Rabbi Yehoshua ben Levi",
+          "nameHe": "רַבִּי יְהוֹשֻׁעַ בֶּן לֵוִי",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yehoshua-b-levi"
+        },
+        {
+          "name": "Rabbi Mani bar Pattish",
+          "nameHe": "רַבִּי מָנִי בַּר פַּטִּישׁ",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-mani-bar-patish"
+        },
+        {
+          "name": "The School of Rabbi Yishmael",
+          "nameHe": "דְּבֵי רַבִּי יִשְׁמָעֵאל",
+          "generation": "tanna-2"
+        },
+        {
+          "name": "Rabbi Shimon ben Lakish",
+          "nameHe": "רַבִּי שִׁמְעוֹן בֶּן לָקִישׁ",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-shimon-b-lakish"
+        },
+        {
+          "name": "Rabbi Eliezer HaKappar",
+          "nameHe": "רבי אלעזר הקפר",
+          "generation": "tanna-5",
+          "slug": "rabbi-eliezer-hakappar"
+        },
+        {
+          "name": "Rabbi Yishmael b. Elisha",
+          "nameHe": "רבי ישמעאל",
+          "generation": "unknown"
+        }
+      ]
+    },
+    "sanhedrin-6a": {
+      "ref": "Sanhedrin 6a:4",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">א\"ל</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">ספרא</span> <span class=\"daf-word\" data-seg=\"0\">לרבי</span> <span class=\"daf-word\" data-seg=\"0\">אבא</span> <span class=\"daf-word\" data-seg=\"0\">דטעה</span> <span class=\"daf-word\" data-seg=\"0\">במאי</span> <span class=\"daf-word\" data-seg=\"0\">אילימא</span> <span class=\"daf-word\" data-seg=\"0\">דטעה</span> <span class=\"daf-word\" data-seg=\"0\">בדבר</span> <span class=\"daf-word\" data-seg=\"0\">משנה</span> <span class=\"daf-word\" data-seg=\"0\">והאמר</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">ששת</span> <span class=\"daf-word\" data-seg=\"0\">א\"ר</span> <span class=\"daf-word\" data-seg=\"0\">(אמי)</span> <span class=\"daf-word\" data-seg=\"0\">טעה</span> <span class=\"daf-word\" data-seg=\"0\">בדבר</span> <span class=\"daf-word\" data-seg=\"0\">משנה</span> <span class=\"daf-word\" data-seg=\"0\">חוזר</span> <span class=\"daf-word\" data-seg=\"0\">אלא</span> <span class=\"daf-word\" data-seg=\"0\">דטעה</span> <span class=\"daf-word\" data-seg=\"0\">בשיקול</span> <span class=\"daf-word\" data-seg=\"0\">הדעת</span>",
+      "sefaria": "אֲמַר לֵיהּ רַב סָפְרָא לְרַבִּי אַבָּא: דִּטְעָה בְּמַאי? אִילֵימָא דִּטְעָה בִּדְבַר מִשְׁנָה, וְהָאָמַר רַב שֵׁשֶׁת אָמַר רַבִּי אַמֵּי: טָעָה בִּדְבַר מִשְׁנָה חוֹזֵר? אֶלָּא דִּטְעָה בְּשִׁיקּוּל הַדַּעַת.",
+      "rabbis": [
+        {
+          "name": "Rabban Shimon ben Gamliel",
+          "nameHe": "רשב\"ג",
+          "generation": "tanna-5",
+          "slug": "rabban-shimon-b-gamliel-(ii)"
+        },
+        {
+          "name": "Rabbi Abba",
+          "nameHe": "רבי אבא",
+          "generation": "amora-ey-3",
+          "slug": "rabbi-abba"
+        },
+        {
+          "name": "Rav Safra",
+          "nameHe": "רב ספרא",
+          "generation": "amora-bavel-4",
+          "slug": "rav-safra"
+        },
+        {
+          "name": "Rav Sheshet",
+          "nameHe": "רב ששת",
+          "generation": "amora-bavel-2",
+          "slug": "rav-sheshet"
+        },
+        {
+          "name": "Rabbi Ammi",
+          "nameHe": "ר' (אמי)",
+          "generation": "amora-ey-2"
+        },
+        {
+          "name": "Rabbi Meir",
+          "nameHe": "ר\"מ",
+          "generation": "tanna-4",
+          "slug": "rabbi-meir"
+        },
+        {
+          "name": "Rabbi Ami",
+          "nameHe": "רבי אמי",
+          "generation": "amora-ey-3",
+          "slug": "rabbi-ami"
+        }
+      ]
+    },
+    "sanhedrin-14a": {
+      "ref": "Sanhedrin 14a:13",
+      "list": "en",
+      "html": "<span class=\"daf-word\" data-seg=\"0\">עריפת</span> <span class=\"daf-word\" data-seg=\"0\">עגלה</span> <span class=\"daf-word\" data-seg=\"0\">בשלשה:</span> <span class=\"daf-word\" data-seg=\"0\">ת\"ר</span> <span class=\"daf-word\" data-seg=\"0\">ויצאו</span> <span class=\"daf-word\" data-seg=\"0\">זקניך</span> <span class=\"daf-word\" data-seg=\"0\">ושופטיך</span> <span class=\"daf-word\" data-seg=\"0\">זקניך</span> <span class=\"daf-word\" data-seg=\"0\">שנים</span> <span class=\"daf-word\" data-seg=\"0\">שופטיך</span> <span class=\"daf-word\" data-seg=\"0\">שנים</span> <span class=\"daf-word\" data-seg=\"0\">ואין</span> <span class=\"daf-word\" data-seg=\"0\">ב\"ד</span> <span class=\"daf-word\" data-seg=\"0\">שקול</span> <span class=\"daf-word\" data-seg=\"0\">מוסיפין</span> <span class=\"daf-word\" data-seg=\"0\">עליהן</span> <span class=\"daf-word\" data-seg=\"0\">עוד</span> <span class=\"daf-word\" data-seg=\"0\">אחד</span> <span class=\"daf-word\" data-seg=\"0\">הרי</span> <span class=\"daf-word\" data-seg=\"0\">כאן</span> <span class=\"daf-word\" data-seg=\"0\">חמשה</span> <span class=\"daf-word\" data-seg=\"0\">דברי</span> <span class=\"daf-word\" data-seg=\"0\">ר'</span> <span class=\"daf-word\" data-seg=\"0\">יהודה</span> <span class=\"daf-word\" data-seg=\"0\">רבי</span> <span class=\"daf-word\" data-seg=\"0\">שמעון</span> <span class=\"daf-word\" data-seg=\"0\">אומר</span> <span class=\"daf-word\" data-seg=\"0\">זקניך</span> <span class=\"daf-word\" data-seg=\"0\">שנים</span> <span class=\"daf-word\" data-seg=\"0\">ואין</span> <span class=\"daf-word\" data-seg=\"0\">ב\"ד</span> <span class=\"daf-word\" data-seg=\"0\">שקול</span> <span class=\"daf-word\" data-seg=\"0\">מוסיפין</span> <span class=\"daf-word\" data-seg=\"0\">עליהם</span> <span class=\"daf-word\" data-seg=\"0\">עוד</span> <span class=\"daf-word\" data-seg=\"0\">אחד</span> <span class=\"daf-word\" data-seg=\"0\">הרי</span> <span class=\"daf-word\" data-seg=\"0\">כאן</span> <span class=\"daf-word\" data-seg=\"0\">שלשה</span>",
+      "sefaria": "עֲרִיפַת עֶגְלָה בִּשְׁלֹשָׁה. תָּנוּ רַבָּנַן: ״וְיָצְאוּ זְקֵנֶיךָ וְשֹׁפְטֶיךָ״. ״זְקֵנֶיךָ״ – שְׁנַיִם, ״שֹׁפְטֶיךָ״ – שְׁנַיִם, וְאֵין בֵּית דִּין שָׁקוּל מוֹסִיפִין עֲלֵיהֶן עוֹד אֶחָד, הֲרֵי כָּאן חֲמִשָּׁה. דִּבְרֵי רַבִּי יְהוּדָה. רַבִּי שִׁמְעוֹן אוֹמֵר: ״זְקֵנֶיךָ״ – שְׁנַיִם, וְאֵין בֵּית דִּין שָׁקוּל מוֹסִיפִין עֲלֵיהֶם עוֹד אֶחָד, הֲרֵי כָּאן שְׁלֹשָׁה.",
+      "rabbis": [
+        {
+          "name": "Yehuda ben Bava",
+          "nameHe": "יהודה בן בבא",
+          "generation": "tanna-2"
+        },
+        {
+          "name": "Rabbi Meir",
+          "nameHe": "ר\"מ",
+          "generation": "tanna-4",
+          "slug": "rabbi-meir"
+        },
+        {
+          "name": "Rabbi Yehuda",
+          "nameHe": "ר' יהודה",
+          "generation": "tanna-4",
+          "slug": "rabbi-yehudah-b-ilai"
+        },
+        {
+          "name": "Rabbi Shimon",
+          "nameHe": "ר' שמעון",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Yehuda ben Bava",
+          "nameHe": "רבי יהודה בן בבא",
+          "generation": "tanna-3",
+          "slug": "rabbi-yehudah-b-bava"
+        },
+        {
+          "name": "Rabbi Yochanan",
+          "nameHe": "רבי יוחנן",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yochanan-b-napacha"
+        },
+        {
+          "name": "Rabbi Yehoshua ben Levi",
+          "nameHe": "רבי יהושע בן לוי",
+          "generation": "amora-ey-1",
+          "slug": "rabbi-yehoshua-b-levi"
+        },
+        {
+          "name": "Rabbi Yonatan ben Akmai",
+          "nameHe": "רבי יונתן בן עכמאי",
+          "generation": "amora-ey-3"
+        },
+        {
+          "name": "Rabbi Hoshaya",
+          "nameHe": "רבי הושעיא",
+          "generation": "amora-ey-1"
+        },
+        {
+          "name": "Rabbi Zeira",
+          "nameHe": "רבי זירא",
+          "generation": "amora-bavel-3",
+          "slug": "rav-zera"
+        },
+        {
+          "name": "Rabbi Elazar",
+          "nameHe": "רבי אלעזר",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Ammi",
+          "nameHe": "רבי אמי",
+          "generation": "amora-ey-3",
+          "slug": "rabbi-ami"
+        },
+        {
+          "name": "Rabbi Assi",
+          "nameHe": "רבי אסי",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-assi"
+        },
+        {
+          "name": "Rabbi Shimon",
+          "nameHe": "רבי שמעון",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Shimon",
+          "nameHe": "ור\"ש",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Yehuda",
+          "nameHe": "ורבי יהודה",
+          "generation": "unknown"
+        },
+        {
+          "name": "Rabbi Yehudah [b. Il'ai]",
+          "nameHe": "רבי יהודה",
+          "generation": "tanna-4",
+          "slug": "rabbi-yehudah-b-ilai"
+        },
+        {
+          "name": "Rabbi Akiva",
+          "nameHe": "רבי עקיבא",
+          "generation": "tanna-2",
+          "slug": "rabbi-akiva"
+        },
+        {
+          "name": "Rabbi Yonatan",
+          "nameHe": "רבי יונתן",
+          "generation": "tanna-4",
+          "slug": "rabbi-yonatan"
+        },
+        {
+          "name": "Rabbi Nehemiyah",
+          "nameHe": "רבי נחמיה",
+          "generation": "tanna-4",
+          "slug": "rabbi-nehemiyah"
+        },
+        {
+          "name": "Rabbah [b. Nachmani]",
+          "nameHe": "רבה",
+          "generation": "amora-bavel-3",
+          "slug": "rabbah-b-nachmani"
+        },
+        {
+          "name": "Rabbi Hanina",
+          "nameHe": "רבי חנינא",
+          "generation": "amora-ey-2",
+          "slug": "rabbi-hanina"
+        }
+      ]
+    },
+    "chullin-54a": {
+      "ref": "Chullin 54a:2",
+      "list": "en",
+      "html": "<span class=\"daf-word\">קלי</span> <span class=\"daf-word\">ואזיל</span> <span class=\"daf-word\" data-seg=\"0\">יתיב</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">יצחק</span> <span class=\"daf-word\" data-seg=\"0\">בר</span> <span class=\"daf-word\" data-seg=\"0\">שמואל</span> <span class=\"daf-word\" data-seg=\"0\">בר</span> <span class=\"daf-word\" data-seg=\"0\">מרתא</span> <span class=\"daf-word\" data-seg=\"0\">קמיה</span> <span class=\"daf-word\" data-seg=\"0\">דרב</span> <span class=\"daf-word\" data-seg=\"0\">נחמן</span> <span class=\"daf-word\" data-seg=\"0\">ויתיב</span> <span class=\"daf-word\" data-seg=\"0\">וקאמר</span> <span class=\"daf-word\" data-seg=\"0\">דרוסה</span> <span class=\"daf-word\" data-seg=\"0\">שאמרו</span> <span class=\"daf-word\" data-seg=\"0\">צריכה</span> <span class=\"daf-word\" data-seg=\"0\">בדיקה</span> <span class=\"daf-word\" data-seg=\"0\">כנגד</span> <span class=\"daf-word\" data-seg=\"0\">בני</span> <span class=\"daf-word\" data-seg=\"0\">מעיים</span> <span class=\"daf-word\" data-seg=\"0\">(ר\"נ</span> <span class=\"daf-word\" data-seg=\"0\">אמר)</span> <span class=\"daf-word\" data-seg=\"0\">האלהים</span> <span class=\"daf-word\" data-seg=\"0\">מורי</span> <span class=\"daf-word\" data-seg=\"0\">בה</span> <span class=\"daf-word\" data-seg=\"0\">רב</span> <span class=\"daf-word\" data-seg=\"0\">מכפא</span> <span class=\"daf-word\" data-seg=\"0\">ועד</span> <span class=\"daf-word\" data-seg=\"0\">אטמא</span>",
+      "sefaria": "יָתֵיב רַב יִצְחָק בַּר שְׁמוּאֵל בַּר מָרְתָּא קַמֵּיהּ דְּרַב נַחְמָן, וְיָתֵיב וְקָאָמַר: דְּרוּסָה שֶׁאָמְרוּ – צְרִיכָה בְּדִיקָה כְּנֶגֶד בְּנֵי מֵעַיִים. רַב נַחְמָן אָמַר: הָאֱלֹהִים! מוֹרֵי בַּהּ רַב מִכַּפָּא וְעַד אַטְמָא.",
+      "rabbis": [
+        {
+          "name": "Rav Yitzchak bar Shmuel bar Marta",
+          "nameHe": "רב יצחק בר שמואל בר מרתא",
+          "generation": "amora-bavel-2",
+          "slug": "rav-yitzchak-b-shmuel-b-marta"
+        },
+        {
+          "name": "Rav Nachman",
+          "nameHe": "רב נחמן",
+          "generation": "amora-bavel-2",
+          "slug": "rav-nachman-b-yaakov"
+        },
+        {
+          "name": "Rav Nachman",
+          "nameHe": "ר\"נ",
+          "generation": "amora-bavel-2",
+          "slug": "rav-nachman-b-yaakov"
+        },
+        {
+          "name": "Rav",
+          "nameHe": "רב",
+          "generation": "amora-bavel-1",
+          "slug": "rav"
+        },
+        {
+          "name": "Rabban Shimon ben Gamliel",
+          "nameHe": "רשב\"ג",
+          "generation": "tanna-5",
+          "slug": "rabban-shimon-b-gamliel-(ii)"
+        },
+        {
+          "name": "Rabbah [b. Nachmani]",
+          "nameHe": "רבה",
+          "generation": "amora-bavel-3",
+          "slug": "rabbah-b-nachmani"
+        }
+      ]
+    }
+  }
+}

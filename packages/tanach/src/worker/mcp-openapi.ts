@@ -165,7 +165,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
       get: {
         summary: "This week's Torah portion: name + where it starts + its aliyot.",
         description:
-          "From Sefaria's calendar, cached ~6h. Returns the WeeklyParsha { name, heName, ref, book, startChapter, aliyot }.",
+          "From Sefaria's calendar, for the caller's calendar day (the UTC day when asked through MCP). Returns the WeeklyParsha { name, heName, ref, book, startChapter, aliyot }.",
         parameters: [loc],
         responses: { '200': { description: 'WeeklyParsha' } },
       },
@@ -180,6 +180,17 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
           AI,
         parameters: [loc],
         responses: { '200': { description: '{ …, flow[], map, aliyot }' } },
+      },
+    },
+    '/api/parsha-warm': {
+      get: {
+        summary: "How much of this week's parsha is pre-generated, and what each perek cost.",
+        description:
+          'Returns { parsha, planned, done, gaveUp[], remaining{ kind: count }, chapters: [{ chapter, ' +
+          'pieces, cached, costUsd }], parshaWideCostUsd, costUsd }. Read-only: it never generates.',
+        responses: {
+          '200': { description: '{ parsha, planned, done, remaining, chapters[], costUsd }' },
+        },
       },
     },
     '/api/parsha-section/{section}': {
@@ -334,6 +345,18 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         responses: {
           '200': { description: '{ en, he }' },
           '404': { description: 'No source text available' },
+        },
+      },
+    },
+    '/api/usage/study': {
+      get: {
+        summary:
+          'Study activity on Talmud and Tanach for the current UTC day and six preceding days.',
+        responses: {
+          '200': {
+            description:
+              'Aggregate counts by reader, layout, previous action, feature and outcome. Each row includes count and slow (three seconds or more).',
+          },
         },
       },
     },

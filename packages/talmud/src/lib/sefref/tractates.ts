@@ -54,6 +54,43 @@ export const TRACTATE_OPTIONS: TractateOption[] = [
 ];
 
 /**
+ * Yerushalmi tractates the reader can open, named as Sefaria names them. The
+ * "Jerusalem Talmud " prefix keeps every cache key, URL and label apart from
+ * the Bavli tractate of the same name, so nothing stored for the Bavli moves.
+ * Pages follow the Vilna edition (see YERUSHALMI_END_PAGE in amudim.ts).
+ */
+export const YERUSHALMI_PREFIX = 'Jerusalem Talmud ';
+export const YERUSHALMI_TRACTATE_OPTIONS: TractateOption[] = [
+  { value: 'Jerusalem Talmud Berakhot', label: 'ירושלמי ברכות', id: 101 },
+];
+const YERUSHALMI_VALUES = new Set(YERUSHALMI_TRACTATE_OPTIONS.map((o) => o.value));
+
+/** Whether `tractate` names a Yerushalmi tractate the reader supports. */
+export function isYerushalmiTractate(tractate: string): boolean {
+  return YERUSHALMI_VALUES.has(tractate);
+}
+
+/**
+ * Whether a tractate name looks like any Yerushalmi tractate, in any case,
+ * spacing or alias ("jerusalem  talmud berakhot", "Jerusalem_Talmud_Peah",
+ * "Yerushalmi Berakhot", "JT Berakhot", "ירושלמי ברכות"). No Bavli tractate
+ * name matches. Used to refuse names that are not the exact supported one:
+ * cache keys lowercase the tractate, so a lookalike would otherwise write
+ * notes under the real Yerushalmi page's keys.
+ */
+export function looksLikeYerushalmi(name: string): boolean {
+  // Letters only, like the cache keys' own folding: "Jerusalem:Talmud",
+  // "jerusalem_talmud" and "JerusalemTalmud" all become "jerusalemtalmud".
+  const letters = name.toLowerCase().replace(/[^a-z\u05D0-\u05EA]/g, '');
+  return /jerusalemtalmud|yerushalmi|ירושלמי|^jt/.test(letters);
+}
+
+/** 'Jerusalem Talmud Berakhot' -> 'Berakhot'; null for anything else. */
+export function yerushalmiBaseTractate(tractate: string): string | null {
+  return isYerushalmiTractate(tractate) ? tractate.slice(YERUSHALMI_PREFIX.length) : null;
+}
+
+/**
  * Hebrew number mapping for page numbers
  */
 export const HEBREW_NUMBERS: Record<number, string> = {
@@ -172,7 +209,9 @@ export function toHebrewNumeral(num: number): string {
 }
 
 /** English-slug -> Hebrew-label lookup, built once from TRACTATE_OPTIONS. */
-const HE_LABEL_BY_VALUE = new Map(TRACTATE_OPTIONS.map((o) => [o.value, o.label]));
+const HE_LABEL_BY_VALUE = new Map(
+  [...TRACTATE_OPTIONS, ...YERUSHALMI_TRACTATE_OPTIONS].map((o) => [o.value, o.label]),
+);
 
 /**
  * Hebrew name for a tractate's English slug (e.g. 'Berakhot' -> 'ברכות').

@@ -14,6 +14,8 @@
 import type { Hono } from 'hono';
 import { CODE_ENRICHMENTS, CODE_MARKS, findCodeEnrichment, findCodeMark } from '../code-marks';
 import { readJsonBody } from '../http-helpers';
+import { isTrustedRequest } from '../request-guards';
+import { isStagingOnlyId, stagingOnlyHidden } from '../staging-only';
 import {
   deleteEnrichment,
   deleteMark,
@@ -46,17 +48,26 @@ export function registerMarkDefRoutes(app: Hono<{ Bindings: Bindings }>): void {
     const kv = await listMarks(c.env);
     const kvIds = new Set(kv.map((m) => m.id));
     const merged = [...CODE_MARKS.filter((m) => !kvIds.has(m.id)), ...kv];
-    return c.json({ marks: merged });
+    const hide = stagingOnlyHidden(c.env, c.req.url);
+    return c.json({ marks: hide ? merged.filter((m) => !isStagingOnlyId(m.id)) : merged });
   });
   app.get('/api/marks/:id', async (c) => {
     const id = c.req.param('id');
+    if (isStagingOnlyId(id) && stagingOnlyHidden(c.env, c.req.url)) {
+      return c.json({ error: 'not found' }, 404);
+    }
     const kv = await readMark(c.env, id);
     if (kv) return c.json({ mark: kv });
     const code = findCodeMark(id);
     if (code) return c.json({ mark: code });
     return c.json({ error: 'not found' }, 404);
   });
+  // Saving or deleting a definition needs the studio secret. A saved definition
+  // replaces the built-in one with the same id for every reader, and it carries
+  // its own prompt and model, so an open write here would let anyone run any
+  // prompt on any model through the public POST /api/run.
   app.put('/api/marks/:id', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     const parsed = await readJsonBody(c);
     if (!parsed.ok) return parsed.response;
     const body = parsed.value;
@@ -66,6 +77,7 @@ export function registerMarkDefRoutes(app: Hono<{ Bindings: Bindings }>): void {
     return c.json({ mark: saved });
   });
   app.delete('/api/marks/:id', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     await deleteMark(c.env, c.req.param('id'));
     return c.json({ ok: true });
   });
@@ -102,17 +114,24 @@ export function registerEnrichmentDefRoutes(app: Hono<{ Bindings: Bindings }>): 
         source: 'code',
         updated_at: e.updated_at,
       }));
-    return c.json({ enrichments: [...codeFlat, ...kv] });
+    const all = [...codeFlat, ...kv];
+    const hide = stagingOnlyHidden(c.env, c.req.url);
+    return c.json({ enrichments: hide ? all.filter((e) => !isStagingOnlyId(e.id)) : all });
   });
   app.get('/api/enrichments/:id', async (c) => {
     const id = c.req.param('id');
+    if (isStagingOnlyId(id) && stagingOnlyHidden(c.env, c.req.url)) {
+      return c.json({ error: 'not found' }, 404);
+    }
     const kv = await readEnrichment(c.env, id);
     if (kv) return c.json({ enrichment: kv });
     const code = findCodeEnrichment(id);
     if (code) return c.json({ enrichment: code });
     return c.json({ error: 'not found' }, 404);
   });
+  // Studio secret required, for the same reason as the mark writes above.
   app.put('/api/enrichments/:id', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     const parsed = await readJsonBody(c);
     if (!parsed.ok) return parsed.response;
     const body = parsed.value;
@@ -122,6 +141,7 @@ export function registerEnrichmentDefRoutes(app: Hono<{ Bindings: Bindings }>): 
     return c.json({ enrichment: saved });
   });
   app.delete('/api/enrichments/:id', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     await deleteEnrichment(c.env, c.req.param('id'));
     return c.json({ ok: true });
   });

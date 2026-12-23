@@ -373,6 +373,7 @@ class NameCandidateTests(unittest.TestCase):
         self.assertEqual(listed, set(nc.NON_SAGE_SLUGS), 'keep the Python copy equal to the site list')
         self.assertIn("includes('קבלה')", ts)
         self.assertTrue(nc.is_non_sage_topic('mordechai1', 'מרדכי'))
+        self.assertTrue(nc.is_non_sage_topic('rabbi-ami-and-rabbi-asi', 'רבי אמי ורבי אסי'))
         self.assertTrue(nc.is_non_sage_topic('sefira1', 'סְפִירָה (קבלה)'))
         self.assertFalse(nc.is_non_sage_topic('rava', 'רבא'))
 

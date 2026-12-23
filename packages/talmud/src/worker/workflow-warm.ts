@@ -15,6 +15,8 @@
  * class lives in index.ts (where the generation internals are in scope).
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
+
 export interface MarkLike {
   id: string;
   anchor?: string;
@@ -46,9 +48,10 @@ export function wholeDafEnrichmentIds(marks: MarkLike[], enrichments: Enrichment
 
 /**
  * Per-instance local enrichments (one cached entry per target-mark instance):
- * scope local, target mark is NOT whole-daf, and NOT `argument` (its dual
- * display/synth instance shape needs separate handling — the same exclusion the
- * daf-view and /api/daf-runs carry). DEMAND-DRIVEN enrichments are skipped: a
+ * scope local, target mark is NOT whole-daf. Of the per-section `argument`
+ * facets only `argument.synthesis` is included (the same rule the daf-view
+ * counts by); voices / narrative / background are generated as its inputs, never
+ * on their own. DEMAND-DRIVEN enrichments are skipped: a
  * user-question `.qa` or the lazy homonym pin is generated only when the reader
  * asks, so warming it Shas-wide is pure waste (and it can't be keyed without the
  * question). The warm Workflow generates one step per (enrichment, instance) for
@@ -64,7 +67,7 @@ export function perInstanceEnrichments(
     .filter(
       (e) =>
         !!e.target_mark &&
-        e.target_mark !== 'argument' &&
+        (e.target_mark !== 'argument' || e.id === 'argument.synthesis') &&
         anchorById.get(e.target_mark) !== 'whole-daf',
     )
     .map((e) => ({ id: e.id, targetMark: e.target_mark as string }));
@@ -74,7 +77,7 @@ export function perInstanceEnrichments(
 export interface DafWarmParams {
   tractate: string;
   page: string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
 }
 
 /**
@@ -85,7 +88,7 @@ export interface DafWarmParams {
  * part of the key because EN and HE generate distinct pieces. Kept byte-stable by
  * the test suite: a silent prefix/format change would break single-flight.
  */
-export function dafGenSentinelKey(tractate: string, page: string, lang: 'en' | 'he'): string {
+export function dafGenSentinelKey(tractate: string, page: string, lang: ContentLang): string {
   return `dafgen:v1:${tractate}:${page}:${lang}`;
 }
 

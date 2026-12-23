@@ -1,6 +1,8 @@
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
+import { pageHref } from '../lib/routes';
 import type { InitialReading } from '../lib/sage-graph/initial-readings';
-import { type ReadingPins, sourcePersonHash } from '../lib/sage-graph/reading-pins';
+import { type ReadingPins, sourcePersonHref } from '../lib/sage-graph/reading-pins';
 import { lang, t } from './i18n';
 import { PersonStatus } from './PersonStatus';
 
@@ -14,7 +16,16 @@ export function PersonReadingBasis(props: {
       <summary>{t('initial.basis')}</summary>
       <p>{props.reading.reason}</p>
       {props.children}
-      <Show when={props.reading.checked && !props.reading.checked.wholeReadingFullyChecked}>
+      <Show when={props.reading.checked?.machine}>
+        <p>{t('machine.note')}</p>
+      </Show>
+      <Show
+        when={
+          props.reading.checked &&
+          !props.reading.checked.machine &&
+          !props.reading.checked.wholeReadingFullyChecked
+        }
+      >
         <p>{t('checked.partial')}</p>
       </Show>
       <For each={props.reading.reviewedPeople}>
@@ -24,8 +35,8 @@ export function PersonReadingBasis(props: {
             <a
               href={
                 reviewed.id.startsWith('local:')
-                  ? sourcePersonHash(reviewed.id, props.pins)
-                  : `#sages/${encodeURIComponent(reviewed.id)}`
+                  ? sourcePersonHref(reviewed.id, props.pins)
+                  : pageHref('sages', reviewed.id)
               }
             >
               {reviewed.name}
@@ -50,7 +61,7 @@ export function PersonReadingBasis(props: {
                         ? 'initial.currentMatch'
                         : 'initial.possibleMatch',
                   )}{' '}
-                  <a href={`#sages/${encodeURIComponent(candidate().id)}`}>
+                  <a href={pageHref('sages', candidate().id)}>
                     {lang() === 'he' ? candidate().nameHe : candidate().name}
                   </a>
                 </p>

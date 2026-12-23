@@ -15,21 +15,25 @@
  * tracks reads inside JSX/memos and consumers re-evaluate when daf-level
  * state changes (e.g. dafContext loads async after the sidebar mounts).
  */
-import { createMemo, For, type JSX } from 'solid-js';
-import { heKey } from '../lib/bilingual';
+
+import { PROSE_LANGUAGES } from '@corpus/core/text/languages';
+import { heKey, indexPhrases, splitPhrases } from '@corpus/core/text/phrases';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For } from 'solid-js';
 import { ConceptAwareText } from './conceptLinks';
 import type { IdentifiedRabbi } from './dafContext';
-import { useDisplayText } from './displayText';
+import { lang } from './i18n';
+import { proseText } from './prose';
 import { useRabbiLinks } from './rabbiLinkContext';
 
-export { type RabbiLinkContextValue, RabbiLinkProvider, useRabbiLinks } from './rabbiLinkContext';
+export { RabbiLinkProvider, useRabbiLinks } from './rabbiLinkContext';
 
 /** Drop-in replacement for `<Hebraized text=...>` that, when a RabbiLink
  *  context is in scope, wraps rabbi mentions as clickable links. When no
  *  context is present (e.g. outside the sidebar), behaves like Hebraized. */
 export function HebraizedWithRabbis(props: { text: string | undefined | null }): JSX.Element {
   const ctx = useRabbiLinks();
-  const text = useDisplayText(() => props.text ?? '');
+  const text = createMemo(() => proseText(props.text));
   // No rabbi pool here: concept links can still use the prepared paragraph.
   if (!ctx) return <ConceptAwareText text={text()} />;
   return (
@@ -69,44 +73,30 @@ export function resolveRabbi(query: string, rabbis: IdentifiedRabbi[]): Identifi
   return rabbis.find((r) => normalizeRabbiName(r.name) === norm) ?? null;
 }
 
-/** Build a regex that matches any of the given rabbi display names as
- *  whole words. Names are sorted longest-first so "Rabbi Yochanan ben
- *  Zakkai" beats "Rabbi Yochanan". */
-function buildNameRegex(names: string[]): RegExp | null {
-  const cleaned = names
-    .filter((n) => n && n.trim().length > 0)
-    .sort((a, b) => b.length - a.length)
-    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  if (cleaned.length === 0) return null;
-  // Letter lookarounds, not \\b: \\b never fires next to Hebrew letters, and
-  // names now appear in Hebrew too.
-  return new RegExp(`(?<![\\p{L}\\p{M}])(${cleaned.join('|')})(?![\\p{L}\\p{M}])`, 'gu');
-}
-
 export interface RabbiTextPart {
   kind: 'text' | 'link';
   value: string;
+  /** The listed name this text matched, whatever spelling is written. */
+  name?: string;
 }
 
-/** Split prose into plain-text and rabbi-link parts. Every matched name yields
- *  a 'link' part whose `value` is the matched name verbatim — so a linkified
- *  name is NEVER rendered empty (the blank-name class). Names are matched
- *  whole-word, longest-first. Pure + exported for tests. */
+/** Split prose into plain-text and rabbi-link parts. A name is found the way the
+ *  formatter finds it, so a link never depends on which spelling was written
+ *  (Rabbi Yochanan, Rabbi Yoḥanan, רבי יוחנן). Whole words, longest first. A
+ *  link's `value` is the text verbatim, so a linked name is never empty. */
 export function tokenizeRabbiMentions(text: string, names: string[]): RabbiTextPart[] {
-  if (!text) return [];
-  const uniq = Array.from(new Set(names.filter((n) => n && n.trim().length > 0)));
-  const re = buildNameRegex(uniq);
-  if (!re) return [{ kind: 'text', value: text }];
-  const out: RabbiTextPart[] = [];
-  let lastIdx = 0;
-  re.lastIndex = 0;
-  for (let m = re.exec(text); m !== null; m = re.exec(text)) {
-    if (m.index > lastIdx) out.push({ kind: 'text', value: text.slice(lastIdx, m.index) });
-    out.push({ kind: 'link', value: m[1] });
-    lastIdx = m.index + m[0].length;
-  }
-  if (lastIdx < text.length) out.push({ kind: 'text', value: text.slice(lastIdx) });
-  return out;
+  const language = lang();
+  const rules = PROSE_LANGUAGES[language === 'he' ? 'en' : language];
+  const index = indexPhrases(
+    names.filter((n) => n?.trim()).map((n) => [n, n] as const),
+    rules,
+  );
+  return splitPhrases(text, index, rules).flatMap((p): RabbiTextPart[] =>
+    // A name in Latin letters has a capital: "rav" alone is a word.
+    p.match && !/^\p{Ll}/u.test(p.text)
+      ? [{ kind: 'link', value: p.text, name: p.match }]
+      : [{ kind: 'text', value: p.text }],
+  );
 }
 
 const linkStyle: JSX.CSSProperties = {
@@ -154,8 +144,8 @@ export function RabbiText(props: {
         // still emit a link button — pushRabbi handles unresolved names by
         // building a stub from the rabbi mark or just highlighting on the
         // daf.
-        const resolved = resolveRabbi(p.value, props.rabbis);
-        const targetName = resolved ? resolved.name : p.value;
+        const listed = p.name ?? p.value;
+        const targetName = resolveRabbi(listed, props.rabbis)?.name ?? listed;
         // Inline <span role="link">, NOT <button> — a <button>'s text is atomic
         // and gets dropped when the user selects/copies the surrounding prose, so
         // copying a paragraph silently lost every rabbi name. A span keeps the
@@ -165,7 +155,7 @@ export function RabbiText(props: {
           // biome-ignore lint/a11y/useSemanticElements: inline span inside flowing prose; <a>/<button> drop the name from text selection/copy (see comment above)
           <span
             role="link"
-            tabIndex={0}
+            tabindex={0}
             onClick={(e) => {
               e.stopPropagation();
               props.onPushRabbi(targetName);

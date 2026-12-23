@@ -7,8 +7,8 @@ import {
   keyForCtxMatch,
   keyForDafTopics,
   keyForHalachaRefs,
-  keyForHebraize,
   keyForHebrewBooks,
+  keyForLexiconNotes,
   keyForMesorah,
   keyForMishnaBundle,
   keyForParallelCandidates,
@@ -36,6 +36,7 @@ import {
   keyForSpineViewAcc,
   keyForTalmudParallels,
   keyForTranslate,
+  keyForWordInfo,
   keyForYerushalmi,
   prefixForRabbiObs,
 } from '../src/worker/cache-keys';
@@ -52,6 +53,7 @@ describe('source-cache keys — byte-exact contract', () => {
     p = '2a';
   it('reproduces every key exactly, raw tractate:page (no slug)', () => {
     expect(keyForHebrewBooks(t, p)).toBe('hb:v2:Berakhot:2a');
+    expect(keyForHebrewBooks('Shekalim', '22b')).toBe('hb:v3:Shekalim:22b');
     expect(keyForSefariaBundle(t, p)).toBe('sefaria-bundle:v5:Berakhot:2a');
     expect(keyForSefariaSegments(t, p)).toBe('sefaria-seg:v1:Berakhot:2a');
     expect(keyForRishonim(t, p)).toBe('rishonim:v4:Berakhot:2a');
@@ -104,14 +106,18 @@ describe('commentary-spine + bridge keys — byte-exact contract', () => {
 // The last batch: single-site content caches + the rabbi family, centralised
 // out of index.ts. Raw interpolation (no slug normalisation) — byte-exact.
 describe('content + rabbi caches — byte-exact contract', () => {
-  it('content keys: pasuk / ctx-match / translate / hebraize', () => {
+  it('content keys: pasuk / ctx-match / translate', () => {
     expect(keyForPasuk('Genesis 1:1')).toBe('pasuk:v4:Genesis 1:1');
     expect(keyForCtxMatch('Berakhot', '2a', 'abc123')).toBe('ctx-match:v2:Berakhot:2a:abc123');
     // translate: ctxHash already carries its own leading separator.
     expect(keyForTranslate('Berakhot', '2a', 'שלום', ':deadbeef')).toBe(
       'translate:v3:Berakhot:2a:שלום:deadbeef',
     );
-    expect(keyForHebraize('ff00aa')).toBe('hebraize:v2:ff00aa');
+    // word-info: the same context hash as translate, and no language part.
+    expect(keyForWordInfo('Berakhot', '2a', 'שלום', ':deadbeef')).toBe(
+      'word-info:v1:Berakhot:2a:שלום:deadbeef',
+    );
+    expect(keyForLexiconNotes('שלום')).toBe('lexicon-notes:v1:שלום');
   });
   it('rabbi-bio: the slug-only and per-daf shapes (incl. the i= include segment)', () => {
     expect(keyForRabbiBioBySlug('abaye')).toBe('rabbi-bio:v1:abaye');

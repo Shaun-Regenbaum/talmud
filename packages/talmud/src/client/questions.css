@@ -1,0 +1,225 @@
+.q-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.q-status {
+  font-size: 0.85rem;
+  color: var(--ink-muted, #666);
+  margin: 0.25rem 0;
+}
+.q-status-error {
+  color: #a33;
+}
+.q-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.q-item {
+  border: 1px solid var(--line, #ddd);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+}
+.q-item-open {
+  border-color: #8a5a2b;
+}
+.q-question {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+.q-question:focus-visible {
+  outline: 2px solid #8a5a2b;
+  outline-offset: -2px;
+}
+.q-why {
+  margin: 0 0.75rem 0.4rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted, #666);
+  font-style: italic;
+}
+.q-claims {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.75rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.q-claim {
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.q-claim-inference {
+  color: var(--ink-muted, #555);
+}
+.q-inference-tag {
+  margin-inline-start: 0.4rem;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a56a00;
+}
+.q-cite {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  margin-inline-start: 0.3rem;
+  padding: 0 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.5;
+  border: 1px solid #8a5a2b;
+  border-radius: 999px;
+  color: #8a5a2b;
+  vertical-align: 0.1em;
+}
+.q-cite:hover,
+.q-cite-open {
+  background: #8a5a2b;
+  color: #fff;
+}
+.q-cite:focus-visible {
+  outline: 2px solid #8a5a2b;
+  outline-offset: 1px;
+}
+.q-source {
+  margin-top: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface-alt, #f7f3ea);
+  border-inline-start: 3px solid #8a5a2b;
+  border-radius: 4px;
+}
+.q-source-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 0.72rem;
+  color: var(--ink-muted, #666);
+}
+.q-source-label {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8a5a2b;
+}
+.q-passage-he {
+  margin: 0.35rem 0 0;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.q-passage-he strong {
+  background: rgba(138, 90, 43, 0.18);
+  font-weight: 700;
+}
+.q-passage-en {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted, #555);
+}
+.q-source-actions {
+  display: flex;
+  gap: 0.9rem;
+  margin-top: 0.45rem;
+}
+.q-link {
+  all: unset;
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: #8a5a2b;
+  text-decoration: underline;
+}
+
+.q-group {
+  margin: 0.9rem 0 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #8a5a2b;
+}
+.q-group:first-child {
+  margin-top: 0;
+}
+.q-pad {
+  padding: 0 0.75rem 0.7rem;
+}
+.q-quote {
+  margin: 0.3rem 0 0;
+  font-size: 1.02rem;
+  line-height: 1.7;
+  font-weight: 600;
+}
+.q-unquoted {
+  margin: 0.3rem 0 0;
+  font-size: 0.76rem;
+  font-style: italic;
+  color: #a56a00;
+}
+.q-claim .q-source {
+  margin-top: 0.4rem;
+}
+.q-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.q-ask-input {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  font-size: 0.92rem;
+  border: 1px solid var(--line, #ccc);
+  border-radius: 6px;
+  background: var(--surface, #fff);
+}
+.q-ask-input:focus-visible {
+  outline: 2px solid #8a5a2b;
+  outline-offset: -1px;
+}
+.q-ask-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.q-ask-quota {
+  font-size: 0.74rem;
+  color: var(--ink-muted, #666);
+}
+.q-ask-button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  background: #8a5a2b;
+  border-radius: 6px;
+}
+.q-ask-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.q-ask-button:focus-visible {
+  outline: 2px solid #8a5a2b;
+  outline-offset: 2px;
+}
+.q-refusal {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}

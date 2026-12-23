@@ -1,0 +1,45 @@
+/* The guided tour's first-visit offer (TourBanner): one quiet line of text.
+   No box and no filled button, so it never competes with the reader's own
+   controls or with the text. */
+.tour-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+  margin: 0 0 6px;
+  color: var(--muted);
+  font: 13px / 18px var(--font-ui, system-ui, sans-serif);
+  text-align: center;
+}
+.tour-banner-text {
+  min-width: 0;
+}
+/* Padding makes the link and the × easy to tap. The matching negative margin
+   keeps that room out of the layout, so the line is only as tall as its text
+   and pushes the page down as little as possible. */
+.tour-banner-action {
+  margin: -8px 0;
+  padding: 8px 2px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 3px;
+}
+.tour-banner-action:hover {
+  text-decoration-color: currentColor;
+}
+.tour-banner-dismiss {
+  margin: -8px -6px -8px 0;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.tour-banner-dismiss:hover {
+  opacity: 1;
+}

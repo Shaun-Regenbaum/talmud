@@ -11,7 +11,6 @@
 import type { Hono } from 'hono';
 import { gcStaleCache } from '../cache-gc';
 import { cacheGcTargets, readCachedCacheStats } from '../cache-stats';
-import { readJsonBody } from '../http-helpers';
 import { parseJSONAs } from '../kv-json';
 import { recordListShape } from '../kv-shapes';
 import { isTrustedRequest } from '../request-guards';
@@ -25,6 +24,19 @@ import {
   sefariaWarmProgressProcessed,
   warmProgressProcessed,
 } from '../warm-cron';
+
+/** Largest client log body accepted. A real miss record is a few hundred
+ *  characters; this leaves room for a long `details` object. */
+const CLIENT_LOG_MAX_CHARS = 8_192;
+
+/** An older stored record with Cloudflare's whole `cf` object on it, reduced to
+ *  the country. Anything else is returned as it was. */
+export function trimStoredClientLog(rec: unknown): unknown {
+  if (!rec || typeof rec !== 'object' || !('cf' in rec)) return rec;
+  const { cf, ...rest } = rec as Record<string, unknown>;
+  const country = (cf as { country?: unknown } | null)?.country;
+  return { ...rest, country: typeof country === 'string' ? country : null };
+}
 
 export function registerAdminOpsRoutes(app: Hono<{ Bindings: Bindings }>): void {
   app.get('/api/admin/warm-status', async (c) => {
@@ -138,15 +150,16 @@ export function registerAdminOpsRoutes(app: Hono<{ Bindings: Bindings }>): void 
     return c.json({ error: 'cache stats not yet computed (generator cron populates them)' }, 503);
   });
   // GC orphaned cache entries (those left at a superseded cache_version after a
-  // def bump — unreachable, no-TTL cruft). Dry-run by default; `?apply=1` deletes
-  // (gated by STUDIO_SECRET, since deletion is destructive). `maxDeletes` caps a
-  // single pass so a real run is bounded. See src/worker/cache-gc.ts.
+  // def bump — unreachable, no-TTL cruft). Dry-run by default; `?apply=1` deletes.
+  // `maxDeletes` caps a single pass so a real run is bounded. Both modes need
+  // STUDIO_SECRET: deleting is destructive, and even the dry run lists every
+  // key under every producer, which is too heavy to leave open to anyone.
+  // See src/worker/cache-gc.ts.
   app.post('/api/admin/cache-gc', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     const cache = c.env.CACHE;
     if (!cache) return c.json({ error: 'no cache binding' }, 503);
     const apply = c.req.query('apply') === '1';
-    if (apply && !isTrustedRequest(c))
-      return c.json({ error: 'deletion requires studio auth (?apply=1)' }, 403);
     const maxDeletes = Math.min(Number(c.req.query('maxDeletes')) || 2000, 20000);
     const targets = await cacheGcTargets(cache);
     const summary = await gcStaleCache(cache, targets, { dryRun: !apply, maxDeletes });
@@ -159,16 +172,38 @@ export function registerAdminOpsRoutes(app: Hono<{ Bindings: Bindings }>): void 
    * and `wrangler tail`, and (b) keep a rolling ring buffer in KV so we can
    * grep for recurring errors from prod without always tailing. Deliberately
    * unauthenticated + cheap to call.
+   *
+   * What is kept about the visitor is the least that helps reproduce a bug: the
+   * browser's User-Agent and the country. Cloudflare's full request record
+   * (city, coordinates, network, TLS details) is NOT stored. The three fields
+   * the server adds are written last, so a caller cannot forge them, and the
+   * body is size-capped so the buffer cannot be filled with junk.
    */
   app.post('/api/log', async (c) => {
-    const parsed = await readJsonBody(c, { ok: false, error: 'bad-json' });
-    if (!parsed.ok) return parsed.response;
-    const body = parsed.value;
+    // Refuse on the declared size first, so a huge body is never read at all.
+    // (Up to four bytes per character, hence the factor.)
+    const declared = Number(c.req.header('content-length') ?? 0);
+    if (declared > CLIENT_LOG_MAX_CHARS * 4) return c.json({ ok: false, error: 'too-large' }, 413);
+    const raw = await c.req.text();
+    if (raw.length > CLIENT_LOG_MAX_CHARS) return c.json({ ok: false, error: 'too-large' }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return c.json({ ok: false, error: 'bad-json' }, 400);
+    }
+    const fields =
+      body && typeof body === 'object' && !Array.isArray(body)
+        ? (body as Record<string, unknown>)
+        : {};
+    const { cf: _cf, ts: clientTs, ...rest } = fields;
+    const cf = (c.req.raw as unknown as { cf?: { country?: unknown } }).cf;
     const rec = {
+      ...rest,
+      ...(clientTs !== undefined ? { clientTs } : {}),
       ts: new Date().toISOString(),
-      ua: c.req.header('user-agent') ?? null,
-      cf: (c.req.raw as unknown as { cf?: { country?: string } }).cf ?? null,
-      ...(body as Record<string, unknown>),
+      ua: c.req.header('user-agent')?.slice(0, 300) ?? null,
+      country: typeof cf?.country === 'string' ? cf.country : null,
     };
     // Observability / wrangler tail pick this up.
     console.warn('[client-log]', JSON.stringify(rec));
@@ -177,7 +212,12 @@ export function registerAdminOpsRoutes(app: Hono<{ Bindings: Bindings }>): void 
     if (cache) {
       try {
         const key = 'client-logs:recent';
-        const arr = parseJSONAs<unknown[]>(await cache.get(key), recordListShape, key) ?? [];
+        // Records written before the trim above still carry Cloudflare's full
+        // request record. Cut those down to the country as the buffer is
+        // rewritten, so the old detail does not sit there for another month.
+        const arr = (parseJSONAs<unknown[]>(await cache.get(key), recordListShape, key) ?? []).map(
+          trimStoredClientLog,
+        );
         arr.push(rec);
         while (arr.length > 500) arr.shift();
         await cache.put(key, JSON.stringify(arr), { expirationTtl: 60 * 60 * 24 * 30 });
@@ -187,7 +227,10 @@ export function registerAdminOpsRoutes(app: Hono<{ Bindings: Bindings }>): void 
     }
     return c.json({ ok: true });
   });
+  // The buffer holds what visitors' browsers reported (User-Agent, country, the
+  // page they were on), so reading it back needs the studio secret.
   app.get('/api/log/recent', async (c) => {
+    if (!isTrustedRequest(c)) return c.json({ error: 'studio auth required' }, 403);
     const cache = c.env.CACHE;
     if (!cache) return c.json({ error: 'no cache' }, 503);
     const key = 'client-logs:recent';

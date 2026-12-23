@@ -1,4 +1,5 @@
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import './summaries.css';
 
 export interface DailySeries {
@@ -48,7 +49,7 @@ export function DailyComparison(props: {
       </div>
       <Show when={props.rows.length} fallback={<p class="ui-summary-note">{props.emptyLabel}</p>}>
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the overflowing chart must be reachable for keyboard scrolling */}
-        <section class="ui-daily-scroll" tabIndex={0} aria-label={props.title}>
+        <section class="ui-daily-scroll" tabindex={0} aria-label={props.title}>
           <div class="ui-daily-days">
             <For each={props.rows}>
               {(row) => (
@@ -60,7 +61,7 @@ export function DailyComparison(props: {
                         return (
                           <div class="ui-daily-bar-slot">
                             <span
-                              classList={{
+                              class={{
                                 'is-missing': !valid(value()),
                                 'is-zero': value() === 0,
                               }}
@@ -74,7 +75,7 @@ export function DailyComparison(props: {
                       }}
                     </For>
                   </div>
-                  <time dateTime={row.date} title={row.date}>
+                  <time datetime={row.date} title={row.date}>
                     {props.formatDate(row.date)}
                   </time>
                   <dl class="ui-daily-values">

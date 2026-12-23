@@ -786,6 +786,7 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
       max_tokens: ext.max_tokens,
       temperature: ext.temperature,
       response_format: { type: 'json_schema', json_schema: ext.output_schema },
+      bypass_cache: a.bypassCache,
       tag: ext.tag,
       attribution: { producerId: a.def.id, kind: 'mark', tractate: rc.ref },
     });
@@ -803,6 +804,7 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
       max_tokens: def.max_tokens,
       temperature: def.temperature,
       response_format: { type: 'json_schema', json_schema: def.output_schema },
+      bypass_cache: a.bypassCache,
       tag: def.tag,
       attribution: { producerId: def.id, kind: 'enrichment', tractate: rc.ref },
     });
@@ -1111,8 +1113,3 @@ export async function runTanachEnrichment(
     lang: 'en',
   });
 }
-
-/** Exposed for tests: proves the markInput `id` carrier survives instanceIdOf
- *  verbatim (digits + '-' pass slugId untouched), which is what makes the
- *  template keys byte-exact end-to-end. */
-export { instanceIdOf };

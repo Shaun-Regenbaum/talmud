@@ -17,7 +17,9 @@ export { colorForKind, GutterGlyph, type GutterKind } from '@corpus/ui/ReaderIco
  * topmost would be clickable.
  */
 
-import { createEffect, type JSX, onCleanup, onMount } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, onSettled } from 'solid-js';
+import type { DafTexts } from '../lib/daf-render/core/types';
 import { clearGutterEntry, type GutterSide, publishGutterEntry } from './gutterStack';
 import { t } from './i18n';
 
@@ -32,18 +34,17 @@ export interface GutterItem {
   atEdge: boolean;
 }
 
-/** Per-kind side. Left holds argument + pesuk + halacha; the right gutter
- *  handles chart + aggadata + yerushalmi + rishonim. The overlay buckets items
- *  by this. */
-export function gutterSideFor(kind: GutterKind): GutterSide {
-  return kind === 'argument' || kind === 'pesuk' || kind === 'halacha' ? 'left' : 'right';
+/** Per-kind side. All note icons sit cleanly in the right-hand gutter so the
+ *  left edge of the Gemara belongs exclusively to the stepped section spine. */
+export function gutterSideFor(_kind: GutterKind): GutterSide {
+  return 'right';
 }
 
 export interface GutterIconsProps {
   /** Accessor returning the daf-root container. Anchor y's are measured relative to it. */
   containerRef: () => HTMLElement | null;
-  /** Reactive string that changes whenever the tokenized HTML changes (so we re-measure). */
-  triggerKey: string;
+  /** Re-measure after any printed column changes. */
+  texts: DafTexts;
   onClick: (kind: GutterKind, index: number) => void;
   /** Which icon type to measure. One instance per kind. */
   kind: GutterKind;
@@ -61,11 +62,12 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
     }
     const rootRect = root.getBoundingClientRect();
     const rootTop = rootRect.top;
-    // When the daf is CSS-transformed (mobile fit-to-width) getBoundingClientRect
-    // reports visually-scaled coordinates, but GutterOverlay applies the
-    // published `top` as a layout value inside that same scaled frame — which
-    // scales it again. Cancel the scale (visual width / layout width). On
-    // desktop scale === 1, a no-op.
+    // When the daf is CSS-transformed (mobile fit-to-width, or the desktop
+    // text-size zoom) getBoundingClientRect reports visually-scaled
+    // coordinates, but GutterOverlay applies the published `top` as a layout
+    // value inside that same scaled frame — which scales it again. Cancel
+    // the scale (visual width / layout width). scale === 1 when nothing is
+    // transformed.
     const scale = root.offsetWidth > 0 ? rootRect.width / root.offsetWidth : 1;
 
     // Determining atEdge: on the anchor's visual line, does main text extend
@@ -85,8 +87,23 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
     const iconViewportX =
       side === 'left' ? rootRect.left + sideWidth + 8 : rootRect.right - sideWidth - 8;
 
+    const klass =
+      props.kind === 'argument'
+        ? '.daf-argument-anchor'
+        : props.kind === 'halacha'
+          ? '.daf-halacha-anchor'
+          : props.kind === 'chart'
+            ? '.daf-chart-anchor'
+            : props.kind === 'aggadata'
+              ? '.daf-aggadata-anchor'
+              : props.kind === 'yerushalmi'
+                ? '.daf-yerushalmi-anchor'
+                : props.kind === 'rishonim'
+                  ? '.daf-rishonim-anchor'
+                  : '.daf-pesuk-anchor';
+    const anchors = root.querySelectorAll<HTMLElement>(klass);
     const wordRects: DOMRect[] = [];
-    if (dafMain) {
+    if (anchors.length && dafMain) {
       for (const w of dafMain.querySelectorAll<HTMLElement>('.daf-word')) {
         const r = w.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) wordRects.push(r);
@@ -107,23 +124,9 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
       return { left, right };
     };
 
-    const klass =
-      props.kind === 'argument'
-        ? '.daf-argument-anchor'
-        : props.kind === 'halacha'
-          ? '.daf-halacha-anchor'
-          : props.kind === 'chart'
-            ? '.daf-chart-anchor'
-            : props.kind === 'aggadata'
-              ? '.daf-aggadata-anchor'
-              : props.kind === 'yerushalmi'
-                ? '.daf-yerushalmi-anchor'
-                : props.kind === 'rishonim'
-                  ? '.daf-rishonim-anchor'
-                  : '.daf-pesuk-anchor';
     const SLACK = 2;
     const out: GutterItem[] = [];
-    for (const el of Array.from(root.querySelectorAll<HTMLElement>(klass))) {
+    for (const el of anchors) {
       const rect = el.getBoundingClientRect();
       const centerViewportY = rect.top + rect.height / 2;
       const extent = lineExtentAtY(centerViewportY);
@@ -150,23 +153,23 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
     });
   };
 
-  // Re-measure whenever the tokenized text changes. Defer twice so layout /
-  // daf-renderer height adjustment settles before we read positions.
-  createEffect(() => {
-    void props.triggerKey;
-    void props.activeKey;
-    queueMicrotask(() => queueMicrotask(measure));
-  });
+  // Notes, fonts and resize notifications can arrive together. Measure the
+  // settled DOM once per frame, after the columns have updated.
+  let frame = 0;
+  let disposed = false;
+  const schedule = () => {
+    if (disposed || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      measure();
+    });
+  };
+  createEffect(
+    () => [props.texts, props.activeKey],
+    () => schedule(),
+  );
 
-  onMount(() => {
-    let rafId = 0;
-    const schedule = () => {
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        measure();
-      });
-    };
+  onSettled(() => {
     window.addEventListener('resize', schedule);
     const root = props.containerRef();
     let ro: ResizeObserver | null = null;
@@ -177,12 +180,13 @@ export function GutterIcons(props: GutterIconsProps): JSX.Element {
     if (typeof document !== 'undefined' && 'fonts' in document) {
       document.fonts.ready.then(schedule).catch(() => {});
     }
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('resize', schedule);
       ro?.disconnect();
-      if (rafId) cancelAnimationFrame(rafId);
+      disposed = true;
+      cancelAnimationFrame(frame);
       clearGutterEntry(props.kind);
-    });
+    };
   });
 
   // Measurement-only — rendering happens in GutterOverlay.

@@ -32,6 +32,7 @@ import {
   fromTopics,
 } from '../lib/context/fromSefaria';
 import type { ContextSource } from '../lib/context/sources';
+import { isYerushalmiTractate } from '../lib/sefref/tractates';
 import type { CacheTrack } from './source-cache';
 import {
   getDafTopicsCached,
@@ -155,9 +156,17 @@ export async function collectContext(
     rec('topics', ['sefaria-topic'], (track) => getDafTopicsCached(cache, tractate, page, track)),
   ]);
 
+  // A Yerushalmi page's commentary is its only outside source. If it could not
+  // be read, fail the run (it retries) rather than write notes without it.
+  if (isYerushalmiTractate(tractate) && !rishonim) {
+    throw new Error(`${tractate} ${page}: the commentary could not be read`);
+  }
   const items: ContextItem[] = [];
   if (mishna) items.push(...fromMishna(mishna));
-  if (sefariaPage) {
+  // On a Yerushalmi page the side columns hold Penei Moshe and the outer
+  // commentary, not Rashi and Tosafot. They reach the context once, under their
+  // own names, through the rishonim bundle below.
+  if (sefariaPage && !isYerushalmiTractate(tractate)) {
     items.push(...fromCommentaryPieces('rashi', sefariaPage.rashi));
     items.push(...fromCommentaryPieces('tosafot', sefariaPage.tosafot));
   }

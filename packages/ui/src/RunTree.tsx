@@ -13,7 +13,8 @@ import {
  */
 
 import type { Authority, RunTree, Staleness, TreeNode } from '@corpus/core/telemetry/types';
-import { For, type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Match, Show, Switch } from 'solid-js';
 import { fmtCost, fmtMs } from './format.ts';
 
 // The run-tree DATA shapes are the canonical model in @corpus/core/telemetry
@@ -25,7 +26,6 @@ export type {
   RunTree,
   Staleness,
   TreeNode,
-  TreeNodeInput,
 } from '@corpus/core/telemetry/types';
 // Display formatters now live in @corpus/ui (single source of truth, shared
 // with tanach's inspect panel); re-exported so existing run-tree imports keep

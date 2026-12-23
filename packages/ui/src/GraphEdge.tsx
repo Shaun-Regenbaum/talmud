@@ -1,4 +1,5 @@
-import { createUniqueId, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createUniqueId } from 'solid-js';
 import './graph.css';
 
 export interface GraphEdgeProps {
@@ -29,7 +30,13 @@ export function GraphEdge(props: GraphEdgeProps): JSX.Element {
       role={props.onSelect ? 'button' : undefined}
       tabindex={props.onSelect ? 0 : undefined}
       aria-label={props.label}
-      aria-pressed={props.onSelect ? props.selected : undefined}
+      aria-pressed={
+        props.onSelect && props.selected !== undefined
+          ? props.selected
+            ? 'true'
+            : 'false'
+          : undefined
+      }
       data-graph-edge={props.edgeId}
       style={{ color: props.color, opacity: props.opacity ?? 1 }}
       onClick={() => props.onSelect?.()}

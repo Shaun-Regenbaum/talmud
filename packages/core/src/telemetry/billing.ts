@@ -107,6 +107,9 @@ export class BillingAttempt {
       status === 'succeeded' && this.model.startsWith('@cf/') && u
         ? dollarsToNanos(costUsd(this.model, u))
         : null;
+    // A call that failed before the provider named it has no generation to
+    // recover later, so nothing will ever settle its hold. Give it back now.
+    const released = status === 'failed' && !this.providerId && billed == null && !this.gatewayHit;
     statements.push(
       this.db
         .prepare(`UPDATE spend_reservations SET
@@ -115,17 +118,19 @@ export class BillingAttempt {
           SELECT 1 FROM billing_charges WHERE id = ? AND attempt_id = ?
         ) THEN ? ELSE 0 END ELSE ? END, settled_nanos),
       basis = CASE WHEN ? = 1 OR ? IS NOT NULL THEN 'receipt'
-        WHEN ? IS NOT NULL THEN 'estimate' ELSE basis END WHERE attempt_id = ?`)
+        WHEN ? IS NOT NULL THEN 'estimate'
+        WHEN ? = 1 THEN 'released' ELSE basis END WHERE attempt_id = ?`)
         .bind(
           this.gatewayHit ? 1 : 0,
           billed,
           chargeId,
           this.id,
           billed,
-          estimated,
+          estimated ?? (released ? 0 : null),
           this.gatewayHit ? 1 : 0,
           billed,
           estimated,
+          released ? 1 : 0,
           this.id,
         ),
     );
@@ -200,6 +205,8 @@ export async function beginBillingAttempt(
     }
   } catch (err) {
     if (err instanceof BudgetPausedError) throw err;
+    // Keep the real database error. Without it every failure looks the same.
+    console.error('[billing] admission failed', err instanceof Error ? err.message : String(err));
     throw new LLMError(503, 'Billing ledger unavailable', { cls: NEITHER });
   }
   return new BillingAttempt(env.BILLING_DB, id, env.BILLING_APP, hash, model, at);
@@ -231,6 +238,87 @@ export async function billingSummary(db: D1Database, app: string, from: string, 
   return { app, from, through, totals: totals.results[0], byProducer: groups.results };
 }
 
+/** One UTC day of an app's calls to the model, by producer. */
+export interface BillingDay {
+  day: string;
+  /** When the day's first call started, or null for a day with none. */
+  firstAt: string | null;
+  producers: Array<{
+    producer: string;
+    attempts: number;
+    /** Calls whose charge is not known. They add nothing to billedNanos. */
+    unresolved: number;
+    gatewayHits: number;
+    failed: number;
+    billedNanos: number;
+  }>;
+}
+
+/** Count one UTC day. A charge is counted on the day its call started, so a
+ * day's producers add up to that day's total.
+ *
+ * This exists because counting a whole month in one query (billingSummary)
+ * reads about three million rows for Talmud and runs for seven seconds, and
+ * while it runs every other read and write on this database fails. One day is
+ * about a hundred thousand rows and a fraction of a second, so a month can be
+ * counted as thirty short queries with other work running in between, and a
+ * finished day never has to be counted again. */
+export async function billingDay(db: D1Database, app: string, day: string): Promise<BillingDay> {
+  const start = `${day}T00:00:00.000Z`;
+  const until = new Date(Date.parse(start) + 86_400_000).toISOString();
+  const { results } = await db
+    .prepare(`SELECT COALESCE(a.producer, a.kind, 'unattributed') AS producer,
+      COUNT(DISTINCT a.id) AS attempts,
+      SUM(CASE WHEN a.gateway_hit = 0 AND a.charge_id IS NULL THEN 1 ELSE 0 END) AS unresolved,
+      SUM(a.gateway_hit) AS gatewayHits,
+      SUM(CASE WHEN a.status = 'failed' THEN 1 ELSE 0 END) AS failed,
+      COALESCE(SUM(c.billed_nanos), 0) AS billedNanos,
+      MIN(a.started_at) AS firstAt
+      FROM billing_attempts a LEFT JOIN billing_charges c ON c.attempt_id = a.id
+      WHERE a.app = ? AND a.started_at >= ? AND a.started_at < ?
+      GROUP BY COALESCE(a.producer, a.kind, 'unattributed')`)
+    .bind(app, start, until)
+    .all<BillingDay['producers'][number] & { firstAt: string | null }>();
+  let firstAt: string | null = null;
+  const producers = results.map(({ firstAt: at, ...row }) => {
+    if (at && (!firstAt || at < firstAt)) firstAt = at;
+    return row;
+  });
+  return { day, firstAt, producers };
+}
+
+/** One finished call to the model, as the ledger recorded it. */
+export interface FinishedAttempt {
+  startedAt: string;
+  finishedAt: string;
+  model: string;
+  producer: string | null;
+  kind: string | null;
+  work: string | null;
+  unit: string | null;
+  status: string;
+  errorCode: string | null;
+}
+
+/** The newest finished calls that reached the model, newest first. Two kinds
+ * of record are left out because their times are not a call's time. One the
+ * AI gateway answered from its cache: nothing was asked of the model, and it
+ * comes back in a fraction of a second. One reconcileBilling touched: that
+ * job writes the finish time when it recovers the charge, minutes or hours
+ * after the call ended. The (app, started_at) index answers this, so it reads
+ * little more than `limit` rows whatever the size of the table. */
+export async function recentModelCalls(db: D1Database, app: string, limit = 500) {
+  const { results } = await db
+    .prepare(`SELECT started_at AS startedAt, finished_at AS finishedAt, model, producer, kind,
+      work, unit, status, error_code AS errorCode
+      FROM billing_attempts WHERE app = ? AND finished_at IS NOT NULL
+      AND gateway_hit = 0 AND reconcile_after IS NULL
+      ORDER BY started_at DESC LIMIT ?`)
+    .bind(app, limit)
+    .all<FinishedAttempt>();
+  return results;
+}
+
 /** Recover usage for interrupted responses whose provider ID was received.
  * Requests without an ID stay explicitly unresolved, including when a later
  * cached response may belong to them: that response can also predate recording
@@ -243,6 +331,9 @@ export async function reconcileBilling(env: BillingEnv): Promise<void> {
   const hash = await credentialHash(env.OPENROUTER_API_KEY);
   const now = new Date().toISOString();
   const cutoff = new Date(Date.now() - 300_000).toISOString();
+  // The billing_attempts_to_recover index answers this. It covers only rows
+  // matching these exact conditions on charge_id, gateway_hit and provider_id,
+  // so changing one of them brings back a read of the whole table.
   const rows = await db
     .prepare(`SELECT * FROM billing_attempts WHERE app = ? AND key_hash = ?
     AND charge_id IS NULL AND gateway_hit = 0 AND provider_id IS NOT NULL

@@ -18,25 +18,15 @@
  */
 
 import { instanceIdOf } from '@corpus/core/cache/keys';
+import { detailFeature } from '@corpus/core/telemetry/study';
 import { aiStatus } from '@corpus/ui/aiStatus';
-import {
-  createEffect,
-  createResource,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  Show,
-  untrack,
-} from 'solid-js';
+import { createResource } from '@corpus/ui/resource';
+import { watchStudy } from '@corpus/ui/studyMetrics';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, Show, untrack } from 'solid-js';
+import { finishActivity } from './aiActivity';
 import { devModeActive } from './DevModeShelf';
-import {
-  dafViewLoaded,
-  dafViewPieceResult,
-  dafViewVersion,
-  dafViewWholeDafResult,
-  isViewDriven,
-} from './dafViewStore';
+import { dafViewPieceResult, dafViewVersion, dafViewWholeDafResult } from './dafViewStore';
 import { ErrorBadge } from './ErrorBadge';
 import {
   isAbort,
@@ -431,7 +421,7 @@ export default function MarkEnrichmentCards(props: Props) {
         .then(
           (result) => {
             if (stamp() !== s) return;
-            if (result.refreshing) {
+            if (result.refreshing || result.stand_in || result.stale) {
               scheduleRefresh(d, s, curLang, controller, attempt + 1);
               return;
             }
@@ -453,93 +443,102 @@ export default function MarkEnrichmentCards(props: Props) {
   // instance changes); '' on the rare hash error so the gate below still
   // resolves and the card fetches. `undefined` = not settled yet.
   const [instIid, setInstIid] = createSignal<string | undefined>(undefined);
-  createEffect(() => {
-    const inst = props.instance;
-    setInstIid(undefined);
-    void instanceIdOf(inst).then(setInstIid, () => setInstIid(''));
-  });
+  createEffect(
+    () => props.instance,
+    (inst) => {
+      setInstIid(undefined);
+      let current = true;
+      void instanceIdOf(inst).then(
+        (iid) => {
+          if (current) setInstIid(iid);
+        },
+        () => {
+          if (current) setInstIid('');
+        },
+      );
+      return () => {
+        current = false;
+      };
+    },
+  );
 
-  createEffect(() => {
-    retryVersion();
-    const list = matching();
-    if (list.length === 0) return;
-    const s = stamp();
-    // Capture lang at fire time so the async cache-write below keys under the
-    // language the request was actually fired with (not whatever lang is active
-    // when the promise resolves, which may have flipped mid-flight).
-    const curLang = lang();
-    // Tracked reads (outside untrack) so this effect re-runs when the daf-view
-    // loads or the instance-id hash settles — that's what lets per-instance
-    // cards render from the view instead of fetching.
-    const iid = instIid();
-    const viewReady = dafViewLoaded(props.tractate, props.page, curLang);
-    // Tracked reads: re-run as the cold-generation poll fills the view in
-    // (dafViewVersion bumps per poll), and when view-driven mode flips off (the
-    // daf finished / stalled / timed out) so we then fall through and fetch any
-    // straggler. On a cold daf we render entirely from the Workflow + poll.
-    dafViewVersion();
-    const viewDriven = isViewDriven(props.tractate, props.page, curLang);
-    const controller = new AbortController();
-    onCleanup(() => controller.abort());
-    untrack(() => {
+  // The ids (and stamp) whose loading state the previous run's cleanup reset to
+  // idle. The next run reads runs() before that write is flushed, so it checks
+  // here to see them as idle.
+  let abandoned: { stamp: string; ids: Set<string> } | null = null;
+  createEffect(
+    () => {
+      retryVersion();
+      const list = matching();
+      if (list.length === 0) return null;
+      const s = stamp();
+      // Capture lang at fire time so the async cache-write below keys under the
+      // language the request was actually fired with (not whatever lang is active
+      // when the promise resolves, which may have flipped mid-flight).
+      const curLang = lang();
+      // Mounted cards are visible work. Do not wait for unrelated page notes,
+      // and do not restart their requests when the shared view or hash updates.
+      const iid = untrack(instIid);
+      const { tractate, page, instance, instanceKey } = props;
+      return { list, s, curLang, iid, tractate, page, instance, instanceKey };
+    },
+    (v) => {
+      const reset = abandoned;
+      abandoned = null;
+      if (!v) return;
+      const { list, s, curLang, iid, tractate, page, instance, instanceKey } = v;
+      const runOf = (id: string): RunState | undefined => {
+        const run = runs()[id];
+        return run?.kind === 'loading' && run.stamp === reset?.stamp && reset.ids.has(id)
+          ? { kind: 'idle' }
+          : run;
+      };
+      const controller = new AbortController();
       for (const d of list) {
         const cached = runResultCache.get(
           runCacheKey(d.id, props.tractate, props.page, props.instanceKey, curLang),
         );
         if (cached) {
           applyResult(d, s, cached);
+          if (cached.refreshing || cached.stand_in || cached.stale)
+            scheduleRefresh(d, s, curLang, controller, 0);
           continue;
         }
-        // Wait for the materialized daf-view to settle before firing /api/run.
-        // It's ONE fetch that serves every cached piece; firing per-card before
-        // it lands just races it and wastes a request (the warm-daf fan-out the
-        // view was meant to eliminate). This effect re-runs when the view settles
-        // (viewReady is a tracked read above). Fail-safe: loadDafView ALWAYS
-        // settles (empty on failure), so a hit becomes possible OR we fall
-        // through and fetch as before — the gate never hangs.
-        if (!viewReady) continue;
         // Second tier: the materialized daf-view (one fetch on daf open). Serves
         // WHOLE-DAF pieces (keyed by producer id) so they render without their
         // own /api/run. Best-effort + guaranteed-correct key — a miss (a
         // per-instance piece) just falls through to the per-instance tier below.
         const fromView = dafViewWholeDafResult(d.id, props.tractate, props.page, curLang);
         if (fromView) {
-          runResultCache.set(
-            runCacheKey(d.id, props.tractate, props.page, props.instanceKey, curLang),
-            fromView,
-          );
+          if (!fromView.refreshing && !fromView.stand_in && !fromView.stale) {
+            runResultCache.set(
+              runCacheKey(d.id, props.tractate, props.page, props.instanceKey, curLang),
+              fromView,
+            );
+          }
           applyResult(d, s, fromView);
+          if (fromView.refreshing || fromView.stand_in || fromView.stale)
+            scheduleRefresh(d, s, curLang, controller, 0);
           continue;
         }
-        // Third tier: PER-INSTANCE daf-view pieces (keyed producerId::instanceId).
-        // The view is loaded here (gated above), so a hit is possible — gate on
-        // the instanceId hash: if it hasn't settled, wait (this effect re-runs
-        // when it does) rather than fetch-then-miss. The hash settles in ~1ms, so
-        // the gate is imperceptible. Fail-safe: any miss falls through to fetch.
-        if (iid === undefined) continue; // hash not settled yet — re-runs on settle
+        // The hash is only needed to read the shared cache. The direct request
+        // already carries the instance; a separate effect accepts late cache hits.
         const fromInstance = iid
           ? dafViewPieceResult(d.id, iid, props.tractate, props.page, curLang)
           : undefined;
         if (fromInstance) {
-          runResultCache.set(
-            runCacheKey(d.id, props.tractate, props.page, props.instanceKey, curLang),
-            fromInstance,
-          );
+          if (!fromInstance.refreshing && !fromInstance.stand_in && !fromInstance.stale) {
+            runResultCache.set(
+              runCacheKey(d.id, props.tractate, props.page, props.instanceKey, curLang),
+              fromInstance,
+            );
+          }
           applyResult(d, s, fromInstance);
+          if (fromInstance.refreshing || fromInstance.stand_in || fromInstance.stale)
+            scheduleRefresh(d, s, curLang, controller, 0);
           continue;
         }
-        // Cold daf, view-driven: the parallel Workflow is generating every piece
-        // (POST /api/daf-generate) and the poll fills the view in. WAIT for it
-        // rather than firing our own /api/run — that's the no-fan-out cutover.
-        // Show a loading state meanwhile. When generation settles (complete /
-        // stalled / timed out) viewDriven flips off and this effect re-runs and
-        // falls through to fetch any straggler. (viewDriven is a tracked read.)
-        if (viewDriven) {
-          const prev = runs()[d.id];
-          if (!prev || prev.kind === 'idle') setRun(d.id, { kind: 'loading', stamp: s });
-          continue;
-        }
-        const cur = runs()[d.id];
+        const cur = runOf(d.id);
         if (cur && cur.kind !== 'idle' && cur.stamp === s) continue;
         setRun(d.id, { kind: 'loading', stamp: s });
         const { id: actId, label: actLabel } = enrichmentActivityKey(
@@ -553,24 +552,37 @@ export default function MarkEnrichmentCards(props: Props) {
           .enqueue(
             actId,
             actLabel,
-            (sig) =>
-              runEnrichment(
-                d.id,
-                props.tractate,
-                props.page,
-                props.instance,
-                props.instanceKey,
-                sig,
-              ),
+            (sig) => {
+              // A shared result may have arrived while this request was queued.
+              const available = runResultCache.get(
+                runCacheKey(d.id, tractate, page, instanceKey, curLang),
+              );
+              if (available && !available.refreshing && !available.stand_in && !available.stale) {
+                finishActivity(actId, actLabel, true);
+                return Promise.resolve(available);
+              }
+              return runEnrichment(d.id, tractate, page, instance, instanceKey, sig);
+            },
             controller.signal,
             cardPriority,
           )
           .then(
             (result) => {
+              if (controller.signal.aborted || stamp() !== s) return;
+              const current = runs()[d.id];
+              if (
+                current?.kind === 'ok' &&
+                current.stamp === s &&
+                !current.result.refreshing &&
+                !current.result.stand_in &&
+                !current.result.stale &&
+                (result.refreshing || result.stand_in || result.stale)
+              )
+                return;
               // A `refreshing` result is the stale previous version (SWR). Show it,
               // but don't persist it (it would pin the stale value in the run
               // cache); instead re-fetch shortly to pick up the fresh version.
-              if (result.refreshing) {
+              if (result.refreshing || result.stand_in || result.stale) {
                 applyResult(d, s, result);
                 scheduleRefresh(d, s, curLang, controller, 0);
                 return;
@@ -585,6 +597,8 @@ export default function MarkEnrichmentCards(props: Props) {
               // Aborted (sidebar closed / anchor switched) or superseded — leave
               // the run state alone; a fresh effect run owns the current stamp.
               if (isAbort(err) || stamp() !== s) return;
+              const current = runs()[d.id];
+              if (current?.kind === 'ok' && current.stamp === s) return;
               setRun(d.id, {
                 kind: 'error',
                 stamp: s,
@@ -593,8 +607,61 @@ export default function MarkEnrichmentCards(props: Props) {
             },
           );
       }
-    });
-  });
+      return () => {
+        controller.abort();
+        // A view/hash update cancels this effect's request. Let its replacement
+        // retry instead of mistaking the abandoned loading state for active work.
+        abandoned = { stamp: s, ids: new Set(list.map((d) => d.id)) };
+        setRuns((cur) => {
+          const next = { ...cur };
+          for (const d of list) {
+            const run = next[d.id];
+            if (run?.kind === 'loading' && run.stamp === s) next[d.id] = { kind: 'idle' };
+          }
+          return next;
+        });
+      };
+    },
+  );
+
+  // Accept a matching shared result without restarting the focused request.
+  // This also lets a shared cache hit rescue a slow direct POST.
+  createEffect(
+    () => {
+      const list = matching();
+      const s = stamp();
+      const curLang = lang();
+      const iid = instIid();
+      dafViewVersion();
+      return { list, s, curLang, iid };
+    },
+    (v) => {
+      if (!v) return;
+      const { list, s, curLang, iid } = v;
+      for (const d of list) {
+        const current = runs()[d.id];
+        if (
+          current?.kind === 'ok' &&
+          current.stamp === s &&
+          !current.result.refreshing &&
+          !current.result.stand_in &&
+          !current.result.stale
+        )
+          continue;
+        const result =
+          dafViewWholeDafResult(d.id, props.tractate, props.page, curLang) ??
+          (iid ? dafViewPieceResult(d.id, iid, props.tractate, props.page, curLang) : undefined);
+        if (!result) continue;
+        if (!result.refreshing && !result.stand_in && !result.stale) {
+          runResultCache.set(
+            runCacheKey(d.id, props.tractate, props.page, props.instanceKey, curLang),
+            result,
+          );
+        }
+        applyResult(d, s, result);
+      }
+    },
+  );
 
   // The synthesis/aggregate view — what the sidebar card always shows.
   const primaryView = (): EnrichmentDef | null => {
@@ -605,6 +672,18 @@ export default function MarkEnrichmentCards(props: Props) {
   };
   const primaryRun = (): RunState => runs()[primaryView()?.id ?? ''] ?? { kind: 'idle' };
 
+  watchStudy(
+    stamp,
+    () => detailFeature(props.markId),
+    () => {
+      const r = primaryRun();
+      if (r.kind === 'idle' || r.stamp !== stamp() || r.kind === 'loading') return;
+      if (r.kind === 'error') return 'failed';
+      return r.result.content?.trim() || (r.result.parsed && Object.keys(r.result.parsed).length)
+        ? 'ready'
+        : 'empty';
+    },
+  );
   // The inspector's focal view — follows its leaf selection, else the primary.
   const currentView = (): EnrichmentDef | null => {
     const sel = inspectorSelectedId();
@@ -618,52 +697,58 @@ export default function MarkEnrichmentCards(props: Props) {
   // cached it under its own key during dep resolution (with the same
   // mark_input), so this is a cache hit, not a fresh LLM call. Fetched in the
   // background so the visible content doesn't flicker to a spinner.
-  createEffect(() => {
-    const id = inspectorSelectedId();
-    if (!id) return;
-    const def = untrack(() => allMatching().find((d) => d.id === id));
-    if (!def) return;
-    const cur = untrack(() => runs()[id]);
-    if (cur?.kind === 'loading') return;
-    if (cur?.kind === 'ok' && cur.result.resolved) return; // already have prompts
-    const s = stamp();
-    const curLang = lang();
-    const controller = new AbortController();
-    onCleanup(() => controller.abort());
-    const { id: actId, label: actLabel } = enrichmentActivityKey(
-      id,
-      props.tractate,
-      props.page,
-      props.instance,
-      props.instanceKey,
-    );
-    void enrichmentQueue
-      .enqueue(
-        actId,
-        actLabel,
-        (sig) =>
-          runEnrichment(id, props.tractate, props.page, props.instance, props.instanceKey, sig),
-        controller.signal,
-        QUEUE_PRIORITY.high,
-      )
-      .then(
-        (result) => {
-          // Don't pin a stale SWR value in the cache (see the auto-fire path).
-          if (!result.refreshing) {
-            runResultCache.set(
-              runCacheKey(id, props.tractate, props.page, props.instanceKey, curLang),
-              result,
-            );
-          }
-          if (stamp() === s) setRun(id, { kind: 'ok', stamp: s, result });
-        },
-        (err) => {
-          if (!isAbort(err) && stamp() === s) {
-            /* keep synthetic content; inspection just lacks prompts */
-          }
-        },
+  createEffect(
+    () => {
+      const id = inspectorSelectedId();
+      if (!id) return null;
+      const def = untrack(() => allMatching().find((d) => d.id === id));
+      if (!def) return null;
+      const cur = untrack(() => runs()[id]);
+      if (cur?.kind === 'loading') return null;
+      if (cur?.kind === 'ok' && cur.result.resolved) return null; // already have prompts
+      const { tractate, page, instance, instanceKey } = props;
+      return { id, s: stamp(), curLang: lang(), tractate, page, instance, instanceKey };
+    },
+    (v) => {
+      if (!v) return;
+      const { id, s, curLang } = v;
+      const controller = new AbortController();
+      const { id: actId, label: actLabel } = enrichmentActivityKey(
+        id,
+        v.tractate,
+        v.page,
+        v.instance,
+        v.instanceKey,
       );
-  });
+      void enrichmentQueue
+        .enqueue(
+          actId,
+          actLabel,
+          (sig) =>
+            runEnrichment(id, props.tractate, props.page, props.instance, props.instanceKey, sig),
+          controller.signal,
+          QUEUE_PRIORITY.high,
+        )
+        .then(
+          (result) => {
+            // Don't pin a stale SWR value in the cache (see the auto-fire path).
+            if (!result.refreshing && !result.stand_in && !result.stale) {
+              runResultCache.set(
+                runCacheKey(id, props.tractate, props.page, props.instanceKey, curLang),
+                result,
+              );
+            }
+            if (stamp() === s) setRun(id, { kind: 'ok', stamp: s, result });
+          },
+          (err) => {
+            if (!isAbort(err) && stamp() === s) {
+              /* keep synthetic content; inspection just lacks prompts */
+            }
+          },
+        );
+      return () => controller.abort();
+    },
+  );
 
   // Source TEXTS that fed the inspector's current view (gemara / commentaries /
   // mishna / halacha-refs / yerushalmi-text / aggregated context). Fetched on
@@ -675,48 +760,52 @@ export default function MarkEnrichmentCards(props: Props) {
     string,
     { chars: number; content: string }
   > | null>(null);
-  createEffect(() => {
-    if (!(devModeActive() && isInspectorOpen())) {
+  createEffect(
+    () => {
+      if (!(devModeActive() && isInspectorOpen())) return null;
+      const view = currentView();
+      if (!view) return null;
+      return {
+        view,
+        curLang: lang(),
+        inst: props.instance,
+        tractate: props.tractate,
+        page: props.page,
+      };
+    },
+    (v) => {
+      // Closed, no view, or "loading" on a view switch.
       setInspectorSources(null);
-      return;
-    }
-    const view = currentView();
-    if (!view) {
-      setInspectorSources(null);
-      return;
-    }
-    const curLang = lang();
-    const inst = props.instance;
-    const tractate = props.tractate;
-    const page = props.page;
-    setInspectorSources(null); // show "loading" on a view switch
-    const controller = new AbortController();
-    onCleanup(() => controller.abort());
-    void fetch('/api/run-sources', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        enrichment_id: view.id,
-        tractate,
-        page,
-        mark_input: inst,
-        lang: curLang,
-      }),
-      signal: controller.signal,
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (controller.signal.aborted) return;
-        const sources =
-          j && typeof j === 'object' && 'sources' in j
-            ? (j as { sources: Record<string, { chars: number; content: string }> }).sources
-            : {};
-        setInspectorSources(sources);
+      if (!v) return;
+      const { view, curLang, inst, tractate, page } = v;
+      const controller = new AbortController();
+      void fetch('/api/run-sources', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enrichment_id: view.id,
+          tractate,
+          page,
+          mark_input: inst,
+          lang: curLang,
+        }),
+        signal: controller.signal,
       })
-      .catch(() => {
-        /* inspector just shows no sources */
-      });
-  });
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (controller.signal.aborted) return;
+          const sources =
+            j && typeof j === 'object' && 'sources' in j
+              ? (j as { sources: Record<string, { chars: number; content: string }> }).sources
+              : {};
+          setInspectorSources(sources);
+        })
+        .catch(() => {
+          /* inspector just shows no sources */
+        });
+      return () => controller.abort();
+    },
+  );
 
   // Loading copy: pick something evocative based on what's being worked on.
   const loadingCopy = (): string => {
@@ -800,6 +889,12 @@ export default function MarkEnrichmentCards(props: Props) {
       );
     }
     if (r.kind === 'error') {
+      if (r.error.startsWith('SAVED_CONTENT_MISSING'))
+        return (
+          <p class="muted" role="status">
+            {t('shiur.savedMissing')}
+          </p>
+        );
       const paused = r.error === PAUSED_ERROR;
       if (props.markId === 'rabbi')
         return (

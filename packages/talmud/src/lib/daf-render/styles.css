@@ -81,6 +81,42 @@
   height: var(--daf-outer);
 }
 
+/* Spacers read from the printed page (core/printed.ts). Unset, each falls
+   back to the measured spacer, so measured pages are unchanged. */
+.daf-root .daf-main .daf-start {
+  height: var(--daf-main-start, var(--daf-start));
+}
+.daf-root .daf-main .daf-inner-mid {
+  height: var(--daf-main-inner, var(--daf-inner));
+}
+.daf-root .daf-main .daf-outer-mid {
+  height: var(--daf-main-outer, var(--daf-outer));
+}
+/* A full-width pause in a commentary, where the Gemara crosses the page. */
+.daf-root .daf-inner .daf-gap,
+.daf-root .daf-outer .daf-gap {
+  width: 100%;
+  clear: both;
+  margin: 0;
+}
+.daf-root .daf-inner .daf-gap {
+  height: var(--daf-inner-gap, 0px);
+}
+.daf-root .daf-outer .daf-gap {
+  height: var(--daf-outer-gap, 0px);
+}
+.daf-root .daf-gap.daf-empty {
+  display: none;
+}
+/* The stretch below the narrow one: half width, or 70% beside the other
+   commentary's narrow column when the print sets it so. */
+.daf-root .daf-inner .daf-end {
+  width: var(--daf-inner-end-width, var(--daf-halfway-percent));
+}
+.daf-root .daf-outer .daf-end {
+  width: var(--daf-outer-end-width, var(--daf-halfway-percent));
+}
+
 /* Horizontal padding between spacers and text */
 .daf-root .daf-main .daf-inner-mid,
 .daf-root .daf-main .daf-outer-mid {
@@ -116,6 +152,63 @@
   margin-left: var(--daf-outer-start-pad, calc(0.5 * var(--daf-padding-horizontal)));
   margin-right: var(--daf-outer-start-pad, calc(0.5 * var(--daf-padding-horizontal)));
   margin-bottom: var(--daf-outer-start-gap, 0px);
+}
+
+/* An empty end spacer is removed: as a zero-height float it would still stop
+   any later float (a wrapped diagram) from sitting above the column's bottom. */
+.daf-root .daf-end.daf-empty {
+  display: none;
+}
+
+/* Columns with diagrams and an end spacer: draw the narrow strip and the
+   halfway-width area below it as ONE float, so a diagram anchored beside the
+   strip can sit there (a float cannot be placed above an earlier float). The
+   float is as tall as both spacers and the gap between them, and its wrap
+   outline is an L: full width along the strip, halfway width below it. The
+   outline's narrow part sits on the float's own side of the page. */
+.daf-root .daf-merged .daf-end {
+  display: none;
+}
+.daf-root .daf-inner.daf-merged {
+  --daf-strip: var(--daf-inner);
+  --daf-below: var(--daf-inner-end);
+}
+.daf-root .daf-outer.daf-merged {
+  --daf-strip: var(--daf-outer);
+  --daf-below: var(--daf-outer-end);
+}
+.daf-root .daf-merged {
+  --daf-strip-bottom: calc(var(--daf-strip) + 2 * var(--daf-padding-vertical));
+  --daf-all-bottom: calc(var(--daf-strip-bottom) + var(--daf-below));
+  --daf-below-width: calc(
+    var(--daf-content-width) *
+    var(--daf-halfway-frac) +
+    var(--daf-padding-horizontal)
+  );
+}
+.daf-root .daf-merged .daf-mid {
+  height: calc(var(--daf-strip) + var(--daf-padding-vertical) + var(--daf-below));
+  margin-bottom: 0;
+}
+.daf-root .daf-merged.daf-fl-right .daf-mid {
+  shape-outside: polygon(
+    0 0,
+    100% 0,
+    100% var(--daf-all-bottom),
+    calc(100% - var(--daf-below-width)) var(--daf-all-bottom),
+    calc(100% - var(--daf-below-width)) var(--daf-strip-bottom),
+    0 var(--daf-strip-bottom)
+  );
+}
+.daf-root .daf-merged.daf-fl-left .daf-mid {
+  shape-outside: polygon(
+    0 0,
+    100% 0,
+    100% var(--daf-strip-bottom),
+    var(--daf-below-width) var(--daf-strip-bottom),
+    var(--daf-below-width) var(--daf-all-bottom),
+    0 var(--daf-all-bottom)
+  );
 }
 
 /* Vertical padding */
@@ -164,6 +257,42 @@
   font-family: var(--daf-font-outer);
 }
 
+/* A page laid out from the print: every printed line ends where the print's
+   does (a <br class="daf-pl"> after its last word), so each line is
+   justified edge to edge, and spaces are a little tighter, as in print. */
+.daf-root.daf-printed .daf-text {
+  text-align-last: justify;
+}
+.daf-root.daf-printed .daf-main .daf-text {
+  word-spacing: -0.08em;
+}
+/* Every line is exactly the print's line spacing tall: a smaller (squeezed)
+   or bold word must not push its line taller, or the lines below would drift
+   off the spacers. The column's own line height still sets each line. */
+.daf-root.daf-printed .daf-text > span {
+  line-height: 0;
+}
+.daf-root.daf-printed .daf-inner .daf-text,
+.daf-root.daf-printed .daf-outer .daf-text {
+  word-spacing: -0.15em;
+}
+/* A Gemara line the print sets short (a chapter's end, the column's last
+   line) is centered, not stretched edge to edge (core/printed.ts). */
+.daf-root.daf-printed .daf-pl-short {
+  display: block;
+  text-align: center;
+  text-align-last: center;
+  line-height: var(--daf-line-height-main);
+}
+.daf-root.daf-printed .daf-pl-short > span {
+  line-height: 0;
+}
+/* The catchword (the next page's first word) ends its line, as in print. */
+.daf-root.daf-printed .daf-pl-short.daf-pl-catchword {
+  text-align: end;
+  text-align-last: end;
+}
+
 /* HebrewBooks decorative markup classes preserved in the scraped text.
    `.gdropcap` wraps the first word of a masechet (daf 2a). Rendered as its
    own centered block line at ~3x size so the opening word reads as an
@@ -178,10 +307,26 @@
   line-height: 1.1;
   margin: 0.1em 0 0.3em;
 }
+/* On a page laid out from the print, the opening word fills the box the
+   print gives it, so the body starts on the printed line. */
+.daf-root.daf-printed .daf-main .daf-text .gdropcap {
+  height: var(--daf-incipit-height, auto);
+  line-height: var(--daf-incipit-height, 1.1);
+  font-size: calc(0.62 * var(--daf-incipit-height, 4.8em));
+  margin: 0;
+}
 .daf-root .daf-text .shastitle7 {
   font-weight: bold;
 }
 .daf-root .daf-text .five {
+  font-weight: bold;
+}
+/* Opening words, as in the printed daf: the מתני׳ / גמ׳ label (HebrewBooks
+   wraps it in .shastitle4) and the word after it in the main column, and each
+   Rashi / Tosafot dibbur hamatchil. Added by src/client/boldOpeners.ts. */
+.daf-root .daf-main .daf-text .shastitle4,
+.daf-root .daf-main .daf-text .daf-opener,
+.daf-root .daf-text .daf-dh {
   font-weight: bold;
 }
 
@@ -195,6 +340,27 @@
   margin: 0.5em auto;
   max-width: 100%;
   height: auto;
+}
+
+/* Diagrams we could size (see core/images.ts) float to the start of the line
+   and the text wraps around them. Where the column is too narrow for text
+   beside the picture, the lines drop below it, which looks like the block
+   rule above. */
+.daf-root .daf-text img.daf-img {
+  float: inline-start;
+  margin: 0 0 4px;
+  margin-inline-end: 0.7em;
+  max-width: none;
+}
+/* The browser may put the float on the very line it comes in without moving
+   that line's text, so the picture would cover the line's end. A one-line gap
+   above it makes it start below that line. */
+.daf-root .daf-inner .daf-text img.daf-img,
+.daf-root .daf-outer .daf-text img.daf-img {
+  margin-top: var(--daf-line-height-side);
+}
+.daf-root .daf-main .daf-text img.daf-img {
+  margin-top: var(--daf-line-height-main);
 }
 
 /* HebrewBooks wraps each Tosafot/commentary section in a block-level div with

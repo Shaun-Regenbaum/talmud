@@ -19,7 +19,6 @@ export type AiUnavailableReason =
   | 'key-limit'
   | 'daily-cap'
   | 'hourly-cap'
-  | 'cost-control'
   | 'rate-limit'
   | 'provider';
 

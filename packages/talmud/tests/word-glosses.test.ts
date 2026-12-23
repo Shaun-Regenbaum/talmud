@@ -112,3 +112,18 @@ describe('lookupGloss — misses', () => {
     expect(lookupGloss('שעותיים')).toBeNull();
   });
 });
+
+// Berakhot 2b:12 uses this formula to draw a conclusion about the evening Shema.
+describe('the phrase dictionary in the reader languages', () => {
+  it('uses the same phrase with or without vowel points and final punctuation', () => {
+    expect(lookupGloss('שְׁמַע מִינָּהּ:', 'en')).toBe('learn from this');
+    expect(lookupGloss('שמע מינה', 'he')).toBe('למד מכאן');
+    expect(lookupGloss('שמע מינה', 'es')).toBe('De aquí se deduce');
+    expect(lookupGloss('שמע מינה', 'fr')).toBe('On en déduit');
+  });
+
+  it('reserves the English word list for English requests', () => {
+    expect(lookupGloss('שעות', 'fr')).toBeNull();
+    expect(lookupGloss('שעות', 'he')).toBeNull();
+  });
+});

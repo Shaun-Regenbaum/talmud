@@ -3,14 +3,19 @@
 // route-slice: registerCommentaryRoutes(app) wires the two endpoints, and
 // fetchCommentaryWorks is re-exported for the other in-file callers.
 
+import { classifyAiUnavailable } from '@corpus/core/llm/ai-status';
 import { type LLMModelId, runLLM } from '@corpus/core/llm/llm';
 import type { Hono } from 'hono';
 import { z } from 'zod';
+import { isYerushalmiTractate } from '../lib/sefref/tractates';
+import { aiUnavailableJson } from './ai-failure';
 import { keyForCommentaryText, keyForCommentaryWorks } from './cache-keys';
 import { kvGetJSONAs } from './kv-json';
 import { getSefariaSegmentsCached } from './source-cache';
-import { classifyError, recordTelemetry } from './telemetry';
+import { correctCommentaryWorks } from './source-corrections';
+import { recordTelemetry } from './telemetry';
 import type { Bindings } from './types';
+import { getYerushalmiPageCached, yerushalmiCommentaryWorks } from './yerushalmi-source';
 
 interface CommentaryComment {
   anchorRef: string; // e.g. "Berakhot 5a:3" or "Berakhot 5a:3:1-4"
@@ -64,6 +69,11 @@ export async function fetchCommentaryWorks(
   | { error: string; permanent?: boolean }
 > {
   const cache = env.CACHE;
+  // A Yerushalmi page lists its two printed commentaries, read from the saved page.
+  if (isYerushalmiTractate(tractate)) {
+    const y = await getYerushalmiPageCached(cache, tractate, page);
+    return y ? yerushalmiCommentaryWorks(y, tractate) : { error: 'Yerushalmi page unavailable' };
+  }
   const cacheKey = keyForCommentaryWorks(tractate, page);
   if (cache && !bypassCache) {
     const hit = await kvGetJSONAs<{
@@ -182,6 +192,43 @@ const COMMENTARY_TX_SYSTEM =
   'Match the register of standard academic Talmud editions (Soncino / Koren-Steinsaltz). Preserve technical terminology where standard ("Mishnah", "Gemara", "Tanna"). ' +
   'The commentary glosses a specific passage of the daf — use the provided source segment to anchor pronouns and references, but translate the commentary (not the source).';
 
+/** Longest commentary text accepted for translation. The longest single
+ *  comments on a daf run to a few thousand characters. */
+const COMMENTARY_TX_MAX_CHARS = 12_000;
+
+/** A translation is prose. Any markup in it came from the model (or from text
+ *  fed to the model), never from us, so it is removed before the translation is
+ *  saved or sent. */
+export function plainTranslation(text: string): string {
+  return text
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** The Hebrew text of the comment `sourceRef` names, from this daf's own
+ *  commentary list (cached per daf), or null when the list has no such comment
+ *  or could not be read. */
+async function ownCommentaryText(
+  env: Bindings,
+  tractate: string,
+  page: string,
+  sourceRef: string,
+): Promise<string | null> {
+  try {
+    const result = await fetchCommentaryWorks(env, tractate, page);
+    if ('error' in result) return null;
+    for (const work of result.works) {
+      const hit = work.comments.find((cm) => cm.sourceRef === sourceRef && cm.textHe.trim());
+      if (hit) return hit.textHe;
+    }
+  } catch (err) {
+    console.warn('[commentary-translate] own-text lookup failed:', err);
+  }
+  return null;
+}
+
 /** Register the commentary routes on the worker app. */
 export function registerCommentaryRoutes(app: Hono<{ Bindings: Bindings }>): void {
   app.get('/api/commentaries/:tractate/:page', async (c) => {
@@ -190,7 +237,12 @@ export function registerCommentaryRoutes(app: Hono<{ Bindings: Bindings }>): voi
     const bypassCache = c.req.query('refresh') === '1';
     const result = await fetchCommentaryWorks(c.env, tractate, page, bypassCache);
     if ('error' in result) return c.json(result, 502);
-    return c.json({ ...result, _cached: !bypassCache });
+    // Typo fixes apply to what is sent, never to what is cached.
+    return c.json({
+      ...result,
+      works: correctCommentaryWorks(result.works),
+      _cached: !bypassCache,
+    });
   });
 
   app.post('/api/commentary-translate', async (c) => {
@@ -205,16 +257,34 @@ export function registerCommentaryRoutes(app: Hono<{ Bindings: Bindings }>): voi
     const textHe = (body.textHe ?? '').trim();
     if (!sourceRef || !textHe) return c.json({ error: 'Missing sourceRef or textHe' }, 400);
 
+    if (textHe.length > COMMENTARY_TX_MAX_CHARS) {
+      return c.json({ error: `textHe is too long (max ${COMMENTARY_TX_MAX_CHARS} chars)` }, 413);
+    }
+
     const cache = c.env.CACHE;
     const cacheKey = keyForCommentaryText(sourceRef);
     const t0 = Date.now();
     if (cache) {
       const cached = await cache.get(cacheKey);
       if (cached !== null) {
-        return c.json({ translation: cached, cached: true });
+        // Plain text on the way out too, for anything saved before the
+        // write-side strip below existed.
+        return c.json({ translation: plainTranslation(cached), cached: true });
       }
     }
     if (!c.env.AI) return c.json({ error: 'AI binding not available' }, 503);
+
+    // The saved translation is filed under `sourceRef` and then served to every
+    // reader who opens that comment. So what gets translated and saved must be
+    // the comment that ref really names, not whatever text the caller sent with
+    // it: look the comment up in this daf's own commentary list. If it is not
+    // there, the caller still gets a translation of their text, but it is not
+    // saved for anyone else.
+    const ownText =
+      body.tractate && body.page
+        ? await ownCommentaryText(c.env, body.tractate, body.page, sourceRef)
+        : null;
+    const sourceText = ownText ?? textHe;
 
     // Pull the matching daf segment as bilingual anchor context.
     let segHe = '';
@@ -228,7 +298,7 @@ export function registerCommentaryRoutes(app: Hono<{ Bindings: Bindings }>): voi
     }
 
     // Strip HTML from the commentary text (Sefaria sometimes embeds <b>/<i>).
-    const cleanHe = textHe
+    const cleanHe = sourceText
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -248,7 +318,7 @@ export function registerCommentaryRoutes(app: Hono<{ Bindings: Bindings }>): voi
       { id: '@cf/google/gemma-4-26b-a4b-it', label: 'gemma-4-26b' },
     ];
 
-    const attempts: string[] = [];
+    let lastErr: unknown = null;
     for (const m of models) {
       try {
         const r = await runLLM(c.env, {
@@ -266,12 +336,9 @@ export function registerCommentaryRoutes(app: Hono<{ Bindings: Bindings }>): voi
             ...(body.tractate && body.page ? { tractate: body.tractate, page: body.page } : {}),
           },
         });
-        const translation = r.content.trim().replace(/^["']|["']$/g, '');
-        if (!translation) {
-          attempts.push(`${m.label}: empty`);
-          continue;
-        }
-        if (cache) {
+        const translation = plainTranslation(r.content).replace(/^["']|["']$/g, '');
+        if (!translation) continue;
+        if (cache && ownText !== null) {
           await cache.put(cacheKey, translation, { expirationTtl: 60 * 60 * 24 * 365 });
         }
         recordTelemetry(c, {
@@ -285,9 +352,11 @@ export function registerCommentaryRoutes(app: Hono<{ Bindings: Bindings }>): voi
         });
         return c.json({ translation, cached: false, _model: m.label });
       } catch (err) {
-        attempts.push(`${m.label}: ${String(err).slice(0, 200)}`);
+        lastErr = err;
+        console.warn(`[commentary-translate] ${m.label} failed:`, err);
       }
     }
+    const unavailable = classifyAiUnavailable(lastErr) ?? { reason: 'provider' as const };
     recordTelemetry(c, {
       endpoint: 'translate',
       tractate: body.tractate,
@@ -295,8 +364,8 @@ export function registerCommentaryRoutes(app: Hono<{ Bindings: Bindings }>): voi
       cache_hit: false,
       ms: Date.now() - t0,
       ok: false,
-      error_kind: classifyError(attempts.join(' ')),
+      error_kind: unavailable.reason,
     });
-    return c.json({ error: 'All translation models failed', attempts }, 502);
+    return aiUnavailableJson(c, unavailable);
   });
 }

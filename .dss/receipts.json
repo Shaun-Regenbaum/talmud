@@ -2,8 +2,8 @@
   "files": {
     "packages/talmud/src/lib/data/rabbi-duplicates.json": {
       "disposition": "excluded",
-      "reason": "Runtime identity redirect configuration for the personal Talmud reader. Supporting source links are embedded; personal research is retained outside the repository and is not published to company storage.",
-      "sha256": "6eb992d650ce40a8848e34032170b971de0d8fbd6e729d2272f4409fea803e64"
+      "reason": "Application registry correction: join duplicate Assi IDs and align generation with the cited Sefaria record. These shipped configuration files belong in Git; no new research dataset or model results were generated.",
+      "sha256": "c9e4c989dfdd3f076900245f22b087502a00c75c482463522ff80890984a9c76"
     },
     "packages/talmud/src/lib/data/rabbi-family.json": {
       "disposition": "excluded",
@@ -12,8 +12,8 @@
     },
     "packages/talmud/src/lib/data/rabbi-hierarchy.json": {
       "disposition": "excluded",
-      "reason": "Bundled runtime records for the owner\u2019s personal Talmud app. Project instructions keep supporting research in the owner\u2019s results folder and prohibit publishing it to a company research service.",
-      "sha256": "49bcc18900db242725511ae6b0b6c117fb23947c86dc1a4666205554502eef77"
+      "reason": "Application registry correction: join duplicate Assi IDs and align generation with the cited Sefaria record. These shipped configuration files belong in Git; no new research dataset or model results were generated.",
+      "sha256": "6ae2becbc2e851e417bc2153aaa0402efdbf6e168acc466f01a4d9e7b749effb"
     },
     "packages/talmud/src/lib/data/rabbi-orientation.json": {
       "disposition": "excluded",
@@ -22,8 +22,8 @@
     },
     "packages/talmud/src/lib/data/rabbi-places.json": {
       "disposition": "excluded",
-      "reason": "Bundled runtime records for the owner\u2019s personal Talmud app. Project instructions keep supporting research in the owner\u2019s results folder and prohibit publishing it to a company research service.",
-      "sha256": "99c6efed32c0706a6a8f9a8f6a24fbed7e472dac89c29a8a408d74f963440a70"
+      "reason": "Application registry correction: join duplicate Assi IDs and align generation with the cited Sefaria record. These shipped configuration files belong in Git; no new research dataset or model results were generated.",
+      "sha256": "e220a646df79ba04087fbf3ccaeddf1c2efd406299147a4aaf5e547ee714072d"
     },
     "research/sage-network/METHOD.md": {
       "disposition": "excluded",

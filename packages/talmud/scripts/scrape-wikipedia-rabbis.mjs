@@ -190,9 +190,15 @@ async function fetchExtract(title) {
 }
 
 async function translateBio({ hebrewBio, nameHe, nameEn }) {
+  // This route calls a model, so the worker asks for the studio secret. Set
+  // STUDIO_SECRET in the environment to the worker's value (for local dev, the
+  // one in packages/talmud/.dev.vars).
   const res = await fetch(`${URL_BASE}/api/admin/translate-bio`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(process.env.STUDIO_SECRET ? { 'x-studio-secret': process.env.STUDIO_SECRET } : {}),
+    },
     body: JSON.stringify({ hebrewBio, nameHe, nameEn }),
   });
   const text = await res.text();

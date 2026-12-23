@@ -20,10 +20,13 @@
  * as a signal for the unified load bar.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { createSignal } from 'solid-js';
+import { isStagingOnlyId, isStagingOrLocalHost } from '../lib/stagingOnly';
 import { dafViewHas, ensureDafView, isViewDriven } from './dafViewStore';
 import { isAbort, isPausedError } from './enrichmentQueue';
 import { enqueueEnrichmentRun } from './MarkEnrichmentCards';
+import { isSavedOnlyReader } from './readerMode';
 
 export interface PrefetchProgress {
   /** `${tractate}:${page}` this cohort belongs to. */
@@ -167,8 +170,12 @@ export function prefetchDaf(
   tractate: string,
   page: string,
   marks: Record<string, MarkRun | undefined>,
-  opts?: { overview?: boolean; lang?: 'en' | 'he' },
+  opts?: { overview?: boolean; lang?: ContentLang },
 ): void {
+  if (isSavedOnlyReader()) {
+    cancelPrefetch();
+    return;
+  }
   const dafKey = `${tractate}:${page}`;
   const lang = opts?.lang ?? 'en';
   const myGen = ++gen;
@@ -184,6 +191,7 @@ export function prefetchDaf(
     instanceKey: string;
   }
   const tasks: Task[] = [];
+  const hideStagingOnly = !isStagingOrLocalHost(window.location.hostname);
   for (const [markId, enrichmentIds] of Object.entries(SECTION_PREFETCH)) {
     const parsed = marks[markId]?.parsed as { instances?: MarkInstance[] } | undefined;
     const instances = parsed?.instances;
@@ -191,6 +199,9 @@ export function prefetchDaf(
     instances.forEach((inst, idx) => {
       const instanceKey = instanceKeyOf(markId, inst, idx);
       for (const enrichmentId of enrichmentIds) {
+        // Staging-only producers (the Q&A suggested questions) are not warmed
+        // on production; the server would refuse them anyway.
+        if (hideStagingOnly && isStagingOnlyId(enrichmentId)) continue;
         tasks.push({ enrichmentId, instance: inst, instanceKey });
       }
     });
