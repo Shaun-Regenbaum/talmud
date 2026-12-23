@@ -2013,6 +2013,10 @@ const CATALOG = {
   'background.cat.legal-concepts': { en: 'Legal concepts', he: 'מושגים הלכתיים' },
   'background.cat.realia': { en: 'Everyday life', he: 'מציאות' },
   'background.cat.assumed-prior': { en: 'Assumed background', he: 'רקע מוקדם' },
+  'background.keyTitle': { en: 'Start with these', he: 'התחילו מאלה' },
+  'background.moreLegal': { en: 'More legal concepts', he: 'עוד מושגים הלכתיים' },
+  'background.expandAll': { en: 'Expand all', he: 'פתח הכול' },
+  'background.collapseAll': { en: 'Collapse all', he: 'כווץ הכול' },
 
   // — Whole-daf Tidbit (one curated "did you notice…" reading) —
   // — Whole-daf Questions chip —
