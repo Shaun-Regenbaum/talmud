@@ -2,16 +2,21 @@
 // line. Run with the `browse` CLI after building and serving the shape page
 // (see README.md):
 //
-//   browse run measure.mjs -- <out.ndjson> [Tractate ...] [--tabs=4]
+//   browse run measure.mjs -- <out.ndjson> [Tractate ...] [--tabs=4] [origin=<url>]
 //
-// With no tractates it measures every Bavli page (about 5,400).
+// With no tractates it measures every Bavli page (about 5,400). origin is the
+// shape page's address (default http://localhost:5396). It takes no leading
+// dashes: browse keeps an --origin flag for itself.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 
 export default async ({ context, args, log }) => {
   const out = args.find((a) => a.endsWith('.ndjson'));
   const tabs = Number(args.find((a) => a.startsWith('--tabs='))?.slice(7) ?? 4);
-  const origin = args.find((a) => a.startsWith('--origin='))?.slice(9) ?? 'http://localhost:5396';
-  const only = args.filter((a) => !a.startsWith('--') && !a.endsWith('.ndjson'));
+  const origin =
+    args.find((a) => a.startsWith('origin='))?.slice('origin='.length) ?? 'http://localhost:5396';
+  const only = args.filter(
+    (a) => !a.startsWith('--') && !a.startsWith('origin=') && !a.endsWith('.ndjson'),
+  );
   const done = new Set(
     existsSync(out)
       ? readFileSync(out, 'utf8')

@@ -27,8 +27,13 @@ TorahApp" with a link wherever such a page is shown; the plan carries it.
 4. Measure: `browse run scripts/daf-shape/measure.mjs -- shapes.ndjson [Tractate ...] [--tabs=4]`.
    It skips pages already in the file, so it can be re-run after a stop.
 5. Make upload files: `node scripts/daf-shape/to-kv.mjs shapes.ndjson /tmp/daf-shape-kv`.
-6. Upload each file to the talmud CACHE namespace:
+6. Upload each file to the talmud CACHE namespace (the KV lives in the PropheX
+   account, so set `CLOUDFLARE_ACCOUNT_ID` to it):
    `npx wrangler kv bulk put /tmp/daf-shape-kv-00.json --namespace-id <CACHE id from wrangler.toml> --remote`.
+
+A page whose text is not yet on production (a source fix waiting for release)
+is measured against staging: pass staging as the server's upstream in step 3
+and its port as `origin=http://localhost:<port>` in step 4.
 
 When the reader's text preparation (`src/client/prepareDaf.ts`), the daf's
 CSS or its fonts change, bump `DAF_SHAPE_VERSION` in `src/lib/daf-shape.ts`
