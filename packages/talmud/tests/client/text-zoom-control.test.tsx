@@ -30,21 +30,18 @@ describe('TextZoomControl', () => {
     const larger = getByRole('button', { name: 'Larger text' });
     const smaller = getByRole('button', { name: 'Smaller text' });
     expect(getByRole('group', { name: 'Text size' })).toBeTruthy();
-    expect(getByRole('button', { name: 'Text size 100%' })).toBeTruthy();
-    const reset = getByRole('button', { name: 'Reset text size' });
-    expect(reset.hasAttribute('disabled')).toBe(true);
+    expect(getByRole('button', { name: 'Text size 100%, reset to 100%' })).toBeTruthy();
 
     fireEvent.click(larger);
     expect(localStorage.getItem(TEXT_ZOOM_KEY)).toBe('1.1');
     expect(textZoom()).toBe(1.1);
-    expect(getByRole('button', { name: 'Text size 110%' })).toBeTruthy();
-    expect(getByRole('button', { name: 'Reset text size' }).hasAttribute('disabled')).toBe(false);
+    expect(getByRole('button', { name: 'Text size 110%, reset to 100%' })).toBeTruthy();
 
     fireEvent.click(smaller);
     fireEvent.click(smaller);
     expect(textZoom()).toBe(0.9);
 
-    fireEvent.click(getByRole('button', { name: 'Reset text size' }));
+    fireEvent.click(getByRole('button', { name: 'Text size 90%, reset to 100%' }));
     expect(textZoom()).toBe(1);
     expect(localStorage.getItem(TEXT_ZOOM_KEY)).toBe('1');
   });
