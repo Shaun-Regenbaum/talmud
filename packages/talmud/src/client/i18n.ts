@@ -558,7 +558,10 @@ const CATALOG = {
   'header.textSize.larger': { en: 'Larger text', he: 'הגדלת הטקסט' },
   'header.textSize.larger.title': { en: 'Larger text (+)', he: 'הגדלת הטקסט (+)' },
   'header.textSize.reset.title': { en: 'Reset text size (0)', he: 'איפוס גודל הטקסט (0)' },
-  'header.textSize.level': { en: 'Text size {percent}%', he: 'גודל הטקסט {percent}%' },
+  'header.textSize.level': {
+    en: 'Text size {percent}%, reset to 100%',
+    he: 'גודל הטקסט {percent}%, איפוס ל-100%',
+  },
   'header.todaysDaf': { en: "Today's Daf", he: 'הדף היומי' },
   'header.todaysDaf.finding': { en: 'Finding today’s daf…', he: 'מאתר את דף היום…' },
   'header.todaysDaf.title': { en: "Jump to today's Daf Yomi", he: 'מעבר לדף היומי של היום' },

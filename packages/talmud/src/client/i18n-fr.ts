@@ -224,7 +224,7 @@ export const FR: Record<string, string> = {
   'header.textSize.larger': 'Texte plus grand',
   'header.textSize.larger.title': 'Texte plus grand (+)',
   'header.textSize.reset.title': 'Réinitialiser la taille du texte (0)',
-  'header.textSize.level': 'Taille du texte {percent} %',
+  'header.textSize.level': 'Taille du texte {percent} %, réinitialiser à 100 %',
   'header.todaysDaf': 'Daf du jour',
   'header.todaysDaf.finding': 'Recherche du daf du jour…',
   'header.todaysDaf.title': 'Aller au Daf Yomi du jour',
