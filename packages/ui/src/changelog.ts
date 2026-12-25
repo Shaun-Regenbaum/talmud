@@ -23,6 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-25',
     title: 'The columns of the daf no longer run over each other',
     body: 'Since the daf took its lines from the printed page, the Gemara on Berakhot 2a and other pages could start too low and run over Tosafot, most often in Firefox. These pages now draw cleanly, and a page that cannot follow the printed lines uses the earlier layout.',
+    pr: 1044,
   },
   {
     date: '2026-12-23',
