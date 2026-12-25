@@ -20,7 +20,8 @@ import type { Amud, DafTexts } from './types';
 
 type Columns = PrintedPlan['columns'];
 
-/** The smallest a tight line is set, as a share of the column's type. */
+/** A tight line is set smaller, 0.04 at a time, until it is at or below this
+ * share of the column's type (so 0.76 at the least). */
 const MIN_SQUEEZE = 0.78;
 
 /** One line on screen: a run of words side by side, with their data-line. */

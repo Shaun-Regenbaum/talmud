@@ -271,7 +271,7 @@ describe('drawing a page from the print', () => {
     const html = dafHtml({ texts, spacers: withGap, totalHeight }, options, 'a');
     expect(html).toContain('<div class="daf-spacer daf-gap"></div>');
     const vars = dafRootVars(options, 'a', { spacers: withGap, totalHeight });
-    expect(vars['--daf-inner-gap']).toBe(`${120 + options.lineHeight.side / 8}px`);
+    expect(vars['--daf-inner-gap']).toBe(`${120 - options.lineHeight.side / 8}px`);
     expect(vars['--daf-inner-end-width']).toBe(`${((1 - 0.475) / 2) * 100}%`);
     expect(vars['--daf-outer-end-width']).toBeUndefined();
   });
@@ -316,13 +316,19 @@ describe('spacers as drawn', () => {
       expect((4 + 49) * set).toBeGreaterThan(drawn.start + drawn.outer);
     });
 
-  it('ends a pause where the print does', () => {
+  it('starts a pause below the last narrow line and ends it where the print does', () => {
     const paused = { ...spacers, innerGap: 120, innerEnd: 5 * line };
     const drawn = drawnSpacers(paused, line);
-    expect(drawn.start + drawn.inner + (drawn.innerGap ?? 0)).toBeCloseTo(
-      paused.start + paused.inner + 120,
-    );
+    const pauseTop = drawn.start + drawn.inner;
+    expect(pauseTop).toBeGreaterThan((4 + 45) * (Math.round(line * 60) / 60));
+    expect(pauseTop + (drawn.innerGap ?? 0)).toBeCloseTo(paused.start + paused.inner + 120);
     expect(drawn.innerEnd).toBeLessThan(paused.innerEnd);
+  });
+
+  it('widens on time when there is no narrow stretch', () => {
+    const flat = { ...spacers, inner: 0, innerEnd: 5 * line };
+    const drawn = drawnSpacers(flat, line);
+    expect(drawn.start + drawn.innerEnd).toBeLessThan(flat.start + flat.innerEnd);
   });
 });
 

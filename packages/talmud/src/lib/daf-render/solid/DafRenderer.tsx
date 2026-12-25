@@ -60,6 +60,9 @@ if (typeof document !== 'undefined') {
 }
 
 export function DafRenderer(props: DafRendererProps): JSX.Element {
+  // The width has its own memo, so a window resize that leaves the daf's width
+  // alone does not settle and parse the page again.
+  const contentWidth = createMemo(() => props.options?.contentWidth);
   // The print plan, with its line breaks applied to this text. Null when there
   // is no plan, the text no longer has the words the plan was fitted to, or its
   // columns would run over each other: the page is then measured as usual.
@@ -67,7 +70,7 @@ export function DafRenderer(props: DafRendererProps): JSX.Element {
     const plan = props.printed;
     if (!plan) return null;
     const source = { main: props.main, inner: props.inner, outer: props.outer };
-    const width = props.options?.contentWidth ?? plan.width;
+    const width = contentWidth() ?? plan.width;
     const columns = fontsReady()
       ? settlePrinted(plan, source, props.amud ?? 'a', width)
       : plan.columns;

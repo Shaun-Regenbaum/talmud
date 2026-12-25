@@ -279,8 +279,11 @@
 /* Rashi type has no bold cut, so a browser thickens it itself, and Firefox
    makes the letters wider as it does. A stroke thickens them in place, so a
    printed line is the same width in every browser. */
-.daf-root.daf-printed .daf-inner .daf-text :is(.daf-dh, .five, .shastitle7, b, strong),
-.daf-root.daf-printed .daf-outer .daf-text :is(.daf-dh, .five, .shastitle7, b, strong) {
+.daf-root.daf-printed .daf-inner .daf-text :is(.daf-dh, .daf-hadran, .five, .shastitle7, b, strong),
+.daf-root.daf-printed
+  .daf-outer
+  .daf-text
+  :is(.daf-dh, .daf-hadran, .five, .shastitle7, b, strong) {
   font-weight: 400;
   -webkit-text-stroke: 0.04em currentColor;
 }

@@ -97,9 +97,10 @@ export function fitPrinted(
   };
   const scale = { main: 1, side: 1 };
   const trace: FitReport['trace'] = [];
+  // Rounded as the plan saves it: a line fitted at 9.123px can wrap at 9.13px.
   const fontSize = () => ({
-    main: settings.fontSize.main * scale.main,
-    side: settings.fontSize.side * scale.side,
+    main: round(settings.fontSize.main * scale.main),
+    side: round(settings.fontSize.side * scale.side),
   });
   const draw = () => {
     const options = resolveOptions({
@@ -156,10 +157,7 @@ export function fitPrinted(
     width: W,
     options: {
       ...base,
-      fontSize: {
-        main: round(settings.fontSize.main * scale.main),
-        side: round(settings.fontSize.side * scale.side),
-      },
+      fontSize: fontSize(),
     },
     spacers,
     totalHeight,
