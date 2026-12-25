@@ -223,8 +223,6 @@ export const FR: Record<string, string> = {
   'header.textSize.smaller.title': 'Texte plus petit (−)',
   'header.textSize.larger': 'Texte plus grand',
   'header.textSize.larger.title': 'Texte plus grand (+)',
-  'header.textSize.reset': 'Réinitialiser la taille du texte',
-  'header.textSize.reset.short': 'Réinitialiser',
   'header.textSize.reset.title': 'Réinitialiser la taille du texte (0)',
   'header.textSize.level': 'Taille du texte {percent} %',
   'header.todaysDaf': 'Daf du jour',
@@ -2021,7 +2019,7 @@ export const FR: Record<string, string> = {
   'tutorial.nav.body':
     'Choisissez ici un traité et une page, ou cliquez sur {today}. Les boutons de langue changent les menus et les explications.',
   'tutorial.nav.bodyMobile':
-    '{menu}, en haut, ouvre ceci. Choisissez un traité et une page, ou touchez {today}. Les boutons de langue changent les menus et les explications.',
+    '{menu}, en haut, ouvre ceci. Choisissez un traité et une page, ou touchez {today}. Pour changer de langue, ouvrez {more}.',
   'tutorial.finish.title': 'Vous êtes prêt',
   'tutorial.finish.body':
     'Les notes sont écrites par une IA et peuvent se tromper. Si quelque chose semble faux, utilisez « {report} » sous la page. Pour revoir cette visite, ouvrez {more} et choisissez {help}.',
