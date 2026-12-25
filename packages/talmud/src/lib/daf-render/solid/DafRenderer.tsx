@@ -12,6 +12,7 @@ import {
 } from '../core/markup';
 import { type PartialDafOptions, resolveOptions } from '../core/options';
 import { applyPrintedPlan, type PrintedPlan, printedOptions, scaleSpacers } from '../core/printed';
+import { settlePrinted } from '../core/printed-settle';
 import type { Amud } from '../core/types';
 
 import '../styles.css';
@@ -59,17 +60,21 @@ if (typeof document !== 'undefined') {
 }
 
 export function DafRenderer(props: DafRendererProps): JSX.Element {
+  // The width has its own memo, so a window resize that leaves the daf's width
+  // alone does not settle and parse the page again.
+  const contentWidth = createMemo(() => props.options?.contentWidth);
   // The print plan, with its line breaks applied to this text. Null when there
-  // is no plan, or the text no longer has the words the plan was fitted to:
-  // the page is then measured as usual.
+  // is no plan, the text no longer has the words the plan was fitted to, or its
+  // columns would run over each other: the page is then measured as usual.
   const planned = createMemo(() => {
     const plan = props.printed;
     if (!plan) return null;
-    const texts = applyPrintedPlan(plan.columns, {
-      main: props.main,
-      inner: props.inner,
-      outer: props.outer,
-    });
+    const source = { main: props.main, inner: props.inner, outer: props.outer };
+    const width = contentWidth() ?? plan.width;
+    const columns = fontsReady()
+      ? settlePrinted(plan, source, props.amud ?? 'a', width)
+      : plan.columns;
+    const texts = columns && applyPrintedPlan(columns, source);
     return texts ? { plan, texts } : null;
   });
 

@@ -264,7 +264,7 @@
   text-align-last: justify;
 }
 .daf-root.daf-printed .daf-main .daf-text {
-  word-spacing: -0.08em;
+  word-spacing: -0.14em;
 }
 /* Every line is exactly the print's line spacing tall: a smaller (squeezed)
    or bold word must not push its line taller, or the lines below would drift
@@ -274,7 +274,18 @@
 }
 .daf-root.daf-printed .daf-inner .daf-text,
 .daf-root.daf-printed .daf-outer .daf-text {
-  word-spacing: -0.15em;
+  word-spacing: -0.22em;
+}
+/* Rashi type has no bold cut, so a browser thickens it itself, and Firefox
+   makes the letters wider as it does. A stroke thickens them in place, so a
+   printed line is the same width in every browser. */
+.daf-root.daf-printed .daf-inner .daf-text :is(.daf-dh, .daf-hadran, .five, .shastitle7, b, strong),
+.daf-root.daf-printed
+  .daf-outer
+  .daf-text
+  :is(.daf-dh, .daf-hadran, .five, .shastitle7, b, strong) {
+  font-weight: 400;
+  -webkit-text-stroke: 0.04em currentColor;
 }
 /* A Gemara line the print sets short (a chapter's end, the column's last
    line) is centered, not stretched edge to edge (core/printed.ts). */
@@ -314,6 +325,11 @@
   line-height: var(--daf-incipit-height, 1.1);
   font-size: calc(0.62 * var(--daf-incipit-height, 4.8em));
   margin: 0;
+}
+/* Pages saved before core/printed.ts removed it can hold a second, wordless
+   box after the opening word, which would push the Gemara down by its height. */
+.daf-root.daf-printed .daf-main .daf-text .gdropcap:not(.daf-word):not(:has(.daf-word)) {
+  display: contents;
 }
 .daf-root .daf-text .shastitle7 {
   font-weight: bold;

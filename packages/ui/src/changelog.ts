@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-25',
+    title: 'The columns of the daf no longer run over each other',
+    body: 'Since the daf took its lines from the printed page, the Gemara on Berakhot 2a and other pages could start too low and run over Tosafot, most often in Firefox. The reader now checks for this before it shows a page. A page that cannot follow the printed lines uses the earlier layout.',
+    pr: 1044,
+  },
+  {
+    date: '2026-12-25',
     title: 'A simpler bar at the top of the page',
     body: 'On talmud.dev the top bar no longer repeats the page you are on, and the keyboard tips and Inspect are now under More. Click the text size percentage to reset it. On a phone the menu takes two rows instead of four, and the language buttons are under More. On tanach.dev the bar no longer repeats the book and chapter.',
   },

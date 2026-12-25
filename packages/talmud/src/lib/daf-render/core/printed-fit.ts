@@ -1,8 +1,8 @@
 /**
  * Fits a page's print plan in a real browser (scripts/daf-shape and
- * scripts/daf-bench; the reader only draws saved plans). It picks the largest
- * type at which the printed lines fit our columns, then sets the few lines
- * that still wrap a little smaller, as a compositor squeezes a tight line.
+ * scripts/daf-bench; the reader only settles saved plans, printed-settle.ts).
+ * It picks the largest type at which the printed lines fit our columns, then
+ * squeezes the few lines that still wrap.
  */
 import { dafHtml } from './markup';
 import { resolveOptions } from './options';
@@ -19,6 +19,7 @@ import {
   type PrintedPlan,
   printedSpacing,
 } from './printed';
+import { overlappingLines, squeezeLines, wrappedLines } from './printed-settle';
 import type { Amud, DafTexts } from './types';
 
 /** The least share of words that must match, both ways, in every column. */
@@ -44,7 +45,7 @@ export interface FitReport {
   trace: [string, number, number][];
 }
 
-/** The page's printed-column shape as our columns, or null when the print cannot be matched. */
+/** The page's printed-column shape as our columns, or null when the print cannot be matched or drawn cleanly. */
 export function fitPrinted(
   host: HTMLElement,
   page: PrintedPage,
@@ -96,14 +97,16 @@ export function fitPrinted(
   };
   const scale = { main: 1, side: 1 };
   const trace: FitReport['trace'] = [];
+  // Rounded as the plan saves it: a line fitted at 9.123px can wrap at 9.13px.
+  const fontSize = () => ({
+    main: round(settings.fontSize.main * scale.main),
+    side: round(settings.fontSize.side * scale.side),
+  });
   const draw = () => {
     const options = resolveOptions({
       contentWidth: W,
       ...base,
-      fontSize: {
-        main: settings.fontSize.main * scale.main,
-        side: settings.fontSize.side * scale.side,
-      },
+      fontSize: fontSize(),
     });
     const drawn = applyPrintedPlan(columns, texts) ?? texts;
     host.innerHTML = dafHtml({ texts: drawn, spacers, totalHeight }, options, amud);
@@ -141,42 +144,20 @@ export function fitPrinted(
     root = draw();
   }
 
-  // Lines that still wrap: set their words smaller, a step at a time. A line
-  // that wraps even at the smallest step is left at full size.
-  const setSize = (col: Column, line: number, size: number | undefined) => {
-    for (const w of root.querySelectorAll<HTMLElement>(
-      `.daf-${col} .daf-word[data-line="${line}"]`,
-    ))
-      w.style.fontSize = size ? `${size}em` : '';
-  };
+  const squeezed = squeezeLines(root, columns);
   for (const col of COLUMNS) {
     const column = columns[col];
-    if (!column) continue;
-    const squeeze: Record<number, number> = {};
-    for (let step = 0; step < 6; step++) {
-      const todo = wrappedLines(root, col).filter((line) => (squeeze[line] ?? 1) > 0.78);
-      if (!todo.length) break;
-      for (const line of todo) {
-        squeeze[line] = round((squeeze[line] ?? 1) - 0.04);
-        setSize(col, line, squeeze[line]);
-      }
-    }
-    for (const line of wrappedLines(root, col)) {
-      if (squeeze[line] === undefined) continue;
-      delete squeeze[line];
-      setSize(col, line, undefined);
-    }
-    if (Object.keys(squeeze).length) column.squeeze = squeeze;
+    if (column && squeezed[col]) column.squeeze = squeezed[col];
   }
+  // Some pages cannot hold the print's lines (a chapter opening whose large
+  // first word we set differently): their columns would run over each other.
+  if (overlappingLines(root, fontSize()) > 0) return null;
 
   const plan: PrintedPlan = {
     width: W,
     options: {
       ...base,
-      fontSize: {
-        main: round(settings.fontSize.main * scale.main),
-        side: round(settings.fontSize.side * scale.side),
-      },
+      fontSize: fontSize(),
     },
     spacers,
     totalHeight,
@@ -196,33 +177,3 @@ export function fitPrinted(
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
-
-/** Our lines on screen: each a run of words sharing a top, with their data-line. */
-export function screenLines(
-  root: Element,
-  col: Column,
-): { top: number; lines: number[]; words: string[] }[] {
-  const rows: { top: number; lines: number[]; words: string[] }[] = [];
-  for (const w of root.querySelectorAll<HTMLElement>(`.daf-${col} .daf-text .daf-word`)) {
-    const r = w.getBoundingClientRect();
-    if (!r.width) continue;
-    const line = Number(w.dataset.line ?? -1);
-    const row = rows.find((x) => Math.abs(x.top - r.top) < 4);
-    if (row) {
-      row.lines.push(line);
-      row.words.push(w.textContent ?? '');
-    } else rows.push({ top: r.top, lines: [line], words: [w.textContent ?? ''] });
-  }
-  return rows.sort((a, b) => a.top - b.top);
-}
-
-/** The printed lines (by data-line) that our layout breaks onto a second line. */
-export function wrappedLines(root: Element, col: Column): number[] {
-  const rows = screenLines(root, col);
-  const out = new Set<number>();
-  for (let k = 1; k < rows.length; k++) {
-    const first = rows[k].lines[0];
-    if (first >= 0 && rows[k - 1].lines.includes(first)) out.add(first);
-  }
-  return [...out];
-}

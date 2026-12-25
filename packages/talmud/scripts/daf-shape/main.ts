@@ -16,9 +16,21 @@ import '../../src/lib/daf-render/styles.css';
 import type { ReaderDaf } from '../../src/client/dafCommentary';
 import { prepareDafTexts } from '../../src/client/prepareDaf';
 import { layoutWithImages } from '../../src/lib/daf-render/core/layout-images';
+import { dafHtml } from '../../src/lib/daf-render/core/markup';
 import { resolveOptions } from '../../src/lib/daf-render/core/options';
-import { applyPrintedPlan, type PrintedPage } from '../../src/lib/daf-render/core/printed';
+import {
+  applyPrintedPlan,
+  type Column,
+  type PrintedPage,
+  printedOptions,
+  scaleSpacers,
+} from '../../src/lib/daf-render/core/printed';
 import { fitPrinted } from '../../src/lib/daf-render/core/printed-fit';
+import {
+  overlappingLines,
+  squeezeLines,
+  wrappedLines,
+} from '../../src/lib/daf-render/core/printed-settle';
 import {
   DAF_SHAPE_MAIN_WIDTH,
   DAF_SHAPE_VERSION,
@@ -123,8 +135,63 @@ async function measureOne(
   };
 }
 
+interface CheckedShape {
+  tractate: string;
+  page: string;
+  /** Printed lines that wrap onto a second line, per column. */
+  wraps: Record<Column, number[]>;
+  /** Lines of two columns drawn over each other in the plan as saved. */
+  before: number;
+  /** The same once settled; the reader measures a page that still has any. */
+  overlaps: number;
+  /** Boxes drawn for a tractate's opening word; more than one is a fault. */
+  openings: number;
+}
+
+/**
+ * Draws a saved page as the reader does, in whatever browser this is, and
+ * reports lines that wrap and columns that run over each other. A plan is
+ * fitted in one browser, and each browser rounds line heights its own way.
+ */
+function checkOne(saved: SavedDafShape, width: number): CheckedShape {
+  const { tractate, page, printed: plan } = saved;
+  if (!plan) throw new Error('not laid out from the print');
+  const f = width / plan.width;
+  const options = resolveOptions(printedOptions(plan, width));
+  const host = fitHost();
+  host.style.width = `${width}px`;
+  host.innerHTML = dafHtml(
+    {
+      texts: saved.shape.texts,
+      spacers: scaleSpacers(plan.spacers, f, plan.options.lineHeight.side),
+      totalHeight: plan.totalHeight * f,
+    },
+    options,
+    page.endsWith('b') ? 'b' : 'a',
+  );
+  const root = host.querySelector('.daf-root') as Element;
+  const before = overlappingLines(root, options.fontSize);
+  squeezeLines(root, plan.columns);
+  const overlaps = overlappingLines(root, options.fontSize);
+  return {
+    tractate,
+    page,
+    wraps: {
+      main: wrappedLines(root, 'main'),
+      inner: wrappedLines(root, 'inner'),
+      outer: wrappedLines(root, 'outer'),
+    },
+    before,
+    overlaps,
+    openings: [...root.querySelectorAll('.gdropcap')].filter(
+      (el) => el.getBoundingClientRect().height > 0,
+    ).length,
+  };
+}
+
 declare global {
   interface Window {
+    checkDafShapes: (shapes: SavedDafShape[], width: number) => Promise<CheckedShape[]>;
     dafShapePages: () => { tractate: string; page: string }[];
     measureDafShapes: (pages: { tractate: string; page: string }[]) => Promise<unknown[]>;
   }
@@ -136,9 +203,18 @@ window.dafShapePages = () =>
     [...iterAmudim(t.value)].map((page) => ({ tractate: t.value, page })),
   );
 
-window.measureDafShapes = async (pages) => {
-  await Promise.all(fonts.map((f) => document.fonts.load(f)));
+const loadFonts = async () => {
+  await Promise.all(fonts.map((f) => document.fonts.load(f, 'אבג')));
   await document.fonts.ready;
+};
+
+window.checkDafShapes = async (shapes, width) => {
+  await loadFonts();
+  return shapes.map((s) => checkOne(s, width));
+};
+
+window.measureDafShapes = async (pages) => {
+  await loadFonts();
   const out: unknown[] = [];
   for (const { tractate, page } of pages) {
     try {

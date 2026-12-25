@@ -426,6 +426,47 @@ export function scaleSpacers(
   return out as unknown as LayoutResult['spacers'];
 }
 
+/**
+ * The spacers as drawn. A stretch of n lines is exactly n lines tall, and
+ * browsers round line heights differently (Firefox to 60ths of a pixel, the
+ * others to 64ths), so a line could overlap the next stretch by a hair and be
+ * set at its width. Each step therefore moves an eighth of a line: later where
+ * a column narrows or pauses, earlier where it widens.
+ */
+export function drawnSpacers(
+  s: LayoutResult['spacers'],
+  sideLineHeight: number,
+): LayoutResult['spacers'] {
+  const slack = sideLineHeight / 8;
+  const start = s.start > 0 ? s.start + slack : s.start;
+  const late = start - s.start;
+  const column = (narrow: number, gap: number | undefined, end: number) => {
+    // The pause starts late, below the last narrow line, and ends where it
+    // did; a stretch after it starts there.
+    if (gap)
+      return {
+        narrow: narrow + slack - late,
+        gap: gap - slack,
+        end: Math.max(0, end - slack),
+      };
+    const early = late + slack;
+    if (narrow > 0) return { narrow: Math.max(0, narrow - early), gap, end };
+    return { narrow, gap, end: Math.max(0, end - early) };
+  };
+  const inner = column(s.inner, s.innerGap, s.innerEnd);
+  const outer = column(s.outer, s.outerGap, s.outerEnd);
+  return {
+    ...s,
+    start,
+    inner: inner.narrow,
+    outer: outer.narrow,
+    innerGap: inner.gap,
+    outerGap: outer.gap,
+    innerEnd: inner.end,
+    outerEnd: outer.end,
+  };
+}
+
 /** One column's printed lines, as saved: where they end, and which are set smaller to fit. */
 export interface PrintedColumn {
   /** How many words (.daf-word) the column had when fitted. */
@@ -486,6 +527,11 @@ export function applyPrintedLines(html: string, column: PrintedColumn): string |
       block.className = k === column.catchword ? 'daf-pl-short daf-pl-catchword' : 'daf-pl-short';
       block.appendChild(content);
       range.insertNode(block);
+      // Taking the opening word out splits its box in two. The half left
+      // behind holds no words but would still be drawn at full height.
+      const rest = block.nextElementSibling;
+      if (rest?.matches('.gdropcap:not(.daf-word)') && !rest.querySelector('.daf-word'))
+        rest.replaceWith(...rest.childNodes);
     }
   }
   return doc.body.innerHTML;

@@ -1,6 +1,7 @@
 import { mergedClasses } from './columns';
 import type { LayoutResult } from './layout';
 import type { DafOptions } from './options';
+import { drawnSpacers } from './printed';
 import type { Amud, DafTexts } from './types';
 
 /**
@@ -28,7 +29,10 @@ export function dafRootVars(
   const halfwayPercent = opts.halfway * 100;
   const remainderPercent = 100 - sidePercent;
   const amudB = amud === 'b';
-  const spacers = shape?.spacers;
+  const spacers =
+    shape && isPrinted(shape.spacers)
+      ? drawnSpacers(shape.spacers, opts.lineHeight.side)
+      : shape?.spacers;
 
   const vars: Record<string, string> = {
     '--daf-content-width': `${opts.contentWidth}px`,
