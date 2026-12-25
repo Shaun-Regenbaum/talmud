@@ -217,10 +217,8 @@ export const ES: Record<string, string> = {
   'header.textSize.smaller.title': 'Reducir la letra (−)',
   'header.textSize.larger': 'Letra más grande',
   'header.textSize.larger.title': 'Ampliar la letra (+)',
-  'header.textSize.reset': 'Restablecer el tamaño de letra',
-  'header.textSize.reset.short': 'Restablecer',
   'header.textSize.reset.title': 'Restablecer el tamaño de letra (0)',
-  'header.textSize.level': 'Tamaño de letra: {percent} %',
+  'header.textSize.level': 'Tamaño de letra: {percent} %, restablecer al 100 %',
   'header.todaysDaf': 'Daf de hoy',
   'header.todaysDaf.finding': 'Buscando el daf de hoy…',
   'header.todaysDaf.title': 'Ir al Daf Yomí de hoy',
@@ -1991,7 +1989,7 @@ export const ES: Record<string, string> = {
   'tutorial.nav.body':
     'Elige aquí un tratado y una página, o pulsa {today}. Los botones de idioma cambian los menús y las explicaciones.',
   'tutorial.nav.bodyMobile':
-    '{menu}, arriba, abre esto. Elige un tratado y una página, o toca {today}. Los botones de idioma cambian los menús y las explicaciones.',
+    '{menu}, arriba, abre esto. Elige un tratado y una página, o toca {today}. Para cambiar de idioma, abre {more}.',
   'tutorial.finish.title': 'Ya puedes empezar',
   'tutorial.finish.body':
     'Las notas las escribe una IA y pueden tener errores. Si algo no cuadra, usa «{report}» debajo de la página. Para repetir este recorrido, abre {more} y elige {help}.',

@@ -13,14 +13,6 @@
   font: 500 13px / 1.4 var(--font-ui);
   overflow: hidden;
 }
-.text-zoom-label {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 10px;
-  color: var(--muted);
-  border-inline-end: 1px solid var(--line);
-  user-select: none;
-}
 .text-zoom button {
   border: 0;
   border-inline-start: 1px solid var(--line);
@@ -30,7 +22,7 @@
   font: inherit;
   cursor: pointer;
 }
-.text-zoom .text-zoom-label + button {
+.text-zoom button:first-child {
   border-inline-start: 0;
 }
 .text-zoom button:hover:not(:disabled) {
@@ -50,8 +42,38 @@
 .text-zoom-a-large {
   font-size: 16px;
 }
-.text-zoom-reset {
+.text-zoom .text-zoom-level.is-changed {
   color: var(--accent);
+}
+.reader-menu-hint {
+  margin: 4px 0 0;
+  padding: 8px 6px 2px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font: 400 12px / 1.5 var(--font-ui);
+}
+.daf-page > .ui-reader-header > .ui-select {
+  width: 210px;
+}
+/* Phone menu: tractate and page on one row, the buttons on the next. The
+   pinned bar above already names the page, so the title is for screen readers. */
+@media (max-width: 767px) {
+  .daf-page > .ui-reader-header > .ui-reader-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .daf-page > .ui-reader-header > .ui-select {
+    flex: 1 1 50%;
+    width: auto;
+  }
+  .daf-page > .ui-reader-header > .ui-reader-utilities {
+    order: 5;
+  }
 }
 .reader-shelf-close {
   min-width: 44px;

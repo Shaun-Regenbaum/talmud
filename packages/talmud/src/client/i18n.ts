@@ -557,10 +557,11 @@ const CATALOG = {
   'header.textSize.smaller.title': { en: 'Smaller text (−)', he: 'הקטנת הטקסט (−)' },
   'header.textSize.larger': { en: 'Larger text', he: 'הגדלת הטקסט' },
   'header.textSize.larger.title': { en: 'Larger text (+)', he: 'הגדלת הטקסט (+)' },
-  'header.textSize.reset': { en: 'Reset text size', he: 'איפוס גודל הטקסט' },
-  'header.textSize.reset.short': { en: 'Reset', he: 'איפוס' },
   'header.textSize.reset.title': { en: 'Reset text size (0)', he: 'איפוס גודל הטקסט (0)' },
-  'header.textSize.level': { en: 'Text size {percent}%', he: 'גודל הטקסט {percent}%' },
+  'header.textSize.level': {
+    en: 'Text size {percent}%, reset to 100%',
+    he: 'גודל הטקסט {percent}%, איפוס ל-100%',
+  },
   'header.todaysDaf': { en: "Today's Daf", he: 'הדף היומי' },
   'header.todaysDaf.finding': { en: 'Finding today’s daf…', he: 'מאתר את דף היום…' },
   'header.todaysDaf.title': { en: "Jump to today's Daf Yomi", he: 'מעבר לדף היומי של היום' },
@@ -3727,8 +3728,8 @@ const CATALOG = {
     he: 'כאן בוחרים מסכת ודף, או לוחצים על "{today}". כפתורי השפה משנים את התפריטים ואת ההסברים.',
   },
   'tutorial.nav.bodyMobile': {
-    en: '{menu}, at the top, opens this. Choose a tractate and a page, or tap {today}. The language buttons change the menus and the explanations.',
-    he: '"{menu}", בראש הדף, פותח את זה. בוחרים מסכת ודף, או מקישים על "{today}". כפתורי השפה משנים את התפריטים ואת ההסברים.',
+    en: '{menu}, at the top, opens this. Choose a tractate and a page, or tap {today}. To change the language, open {more}.',
+    he: '"{menu}", בראש הדף, פותח את זה. בוחרים מסכת ודף, או מקישים על "{today}". כדי להחליף שפה, פותחים את "{more}".',
   },
   'tutorial.finish.title': { en: 'You are ready', he: 'אתם מוכנים' },
   'tutorial.finish.body': {

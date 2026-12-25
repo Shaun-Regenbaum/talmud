@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pr: 1044,
   },
   {
+    date: '2026-12-25',
+    title: 'A simpler bar at the top of the page',
+    body: 'On talmud.dev the top bar no longer repeats the page you are on, and the keyboard tips and Inspect are now under More. Click the text size percentage to reset it. On a phone the menu takes two rows instead of four, and the language buttons are under More. On tanach.dev the bar no longer repeats the book and chapter.',
+  },
+  {
     date: '2026-12-23',
     title: 'New notes put the Hebrew first more often',
     body: 'Some notes on talmud.dev still read "permanent knots (קשר של קיימא)" instead of "קשר של קיימא (permanent knots)". New notes are now checked for this once, before they are saved, in English, French and Spanish.',

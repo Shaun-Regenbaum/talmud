@@ -10,7 +10,7 @@ import {
   zoomOut,
 } from './textZoom';
 
-/** Desktop text-size control: smaller, current size (click to reset), larger, and reset. */
+/** Desktop text-size control: smaller, current size (click to reset), larger. */
 export function TextZoomControl() {
   const atMin = () => textZoom() <= TEXT_ZOOM_MIN;
   const atMax = () => textZoom() >= TEXT_ZOOM_MAX;
@@ -20,7 +20,6 @@ export function TextZoomControl() {
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset brings UA margin/min-inline-size that changes the segmented layout; div+role="group" carries the same semantics
     <div class="text-zoom" role="group" aria-label={t('header.textSize')} data-testid="text-zoom">
-      <span class="text-zoom-label">{t('header.textSize')}</span>
       <button
         type="button"
         aria-label={t('header.textSize.smaller')}
@@ -36,7 +35,7 @@ export function TextZoomControl() {
       </button>
       <button
         type="button"
-        class="text-zoom-level"
+        class={['text-zoom-level', { 'is-changed': !atDefault() }]}
         aria-label={t('header.textSize.level', { percent: percent() })}
         title={t('header.textSize.reset.title')}
         aria-keyshortcuts="0"
@@ -56,16 +55,6 @@ export function TextZoomControl() {
           A
         </span>
         +
-      </button>
-      <button
-        type="button"
-        class="text-zoom-reset"
-        aria-label={t('header.textSize.reset')}
-        title={t('header.textSize.reset.title')}
-        disabled={atDefault()}
-        onClick={() => resetTextZoom()}
-      >
-        {t('header.textSize.reset.short')}
       </button>
     </div>
   );

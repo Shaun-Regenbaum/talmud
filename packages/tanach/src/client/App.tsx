@@ -1445,11 +1445,6 @@ export function App(props: AppProps = {}): JSX.Element {
       />
       <ReaderHeader
         title={t('title', loc().lang)}
-        hint={
-          loc().lang === 'he'
-            ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}`
-            : `${loc().book} ${loc().chapter}`
-        }
         utilities={
           <>
             <ToolbarMenu label={t('more', loc().lang)}>

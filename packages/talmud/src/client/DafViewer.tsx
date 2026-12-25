@@ -4150,7 +4150,31 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
         collapsed={isMobile() && !headerOpen()}
         utilities={
           <>
+            <Show when={!isMobile()}>
+              <TextZoomControl />
+            </Show>
+            {/* Mobile-only "Layers" entry point. The mark toggles live in the
+              desktop dev shelf (hidden on phones), so this opens a dedicated
+              sheet with just the annotation layers. */}
+            <Show when={isMobile()}>
+              <Button
+                type="button"
+                active={layersOpen()}
+                onClick={() => setLayersOpen((v) => !v)}
+                title={t('mobile.layers.title')}
+              >
+                {t('mobile.layers')}
+              </Button>
+            </Show>
             <ToolbarMenu label={t('header.more')}>
+              <Show when={isMobile()}>
+                <LangToggle
+                  lang={uiLang()}
+                  languages={UI_LANGS}
+                  onChange={setLang}
+                  data-tour="lang"
+                />
+              </Show>
               <Button
                 type="button"
                 onClick={() => {
@@ -4189,6 +4213,23 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
               <a class="ui-button" href={pageWithDafHref('data', tractate(), page())}>
                 {t('header.data')}
               </a>
+              {/* Dev tooling is desktop-only — the panels assume a wide viewport
+                and aren't useful on a phone, so the button is hidden on mobile. */}
+              <Show when={!isMobile()}>
+                <Button
+                  type="button"
+                  active={devOpen()}
+                  onClick={(e) => {
+                    const v = !devOpen();
+                    setDevOpen(v);
+                    setDevModeActive(v);
+                    e.currentTarget.closest('details')?.removeAttribute('open');
+                  }}
+                  title={t('header.dev.title')}
+                >
+                  {t('header.dev')}
+                </Button>
+              </Show>
               <label>
                 <input
                   type="checkbox"
@@ -4200,49 +4241,26 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
                 />{' '}
                 {t('study.allow')}
               </label>
+              <Show when={!isMobile()}>
+                <p class="reader-menu-hint">{t('header.nav.hint')}</p>
+              </Show>
             </ToolbarMenu>
-            {/* Dev tooling is desktop-only — the panels assume a wide viewport
-              and aren't useful on a phone, so the button is hidden on mobile. */}
             <Show when={!isMobile()}>
-              <Button
-                type="button"
-                active={devOpen()}
-                onClick={() => {
-                  const v = !devOpen();
-                  setDevOpen(v);
-                  setDevModeActive(v);
-                }}
-                title={t('header.dev.title')}
-              >
-                {t('header.dev')}
-              </Button>
+              <LangToggle
+                lang={uiLang()}
+                languages={UI_LANGS}
+                onChange={setLang}
+                data-tour="lang"
+              />
             </Show>
-            {/* Mobile-only "Layers" entry point. The mark toggles live in the
-              desktop dev shelf (hidden on phones), so this opens a dedicated
-              sheet with just the annotation layers. */}
-            <Show when={isMobile()}>
-              <Button
-                type="button"
-                active={layersOpen()}
-                onClick={() => setLayersOpen((v) => !v)}
-                title={t('mobile.layers.title')}
-              >
-                {t('mobile.layers')}
-              </Button>
-            </Show>
-            <LangToggle lang={uiLang()} languages={UI_LANGS} onChange={setLang} data-tour="lang" />
           </>
         }
         hint={
-          <>
-            {lang() === 'he' ? dafRefHe(tractate(), page()) : `${tractate()} ${page()}`}
-            {currentPerek()
-              ? ` · ${t('header.perek')} ${currentPerek()?.n}${
-                  lang() === 'he' ? ` ${currentPerek()?.he}` : ''
-                }`
-              : ''}{' '}
-            · {t('header.nav.hint')}
-          </>
+          !isMobile() && currentPerek()
+            ? `${t('header.perek')} ${currentPerek()?.n}${
+                lang() === 'he' ? ` ${currentPerek()?.he}` : ''
+              }`
+            : undefined
         }
       >
         <Select
@@ -4335,10 +4353,6 @@ export default function DafViewer(props: DafViewerProps = {}): JSX.Element {
             {pageAmud()}
           </button>
         </PageNavigation>
-
-        <Show when={!isMobile()}>
-          <TextZoomControl />
-        </Show>
 
         <Button
           type="button"
