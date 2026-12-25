@@ -426,6 +426,32 @@ export function scaleSpacers(
   return out as unknown as LayoutResult['spacers'];
 }
 
+/**
+ * The spacers as drawn. A stretch of n lines is exactly n lines tall, and
+ * browsers round line heights differently (Firefox to 60ths of a pixel, the
+ * others to 64ths), so a line could overlap the next stretch by a hair and be
+ * set at its width. Each step therefore moves an eighth of a line toward the
+ * narrow side's lines: later where a column narrows, earlier where it widens.
+ */
+export function drawnSpacers(
+  s: LayoutResult['spacers'],
+  sideLineHeight: number,
+): LayoutResult['spacers'] {
+  const slack = sideLineHeight / 8;
+  const less = (height: number, by: number) => (height > 0 ? Math.max(0, height - by) : height);
+  return {
+    ...s,
+    start: s.start > 0 ? s.start + slack : s.start,
+    inner: less(s.inner, 2 * slack),
+    outer: less(s.outer, 2 * slack),
+    // A pause ends where it did; a stretch after it starts there.
+    innerGap: s.innerGap ? s.innerGap + slack : s.innerGap,
+    outerGap: s.outerGap ? s.outerGap + slack : s.outerGap,
+    innerEnd: s.innerGap ? less(s.innerEnd, slack) : s.innerEnd,
+    outerEnd: s.outerGap ? less(s.outerEnd, slack) : s.outerEnd,
+  };
+}
+
 /** One column's printed lines, as saved: where they end, and which are set smaller to fit. */
 export interface PrintedColumn {
   /** How many words (.daf-word) the column had when fitted. */
@@ -486,6 +512,11 @@ export function applyPrintedLines(html: string, column: PrintedColumn): string |
       block.className = k === column.catchword ? 'daf-pl-short daf-pl-catchword' : 'daf-pl-short';
       block.appendChild(content);
       range.insertNode(block);
+      // Taking the opening word out splits its box in two. The half left
+      // behind holds no words but would still be drawn at full height.
+      const rest = block.nextElementSibling;
+      if (rest?.matches('.gdropcap:not(.daf-word)') && !rest.querySelector('.daf-word'))
+        rest.replaceWith(...rest.childNodes);
     }
   }
   return doc.body.innerHTML;

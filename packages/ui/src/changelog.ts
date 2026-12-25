@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-25',
+    title: 'The columns of the daf no longer run over each other',
+    body: 'Since the daf took its lines from the printed page, the Gemara on Berakhot 2a and other pages could start too low and run over Tosafot, most often in Firefox. These pages now draw cleanly, and a page that cannot follow the printed lines uses the earlier layout.',
+  },
+  {
     date: '2026-12-23',
     title: 'New notes put the Hebrew first more often',
     body: 'Some notes on talmud.dev still read "permanent knots (קשר של קיימא)" instead of "קשר של קיימא (permanent knots)". New notes are now checked for this once, before they are saved, in English, French and Spanish.',

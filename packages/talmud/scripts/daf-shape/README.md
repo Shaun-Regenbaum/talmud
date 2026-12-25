@@ -31,6 +31,13 @@ plan also carries the page's own TorahApp link.
    account, so set `CLOUDFLARE_ACCOUNT_ID` to it):
    `npx wrangler kv bulk put /tmp/daf-shape-kv-00.json --namespace-id <CACHE id from wrangler.toml> --remote`.
 
+Before uploading, check the shapes in each browser (they are fitted in one, and
+each sets type a little differently):
+`browse run scripts/daf-shape/check.mjs --browser=firefox -- shapes.ndjson report.ndjson`.
+It counts wrapped lines and pages whose columns run over each other. The reader
+makes the same check (`core/printed-settle.ts`) and measures such a page
+instead, but the server's first drawing does not.
+
 A page whose text is not yet on production (a source fix waiting for release)
 is measured against staging: pass staging as the server's upstream in step 3
 and its port as `origin=http://localhost:<port>` in step 4.

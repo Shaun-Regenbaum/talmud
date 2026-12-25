@@ -23,7 +23,8 @@ import {
   type PrintedPage,
   printedOptions,
 } from '../../src/lib/daf-render/core/printed';
-import { fitPrinted, screenLines, wrappedLines } from '../../src/lib/daf-render/core/printed-fit';
+import { fitPrinted } from '../../src/lib/daf-render/core/printed-fit';
+import { screenLines, wrappedLines } from '../../src/lib/daf-render/core/printed-settle';
 import { iterAmudim } from '../../src/lib/sefref/amudim';
 
 const fonts = [

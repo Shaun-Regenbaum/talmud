@@ -7,6 +7,7 @@ import {
   applyPrintedLines,
   applyPrintedPlan,
   blockWords,
+  drawnSpacers,
   matchColumn,
   matchColumns,
   norm,
@@ -14,6 +15,7 @@ import {
   printedSpacing,
   scaleSpacers,
 } from '../src/lib/daf-render/core/printed';
+import { overlappingLines, squeezeLines } from '../src/lib/daf-render/core/printed-settle';
 import fixture from './fixtures/torahlm-berakhot-2a.json';
 
 // TorahLM's printed layout of Berakhot 2a, cut down (tests/fixtures): block 0
@@ -223,6 +225,19 @@ describe('applying the printed lines to our HTML', () => {
     expect(doc.body.lastElementChild?.className).toBe('daf-pl-short');
   });
 
+  it('leaves one box for the opening word, not an empty second one', () => {
+    const opening =
+      '<span class="gdropcap"><span class="daf-word">מאימתי</span>\n</span><span class="daf-word">קורין</span>';
+    const out = applyPrintedLines(opening, { words: 2, breaks: [0], short: [0] }) ?? '';
+    const doc = new DOMParser().parseFromString(`<body>${out}</body>`, 'text/html');
+    expect(doc.querySelectorAll('.gdropcap')).toHaveLength(1);
+    expect(doc.querySelector('.daf-pl-short > .gdropcap')?.textContent).toBe('מאימתי');
+    expect([...doc.querySelectorAll('.daf-word')].map((w) => w.textContent)).toEqual([
+      'מאימתי',
+      'קורין',
+    ]);
+  });
+
   it('refuses a plan fitted to a different number of words', () => {
     expect(applyPrintedLines(html, { words: 4, breaks: [0] })).toBeNull();
     expect(
@@ -256,7 +271,7 @@ describe('drawing a page from the print', () => {
     const html = dafHtml({ texts, spacers: withGap, totalHeight }, options, 'a');
     expect(html).toContain('<div class="daf-spacer daf-gap"></div>');
     const vars = dafRootVars(options, 'a', { spacers: withGap, totalHeight });
-    expect(vars['--daf-inner-gap']).toBe('120px');
+    expect(vars['--daf-inner-gap']).toBe(`${120 + options.lineHeight.side / 8}px`);
     expect(vars['--daf-inner-end-width']).toBe(`${((1 - 0.475) / 2) * 100}%`);
     expect(vars['--daf-outer-end-width']).toBeUndefined();
   });
@@ -277,5 +292,78 @@ describe('drawing a page from the print', () => {
     expect(html).not.toContain('daf-printed');
     const vars = dafRootVars(options, 'a', { spacers: measured, totalHeight: 900 });
     expect(vars['--daf-main-start']).toBeUndefined();
+  });
+});
+
+describe('spacers as drawn', () => {
+  const { lineHeight, spacers } = printedSpacing(
+    page,
+    { main: gemara, inner: rashi, outer: tosafot },
+    W,
+  );
+  const line = lineHeight.side;
+  // Firefox lays out in 60ths of a pixel, the others in 64ths.
+  const roundings = { firefox: 60, chromium: 64 };
+
+  for (const [browser, unit] of Object.entries(roundings))
+    it(`keep every printed line in its own stretch with ${browser}'s rounding`, () => {
+      const drawn = drawnSpacers(spacers, line);
+      const set = Math.round(line * unit) / unit;
+      // The last line of the top band ends above the narrow stretch, and the
+      // first full-width line starts below it.
+      expect(4 * set).toBeLessThan(drawn.start);
+      expect((4 + 45) * set).toBeGreaterThan(drawn.start + drawn.inner);
+      expect((4 + 49) * set).toBeGreaterThan(drawn.start + drawn.outer);
+    });
+
+  it('ends a pause where the print does', () => {
+    const paused = { ...spacers, innerGap: 120, innerEnd: 5 * line };
+    const drawn = drawnSpacers(paused, line);
+    expect(drawn.start + drawn.inner + (drawn.innerGap ?? 0)).toBeCloseTo(
+      paused.start + paused.inner + 120,
+    );
+    expect(drawn.innerEnd).toBeLessThan(paused.innerEnd);
+  });
+});
+
+describe('settling a plan in the browser that shows it', () => {
+  // jsdom has no layout, so each word is given a place by hand.
+  const place = (el: Element, left: number, top: number, width: () => number) => {
+    el.getBoundingClientRect = () => new DOMRect(left, top, width(), 10);
+  };
+  const daf = (html: string) => {
+    const root = document.createElement('div');
+    root.innerHTML = html;
+    return root;
+  };
+  const column = (col: string, words: string) =>
+    `<div class="daf-${col}"><div class="daf-text">${words}</div></div>`;
+
+  it('sets a wrapping line smaller until it fits', () => {
+    const root = daf(
+      column(
+        'main',
+        '<span class="daf-word" data-line="0">א</span><span class="daf-word" data-line="0">ב</span>',
+      ),
+    );
+    const [a, b] = root.querySelectorAll<HTMLElement>('.daf-word');
+    place(a, 50, 0, () => 40);
+    b.getBoundingClientRect = () =>
+      new DOMRect(0, Number.parseFloat(b.style.fontSize || '1') > 0.9 ? 14 : 0, 40, 10);
+    const squeezed = squeezeLines(root, { main: { words: 2, breaks: [] } });
+    expect(squeezed.main?.[0]).toBeCloseTo(0.88);
+  });
+
+  it('counts lines of two columns drawn over each other', () => {
+    const root = daf(
+      column('main', '<span class="daf-word" data-line="0">א</span>') +
+        column('inner', '<span class="daf-word" data-line="0">ב</span>'),
+    );
+    const [a, b] = root.querySelectorAll('.daf-word');
+    place(a, 0, 0, () => 100);
+    place(b, 50, 3, () => 100);
+    expect(overlappingLines(root, { main: 14, side: 9 })).toBe(1);
+    place(b, 110, 3, () => 100);
+    expect(overlappingLines(root, { main: 14, side: 9 })).toBe(0);
   });
 });
