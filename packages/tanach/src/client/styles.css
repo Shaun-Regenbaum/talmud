@@ -1346,7 +1346,7 @@ body {
   border-radius: 6px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: var(--paper-2, #f5f2eb);
+  background: var(--surface-sunk, #f5f1e8);
 }
 
 .arch-photo {
@@ -1466,7 +1466,7 @@ body {
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface, #fffdf9);
 }
 
 .arch-map-wrap .geomap-svg {
@@ -1514,7 +1514,7 @@ body {
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface, #fffdf9);
 }
 
 .arch-card.is-selected {
@@ -1524,7 +1524,7 @@ body {
 
 .arch-card-media {
   border-bottom: 1px solid var(--line);
-  background: var(--paper-2, #f5f2eb);
+  background: var(--surface-sunk, #f5f1e8);
 }
 
 .arch-card-body {
@@ -1578,4 +1578,233 @@ body {
 .arch-ch-chip:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* ── Search & jump dialog ──────────────────────────────────────────────── */
+.search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(24, 20, 16, 0.42);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 72px 16px 24px;
+}
+
+.search-dialog {
+  width: min(600px, 100%);
+  max-height: 76vh;
+  overflow-y: auto;
+  background: var(--surface, #fffdf9);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+  padding: 14px 16px 16px;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-input {
+  flex: 1;
+  font-size: 15px;
+}
+
+.search-close {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.search-close:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.search-hint {
+  margin: 12px 2px 2px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.search-group {
+  margin-top: 12px;
+}
+
+.search-group-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+.search-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.search-item {
+  width: 100%;
+  text-align: start;
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ink);
+}
+
+.search-item:hover,
+.search-item:focus-visible {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.search-verse-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.search-item-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.search-item-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.search-snippet {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* ── Side-by-side Parallels drawer ─────────────────────────────────────── */
+.parallel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.parallel-compare {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.parallel-col-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.parallel-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.parallel-row:last-of-type {
+  border-bottom: none;
+}
+
+.parallel-cell {
+  font-family: var(--font-hebrew);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.parallel-vnum {
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.parallel-more {
+  display: block;
+  width: 100%;
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--line);
+  padding: 8px;
+  font-size: 12.5px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.parallel-more:hover {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+/* ── Who is king? timeline card ────────────────────────────────────────── */
+.timeline-era {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+
+.timeline-facts {
+  margin: 0 0 8px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+
+.timeline-facts > div {
+  display: contents;
+}
+
+.timeline-facts dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.timeline-facts dd {
+  margin: 0;
+  color: var(--ink);
+}
+
+.timeline-note {
+  margin: 6px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }

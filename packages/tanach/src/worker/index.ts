@@ -218,6 +218,76 @@ function aiUnavailableResponse(c: Context<{ Bindings: Env }>, e: unknown) {
   );
 }
 
+// Full-text verse search across Tanach via Sefaria's search-wrapper.
+// Deduplicates multiple translations of the same verse and caches for 1 hour.
+app.get('/api/search', async (c) => {
+  const raw = (c.req.query('q') ?? '').trim();
+  if (raw.length < 2 || raw.length > 120) {
+    return c.json({ error: 'Query must be between 2 and 120 characters' }, 400);
+  }
+  const cacheKey = `search:v1:${raw.toLowerCase()}`;
+  const cached = await c.env.CACHE?.get(cacheKey);
+  if (cached) {
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.body(cached, 200, { 'Content-Type': 'application/json; charset=utf-8' });
+  }
+  const isHebrew = /[\u0590-\u05FF]/.test(raw);
+  const field = isHebrew ? 'exact' : 'naive_lemmatizer';
+  let hits: Array<{ _id?: string; highlight?: Record<string, string[]> }> = [];
+  try {
+    const res = await fetch('https://www.sefaria.org/api/search-wrapper', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: raw,
+        type: 'text',
+        field,
+        size: 30,
+        filters: ['Tanakh'],
+      }),
+    });
+    if (!res.ok) return c.json({ error: `Search upstream failed (${res.status})` }, 502);
+    const body = (await res.json()) as {
+      hits?: { hits?: Array<{ _id?: string; highlight?: Record<string, string[]> }> };
+    };
+    hits = body.hits?.hits ?? [];
+  } catch (e) {
+    return c.json({ error: `Search fetch failed: ${(e as Error).message}` }, 502);
+  }
+  const seen = new Set<string>();
+  const results: Array<{
+    book: string;
+    chapter: number;
+    verse: number;
+    ref: string;
+    snippet: string;
+  }> = [];
+  for (const hit of hits) {
+    const m = /^(.+?)\s+(\d+):(\d+)\s*\(/.exec(hit._id ?? '');
+    if (!m) continue;
+    const book = m[1];
+    const chapter = Number(m[2]);
+    const verse = Number(m[3]);
+    if (!isBook(book) || !Number.isInteger(chapter) || !Number.isInteger(verse)) continue;
+    const key = `${book}:${chapter}:${verse}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const rawSnippet = hit.highlight?.[field]?.[0] ?? '';
+    const snippet = rawSnippet
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    results.push({ book, chapter, verse, ref: `${book} ${chapter}:${verse}`, snippet });
+    if (results.length >= 12) break;
+  }
+  const payload = JSON.stringify({ query: raw, results });
+  if (c.env.CACHE) {
+    c.executionCtx.waitUntil(c.env.CACHE.put(cacheKey, payload, { expirationTtl: 3600 }));
+  }
+  c.header('Cache-Control', 'public, max-age=300');
+  return c.body(payload, 200, { 'Content-Type': 'application/json; charset=utf-8' });
+});
+
 app.get('/api/chapter/:book/:chapter', async (c) => {
   const book = c.req.param('book');
   const chapter = c.req.param('chapter');

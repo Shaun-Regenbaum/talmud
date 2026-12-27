@@ -59,6 +59,8 @@ import {
 } from '../lib/books.ts';
 import { detectBrowserLang } from '../lib/browserLang.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
+import { timelineForChapter } from '../lib/kingsTimeline.ts';
+import { hasParallels, parallelsForChapter } from '../lib/parallels.ts';
 import {
   type ParshaFlowSection,
   type ParshaStudy,
@@ -108,8 +110,10 @@ import {
 } from './i18n';
 import { MikraotGedolot } from './MikraotGedolot.tsx';
 import { goTo } from './navigate.ts';
+import { ParallelsDrawer } from './ParallelsDrawer.tsx';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
 import { RelatedWord } from './RelatedWord.tsx';
+import { SearchModal } from './SearchModal.tsx';
 import { type AnchorRect, TranslationPopup } from './TranslationPopup.tsx';
 import { FEATURED_CHAPTER, setTourReader, setTourSeen } from './tutorial.ts';
 import { verseIconPosition } from './verseIconAnchor.ts';
@@ -446,7 +450,7 @@ interface SectionNote {
   he: string;
 }
 /** A reader-level pill opened from the row above the text. */
-type PerekPill = 'chapter' | 'parsha' | 'geography' | 'archaeology';
+type PerekPill = 'chapter' | 'parsha' | 'geography' | 'archaeology' | 'parallels';
 interface PerekOverviewResp {
   book: string;
   chapter: number;
@@ -495,6 +499,7 @@ function pillsForBook(book: string, chapter: number): PerekPill[] {
       ? ['chapter', 'parsha', 'geography']
       : ['chapter', 'geography'];
   if (hasArchaeology(book, chapter)) pills.push('archaeology');
+  if (hasParallels(book, chapter)) pills.push('parallels');
   return pills;
 }
 
@@ -1075,6 +1080,24 @@ export function App(props: AppProps = {}): JSX.Element {
         setWordSel(null);
         setLens(null);
         setSelected(null);
+        setSearchOpen(false);
+        return;
+      }
+      if (
+        e.key === '/' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !(
+          e.target instanceof HTMLElement &&
+          (e.target.tagName === 'INPUT' ||
+            e.target.tagName === 'TEXTAREA' ||
+            e.target.tagName === 'SELECT' ||
+            e.target.isContentEditable)
+        )
+      ) {
+        e.preventDefault();
+        setSearchOpen(true);
       }
     };
     window.addEventListener('mousedown', onPointerDown);
@@ -1349,6 +1372,15 @@ export function App(props: AppProps = {}): JSX.Element {
   // the one fixed right panel, so it's mutually exclusive with the pills and
   // the verse-source drawer.
   const [inspectOpen, setInspectOpen] = createSignal(false);
+  const [searchOpen, setSearchOpen] = createSignal(false);
+  const jumpFromSearch = (book: string, chapter: number, verse?: number) => {
+    setSource(null);
+    setSelected(null);
+    setPerekPill(null);
+    setInspectOpen(false);
+    if (verse) setJumpTo({ book, chapter, verse });
+    goto(book, chapter);
+  };
 
   // The guided tour only: tell the coach what the reader has open, so it can
   // tell when they have done what a step asks, and let it clear the page
@@ -1527,6 +1559,8 @@ export function App(props: AppProps = {}): JSX.Element {
           return resourceOutcome(geography);
         case 'archaeology':
           return resourceOutcome(archaeology);
+        case 'parallels':
+          return 'ready';
       }
     },
   );
@@ -1543,6 +1577,8 @@ export function App(props: AppProps = {}): JSX.Element {
     return currentChapter(archaeology(), loc().book, loc().chapter);
   });
   const chapterFinds = createMemo(() => archaeologyForChapter(loc().book, loc().chapter));
+  const chapterParallels = createMemo(() => parallelsForChapter(loc().book, loc().chapter));
+  const chapterTimeline = createMemo(() => timelineForChapter(loc().book, loc().chapter));
   const chapterSections = createMemo(() =>
     (events() ?? []).slice().sort((a, b) => a.verse - b.verse),
   );
@@ -1793,6 +1829,13 @@ export function App(props: AppProps = {}): JSX.Element {
         title={t('title', loc().lang)}
         utilities={
           <>
+            <Button
+              active={searchOpen()}
+              onClick={() => setSearchOpen((v) => !v)}
+              title={`${t('searchTitle', loc().lang)} (/)`}
+            >
+              {t('searchButton', loc().lang)}
+            </Button>
             <ToolbarMenu label={t('more', loc().lang)}>
               <Button
                 active={loc().nikud}
@@ -2311,6 +2354,15 @@ export function App(props: AppProps = {}): JSX.Element {
         }}
       </Show>
 
+      {/* Search & jump modal (opened by header button or pressing /) */}
+      <Show when={searchOpen()}>
+        <SearchModal
+          lang={loc().lang}
+          onClose={() => setSearchOpen(false)}
+          onJump={jumpFromSearch}
+        />
+      </Show>
+
       {/* Inspector drawer (what's cached for this chapter + cost) */}
       <Show when={inspectOpen()}>
         <Inspector
@@ -2340,6 +2392,45 @@ export function App(props: AppProps = {}): JSX.Element {
             onClose={() => setPerekPill(null)}
           >
             <Show when={pill === 'chapter'}>
+              <Show when={chapterTimeline()}>
+                {(tl) => (
+                  <SourceCard
+                    title={t('timelineHeading', loc().lang)}
+                    reference={proseIn(loc().lang, tl().dateEn, tl().dateHe)}
+                  >
+                    <div class="timeline-era" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                      {proseIn(loc().lang, tl().eraEn, tl().eraHe)}
+                    </div>
+                    <dl class="timeline-facts" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                      <Show when={tl().judahEn}>
+                        <div>
+                          <dt>{t('timelineJudah', loc().lang)}</dt>
+                          <dd>{proseIn(loc().lang, tl().judahEn!, tl().judahHe ?? '')}</dd>
+                        </div>
+                      </Show>
+                      <Show when={tl().israelEn}>
+                        <div>
+                          <dt>{t('timelineIsrael', loc().lang)}</dt>
+                          <dd>{proseIn(loc().lang, tl().israelEn!, tl().israelHe ?? '')}</dd>
+                        </div>
+                      </Show>
+                      <Show when={tl().prophetsEn}>
+                        <div>
+                          <dt>{t('timelineProphets', loc().lang)}</dt>
+                          <dd>{proseIn(loc().lang, tl().prophetsEn!, tl().prophetsHe ?? '')}</dd>
+                        </div>
+                      </Show>
+                      <div>
+                        <dt>{t('timelineEmpire', loc().lang)}</dt>
+                        <dd>{proseIn(loc().lang, tl().empireEn, tl().empireHe)}</dd>
+                      </div>
+                    </dl>
+                    <p class="ui-prose timeline-note" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                      <BidiText text={proseIn(loc().lang, tl().noteEn, tl().noteHe)} />
+                    </p>
+                  </SourceCard>
+                )}
+              </Show>
               <Show when={overview.loading}>
                 <StatusMessage>{t('loadingOverview', loc().lang)}</StatusMessage>
               </Show>
@@ -2691,6 +2782,16 @@ export function App(props: AppProps = {}): JSX.Element {
                   &#8594;
                 </a>
               </div>
+            </Show>
+            <Show when={pill === 'parallels'}>
+              <ParallelsDrawer
+                parallels={chapterParallels()}
+                currentBook={loc().book}
+                currentChapter={loc().chapter}
+                currentVerses={data()?.verses ?? []}
+                lang={loc().lang}
+                onOpenChapter={jumpFromSearch}
+              />
             </Show>
             <Show when={pill === 'geography'}>
               <Show when={geography.loading}>
