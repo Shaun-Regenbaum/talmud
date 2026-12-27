@@ -2698,6 +2698,7 @@ const CATALOG = {
   'usage.route.chapterOverview': { en: 'Overview of a chapter', he: 'סקירה של פרק' },
   'usage.route.chapterPlaces': { en: 'Places in a chapter', he: 'מקומות בפרק' },
   'usage.route.chapterTidbit': { en: 'Tidbit about a chapter', he: 'תובנה על פרק' },
+  'usage.route.chapterArchaeology': { en: 'Archaeology for a chapter', he: 'ארכיאולוגיה של פרק' },
   'usage.route.chapterSources': {
     en: 'Which verses have commentary',
     he: 'לאילו פסוקים יש פירושים',

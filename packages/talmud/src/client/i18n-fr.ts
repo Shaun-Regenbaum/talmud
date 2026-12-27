@@ -1402,6 +1402,7 @@ export const FR: Record<string, string> = {
   'usage.route.chapterOverview': 'Aperçu d’un chapitre',
   'usage.route.chapterPlaces': 'Lieux d’un chapitre',
   'usage.route.chapterTidbit': 'Perle sur un chapitre',
+  'usage.route.chapterArchaeology': 'Archéologie d’un chapitre',
   'usage.route.chapterSources': 'Quels versets sont commentés',
   'usage.route.parsha': 'La paracha de la semaine',
   'usage.route.parshaStudy': 'Notes d’étude sur la paracha de la semaine',
