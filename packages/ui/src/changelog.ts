@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'New notes and word translations use a lower-cost AI model',
+    body: 'New page notes, word translations, background terms, verse notes, aggadata notes, and place notes in both readers now run on a newer, lower-cost model so the sites can prepare more pages for less. Notes that are already saved stay as they are.',
+  },
+  {
+    date: '2026-12-27',
     title:
       'Type any chapter on Tanach, cross book boundaries, and open the weekly parsha straight away',
     body: 'On tanach.dev you can now type a chapter number directly into the top bar instead of clicking through one chapter at a time, and clicking Next at the end of a book moves to chapter 1 of the next book instead of showing an error. Visiting tanach.dev also redirects straight to this week’s parsha on the server, and chapter text is now cached so repeat visits load faster.',

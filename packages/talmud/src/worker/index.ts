@@ -994,7 +994,7 @@ async function computeDafBridge(env: Bindings, tractate: string, page: string): 
       if (!judged && !paused) {
         try {
           const res = await runLLM(env, {
-            model: 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId,
+            model: 'openrouter/deepseek/deepseek-v4.1-flash-1214' as LLMModelId,
             messages: [
               {
                 role: 'system',
@@ -1467,7 +1467,7 @@ async function computeCrossFlow(env: Bindings, tractate: string, page: string): 
   let edges: CrossFlowEdge[] = [];
   try {
     const res = await runLLM(env, {
-      model: 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId,
+      model: 'openrouter/deepseek/deepseek-v4.1-flash-1214' as LLMModelId,
       messages: [
         {
           role: 'system',
@@ -7275,7 +7275,7 @@ export async function computeRabbiPin(
     let pick: { slug?: unknown; confidence?: unknown; reason?: unknown } | null = null;
     try {
       const res = await runLLM(env, {
-        model: 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId,
+        model: 'openrouter/deepseek/deepseek-v4.1-flash-1214' as LLMModelId,
         messages: [
           { role: 'system', content: RABBI_PIN_SYSTEM_PROMPT },
           { role: 'user', content: buildRabbiPinPrompt(inst, cands, cast, tractate, page) },

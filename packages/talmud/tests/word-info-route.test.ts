@@ -12,7 +12,7 @@ vi.mock('@corpus/core/llm/llm', () => ({
   runLLM: (...args: unknown[]) => runLLM(...args),
 }));
 
-const FLASH = 'openrouter/deepseek/deepseek-v4.1-flash-1017';
+const FLASH = 'openrouter/deepseek/deepseek-v4.1-flash-1214';
 
 function fakeKV() {
   const store = new Map<string, string>();
