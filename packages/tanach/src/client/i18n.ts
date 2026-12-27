@@ -11,6 +11,9 @@ const messages = {
   rishonim: { en: 'Commentary', he: 'פירושים' },
   gemara: { en: 'In the Talmud', he: 'בתלמוד' },
   midrash: { en: 'Midrash', he: 'מדרש' },
+  sourceTabs: { en: 'Verse sources', he: 'מקורות לפסוק' },
+  close: { en: 'Close', he: 'סגירה' },
+  loadingNote: { en: 'Reading the section\u2026', he: 'קורא את הקטע…' },
 
   loading: { en: 'Loading\u2026', he: 'טוען…' },
   retry: { en: 'Try again', he: 'ניסיון נוסף' },
