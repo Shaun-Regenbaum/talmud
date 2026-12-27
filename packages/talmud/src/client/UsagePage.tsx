@@ -15,7 +15,7 @@ import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { callerProfile, logoUrl, shortNetworks } from '../lib/callerProfile';
 import { routeNameKey } from '../lib/routeNames';
 import { pageHref } from '../lib/routes';
-import { estimateShasCost, type ProducerCost } from '../lib/shasCost';
+import { estimateShasCost, mergeLedgerCostBuckets, type ProducerCost } from '../lib/shasCost';
 import type { CallerGroup } from '../worker/caller-labels';
 import type { AppSurfaceUsage, McpRunRow, SurfaceUsage } from '../worker/surface-analytics';
 import { LedgerFacts, type LedgerSummary } from './BillingLedger';
@@ -1785,10 +1785,46 @@ function CostSection(props: {
 }): JSX.Element {
   const self = () => props.cost.selfTracked;
   const aigw = () => props.cost.aiGateway;
+  const ledger = () => props.ledger.value();
   const series = () => self()?.series ?? [];
 
+  // Prefer authoritative D1 billed daily rows when present; fall back to the
+  // older KV rollup only when the ledger has not loaded or lacks daily pages.
+  const ledgerDailySeries = createMemo((): DailySeries[] => {
+    const byDay = ledger()?.byDay;
+    if (!byDay || byDay.length === 0) return [];
+    const selfByDate = new Map(series().map((d) => [d.date, d]));
+    return byDay.map((d) => {
+      const legacy = selfByDate.get(d.day);
+      return {
+        date: d.day,
+        calls: d.attempts,
+        tokensIn: legacy?.tokensIn ?? 0,
+        tokensOut: legacy?.tokensOut ?? 0,
+        costUsd: d.billedNanos / 1e9,
+        pricedCalls: legacy?.pricedCalls ?? d.attempts,
+        unpricedCalls: legacy?.unpricedCalls ?? 0,
+        errors: legacy?.errors ?? 0,
+        cacheHits: legacy?.cacheHits ?? 0,
+        dafsWarmed: typeof d.pages === 'number' ? d.pages : legacy?.dafsWarmed,
+        byMark: legacy?.byMark,
+      };
+    });
+  });
+
+  // Merge D1's recent billed days over any earlier self-tracked history so the
+  // 90d / All range toggle keeps older days while recent days show exact billed
+  // spend rather than the lossy KV counter.
+  const chartSeries = createMemo((): DailySeries[] => {
+    const led = ledgerDailySeries();
+    if (led.length === 0) return series();
+    const firstLedgerDay = led[0].date;
+    const older = series().filter((d) => d.date < firstLedgerDay);
+    return [...older, ...led];
+  });
+
   // Rolling 30-day cost per daf (the recent unit rate).
-  const perDaf30 = () => rollingCostPerDaf(series(), 30);
+  const perDaf30 = () => rollingCostPerDaf(chartSeries(), 30);
 
   // Cost to FINISH shas at full depth. Uses the per-producer projection (not
   // "busiest-mark coverage"): every daf already has its anchor marks (~100%),
@@ -1798,12 +1834,23 @@ function CostSection(props: {
   // estimateShasCost was written to capture (see src/lib/shasCost.ts).
   const shasEst = createMemo(() => {
     const s = self();
+    const l = ledger();
     const st = props.stats;
-    if (!s || !st || s.totals.costUsd <= 0) return null;
+    if (!st) return null;
+    const hasLedger = (l?.totals.billedNanos ?? 0) > 0;
+    const hasSelf = (s?.totals.costUsd ?? 0) > 0;
+    if (!hasLedger && !hasSelf) return null;
+    const { byMark, byEnrichment } = mergeLedgerCostBuckets({
+      ledgerProducers: l?.byProducer,
+      fallbackByMark: s?.byMark,
+      fallbackByEnrichment: s?.byEnrichment,
+      marks: st.marks,
+      enrichments: st.enrichments,
+    });
     const est = estimateShasCost({
       amudim: st.total,
-      byMark: s.byMark,
-      byEnrichment: s.byEnrichment,
+      byMark,
+      byEnrichment,
       marks: st.marks,
       enrichments: st.enrichments,
       gatewayByModel: aigw().byModel,
@@ -1830,11 +1877,11 @@ function CostSection(props: {
     return r === 'all' ? pts : clipRecent(pts, Number(r));
   };
   const spendPoints = (): LinePoint[] =>
-    series()
+    chartSeries()
       .filter((d) => d.costUsd > 0)
       .map((d) => ({ label: d.date, value: d.costUsd }));
   const dafCostPoints = (): LinePoint[] =>
-    buildDafCostSeries(series()).map((p) => ({
+    buildDafCostSeries(chartSeries()).map((p) => ({
       label: p.date,
       value: p.perDaf,
       estimated: !p.measured,
@@ -1903,7 +1950,7 @@ function CostSection(props: {
         title={t('usage.cost.detail.title')}
         sub={t('usage.cost.detail.sub')}
       >
-        <CostDetails cost={props.cost} stats={props.stats} />
+        <CostDetails cost={props.cost} stats={props.stats} ledger={ledger()} />
       </Collapsible>
     </>
   );
@@ -1960,7 +2007,11 @@ function ModelCostTable(props: { rows: ModelRow[] }): JSX.Element {
 // per-window tracking, plus the per-producer shas projection. Demoted below the
 // new headline + charts into a collapsible ("all over the place" is fine when
 // it's tucked away for whoever wants the receipts).
-function CostDetails(props: { cost: CostSectionData; stats: CacheStats | undefined }): JSX.Element {
+function CostDetails(props: {
+  cost: CostSectionData;
+  stats: CacheStats | undefined;
+  ledger?: LedgerSummary;
+}): JSX.Element {
   const aigw = () => props.cost.aiGateway;
   const or = () => props.cost.openRouter;
   const self = () => props.cost.selfTracked;
@@ -1972,12 +2023,23 @@ function CostDetails(props: { cost: CostSectionData; stats: CacheStats | undefin
   // reported ~$0 once any mark passed 100%). See src/lib/shasCost.ts.
   const shas = () => {
     const s = self();
+    const l = props.ledger;
     const st = props.stats;
-    if (!s || !st || s.totals.costUsd <= 0) return null;
+    if (!st) return null;
+    const hasLedger = (l?.totals.billedNanos ?? 0) > 0;
+    const hasSelf = (s?.totals.costUsd ?? 0) > 0;
+    if (!hasLedger && !hasSelf) return null;
+    const { byMark, byEnrichment } = mergeLedgerCostBuckets({
+      ledgerProducers: l?.byProducer,
+      fallbackByMark: s?.byMark,
+      fallbackByEnrichment: s?.byEnrichment,
+      marks: st.marks,
+      enrichments: st.enrichments,
+    });
     const est = estimateShasCost({
       amudim: st.total,
-      byMark: s.byMark,
-      byEnrichment: s.byEnrichment,
+      byMark,
+      byEnrichment,
       marks: st.marks,
       enrichments: st.enrichments,
       gatewayByModel: aigw().byModel,

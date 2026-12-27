@@ -319,12 +319,30 @@ describe('reads for the Analytics page', () => {
     const day = await billingDay(db, app, '2026-04-02');
     expect(day.day).toBe('2026-04-02');
     expect(day.firstAt).toBe('2026-04-02T00:00:00.000Z');
+    expect(day.pages).toBe(0);
     const by = Object.fromEntries(day.producers.map((p) => [p.producer, p]));
-    expect(by.synthesis).toMatchObject({ attempts: 2, billedNanos: 140, unresolved: 0, failed: 0 });
+    expect(by.synthesis).toMatchObject({
+      attempts: 2,
+      billedCalls: 2,
+      billedNanos: 140,
+      unresolved: 0,
+      failed: 0,
+    });
     // A failed call was never charged: it is counted, and its cost is unknown.
-    expect(by.events).toMatchObject({ attempts: 1, billedNanos: 0, unresolved: 1, failed: 1 });
+    expect(by.events).toMatchObject({
+      attempts: 1,
+      billedCalls: 0,
+      billedNanos: 0,
+      unresolved: 1,
+      failed: 1,
+    });
     // The cache answered this one, so there is no cost to be unknown.
-    expect(by.translate).toMatchObject({ attempts: 1, gatewayHits: 1, unresolved: 0 });
+    expect(by.translate).toMatchObject({
+      attempts: 1,
+      billedCalls: 0,
+      gatewayHits: 1,
+      unresolved: 0,
+    });
     expect(by.unattributed).toMatchObject({ attempts: 1, unresolved: 1 });
     expect(await billingDay(db, app, '2026-05-01')).toEqual({
       day: '2026-05-01',

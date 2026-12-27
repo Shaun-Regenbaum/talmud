@@ -24,6 +24,12 @@ export const CHANGELOG: ChangelogEntry[] = [
     title:
       'A calmer Tanach page, a Chapter guide with Overview and Did you notice?, and steadier prewarming',
     body: 'tanach.dev now flags only the standout verses in the margin instead of stamping icons on every line, softens rare-word underlines (with a toggle under More), and links Bavli citations straight to talmud.dev. Every book now has a Chapter button with the chapter overview, a Did you notice? note, and its passage list, while Parsha only shows on Torah books. Weekly prewarming also stops giving up during temporary AI pauses and now warms chapter notes across the rest of Tanach once this week’s parsha is done.',
+    pr: 1057,
+  },
+  {
+    date: '2026-12-27',
+    title: 'Cost charts and per-page estimates now use real billed spend',
+    body: 'The daily spend chart, the cost-per-page chart and the estimate to finish Shas on the Usage page now read recorded provider charges instead of an older counter that dropped updates under heavy warming.',
   },
   {
     date: '2026-12-27',

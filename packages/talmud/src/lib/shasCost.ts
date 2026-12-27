@@ -166,6 +166,52 @@ export function workersAiGrossUp(byModel: GatewayModelLike[] | undefined): numbe
   return total / priced;
 }
 
+/** One producer row from the D1 billing summary (`GET /api/billing`). */
+export interface LedgerProducerLike {
+  producer: string;
+  attempts: number;
+  billedCalls?: number;
+  billedNanos: number;
+}
+
+/**
+ * Build per-mark and per-enrichment cost buckets from the authoritative D1
+ * billing ledger, falling back to the older KV rollup only for producers that
+ * had no billed calls in the ledger window. Keeps every active producer grounded
+ * in actual provider invoices without dropping rarely-run producers from the
+ * full-Shas estimate.
+ */
+export function mergeLedgerCostBuckets(input: {
+  ledgerProducers?: readonly LedgerProducerLike[];
+  fallbackByMark?: Record<string, CostBucketLike>;
+  fallbackByEnrichment?: Record<string, CostBucketLike>;
+  marks: readonly CoverageRowLike[];
+  enrichments: readonly CoverageRowLike[];
+}): {
+  byMark: Record<string, CostBucketLike>;
+  byEnrichment: Record<string, CostBucketLike>;
+} {
+  const byMark: Record<string, CostBucketLike> = { ...(input.fallbackByMark ?? {}) };
+  const byEnrichment: Record<string, CostBucketLike> = { ...(input.fallbackByEnrichment ?? {}) };
+  if (!input.ledgerProducers || input.ledgerProducers.length === 0) {
+    return { byMark, byEnrichment };
+  }
+  const markIds = new Set(input.marks.map((m) => m.id));
+  const enrichIds = new Set(input.enrichments.map((e) => e.id));
+  for (const row of input.ledgerProducers) {
+    const calls = row.billedCalls ?? row.attempts;
+    const costUsd = row.billedNanos / 1e9;
+    if (calls <= 0 || !(costUsd > 0)) continue;
+    const bucket: CostBucketLike = { costUsd, pricedCalls: calls };
+    if (enrichIds.has(row.producer)) {
+      byEnrichment[row.producer] = bucket;
+    } else if (markIds.has(row.producer)) {
+      byMark[row.producer] = bucket;
+    }
+  }
+  return { byMark, byEnrichment };
+}
+
 export function estimateShasCost(input: ShasCostInput): ShasCostEstimate {
   const amudim = input.amudim;
   // Coverage kept per-kind so a mark and an enrichment that happen to share an

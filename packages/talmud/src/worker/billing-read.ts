@@ -35,9 +35,14 @@ export interface SpendSummary {
     firstRecordedAt: string | null;
     billedNanos: number;
   };
-  byProducer: Array<{ producer: string; attempts: number; billedNanos: number }>;
+  byProducer: Array<{
+    producer: string;
+    attempts: number;
+    billedCalls?: number;
+    billedNanos: number;
+  }>;
   /** Each day's calls and spend, oldest first. */
-  byDay: Array<{ day: string; attempts: number; billedNanos: number }>;
+  byDay: Array<{ day: string; attempts: number; billedNanos: number; pages?: number }>;
   /** Days in the range not counted yet. Present only when a very long range
    *  was asked for the first time; the next request counts more of them. */
   uncountedDays?: number;
@@ -73,7 +78,7 @@ const REST_MS = 150;
 /** Kept days are dropped after this long unread. */
 const KEEP_DAY_SECONDS = 40 * 86_400;
 
-const dayKey = (app: string, day: string) => `billing-day:v1:${app}:${day}`;
+const dayKey = (app: string, day: string) => `billing-day:v2:${app}:${day}`;
 const endOf = (day: string) => Date.parse(`${day}T00:00:00.000Z`) + 86_400_000;
 
 /** Every UTC day from `from` through `through`, oldest first. */
@@ -102,7 +107,12 @@ export function summaryFromDays(
   const producers = new Map<string, SpendSummary['byProducer'][number]>();
   const byDay: SpendSummary['byDay'] = [];
   for (const d of [...days].sort((a, b) => a.day.localeCompare(b.day))) {
-    const day = { day: d.day, attempts: 0, billedNanos: 0 };
+    const day: SpendSummary['byDay'][number] = {
+      day: d.day,
+      attempts: 0,
+      billedNanos: 0,
+      ...(typeof d.pages === 'number' ? { pages: d.pages } : {}),
+    };
     for (const p of d.producers) {
       totals.attempts += p.attempts;
       totals.unresolved += p.unresolved;
@@ -118,6 +128,9 @@ export function summaryFromDays(
       };
       row.attempts += p.attempts;
       row.billedNanos += p.billedNanos;
+      if (typeof p.billedCalls === 'number') {
+        row.billedCalls = (row.billedCalls ?? 0) + p.billedCalls;
+      }
       producers.set(p.producer, row);
     }
     if (d.firstAt && (!totals.firstRecordedAt || d.firstAt < totals.firstRecordedAt))
@@ -224,7 +237,7 @@ export async function keptSpendSummary(
   now = Date.now(),
 ): Promise<SpendSummary> {
   if (!cache) return spendSummary(db, cache, app, from, through, now);
-  const key = `billing-summary:v2:${app}:${from}:${through}`;
+  const key = `billing-summary:v3:${app}:${from}:${through}`;
   const refresh = async () => {
     const summary = await spendSummary(db, cache, app, from, through, Date.now());
     // Two requests that both found nothing kept both write here, and KV

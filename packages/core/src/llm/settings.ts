@@ -90,9 +90,9 @@ export const MODEL_PRESETS: ModelPreset[] = [
     id: 'openrouter/deepseek/deepseek-v4-pro',
     vendor: 'DeepSeek',
     label: 'DeepSeek V4 Pro',
-    notes: '$0.435/$0.87 per 1M (75% off through 2026-05-31), $1.74/$3.48 after',
-    inputPer1M: 0.435,
-    outputPer1M: 0.87,
+    notes: 'OpenRouter catalog rate $0.89 in / $1.51 out per 1M ($0.20 cached read, Dec 2026)',
+    inputPer1M: 0.89,
+    outputPer1M: 1.5069,
   },
   {
     id: 'openrouter/deepseek/deepseek-v3.2-exp',
