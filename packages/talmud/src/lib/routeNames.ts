@@ -72,6 +72,7 @@ const NAMES: Record<string, string> = {
   '/api/admin/reports': 'readerReports',
   '/api/admin/report-dismiss': 'readerReports',
   '/api/chapter/:/:': 'chapterText',
+  '/api/search': 'chapterSearch',
   '/api/mikraot/:/:': 'chapterMikraot',
   '/api/events/:/:': 'chapterEvents',
   '/api/overview/:/:': 'chapterOverview',

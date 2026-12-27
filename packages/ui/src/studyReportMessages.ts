@@ -469,6 +469,12 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
     fr: 'Archéologie ouverte',
     es: 'Arqueología abierta',
   },
+  parallels: {
+    en: 'Parallel passages opened',
+    he: 'פתיחת מקבילות בתנ״ך',
+    fr: 'Passages parallèles ouverts',
+    es: 'Pasajes paralelos abiertos',
+  },
   return: {
     en: 'Source closed, back to the chapter',
     he: 'סגירת מקור וחזרה לפרק',

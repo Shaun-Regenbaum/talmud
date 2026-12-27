@@ -108,6 +108,24 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
     },
   ],
   paths: {
+    '/api/search': {
+      get: {
+        summary: 'Search Tanach verses by Hebrew or English phrase (via Sefaria).',
+        description:
+          'Returns { query, results: [{ book, chapter, verse, ref, snippet }] } — up to 12 deduplicated verses matching the query.' +
+          SEFARIA,
+        parameters: [
+          {
+            name: 'q',
+            in: 'query',
+            required: true,
+            schema: { type: 'string' },
+            description: 'Hebrew or English search phrase (2–120 chars).',
+          },
+        ],
+        responses: { '200': { description: '{ query, results[] }' } },
+      },
+    },
     '/api/chapter/{book}/{chapter}': {
       get: {
         summary: 'A chapter: every verse in Hebrew + English, with next/prev chapter refs.',

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'Tanach search box, side-by-side parallel chapters, and a "Who is king?" card',
+    body: 'Press / or click Search on tanach.dev to jump straight to any chapter, verse, or Torah portion by name, or search Hebrew and English phrases across Tanach. Chapters with a twin passage elsewhere (such as Exodus 20 and Deuteronomy 5, or II Kings 18 and Isaiah 36) now show a Parallels button comparing the verses side by side, and Prophets and Chronicles chapters show which kings, prophets, and empires were active at the top of the Chapter guide.',
+  },
+  {
+    date: '2026-12-27',
     title: 'Museum photos, ancient quotes, verse highlights, and an Archaeology map on Tanach',
     body: 'The Archaeology drawer on tanach.dev now covers 76 verified finds across 191 chapters, shows real museum photos and quoted ancient lines, and lets you click a find to highlight the matching verses in the chapter. A new Archaeology page under More lays out every find on a map and chronological timeline with links straight into each chapter.',
   },

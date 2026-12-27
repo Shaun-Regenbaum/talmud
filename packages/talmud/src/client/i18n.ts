@@ -2699,6 +2699,7 @@ const CATALOG = {
   'usage.route.chapterPlaces': { en: 'Places in a chapter', he: 'מקומות בפרק' },
   'usage.route.chapterTidbit': { en: 'Tidbit about a chapter', he: 'תובנה על פרק' },
   'usage.route.chapterArchaeology': { en: 'Archaeology for a chapter', he: 'ארכיאולוגיה של פרק' },
+  'usage.route.chapterSearch': { en: 'Search verses in Tanach', he: 'חיפוש פסוקים בתנ״ך' },
   'usage.route.chapterSources': {
     en: 'Which verses have commentary',
     he: 'לאילו פסוקים יש פירושים',

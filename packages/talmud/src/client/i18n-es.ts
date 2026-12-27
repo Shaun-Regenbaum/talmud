@@ -1377,6 +1377,7 @@ export const ES: Record<string, string> = {
   'usage.route.chapterPlaces': 'Lugares de un capítulo',
   'usage.route.chapterTidbit': 'Detalle curioso de un capítulo',
   'usage.route.chapterArchaeology': 'Arqueología de un capítulo',
+  'usage.route.chapterSearch': 'Búsqueda de versículos en el Tanaj',
   'usage.route.chapterSources': 'Qué versículos tienen comentarios',
   'usage.route.parsha': 'La porción de la semana',
   'usage.route.parshaStudy': 'Notas de estudio de la porción de la semana',
