@@ -1,29 +1,17 @@
 /**
- * Tanach warm-cron — keeps THIS WEEK'S parsha fully warm so a reader opening
- * the weekly portion never waits on a cold generation, from the whole-parsha
- * map and visible chapter surfaces through verse commentary / midrash synthesis.
+ * Tanach warm-cron — keeps THIS WEEK'S parsha warm first, then gradually warms
+ * chapter-level notes across the rest of Tanach (events, overview, geography,
+ * tidbit — ~$0.001/chapter) on idle ticks.
  *
- * Each tick resolves the current parsha (Sefaria's calendar), expands it to its
- * chapter range, and warms a small BATCH of the not-yet-done work, tracked by a
- * completed-set cursor:
- *
- *   1. visible chapter-level surfaces (events, geography, overview, tidbit)
- *      and the parsha map + its close readings
- *   2. the per-chapter sources index (srcidx — no LLM; also gates steps 3-4)
- *   3. one short note per events section (gated on the cached events)
- *   4. per-VERSE deep content, gated by the index: commentary `synthesis` where
- *      there are commentators, `midrash-synthesis` where there is midrash, and
- *      the gemara / midrash source explanations where those sources exist.
- *
- * Cheap by design: the producers are cache-respecting, so a warmed entry never
- * re-pays; the cursor records what's done (reset when the parsha changes). An
- * entry that throws is NOT marked done: it is retried on later ticks, and
- * given up on after MAX_FAILURES so one bad verse cannot block the rest.
- * Cost lands in the usage ledger under the chapter (`Genesis 38`), which
- * GET /api/usage folds into one row per perek. GET /api/parsha-warm reports
- * progress and per-perek cost. Bump CURSOR_KEY to force a re-warm.
+ * Resilience rule: a credit pause, budget cap, or provider outage
+ * (`classifyAiUnavailable`) is NOT a per-entry failure. Counting outages toward
+ * MAX_FAILURES permanently gave up on 600+ entries after 30 minutes of downtime.
+ * On a transient AI pause, the tick stops immediately without incrementing
+ * `failed`, and resumes cleanly on the next tick once AI is back.
  */
 
+import { classifyAiUnavailable } from '@corpus/core/llm/ai-status';
+import { BOOKS } from '../lib/books.ts';
 import type { ParshaFlowSection, WeeklyParsha } from '../lib/parsha.ts';
 import { currentParsha } from './parsha-calendar.ts';
 import {
@@ -33,30 +21,54 @@ import {
   type TanachEnv,
   type TanachRunCtx,
 } from './run-ports.ts';
-import { asVerses, sefaria } from './sefaria-sources.ts';
+import { asVerses, bookChapterLengths, sefaria } from './sefaria-sources.ts';
 import { computeSourcesIndex, readSourcesIndex } from './sources-index.ts';
 
-// v7: parsha recipes tightened to the talmud-literal Hebrew style (dense
-// Hebrew-first prose) — re-warm this week's parsha surfaces.
-// v8: parsha-overview moved to v4 (five reading kinds, short unit titles, no
-// composition estimate), so this week's overview — and the per-unit close
-// readings whose indexes hang off it — warm again.
-// v9: geography moved to v3 (the prompt no longer files peoples as places),
-// so this week's chapters warm their maps again.
-// v10: the work list grew (overview, tidbit, section notes, source
-// explanations) and a failed entry used to be marked done, so earlier cursors
-// claim work that never happened. Start over; cached entries cost nothing.
-const CURSOR_KEY = 'tanach-warm-cursor:v10';
+// v11: dropped unused midrash-synthesis (40% of spend, no longer shown in UI)
+// and stopped counting transient AI pauses toward MAX_FAILURES so stuck
+// gaveUp lists clear cleanly. Already-cached entries cost nothing to skip.
+const CURSOR_KEY = 'tanach-warm-cursor:v11';
+const CORPUS_CURSOR_KEY = 'tanach-corpus-warm:v1';
+
 /** Chapter-level enrichments the reader shows for a perek. Events come first
  *  because the section notes are planned from them. */
 const CHAPTER_PRODUCERS = ['events', 'geography', 'overview', 'tidbit'] as const;
-/** Entries warmed per tick. Each is a handful of subrequests, so this stays
- *  well inside the scheduled budget even when every entry is cold. */
+/** Entries warmed per tick for this week's parsha. */
 const BATCH = 24;
 /** How many entries run at once within a tick. */
 const PARALLEL = 4;
-/** Give up on an entry after this many failed attempts. */
+/** Give up on an entry after this many non-transient failures. */
 const MAX_FAILURES = 3;
+/** Chapters warmed per idle tick once this week's parsha is complete. */
+const CORPUS_CHAPTERS_PER_TICK = 2;
+
+/** High-traffic books warmed first once the weekly parsha is done, followed by
+ *  every remaining book of Tanach. */
+const PRIORITY_BOOKS = [
+  'Genesis',
+  'Exodus',
+  'Psalms',
+  'Isaiah',
+  'Proverbs',
+  'Ruth',
+  'Esther',
+  'Jonah',
+  'Song of Songs',
+  'Ecclesiastes',
+  'Lamentations',
+  'Leviticus',
+  'Numbers',
+  'Deuteronomy',
+] as const;
+
+export const CORPUS_WARM_ORDER: readonly string[] = [
+  ...PRIORITY_BOOKS,
+  ...BOOKS.map((b) => b.name).filter(
+    (name) => !(PRIORITY_BOOKS as readonly string[]).includes(name),
+  ),
+];
+
+type WarmOutcome = 'ok' | 'transient' | 'failed';
 
 type WarmEntry =
   | { kind: 'parsha'; producer: 'parsha-overview' }
@@ -66,7 +78,7 @@ type WarmEntry =
   | { kind: 'note'; chapter: number; start: number; label: string; next: number | null }
   | {
       kind: 'verse';
-      producer: 'synthesis' | 'midrash-synthesis' | 'gemara-question' | 'midrash-question';
+      producer: 'synthesis' | 'gemara-question' | 'midrash-question';
       chapter: number;
       verse: number;
     };
@@ -86,8 +98,13 @@ interface WarmCursor {
   ref: string;
   /** Entry ids already warmed (cache-respecting, so this only grows). */
   done: string[];
-  /** Failed attempts per entry id, for entries not yet done. */
+  /** Failed attempts per entry id, for non-transient errors only. */
   failed?: Record<string, number>;
+}
+
+interface CorpusCursor {
+  bookIndex: number;
+  chapter: number;
 }
 
 async function readCursor(cache: KVNamespace): Promise<WarmCursor> {
@@ -98,6 +115,25 @@ async function readCursor(cache: KVNamespace): Promise<WarmCursor> {
   } catch {
     return { ref: '', done: [] };
   }
+}
+
+async function readCorpusCursor(cache: KVNamespace): Promise<CorpusCursor> {
+  const raw = await cache.get(CORPUS_CURSOR_KEY);
+  if (!raw) return { bookIndex: 0, chapter: 1 };
+  try {
+    const parsed = JSON.parse(raw) as Partial<CorpusCursor>;
+    if (
+      Number.isInteger(parsed.bookIndex) &&
+      (parsed.bookIndex as number) >= 0 &&
+      Number.isInteger(parsed.chapter) &&
+      (parsed.chapter as number) >= 1
+    ) {
+      return { bookIndex: parsed.bookIndex as number, chapter: parsed.chapter as number };
+    }
+  } catch {
+    // Fall back to the start of the list.
+  }
+  return { bookIndex: 0, chapter: 1 };
 }
 
 interface EventSectionLite {
@@ -122,15 +158,11 @@ async function readEventSections(
     .sort((a, b) => a.verse - b.verse);
 }
 
-/** The ordered work-list. Visible surfaces + section anchors first,
- *  then the sources indexes, then the per-verse deep content gated by whichever
- *  indexes are already cached (an uncached chapter contributes a `srcindex`
- *  entry instead; its verses join the list once that index warms). */
+/** The ordered work-list for this week's parsha. Visible surfaces + section
+ *  anchors first, then the sources indexes, then section notes and per-verse
+ *  deep content (synthesis, gemara-question, midrash-question). */
 async function buildWorkList(cache: KVNamespace, parsha: WeeklyParsha): Promise<WarmEntry[]> {
   const surfaces: WarmEntry[] = [{ kind: 'parsha', producer: 'parsha-overview' }];
-  // Per-section close readings, gated (like srcindex -> verses) on the cached
-  // overview map: an uncached overview contributes only the overview entry;
-  // its sections join the list on the tick after it warms.
   const overview = (await cache.get(await parshaOverviewCacheKey(parsha), 'json')) as {
     parsed?: { flow?: Omit<ParshaFlowSection, 'ref'>[] };
   } | null;
@@ -144,8 +176,6 @@ async function buildWorkList(cache: KVNamespace, parsha: WeeklyParsha): Promise<
   for (let ch = parsha.startChapter; ch <= parsha.endChapter; ch++) {
     for (const producer of CHAPTER_PRODUCERS)
       surfaces.push({ kind: 'chapter', producer, chapter: ch });
-    // A note covers one events section, start..(next section - 1); the last
-    // one runs to the end of the chapter, which warmEntry looks up.
     const sections = await readEventSections(cache, parsha.book, ch);
     for (const [i, sec] of sections.entries())
       notes.push({
@@ -163,8 +193,6 @@ async function buildWorkList(cache: KVNamespace, parsha: WeeklyParsha): Promise<
     for (const v of idx.verses) {
       if (v.rishonim > 0)
         verses.push({ kind: 'verse', producer: 'synthesis', chapter: ch, verse: v.verse });
-      if (v.midrash > 0)
-        verses.push({ kind: 'verse', producer: 'midrash-synthesis', chapter: ch, verse: v.verse });
       if (v.gemara > 0)
         verses.push({ kind: 'verse', producer: 'gemara-question', chapter: ch, verse: v.verse });
       if (v.midrash > 0)
@@ -174,12 +202,40 @@ async function buildWorkList(cache: KVNamespace, parsha: WeeklyParsha): Promise<
   return [...surfaces, ...indexes, ...notes, ...verses];
 }
 
+export function classifyWarmError(err: unknown): 'transient' | 'failed' {
+  if (classifyAiUnavailable(err)) return 'transient';
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/\b(429|502|503|504)\b|rate[- ]?limit|timeout|aborted|temporarily/i.test(msg)) {
+    return 'transient';
+  }
+  return 'failed';
+}
+
+async function warmChapterProducer(
+  env: TanachEnv,
+  ctx: ExecutionContext,
+  book: string,
+  chapter: number,
+  producer: (typeof CHAPTER_PRODUCERS)[number],
+): Promise<WarmOutcome> {
+  try {
+    const rc: TanachRunCtx = { env, ctx, ref: `${book} ${chapter}` };
+    if (producer === 'events') await runTanachEvents(rc, book, String(chapter));
+    else await runTanachEnrichment(rc, producer, book, String(chapter), { id: 'perek' });
+    return 'ok';
+  } catch (err) {
+    const outcome = classifyWarmError(err);
+    console.error(`[tanach-warm] ${book} ${chapter}:${producer} ${outcome}:`, err);
+    return outcome;
+  }
+}
+
 async function warmEntry(
   env: TanachEnv,
   ctx: ExecutionContext,
   parsha: WeeklyParsha,
   e: WarmEntry,
-): Promise<boolean> {
+): Promise<WarmOutcome> {
   try {
     if (e.kind === 'parsha') {
       const rc: TanachRunCtx = { env, ctx, ref: parsha.ref };
@@ -188,7 +244,7 @@ async function warmEntry(
         parshaName: parsha.name,
         parshaRef: parsha.ref,
       });
-      return true;
+      return 'ok';
     }
     if (e.kind === 'parsha-section') {
       const rc: TanachRunCtx = { env, ctx, ref: parsha.ref };
@@ -198,11 +254,11 @@ async function warmEntry(
         parshaRef: parsha.ref,
         ...e.section,
       });
-      return true;
+      return 'ok';
     }
     if (e.kind === 'srcindex') {
       await computeSourcesIndex(env.CACHE, parsha.book, String(e.chapter));
-      return true;
+      return 'ok';
     }
     if (e.kind === 'note') {
       let end = e.next === null ? 0 : e.next - 1;
@@ -221,25 +277,59 @@ async function warmEntry(
         end,
         label: e.label,
       });
-      return true;
+      return 'ok';
     }
     if (e.kind === 'chapter') {
-      const rc: TanachRunCtx = { env, ctx, ref: `${parsha.book} ${e.chapter}` };
-      if (e.producer === 'events') await runTanachEvents(rc, parsha.book, String(e.chapter));
-      else
-        await runTanachEnrichment(rc, e.producer, parsha.book, String(e.chapter), { id: 'perek' });
-      return true;
+      return warmChapterProducer(env, ctx, parsha.book, e.chapter, e.producer);
     }
     const rc: TanachRunCtx = { env, ctx, ref: `${parsha.book} ${e.chapter}:${e.verse}` };
     await runTanachEnrichment(rc, e.producer, parsha.book, String(e.chapter), {
       id: String(e.verse),
       verse: String(e.verse),
     });
-    return true;
+    return 'ok';
   } catch (err) {
-    console.error(`[tanach-warm] ${entryId(e)} failed:`, err);
-    return false;
+    const outcome = classifyWarmError(err);
+    console.error(`[tanach-warm] ${entryId(e)} ${outcome}:`, err);
+    return outcome;
   }
+}
+
+/** Warm chapter-level surfaces across the rest of Tanach once this week's
+ *  parsha is warm. Stops immediately if AI is paused or rate-limited. */
+async function warmCorpusChapters(env: TanachEnv, ctx: ExecutionContext): Promise<void> {
+  let cursor = await readCorpusCursor(env.CACHE);
+  if (cursor.bookIndex >= CORPUS_WARM_ORDER.length) return;
+
+  for (let count = 0; count < CORPUS_CHAPTERS_PER_TICK; count++) {
+    if (cursor.bookIndex >= CORPUS_WARM_ORDER.length) break;
+    const book = CORPUS_WARM_ORDER[cursor.bookIndex];
+    const lengths = await bookChapterLengths(env.CACHE, book, (p) => ctx.waitUntil(p));
+    if (!lengths || lengths.length === 0) break;
+
+    if (cursor.chapter > lengths.length) {
+      cursor = { bookIndex: cursor.bookIndex + 1, chapter: 1 };
+      continue;
+    }
+
+    const outcomes = await Promise.all(
+      CHAPTER_PRODUCERS.map((producer) =>
+        warmChapterProducer(env, ctx, book, cursor.chapter, producer),
+      ),
+    );
+    if (outcomes.includes('transient')) {
+      console.log(`[tanach-warm] corpus paused at ${book} ${cursor.chapter} (AI unavailable)`);
+      break;
+    }
+
+    const nextChapter = cursor.chapter + 1;
+    cursor =
+      nextChapter > lengths.length
+        ? { bookIndex: cursor.bookIndex + 1, chapter: 1 }
+        : { bookIndex: cursor.bookIndex, chapter: nextChapter };
+  }
+
+  await env.CACHE.put(CORPUS_CURSOR_KEY, JSON.stringify(cursor));
 }
 
 /** The portion to prepare: the new one as soon as it is Sunday anywhere, so its
@@ -262,20 +352,30 @@ export async function runTanachWarm(env: TanachEnv, ctx: ExecutionContext): Prom
   const todo = entries
     .filter((e) => !done.has(entryId(e)) && (failed[entryId(e)] ?? 0) < MAX_FAILURES)
     .slice(0, BATCH);
+
+  if (todo.length === 0) {
+    await warmCorpusChapters(env, ctx);
+    return;
+  }
+
   let warmed = 0;
+  let paused = false;
   for (let i = 0; i < todo.length; i += PARALLEL) {
     const group = todo.slice(i, i + PARALLEL);
     const results = await Promise.all(group.map((e) => warmEntry(env, ctx, parsha, e)));
-    for (const [j, ok] of results.entries()) {
+    for (const [j, outcome] of results.entries()) {
       const id = entryId(group[j]);
-      if (ok) {
+      if (outcome === 'ok') {
         done.add(id);
         delete failed[id];
         warmed++;
+      } else if (outcome === 'transient') {
+        paused = true;
       } else {
         failed[id] = (failed[id] ?? 0) + 1;
       }
     }
+    if (paused) break;
   }
 
   await env.CACHE.put(
@@ -284,7 +384,7 @@ export async function runTanachWarm(env: TanachEnv, ctx: ExecutionContext): Prom
   );
   const gaveUp = Object.values(failed).filter((n) => n >= MAX_FAILURES).length;
   console.log(
-    `[tanach-warm] ${parsha.ref}: warmed ${warmed}, done ${done.size}/${entries.length}, gave up on ${gaveUp}`,
+    `[tanach-warm] ${parsha.ref}: warmed ${warmed}, done ${done.size}/${entries.length}, gave up on ${gaveUp}${paused ? ' (paused: AI unavailable)' : ''}`,
   );
 }
 

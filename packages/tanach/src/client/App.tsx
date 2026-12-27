@@ -14,7 +14,8 @@ import { ReaderHeader } from '@corpus/ui/ReaderHeader';
 import { createResource } from '@corpus/ui/resource';
 import { SegmentedSwitch } from '@corpus/ui/SegmentedSwitch';
 import { Select } from '@corpus/ui/Select';
-import { SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
+import { ChoiceCard, SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
+import { StudyOverview } from '@corpus/ui/StudyOverview';
 import {
   countsEnabled,
   resourceOutcome,
@@ -39,7 +40,7 @@ import {
   Switch,
   untrack,
 } from 'solid-js';
-import { BOOKS, isBook, SECTIONS, type Section } from '../lib/books.ts';
+import { BOOKS, bookByName, isBook, SECTIONS, type Section } from '../lib/books.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import {
   type ParshaFlowSection,
@@ -49,7 +50,12 @@ import {
 } from '../lib/parsha.ts';
 import { proseIn, proseText } from '../lib/prose';
 import { alignHref, changelogHref, chapterHref, pageHref } from '../lib/routes.ts';
-import { type SourceKind, type SourceVerse, verseKinds } from '../lib/sources.ts';
+import {
+  passageHref,
+  type SourceKind,
+  type SourceVerse,
+  standoutMarginIcons,
+} from '../lib/sources.ts';
 import {
   type BookNotes,
   type BookWords,
@@ -301,6 +307,7 @@ interface Loc {
   chapter: number;
   view: View;
   nikud: boolean;
+  words: boolean;
   lang: 'en' | 'he';
 }
 
@@ -313,12 +320,14 @@ function readLoc(book: string | undefined, chapter: string | undefined, search: 
   // Mikraot Gedolot is hidden for now — force the default scroll view.
   const view: View = 'scroll';
   const nikud = p.get('nikud') !== '0';
+  const words = p.get('words') !== '0';
   const lang: 'en' | 'he' = p.get('lang') === 'he' ? 'he' : 'en';
   return {
     book: book && isBook(book) ? book : 'Genesis',
     chapter: Number.isInteger(n) && n >= 1 ? n : 1,
     view,
     nikud,
+    words,
     lang,
   };
 }
@@ -335,6 +344,7 @@ function readerHref(l: Loc): string {
   const p = new URLSearchParams();
   if (l.view === 'mikraot') p.set('view', 'mikraot');
   if (!l.nikud) p.set('nikud', '0');
+  if (!l.words) p.set('words', '0');
   if (l.lang === 'he') p.set('lang', 'he');
   const query = p.toString();
   return `${chapterHref(l.book, l.chapter)}${query ? `?${query}` : ''}`;
@@ -388,7 +398,24 @@ interface SectionNote {
   he: string;
 }
 /** A reader-level pill opened from the row above the text. */
-type PerekPill = 'parsha' | 'geography';
+type PerekPill = 'chapter' | 'parsha' | 'geography';
+interface PerekOverviewResp {
+  book: string;
+  chapter: number;
+  titleEn: string;
+  titleHe: string;
+  en: string;
+  he: string;
+}
+interface PerekTidbitResp {
+  book: string;
+  chapter: number;
+  flavor: string;
+  titleEn: string;
+  titleHe: string;
+  en: string;
+  he: string;
+}
 interface GeoPlace {
   en: string;
   he: string;
@@ -402,11 +429,13 @@ interface PerekGeography {
   chapter: number;
   places: GeoPlace[];
 }
-/** Reader pills, in display order. */
-const PEREK_PILLS: { id: PerekPill; label: string }[] = [
-  { id: 'parsha', label: 'Parsha' },
-  { id: 'geography', label: 'Geography' },
-];
+/** Reader pills for the current book: Parsha only appears on the five books of
+ *  Torah (the header button still opens this week's portion from anywhere). */
+function pillsForBook(book: string): PerekPill[] {
+  return bookByName(book)?.section === 'Torah'
+    ? ['chapter', 'parsha', 'geography']
+    : ['chapter', 'geography'];
+}
 
 interface CommentaryEntry {
   key: string;
@@ -540,7 +569,9 @@ export function App(props: AppProps = {}): JSX.Element {
       const cur = untrack(loc);
       const moved = next.book !== cur.book || next.chapter !== cur.chapter;
       if (moved) setAwaitingDefault(false);
-      if (moved || next.nikud !== cur.nikud || next.lang !== cur.lang) setLoc(next);
+      if (moved || next.nikud !== cur.nikud || next.words !== cur.words || next.lang !== cur.lang) {
+        setLoc(next);
+      }
       const verse = readVerseParam(query);
       if (moved && verse) {
         setJumpTo({ book: next.book, chapter: next.chapter, verse });
@@ -779,14 +810,10 @@ export function App(props: AppProps = {}): JSX.Element {
     }
     setAnchors(out);
 
-    // Source icons for each flagged verse, centered on the verse's first line.
-    // Icons that land on the same line, even from neighbouring verses, share
-    // one pod, so they never cover each other.
-    const kindsByVerse = new Map<number, SourceKind[]>();
-    for (const v of sourcesIndex()?.verses ?? []) {
-      const k = verseKinds(v);
-      if (k.length) kindsByVerse.set(v.verse, k);
-    }
+    // Source icons for the chapter's standout verses, centered on the verse's
+    // first line. Every verse number is clickable for Commentary/Talmud/Midrash,
+    // so only standout verses get margin icons to keep the page uncluttered.
+    const kindsByVerse = standoutMarginIcons(sourcesIndex()?.verses ?? []);
     const icons: { v: number; kind: SourceKind; x: number; y: number; side: 'left' | 'right' }[] =
       [];
     if (kindsByVerse.size) {
@@ -1029,7 +1056,7 @@ export function App(props: AppProps = {}): JSX.Element {
   const [source, setSource] = createSignal<{ verse: number; kind: SourceKind } | null>(null);
   const openSource = (verse: number, kind: SourceKind) => setSource({ verse, kind });
   const onTextClick = (e: MouseEvent) => {
-    const rw = (e.target as HTMLElement).closest<HTMLElement>('.rw');
+    const rw = loc().words ? (e.target as HTMLElement).closest<HTMLElement>('.rw') : null;
     if (rw?.dataset.w) {
       const r = rw.getBoundingClientRect();
       const vn = Number((rw.closest('.vtext') as HTMLElement | null)?.dataset.vn);
@@ -1082,7 +1109,12 @@ export function App(props: AppProps = {}): JSX.Element {
       const res = await fetch(
         `/api/synthesis/${encodeURIComponent(k.book)}/${k.chapter}/${k.verse}`,
       );
-      return res.ok ? ((await res.json()) as SectionNote) : null;
+      if (res.ok) {
+        noteAiSuccess();
+        return (await res.json()) as SectionNote;
+      }
+      noteAiResponse(await res.json().catch(() => null));
+      return null;
     },
   );
   const [gemara] = createResource(whenKind('gemara'), async (k) => {
@@ -1130,10 +1162,16 @@ export function App(props: AppProps = {}): JSX.Element {
       );
       if (res.status === 404) return { missing: true, preview: false, en: '', he: '' };
       if (res.status === 503) {
-        const body = (await res.json()) as { preview?: boolean };
-        if (body.preview) return { missing: false, preview: true, en: '', he: '' };
+        const body = (await res.json().catch(() => null)) as {
+          preview?: boolean;
+          aiUnavailable?: boolean;
+          reason?: string;
+        } | null;
+        if (body?.preview) return { missing: false, preview: true, en: '', he: '' };
+        noteAiResponse(body);
       }
       if (!res.ok) throw new Error('Source explanation unavailable');
+      noteAiSuccess();
       return { ...(await res.json()), missing: false, preview: false } as {
         missing: boolean;
         preview: boolean;
@@ -1264,6 +1302,14 @@ export function App(props: AppProps = {}): JSX.Element {
     noteAiResponse(await res.json().catch(() => null));
     return null;
   };
+  const [overview, { refetch: retryOverview }] = createResource(
+    () => (perekPill() === 'chapter' ? chapterKey() : undefined),
+    (k) => fetchPill<PerekOverviewResp>(`/api/overview/${encodeURIComponent(k.book)}/${k.chapter}`),
+  );
+  const [tidbit, { refetch: retryTidbit }] = createResource(
+    () => (perekPill() === 'chapter' ? chapterKey() : undefined),
+    (k) => fetchPill<PerekTidbitResp>(`/api/tidbit/${encodeURIComponent(k.book)}/${k.chapter}`),
+  );
   const [parshaStudy] = createResource(
     () => (perekPill() === 'parsha' && parsha() ? parsha()?.ref : undefined),
     (ref) =>
@@ -1278,8 +1324,45 @@ export function App(props: AppProps = {}): JSX.Element {
   watchStudy(
     perekPill,
     (p) => p,
-    () => (perekPill() === 'parsha' ? resourceOutcome(parshaStudy) : resourceOutcome(geography)),
+    () => {
+      switch (perekPill()) {
+        case 'chapter':
+          return resourceOutcome(overview);
+        case 'parsha':
+          return resourceOutcome(parshaStudy);
+        case 'geography':
+          return resourceOutcome(geography);
+      }
+    },
   );
+  const currentOverview = createMemo(() => {
+    if (overview.error) return null;
+    return currentChapter(overview(), loc().book, loc().chapter);
+  });
+  const currentTidbit = createMemo(() => {
+    if (tidbit.error) return null;
+    return currentChapter(tidbit(), loc().book, loc().chapter);
+  });
+  const chapterSections = createMemo(() =>
+    (events() ?? []).slice().sort((a, b) => a.verse - b.verse),
+  );
+  const openSectionFromDrawer = (sec: EventSection) => {
+    setPerekPill(null);
+    const secs = chapterSections();
+    const idx = secs.findIndex((s) => s.verse === sec.verse);
+    const end =
+      idx >= 0 && idx + 1 < secs.length
+        ? secs[idx + 1].verse - 1
+        : (data()?.verses.length ?? sec.verse);
+    const label = proseIn(loc().lang, sec.en, sec.he);
+    const anchorEl = scrollBand?.querySelector<HTMLElement>(`.vtext[data-vn="${sec.verse}"]`);
+    const top =
+      anchorEl && scrollMain
+        ? Math.max(0, anchorEl.getBoundingClientRect().top - scrollMain.getBoundingClientRect().top)
+        : 80;
+    setSelected({ start: sec.verse, end, label, top, side: 'right' });
+    requestAnimationFrame(() => anchorEl?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  };
   // Drawer copy for a failed pill fetch. "Try reopening" is only honest advice
   // for a transient blip — while AI is paused (banner up), reopening cannot
   // help, so say what's actually happening instead.
@@ -1496,6 +1579,7 @@ export function App(props: AppProps = {}): JSX.Element {
           'view-scroll': loc().view === 'scroll',
           'view-mikraot': loc().view === 'mikraot',
           'has-drawer': drawerOpen(),
+          'hide-rare-words': !loc().words,
         },
       ]}
     >
@@ -1522,6 +1606,17 @@ export function App(props: AppProps = {}): JSX.Element {
                 aria-label={t('nikud', loc().lang)}
               >
                 נִקּוּד
+              </Button>
+              <Button
+                active={loc().words}
+                onClick={() => {
+                  const next = !loc().words;
+                  if (!next) setLens(null);
+                  update({ words: next });
+                }}
+                title={t('rareWordsTitle', loc().lang)}
+              >
+                {t('rareWords', loc().lang)}
               </Button>
               <a
                 class="ui-button"
@@ -1673,14 +1768,14 @@ export function App(props: AppProps = {}): JSX.Element {
         {(ch) => (
           <main class="scroll-main" ref={(el) => (scrollMain = el)}>
             <PillRow>
-              <For each={PEREK_PILLS}>
-                {(p) => (
+              <For each={pillsForBook(loc().book)}>
+                {(id) => (
                   <Pill
-                    active={perekPill() === p.id}
-                    onClick={() => openPill(p.id)}
-                    tour={`pill-${p.id}`}
+                    active={perekPill() === id}
+                    onClick={() => openPill(id)}
+                    tour={`pill-${id}`}
                   >
-                    {t(p.id, loc().lang)}
+                    {t(id === 'chapter' ? 'chapterPill' : id, loc().lang)}
                   </Pill>
                 )}
               </For>
@@ -2027,9 +2122,130 @@ export function App(props: AppProps = {}): JSX.Element {
                   ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}`
                   : `${loc().book} ${loc().chapter}`
             }
-            label={t(pill, loc().lang)}
+            label={t(pill === 'chapter' ? 'chapterPill' : pill, loc().lang)}
             onClose={() => setPerekPill(null)}
           >
+            <Show when={pill === 'chapter'}>
+              <Show when={overview.loading}>
+                <StatusMessage>{t('loadingOverview', loc().lang)}</StatusMessage>
+              </Show>
+              <Show when={currentOverview()}>
+                {(ov) => (
+                  <StudyOverview
+                    reference={
+                      loc().lang === 'he'
+                        ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}`
+                        : `${loc().book} ${loc().chapter}`
+                    }
+                    title={proseIn(loc().lang, ov().titleEn, ov().titleHe)}
+                  >
+                    <For
+                      each={proseIn(loc().lang, ov().en, ov().he)
+                        .split(/\n\s*\n/)
+                        .filter(Boolean)}
+                    >
+                      {(para) => (
+                        <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                          <BidiText text={para} />
+                        </p>
+                      )}
+                    </For>
+                  </StudyOverview>
+                )}
+              </Show>
+              <Show when={!overview.loading && (overview.error || overview() === null)}>
+                <StatusMessage
+                  tone="error"
+                  onRetry={() => void retryOverview()}
+                  retryLabel={t('retry', loc().lang)}
+                >
+                  {pillError('chapter overview')}
+                </StatusMessage>
+              </Show>
+
+              <SourceCard title={t('tidbit', loc().lang)}>
+                <Show when={tidbit.loading}>
+                  <StatusMessage>{t('loadingTidbit', loc().lang)}</StatusMessage>
+                </Show>
+                <Show when={currentTidbit()}>
+                  {(tb) => {
+                    const flavorKey = `flavor.${tb().flavor}` as Parameters<typeof t>[0];
+                    const flavorLabel =
+                      tb().flavor &&
+                      [
+                        'wordplay',
+                        'structure',
+                        'echo',
+                        'gap',
+                        'irony',
+                        'character',
+                        'image',
+                        'name-number',
+                      ].includes(tb().flavor)
+                        ? t(flavorKey, loc().lang)
+                        : null;
+                    return (
+                      <>
+                        <Show when={flavorLabel}>
+                          {(fl) => <span class="chapter-tidbit-flavor">{fl()}</span>}
+                        </Show>
+                        <Show when={tb().titleEn || tb().titleHe}>
+                          <h5 class="chapter-tidbit-title">
+                            {proseIn(loc().lang, tb().titleEn, tb().titleHe)}
+                          </h5>
+                        </Show>
+                        <For
+                          each={proseIn(loc().lang, tb().en, tb().he)
+                            .split(/\n\s*\n/)
+                            .filter(Boolean)}
+                        >
+                          {(para) => (
+                            <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                              <BidiText text={para} />
+                            </p>
+                          )}
+                        </For>
+                      </>
+                    );
+                  }}
+                </Show>
+                <Show when={!tidbit.loading && (tidbit.error || tidbit() === null)}>
+                  <StatusMessage
+                    tone="error"
+                    onRetry={() => void retryTidbit()}
+                    retryLabel={t('retry', loc().lang)}
+                  >
+                    {pillError('chapter note')}
+                  </StatusMessage>
+                </Show>
+              </SourceCard>
+
+              <Show when={chapterSections().length > 0}>
+                <div class="parsha-section">
+                  <SectionHeading title={t('chapterPassages', loc().lang)} />
+                  <div class="chapter-passages">
+                    <For each={chapterSections()}>
+                      {(sec, idx) => {
+                        const next = () => chapterSections()[idx() + 1];
+                        const end = () =>
+                          next() ? next().verse - 1 : (data()?.verses.length ?? sec.verse);
+                        const rangeLabel = () =>
+                          end() > sec.verse
+                            ? `${loc().chapter}:${sec.verse}-${end()}`
+                            : `${loc().chapter}:${sec.verse}`;
+                        return (
+                          <ChoiceCard
+                            title={proseIn(loc().lang, sec.en, sec.he)}
+                            detail={rangeLabel()}
+                            onClick={() => openSectionFromDrawer(sec)}
+                          />
+                        );
+                      }}
+                    </For>
+                  </div>
+                </div>
+              </Show>
+            </Show>
             <Show when={pill === 'parsha'}>
               <Show when={parsha.loading}>
                 <StatusMessage>{t('loadingParsha', loc().lang)}</StatusMessage>
@@ -2279,11 +2495,7 @@ function PassageList(props: {
         return (
           <SourceCard
             title={
-              <a
-                href={`https://www.sefaria.org/${p.ref.replace(/ /g, '.').replace(/:/g, '.')}`}
-                target="_blank"
-                rel="noopener"
-              >
+              <a href={passageHref(p.ref)} target="_blank" rel="noopener">
                 {p.ref}
               </a>
             }
