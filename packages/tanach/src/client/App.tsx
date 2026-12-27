@@ -12,6 +12,7 @@ import { PageNavigation } from '@corpus/ui/PageNavigation';
 import { Pill, PillRow } from '@corpus/ui/Pill';
 import { ReaderHeader } from '@corpus/ui/ReaderHeader';
 import { createResource } from '@corpus/ui/resource';
+import { SegmentedSwitch } from '@corpus/ui/SegmentedSwitch';
 import { Select } from '@corpus/ui/Select';
 import { SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
 import {
@@ -85,6 +86,7 @@ import { goTo } from './navigate.ts';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
 import { RelatedWord } from './RelatedWord.tsx';
 import { FEATURED_CHAPTER, setTourReader, setTourSeen } from './tutorial.ts';
+import { verseIconPosition } from './verseIconAnchor.ts';
 
 const SECTION_HE: Record<Section, string> = {
   Torah: 'תורה',
@@ -742,16 +744,17 @@ export function App(props: AppProps = {}): JSX.Element {
         const vn = Number(vt.dataset.vn);
         const kinds = kindsByVerse.get(vn);
         if (!kinds) return;
-        const r = vt.getBoundingClientRect();
-        if (!r.height) return;
-        const side: 'left' | 'right' =
-          r.left + r.width / 2 < m.left + m.width / 2 ? 'left' : 'right';
-        const left =
-          side === 'right' ? b.right - m.left + ICON_GAP : b.left - m.left - ICON_SIZE - ICON_GAP;
-        if (left < 2 || left + ICON_SIZE > m.width - 2) return;
-        const line = vt.getClientRects()[0] ?? r;
-        const y = line.top - m.top + line.height / 2;
-        for (const kind of kinds) icons.push({ v: vn, kind, x: left + ICON_SIZE / 2, y, side });
+        const pos = verseIconPosition({
+          main: m,
+          band: b,
+          vnum: vt.querySelector<HTMLElement>('.vnum')?.getBoundingClientRect() ?? null,
+          clientRects: Array.from(vt.getClientRects()),
+          fallback: vt.getBoundingClientRect(),
+          iconSize: ICON_SIZE,
+          iconGap: ICON_GAP,
+        });
+        if (!pos) return;
+        for (const kind of kinds) icons.push({ v: vn, kind, x: pos.x, y: pos.y, side: pos.side });
       });
     }
     setVerseIcons(
@@ -807,11 +810,16 @@ export function App(props: AppProps = {}): JSX.Element {
         : (data()?.verses.length ?? start);
     setSelected({ start, end, label: a.label, top: a.top, side: a.side });
   };
-  const [note] = createResource(selected, async (sel) => {
+  const [note, { refetch: retryNote }] = createResource(selected, async (sel) => {
     const l = loc();
     const url = `/api/note/${encodeURIComponent(l.book)}/${l.chapter}/${sel.start}?end=${sel.end}&label=${encodeURIComponent(sel.label)}`;
     const res = await fetch(url);
-    return res.ok ? ((await res.json()) as SectionNote) : null;
+    if (res.ok) {
+      noteAiSuccess();
+      return (await res.json()) as SectionNote;
+    }
+    noteAiResponse(await res.json().catch(() => null));
+    return null;
   });
   createEffect(chapterKey, () => {
     setSelected(null);
@@ -854,14 +862,17 @@ export function App(props: AppProps = {}): JSX.Element {
     // works: the mousedown clears the old popup, the following mouseup
     // (onTextSelect) opens a new one for the new selection.
     const onPointerDown = (e: MouseEvent) => {
-      if ((e.target as HTMLElement | null)?.closest('.xlate-pop')) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.xlate-pop')) return;
       setWordSel(null);
-      if (!(e.target as HTMLElement | null)?.closest('.rw, .lens-card')) setLens(null);
+      if (!target?.closest('.rw, .lens-card')) setLens(null);
+      if (!target?.closest('.note-pop, .evt-margin')) setSelected(null);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setWordSel(null);
         setLens(null);
+        setSelected(null);
       }
     };
     window.addEventListener('mousedown', onPointerDown);
@@ -1422,6 +1433,11 @@ export function App(props: AppProps = {}): JSX.Element {
     },
   );
 
+  const drawerOpen = createMemo(() => Boolean(source() || perekPill() || inspectOpen()));
+  createEffect(drawerOpen, () => {
+    bumpReflow();
+  });
+
   return (
     <div
       class={[
@@ -1429,6 +1445,7 @@ export function App(props: AppProps = {}): JSX.Element {
         {
           'view-scroll': loc().view === 'scroll',
           'view-mikraot': loc().view === 'mikraot',
+          'has-drawer': drawerOpen(),
         },
       ]}
     >
@@ -1475,6 +1492,9 @@ export function App(props: AppProps = {}): JSX.Element {
               <a class="ui-button" href={alignHref(loc().book, loc().chapter)}>
                 {t('align', loc().lang)}
               </a>
+              <Button active={inspectOpen()} onClick={toggleInspect}>
+                {t('inspect', loc().lang)}
+              </Button>
               <label>
                 <input
                   type="checkbox"
@@ -1487,9 +1507,6 @@ export function App(props: AppProps = {}): JSX.Element {
                 {t('study.allow', loc().lang)}
               </label>
             </ToolbarMenu>
-            <Button active={inspectOpen()} onClick={toggleInspect}>
-              {t('inspect', loc().lang)}
-            </Button>
             <LangToggle lang={loc().lang} onChange={(lang) => update({ lang })} />
           </>
         }
@@ -1670,15 +1687,24 @@ export function App(props: AppProps = {}): JSX.Element {
                     type="button"
                     class="note-close"
                     onClick={() => setSelected(null)}
-                    aria-label="Close"
+                    aria-label={t('close', loc().lang)}
                   >
                     ×
                   </button>
                   <div class="note-pop-label">{sel().label}</div>
                   <Show when={note.loading}>
-                    <p class="note-pop-body muted">Reading the section…</p>
+                    <p class="note-pop-body muted">{t('loadingNote', loc().lang)}</p>
                   </Show>
-                  <Show when={note()}>
+                  <Show when={!note.loading && (note.error || note() === null)}>
+                    <StatusMessage
+                      tone="error"
+                      onRetry={() => void retryNote()}
+                      retryLabel={t('retry', loc().lang)}
+                    >
+                      {t('unavailable', loc().lang)}
+                    </StatusMessage>
+                  </Show>
+                  <Show when={!note.error && note()}>
                     {(n) => (
                       <p class="note-pop-body" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
                         <BidiText text={proseIn(loc().lang, n().en, n().he)} />
@@ -1994,24 +2020,36 @@ export function App(props: AppProps = {}): JSX.Element {
         )}
       </Show>
 
-      {/* Classic commentary drawer (click a verse number) */}
-      <Show when={source()} keyed>
+      {/* Verse-sources drawer (click a verse number or a margin icon) */}
+      <Show when={source()}>
         {(s) => (
           <Drawer
             dir={loc().lang === 'he' ? 'rtl' : 'ltr'}
             title={
               loc().lang === 'he'
-                ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}:${hebrewNumeral(s.verse)}`
-                : `${loc().book} ${loc().chapter}:${s.verse}`
+                ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}:${hebrewNumeral(s().verse)}`
+                : `${loc().book} ${loc().chapter}:${s().verse}`
             }
-            label={t(s.kind, loc().lang)}
+            label={t(s().kind, loc().lang)}
             onClose={() => {
               setSource(null);
               startStudy('return')('ready');
             }}
           >
-            <Show when={s.kind === 'rishonim'}>
-              <Show when={richSet().has(s.verse)}>
+            <div class="verse-source-tabs">
+              <SegmentedSwitch
+                label={t('sourceTabs', loc().lang)}
+                value={s().kind}
+                options={[
+                  { value: 'rishonim' as const, label: t('rishonim', loc().lang) },
+                  { value: 'gemara' as const, label: t('gemara', loc().lang) },
+                  { value: 'midrash' as const, label: t('midrash', loc().lang) },
+                ]}
+                onChange={(kind) => openSource(s().verse, kind)}
+              />
+            </div>
+            <Show when={s().kind === 'rishonim'}>
+              <Show when={richSet().has(s().verse)}>
                 <SourceCard title={t('synthesis', loc().lang)}>
                   <Show when={synthesis.loading}>
                     <StatusMessage>{t('loadingSummary', loc().lang)}</StatusMessage>
@@ -2064,9 +2102,9 @@ export function App(props: AppProps = {}): JSX.Element {
               </Show>
             </Show>
 
-            <Show when={s.kind === 'gemara' || s.kind === 'midrash'}>
+            <Show when={s().kind === 'gemara' || s().kind === 'midrash'}>
               <SourceCard
-                title={t(s.kind === 'gemara' ? 'gemaraQuestion' : 'midrashQuestion', loc().lang)}
+                title={t(s().kind === 'gemara' ? 'gemaraQuestion' : 'midrashQuestion', loc().lang)}
               >
                 <Show when={sourceQuestion.loading}>
                   <StatusMessage>{t('loadingExplanation', loc().lang)}</StatusMessage>
@@ -2112,7 +2150,7 @@ export function App(props: AppProps = {}): JSX.Element {
               </SourceCard>
               <SectionHeading title={t('sourcePassages', loc().lang)} />
             </Show>
-            <Show when={s.kind === 'gemara'}>
+            <Show when={s().kind === 'gemara'}>
               <Show when={gemara.loading}>
                 <StatusMessage>{t('loadingTalmud', loc().lang)}</StatusMessage>
               </Show>
@@ -2124,7 +2162,7 @@ export function App(props: AppProps = {}): JSX.Element {
               </Show>
             </Show>
 
-            <Show when={s.kind === 'midrash'}>
+            <Show when={s().kind === 'midrash'}>
               <Show when={midrash.loading}>
                 <StatusMessage>{t('loadingMidrash', loc().lang)}</StatusMessage>
               </Show>

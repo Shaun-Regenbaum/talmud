@@ -20,6 +20,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-27',
+    title:
+      'Tanach keeps the chapter visible beside open notes and lets phones switch verse sources',
+    body: 'Opening Parsha, Geography, or Commentary on tanach.dev now shifts the chapter to the left instead of covering the right column of Hebrew text. The verse panel now has tabs to switch between Commentary, In the Talmud, and Midrash on any screen size, Inspect moved into More, and margin icons for verses that wrap across columns no longer float below the text.',
+  },
+  {
     date: '2026-12-25',
     title: 'The columns of the daf no longer run over each other',
     body: 'Since the daf took its lines from the printed page, the Gemara on Berakhot 2a and other pages could start too low and run over Tosafot, most often in Firefox. The reader now checks for this before it shows a page. A page that cannot follow the printed lines uses the earlier layout.',
