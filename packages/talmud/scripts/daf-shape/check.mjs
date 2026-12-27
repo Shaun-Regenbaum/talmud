@@ -11,7 +11,7 @@ import { createInterface } from 'node:readline';
 
 import { regressions } from './regressions.ts';
 
-export default async ({ context, args, log }) => {
+export default async ({ context, page: sessionPage, driver, args, log }) => {
   const [shapes, report] = args.filter((a) => !a.includes('=') && a.endsWith('.ndjson'));
   const opt = (name, fallback) =>
     args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) ?? fallback;
@@ -35,12 +35,20 @@ export default async ({ context, args, log }) => {
       .trim()
       .split('\n')
       .map((line) => JSON.parse(line));
-  const ctx = await context.browser().newContext({
-    viewport: { width: 1200, height: 900 },
-    deviceScaleFactor: Number(opt('dpr', 1)),
-  });
-  const page = await ctx.newPage();
+  // Native Safari gives us one automation window. The daf itself has a fixed
+  // CSS width, independent of the window, but the display controls its density.
+  if (driver && opt('dpr') !== undefined)
+    throw new Error('Native Safari uses the display pixel density. Omit dpr.');
+  const ctx = driver
+    ? null
+    : await context.browser().newContext({
+        viewport: { width: 1200, height: 900 },
+        deviceScaleFactor: Number(opt('dpr', 1)),
+      });
+  const page = ctx ? await ctx.newPage() : sessionPage;
   await page.goto(opt('origin', 'http://localhost:5396'), { waitUntil: 'load' });
+  if (driver)
+    log(await page.evaluate(() => ({ browser: navigator.userAgent, dpr: devicePixelRatio })));
   if (smoke) {
     const fixture = (name) =>
       JSON.parse(
@@ -53,7 +61,7 @@ export default async ({ context, args, log }) => {
       ([reader, plan]) => window.checkBerakhot(reader, plan),
       [fixture('reader'), fixture('plan')],
     );
-    await ctx.close();
+    await ctx?.close();
     log(JSON.stringify(result));
     if (result.before || result.overlaps || result.openings !== 1)
       throw new Error('Berakhot 2a has overlapping columns or a broken opening');
@@ -76,7 +84,7 @@ export default async ({ context, args, log }) => {
     }
   }
   if (batch.length) await check(batch);
-  await ctx.close();
+  await ctx?.close();
   writeFileSync(report, results.map((r) => `${JSON.stringify(r)}\n`).join(''));
   const wraps = (r) => r.wraps.main.length + r.wraps.inner.length + r.wraps.outer.length;
   const count = (test) => results.filter(test).length;

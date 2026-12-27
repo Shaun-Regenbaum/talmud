@@ -82,3 +82,18 @@ alone is reported but does not fail the comparison.
 The regular test suite checks the saved text, opening and line counts, and
 replays the Firefox failure counts. Run the browser checks separately to
 measure where the letters actually land.
+
+## Check the installed Safari on a Mac
+
+Use a version of `browse` with native Safari support. With permission to open
+a visible window, run the same Berakhot check after steps 2 and 3.
+
+```sh
+browse run scripts/daf-shape/check.mjs --browser=safari --headed --as=none -- smoke
+```
+
+Safari needs Allow Remote Automation in its developer settings. It uses the
+Mac display's pixel density. For a full run, replace `smoke` with the shapes
+and report paths and allow extra time with `--max-seconds=900` before `--`.
+Keep a separate reference report for that Safari version and display.
+This checks desktop Safari. An iPhone still needs its own check.
