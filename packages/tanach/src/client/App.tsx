@@ -40,6 +40,7 @@ import {
   Switch,
   untrack,
 } from 'solid-js';
+import { type ArchaeologyKind, archaeologyForChapter, hasArchaeology } from '../lib/archaeology.ts';
 import { BOOKS, bookByName, isBook, SECTIONS, type Section } from '../lib/books.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import {
@@ -398,7 +399,7 @@ interface SectionNote {
   he: string;
 }
 /** A reader-level pill opened from the row above the text. */
-type PerekPill = 'chapter' | 'parsha' | 'geography';
+type PerekPill = 'chapter' | 'parsha' | 'geography' | 'archaeology';
 interface PerekOverviewResp {
   book: string;
   chapter: number;
@@ -416,6 +417,15 @@ interface PerekTidbitResp {
   en: string;
   he: string;
 }
+interface PerekArchaeologyResp {
+  book: string;
+  chapter: number;
+  summaryEn: string;
+  summaryHe: string;
+  connections: { findId: string; en: string; he: string }[];
+  limitsEn: string;
+  limitsHe: string;
+}
 interface GeoPlace {
   en: string;
   he: string;
@@ -429,12 +439,22 @@ interface PerekGeography {
   chapter: number;
   places: GeoPlace[];
 }
-/** Reader pills for the current book: Parsha only appears on the five books of
- *  Torah (the header button still opens this week's portion from anywhere). */
-function pillsForBook(book: string): PerekPill[] {
-  return bookByName(book)?.section === 'Torah'
-    ? ['chapter', 'parsha', 'geography']
-    : ['chapter', 'geography'];
+/** Reader pills for the current book and chapter: Parsha only appears on the
+ *  five books of Torah, and Archaeology only appears when the chapter has
+ *  curated historical finds. */
+function pillsForBook(book: string, chapter: number): PerekPill[] {
+  const pills: PerekPill[] =
+    bookByName(book)?.section === 'Torah'
+      ? ['chapter', 'parsha', 'geography']
+      : ['chapter', 'geography'];
+  if (hasArchaeology(book, chapter)) pills.push('archaeology');
+  return pills;
+}
+
+function archaeologyKindLabel(kind: ArchaeologyKind, lang: 'en' | 'he'): string {
+  if (kind === 'direct') return t('archKindDirect', lang);
+  if (kind === 'manuscript') return t('archKindManuscript', lang);
+  return t('archKindBackground', lang);
 }
 
 interface CommentaryEntry {
@@ -1321,6 +1341,16 @@ export function App(props: AppProps = {}): JSX.Element {
     () => (perekPill() === 'geography' ? chapterKey() : undefined),
     (k) => fetchPill<PerekGeography>(`/api/geography/${encodeURIComponent(k.book)}/${k.chapter}`),
   );
+  const [archaeology, { refetch: retryArchaeology }] = createResource(
+    () =>
+      perekPill() === 'archaeology' && hasArchaeology(loc().book, loc().chapter)
+        ? chapterKey()
+        : undefined,
+    (k) =>
+      fetchPill<PerekArchaeologyResp>(
+        `/api/archaeology/${encodeURIComponent(k.book)}/${k.chapter}`,
+      ),
+  );
   watchStudy(
     perekPill,
     (p) => p,
@@ -1332,6 +1362,8 @@ export function App(props: AppProps = {}): JSX.Element {
           return resourceOutcome(parshaStudy);
         case 'geography':
           return resourceOutcome(geography);
+        case 'archaeology':
+          return resourceOutcome(archaeology);
       }
     },
   );
@@ -1343,6 +1375,11 @@ export function App(props: AppProps = {}): JSX.Element {
     if (tidbit.error) return null;
     return currentChapter(tidbit(), loc().book, loc().chapter);
   });
+  const currentArchaeology = createMemo(() => {
+    if (archaeology.error) return null;
+    return currentChapter(archaeology(), loc().book, loc().chapter);
+  });
+  const chapterFinds = createMemo(() => archaeologyForChapter(loc().book, loc().chapter));
   const chapterSections = createMemo(() =>
     (events() ?? []).slice().sort((a, b) => a.verse - b.verse),
   );
@@ -1768,7 +1805,7 @@ export function App(props: AppProps = {}): JSX.Element {
         {(ch) => (
           <main class="scroll-main" ref={(el) => (scrollMain = el)}>
             <PillRow>
-              <For each={pillsForBook(loc().book)}>
+              <For each={pillsForBook(loc().book, loc().chapter)}>
                 {(id) => (
                   <Pill
                     active={perekPill() === id}
@@ -2270,6 +2307,118 @@ export function App(props: AppProps = {}): JSX.Element {
               </Show>
               <Show when={!parshaStudy.loading && (parshaStudy.error || parshaStudy() === null)}>
                 <StatusMessage tone="error">{pillError('parsha overview')}</StatusMessage>
+              </Show>
+            </Show>
+            <Show when={pill === 'archaeology'}>
+              <Show when={archaeology.loading}>
+                <StatusMessage>{t('loadingArchaeology', loc().lang)}</StatusMessage>
+              </Show>
+              <Show when={currentArchaeology()}>
+                {(arch) => (
+                  <Show when={arch().summaryEn || arch().summaryHe}>
+                    <StudyOverview
+                      reference={
+                        loc().lang === 'he'
+                          ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}`
+                          : `${loc().book} ${loc().chapter}`
+                      }
+                      title={t('archaeology', loc().lang)}
+                    >
+                      <For
+                        each={proseIn(loc().lang, arch().summaryEn, arch().summaryHe)
+                          .split(/\n\s*\n/)
+                          .filter(Boolean)}
+                      >
+                        {(para) => (
+                          <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                            <BidiText text={para} />
+                          </p>
+                        )}
+                      </For>
+                    </StudyOverview>
+                  </Show>
+                )}
+              </Show>
+              <Show when={!archaeology.loading && (archaeology.error || archaeology() === null)}>
+                <StatusMessage
+                  tone="error"
+                  onRetry={() => void retryArchaeology()}
+                  retryLabel={t('retry', loc().lang)}
+                >
+                  {pillError('archaeology note')}
+                </StatusMessage>
+              </Show>
+
+              <div class="parsha-section">
+                <SectionHeading title={t('archFindsHeading', loc().lang)} />
+                <div class="arch-list">
+                  <For each={chapterFinds()}>
+                    {(find) => {
+                      const conn = () =>
+                        currentArchaeology()?.connections.find((c) => c.findId === find.id);
+                      return (
+                        <SourceCard
+                          title={proseIn(loc().lang, find.nameEn, find.nameHe)}
+                          reference={
+                            <span class={['arch-kind', `arch-kind-${find.kind}`]}>
+                              {archaeologyKindLabel(find.kind, loc().lang)}
+                            </span>
+                          }
+                          actions={
+                            <a
+                              class="arch-link"
+                              href={find.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {t('archReference', loc().lang)} &#8599;
+                            </a>
+                          }
+                        >
+                          <div class="arch-meta" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                            <span>{proseIn(loc().lang, find.dateEn, find.dateHe)}</span>
+                            <span> · </span>
+                            <span>{proseIn(loc().lang, find.whereEn, find.whereHe)}</span>
+                          </div>
+                          <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                            <BidiText text={proseIn(loc().lang, find.factEn, find.factHe)} />
+                          </p>
+                          <Show when={conn()}>
+                            {(c) => (
+                              <div
+                                class="arch-connection"
+                                dir={loc().lang === 'he' ? 'rtl' : 'ltr'}
+                              >
+                                <p class="ui-prose">
+                                  <BidiText text={proseIn(loc().lang, c().en, c().he)} />
+                                </p>
+                              </div>
+                            )}
+                          </Show>
+                        </SourceCard>
+                      );
+                    }}
+                  </For>
+                </div>
+              </div>
+
+              <Show
+                when={
+                  currentArchaeology() &&
+                  (currentArchaeology()?.limitsEn || currentArchaeology()?.limitsHe)
+                }
+              >
+                <SourceCard title={t('archLimitsHeading', loc().lang)}>
+                  <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                    <BidiText
+                      text={proseIn(
+                        loc().lang,
+                        currentArchaeology()?.limitsEn ?? '',
+                        currentArchaeology()?.limitsHe ?? '',
+                      )}
+                    />
+                  </p>
+                </SourceCard>
               </Show>
             </Show>
             <Show when={pill === 'geography'}>

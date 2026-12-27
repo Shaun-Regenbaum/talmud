@@ -29,6 +29,7 @@ import type { StoredArtifact } from '@corpus/core/store/envelope';
 import { authorityOf } from '@corpus/core/store/envelope';
 import { buildRunTree, isExpandable, type RunTelemetry } from '@corpus/core/telemetry/runtree';
 import type { RunTree } from '@corpus/core/telemetry/types';
+import { hasArchaeology } from '../lib/archaeology.ts';
 import { TANACH_PRODUCERS, tanachProducerDefs } from './producers/defs.ts';
 import { isStoredArtifact } from './run-ports.ts';
 
@@ -87,6 +88,7 @@ const KEY_SHAPES: Record<string, ChapterShape | InstanceShape> = {
   overview: { kind: 'chapter', key: (b, c) => `overview:v1:${b}:${c}` },
   geography: { kind: 'chapter', key: (b, c) => `geography:v3:${b}:${c}` },
   tidbit: { kind: 'chapter', key: (b, c) => `tidbit:v2:${b}:${c}` },
+  archaeology: { kind: 'chapter', key: (b, c) => `archaeology:v1:${b}:${c}` },
   note: {
     kind: 'instance',
     prefix: (b, c) => `note:v1:${b}:${c}:`,
@@ -192,6 +194,7 @@ export async function chapterRuns(
 
   const rows: RunRow[] = [];
   for (const id of INSPECTED_IDS) {
+    if (id === 'archaeology' && !hasArchaeology(book, Number(chapter))) continue;
     const shape = KEY_SHAPES[id];
     const base = { id, label: labelOf(id), expandable: expandableOf(id) };
     if (shape.kind === 'chapter') {

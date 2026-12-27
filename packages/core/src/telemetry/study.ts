@@ -65,6 +65,7 @@ export const readerFeatures = {
     'chapter',
     'parsha',
     'geography',
+    'archaeology',
     'return',
     'word-lens',
     'tutorial',

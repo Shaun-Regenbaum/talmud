@@ -27,6 +27,11 @@
 import type { Producer } from '@corpus/core/model/producer';
 import type { EnrichmentRunDef, MarkRunDef } from '@corpus/core/run/run-producer';
 import type { ProducerDef } from '@corpus/core/telemetry/runtree';
+import {
+  ARCHAEOLOGY_SCHEMA,
+  ARCHAEOLOGY_SYSTEM,
+  ARCHAEOLOGY_USER_TEMPLATE,
+} from './archaeology.ts';
 import { EVENTS_SCHEMA, EVENTS_SYSTEM, EVENTS_USER_TEMPLATE } from './events.ts';
 import { GEOGRAPHY_SCHEMA, GEOGRAPHY_SYSTEM, GEOGRAPHY_USER_TEMPLATE } from './geography.ts';
 import {
@@ -65,6 +70,7 @@ export type TanachProducerId =
   | 'parsha-thread'
   | 'geography'
   | 'tidbit'
+  | 'archaeology'
   | 'synthesis'
   | 'gemara-question'
   | 'midrash-question'
@@ -189,6 +195,16 @@ const tidbitExtractor: TanachLLMExtractor = {
   // non-obvious reading, not a safe restatement — but still grounded.
   temperature: 0.45,
   tag: 'tanach:tidbit',
+};
+
+const archaeologyExtractor: TanachLLMExtractor = {
+  kind: 'llm',
+  system_prompt: ARCHAEOLOGY_SYSTEM,
+  user_prompt_template: ARCHAEOLOGY_USER_TEMPLATE,
+  output_schema: ARCHAEOLOGY_SCHEMA,
+  max_tokens: 2400,
+  temperature: 0.25,
+  tag: 'tanach:archaeology',
 };
 
 const synthesisExtractor: TanachLLMExtractor = {
@@ -359,6 +375,22 @@ export const TANACH_PRODUCERS: Record<TanachProducerId, Producer> = {
     scope: 'local',
     key_shape: 'enrich', // nominal — template owns tidbit:v2:{book}:{chapter}
     cacheVersion: '2',
+    source: 'code',
+  },
+  archaeology: {
+    id: 'archaeology',
+    label: 'Archaeology & history',
+    description:
+      'External archaeological finds and Ancient Near Eastern context grounded in the curated catalog',
+    kind: 'enrichment',
+    inputs: [{ source: 'chapter-verses' }, { source: 'archaeology-catalog' }],
+    recipe: { extractor: archaeologyExtractor },
+    anchoring: { behavior: 'inherits', precision: 'unit', spine: 'tanach' },
+    cardinality: 'one',
+    scope: 'local',
+    key_shape: 'enrich', // nominal — template owns archaeology:v1:{book}:{chapter}
+    cacheVersion: '1',
+    passes: ['archaeology-grounding'],
     source: 'code',
   },
   synthesis: {
@@ -539,6 +571,7 @@ export function enrichRunDefOf(
     | 'parsha-thread'
     | 'geography'
     | 'tidbit'
+    | 'archaeology'
     | 'synthesis'
     | 'gemara-question'
     | 'midrash-question'

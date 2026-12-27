@@ -11,6 +11,7 @@
  */
 
 import { classifyAiUnavailable } from '@corpus/core/llm/ai-status';
+import { hasArchaeology } from '../lib/archaeology.ts';
 import { BOOKS } from '../lib/books.ts';
 import type { ParshaFlowSection, WeeklyParsha } from '../lib/parsha.ts';
 import { currentParsha } from './parsha-calendar.ts';
@@ -33,6 +34,7 @@ const CORPUS_CURSOR_KEY = 'tanach-corpus-warm:v1';
 /** Chapter-level enrichments the reader shows for a perek. Events come first
  *  because the section notes are planned from them. */
 const CHAPTER_PRODUCERS = ['events', 'geography', 'overview', 'tidbit'] as const;
+type ChapterWarmProducer = (typeof CHAPTER_PRODUCERS)[number] | 'archaeology';
 /** Entries warmed per tick for this week's parsha. */
 const BATCH = 24;
 /** How many entries run at once within a tick. */
@@ -73,7 +75,7 @@ type WarmOutcome = 'ok' | 'transient' | 'failed';
 type WarmEntry =
   | { kind: 'parsha'; producer: 'parsha-overview' }
   | { kind: 'parsha-section'; index: number; section: Omit<ParshaFlowSection, 'ref'> }
-  | { kind: 'chapter'; producer: (typeof CHAPTER_PRODUCERS)[number]; chapter: number }
+  | { kind: 'chapter'; producer: ChapterWarmProducer; chapter: number }
   | { kind: 'srcindex'; chapter: number }
   | { kind: 'note'; chapter: number; start: number; label: string; next: number | null }
   | {
@@ -176,6 +178,9 @@ async function buildWorkList(cache: KVNamespace, parsha: WeeklyParsha): Promise<
   for (let ch = parsha.startChapter; ch <= parsha.endChapter; ch++) {
     for (const producer of CHAPTER_PRODUCERS)
       surfaces.push({ kind: 'chapter', producer, chapter: ch });
+    if (hasArchaeology(parsha.book, ch)) {
+      surfaces.push({ kind: 'chapter', producer: 'archaeology', chapter: ch });
+    }
     const sections = await readEventSections(cache, parsha.book, ch);
     for (const [i, sec] of sections.entries())
       notes.push({
@@ -216,7 +221,7 @@ async function warmChapterProducer(
   ctx: ExecutionContext,
   book: string,
   chapter: number,
-  producer: (typeof CHAPTER_PRODUCERS)[number],
+  producer: ChapterWarmProducer,
 ): Promise<WarmOutcome> {
   try {
     const rc: TanachRunCtx = { env, ctx, ref: `${book} ${chapter}` };
@@ -312,10 +317,11 @@ async function warmCorpusChapters(env: TanachEnv, ctx: ExecutionContext): Promis
       continue;
     }
 
+    const producers: ChapterWarmProducer[] = hasArchaeology(book, cursor.chapter)
+      ? [...CHAPTER_PRODUCERS, 'archaeology']
+      : [...CHAPTER_PRODUCERS];
     const outcomes = await Promise.all(
-      CHAPTER_PRODUCERS.map((producer) =>
-        warmChapterProducer(env, ctx, book, cursor.chapter, producer),
-      ),
+      producers.map((producer) => warmChapterProducer(env, ctx, book, cursor.chapter, producer)),
     );
     if (outcomes.includes('transient')) {
       console.log(`[tanach-warm] corpus paused at ${book} ${cursor.chapter} (AI unavailable)`);
