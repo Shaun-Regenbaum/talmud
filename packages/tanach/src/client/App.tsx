@@ -41,7 +41,13 @@ import {
   Switch,
   untrack,
 } from 'solid-js';
-import { type ArchaeologyKind, archaeologyForChapter, hasArchaeology } from '../lib/archaeology.ts';
+import {
+  ARCHAEOLOGY_CATALOG,
+  type ArchaeologyKind,
+  archaeologyForChapter,
+  archaeologyVersesFor,
+  hasArchaeology,
+} from '../lib/archaeology.ts';
 import {
   BOOKS,
   bookByName,
@@ -1647,12 +1653,12 @@ export function App(props: AppProps = {}): JSX.Element {
       );
     },
   );
-  // Clear the place highlight when the geography pill closes or the chapter changes.
+  // Clear the place / archaeology verse highlight when switching pills or chapters.
   createEffect(chapterKey, () => {
     clearPlace();
   });
-  createEffect(perekPill, (pill) => {
-    if (pill !== 'geography') clearPlace();
+  createEffect(perekPill, () => {
+    clearPlace();
   });
   const currentParshaStudy = createMemo(() => {
     if (parshaStudy.error) return null;
@@ -1813,6 +1819,12 @@ export function App(props: AppProps = {}): JSX.Element {
                 title={t('tour.help.title', loc().lang)}
               >
                 {t('tour.help', loc().lang)}
+              </a>
+              <a
+                class="ui-button"
+                href={`${pageHref('archaeology')}${loc().lang === 'en' ? '' : `?lang=${loc().lang}`}`}
+              >
+                {t('archaeology', loc().lang)}
               </a>
               <a class="ui-button" href={`${pageHref('usage')}?lang=${loc().lang}`}>
                 {t('usage', loc().lang)}
@@ -2523,6 +2535,33 @@ export function App(props: AppProps = {}): JSX.Element {
                     {(find) => {
                       const conn = () =>
                         currentArchaeology()?.connections.find((c) => c.findId === find.id);
+                      const verses = () => archaeologyVersesFor(find, loc().book, loc().chapter);
+                      const verseSummary = () => {
+                        const vs = [...verses()].sort((a, b) => a - b);
+                        if (!vs.length) return '';
+                        const runs: string[] = [];
+                        let start = vs[0];
+                        let prev = vs[0];
+                        for (let i = 1; i < vs.length; i++) {
+                          if (vs[i] === prev + 1) {
+                            prev = vs[i];
+                          } else {
+                            runs.push(start === prev ? `${start}` : `${start}–${prev}`);
+                            start = prev = vs[i];
+                          }
+                        }
+                        runs.push(start === prev ? `${start}` : `${start}–${prev}`);
+                        return `${loc().chapter}:${runs.join(', ')}`;
+                      };
+                      const isHighlighted = () => selectedPlaceId() === `arch:${find.id}`;
+                      const toggleVerses = () => {
+                        if (isHighlighted()) {
+                          clearPlace();
+                          return;
+                        }
+                        setSelectedPlaceId(`arch:${find.id}`);
+                        highlightPlace(verses());
+                      };
                       return (
                         <SourceCard
                           title={proseIn(loc().lang, find.nameEn, find.nameHe)}
@@ -2532,16 +2571,46 @@ export function App(props: AppProps = {}): JSX.Element {
                             </span>
                           }
                           actions={
-                            <a
-                              class="arch-link"
-                              href={find.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {t('archReference', loc().lang)} &#8599;
-                            </a>
+                            <div class="arch-actions">
+                              <Show when={verses().length > 0}>
+                                <button
+                                  type="button"
+                                  class={['arch-verse-btn', { active: isHighlighted() }]}
+                                  onClick={toggleVerses}
+                                >
+                                  {t('archHighlightVerses', loc().lang).replace(
+                                    '{verses}',
+                                    verseSummary(),
+                                  )}
+                                </button>
+                              </Show>
+                              <a
+                                class="arch-link"
+                                href={find.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {t('archReference', loc().lang)} &#8599;
+                              </a>
+                            </div>
                           }
                         >
+                          <Show when={find.imageUrl}>
+                            {(src) => (
+                              <div class="arch-drawer-media">
+                                <img
+                                  class="arch-photo"
+                                  src={src()}
+                                  alt={proseIn(loc().lang, find.nameEn, find.nameHe)}
+                                  loading="lazy"
+                                  referrerpolicy="no-referrer"
+                                  onError={(e) => {
+                                    e.currentTarget.parentElement?.remove();
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </Show>
                           <div class="arch-meta" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
                             <span>{proseIn(loc().lang, find.dateEn, find.dateHe)}</span>
                             <span> · </span>
@@ -2550,6 +2619,28 @@ export function App(props: AppProps = {}): JSX.Element {
                           <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
                             <BidiText text={proseIn(loc().lang, find.factEn, find.factHe)} />
                           </p>
+                          <Show when={find.quote}>
+                            {(q) => (
+                              <blockquote
+                                class="arch-quote"
+                                dir={loc().lang === 'he' ? 'rtl' : 'ltr'}
+                              >
+                                <Show when={q().original}>
+                                  {(orig) => (
+                                    <p class="arch-quote-orig" dir="rtl" lang="he">
+                                      {orig()}
+                                    </p>
+                                  )}
+                                </Show>
+                                <p class="arch-quote-text">
+                                  <BidiText text={proseIn(loc().lang, q().en, q().he)} />
+                                </p>
+                                <cite class="arch-quote-src">
+                                  {proseIn(loc().lang, q().sourceEn, q().sourceHe)}
+                                </cite>
+                              </blockquote>
+                            )}
+                          </Show>
                           <Show when={conn()}>
                             {(c) => (
                               <div
@@ -2587,6 +2678,19 @@ export function App(props: AppProps = {}): JSX.Element {
                   </p>
                 </SourceCard>
               </Show>
+
+              <div class="arch-explore-foot">
+                <a
+                  class="arch-link"
+                  href={`${pageHref('archaeology')}${loc().lang === 'en' ? '' : `?lang=${loc().lang}`}`}
+                >
+                  {t('archExploreAll', loc().lang).replace(
+                    '{n}',
+                    String(ARCHAEOLOGY_CATALOG.length),
+                  )}{' '}
+                  &#8594;
+                </a>
+              </div>
             </Show>
             <Show when={pill === 'geography'}>
               <Show when={geography.loading}>
