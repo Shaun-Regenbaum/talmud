@@ -22,8 +22,15 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
     title:
+      'Type any chapter on Tanach, cross book boundaries, and open the weekly parsha straight away',
+    body: 'On tanach.dev you can now type a chapter number directly into the top bar instead of clicking through one chapter at a time, and clicking Next at the end of a book moves to chapter 1 of the next book instead of showing an error. Visiting tanach.dev also redirects straight to this week’s parsha on the server, and chapter text is now cached so repeat visits load faster.',
+  },
+  {
+    date: '2026-12-27',
+    title:
       'Tanach keeps the chapter visible beside open notes and lets phones switch verse sources',
     body: 'Opening Parsha, Geography, or Commentary on tanach.dev now shifts the chapter to the left instead of covering the right column of Hebrew text. The verse panel now has tabs to switch between Commentary, In the Talmud, and Midrash on any screen size, Inspect moved into More, and margin icons for verses that wrap across columns no longer float below the text.',
+    pr: 1047,
   },
   {
     date: '2026-12-25',

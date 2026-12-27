@@ -44,7 +44,7 @@ import {
   sanitizeParshaTerms,
   type WeeklyParsha,
 } from '../lib/parsha.ts';
-import { legacyPath } from '../lib/routes.ts';
+import { chapterHref, legacyPath } from '../lib/routes.ts';
 import { lookupPlace } from './gazetteer.ts';
 import { chapterRuns, chapterRunTree } from './inspect.ts';
 import { TANACH_OPENAPI } from './mcp-openapi.ts';
@@ -227,7 +227,24 @@ app.get('/api/chapter/:book/:chapter', async (c) => {
     return c.json({ error: `Chapter must be a number, got: ${chapter}` }, 400);
   }
 
-  const ref = `${book} ${chapter}`;
+  const chapterNum = Number(chapter);
+  const ref = `${book} ${chapterNum}`;
+  const cacheKey = `chapter:v1:${book}:${chapterNum}`;
+  if (c.env.CACHE) {
+    const cached = await c.env.CACHE.get(cacheKey);
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached) as { verses?: unknown };
+        if (Array.isArray(parsed?.verses) && parsed.verses.length > 0) {
+          c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+          return c.json(parsed);
+        }
+      } catch {
+        // Corrupt cached JSON falls through to a fresh Sefaria fetch.
+      }
+    }
+  }
+
   let data: Awaited<ReturnType<typeof sefaria.getText>>;
   try {
     data = await sefaria.getText(ref);
@@ -247,15 +264,24 @@ app.get('/api/chapter/:book/:chapter', async (c) => {
     en: en[i] ?? '',
   }));
 
-  return c.json({
+  const payload = {
     book,
-    chapter: Number(chapter),
+    chapter: chapterNum,
     ref: data.ref ?? ref,
     heRef: data.heRef ?? '',
     verses,
     next: data.next ?? null,
     prev: data.prev ?? null,
-  });
+  };
+  if (c.env.CACHE && verses.length > 0) {
+    c.executionCtx.waitUntil(
+      c.env.CACHE.put(cacheKey, JSON.stringify(payload), {
+        expirationTtl: 30 * 24 * 3600,
+      }).then(() => undefined),
+    );
+  }
+  c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  return c.json(payload);
 });
 
 /** Join a Sefaria he/text payload (nested per-verse arrays) into one continuous
@@ -1061,9 +1087,29 @@ app.all('/mcp', async (c) => {
 
 // An old chapter link (/?book=Genesis&chapter=1) moves for good to its current
 // address (/chapter/Genesis/1), so link previews and search engines learn it.
-app.get('/', (c) => {
-  const moved = legacyPath(new URL(c.req.url));
+// A bare visit to "/" jumps straight to this week's parsha before the client
+// renders, so readers never see a blank Genesis 1 screen first.
+app.get('/', async (c) => {
+  const url = new URL(c.req.url);
+  const moved = legacyPath(url);
   if (moved) return c.redirect(moved, 301);
+  if (c.env.CACHE) {
+    const timeZone = visitorTimeZone(c.req.raw);
+    const israel = c.req.query('loc') === 'israel' || timeZone === 'Asia/Jerusalem';
+    const parsha = await currentParsha(c.env.CACHE, {
+      israel,
+      timeZone,
+      waitUntil: (promise) => c.executionCtx.waitUntil(promise),
+    }).catch(() => null);
+    if (parsha) {
+      url.pathname = chapterHref(parsha.book, parsha.chapter);
+      if (parsha.startVerse > 1 && !url.searchParams.has('v')) {
+        url.searchParams.set('v', String(parsha.startVerse));
+      }
+      c.header('Cache-Control', 'no-store');
+      return c.redirect(`${url.pathname}${url.search}`, 302);
+    }
+  }
   return c.env.ASSETS.fetch(c.req.raw);
 });
 

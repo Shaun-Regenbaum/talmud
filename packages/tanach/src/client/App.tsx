@@ -323,6 +323,13 @@ function readLoc(book: string | undefined, chapter: string | undefined, search: 
   };
 }
 
+/** Parse a ?v=<verse> query param used by mid-chapter parsha redirects and
+ *  direct verse links. */
+function readVerseParam(search: string): number | null {
+  const v = Number(new URLSearchParams(search).get('v'));
+  return Number.isInteger(v) && v >= 1 ? v : null;
+}
+
 /** The reader's address for a place and its options: /chapter/Genesis/1?lang=he. */
 function readerHref(l: Loc): string {
   const p = new URLSearchParams();
@@ -483,10 +490,13 @@ export function App(props: AppProps = {}): JSX.Element {
   const [parshaHover, setParshaHover] = createSignal<ParshaFlowSection | null>(null);
 
   // A verse to bring into view and highlight for a few seconds, once its
-  // chapter is on screen: where the week's portion starts, or a place named in
-  // a word card.
+  // chapter is on screen: where the week's portion starts, a ?v= link, or a
+  // place named in a word card.
+  const initialVerse = readVerseParam(untrack(() => props.routeSearch) ?? window.location.search);
   const [jumpTo, setJumpTo] = createSignal<{ book: string; chapter: number; verse: number } | null>(
-    null,
+    routeBook && initialVerse
+      ? { book: untrack(loc).book, chapter: untrack(loc).chapter, verse: initialVerse }
+      : null,
   );
   // A portion often starts partway through a chapter, below the end of last
   // week's. One that starts at verse 1 needs no scrolling.
@@ -525,11 +535,16 @@ export function App(props: AppProps = {}): JSX.Element {
     () => [props.routeBook, props.routeChapter, props.routeSearch] as const,
     ([book, chapter, search]) => {
       if (!book) return;
-      const next = readLoc(book, chapter, search ?? window.location.search);
+      const query = search ?? window.location.search;
+      const next = readLoc(book, chapter, query);
       const cur = untrack(loc);
       const moved = next.book !== cur.book || next.chapter !== cur.chapter;
       if (moved) setAwaitingDefault(false);
       if (moved || next.nikud !== cur.nikud || next.lang !== cur.lang) setLoc(next);
+      const verse = readVerseParam(query);
+      if (moved && verse) {
+        setJumpTo({ book: next.book, chapter: next.chapter, verse });
+      }
       if (next.book !== book || String(next.chapter) !== chapter) {
         syncUrl(next, { replace: true });
       }
@@ -587,28 +602,24 @@ export function App(props: AppProps = {}): JSX.Element {
     }
   });
   // Word lens: which words in this book are rare, and (on first tap) what each is.
-  const [bookWords] = createResource(
-    () => loc().book,
-    async (book) => {
-      try {
-        const res = await fetch(`/words/${encodeURIComponent(book)}.json`);
-        return res.ok ? ((await res.json()) as BookWords) : null;
-      } catch {
-        return null;
-      }
-    },
-  );
-  const [bookNotes] = createResource(
-    () => loc().book,
-    async (book) => {
-      try {
-        const res = await fetch(`/words/notes/${encodeURIComponent(book)}.json`);
-        return res.ok ? ((await res.json()) as BookNotes) : null;
-      } catch {
-        return null;
-      }
-    },
-  );
+  // Waits until a chapter is chosen so a bare visit never fetches unused Genesis files.
+  const wordBook = createMemo(() => (awaitingDefault() ? false : loc().book));
+  const [bookWords] = createResource(wordBook, async (book) => {
+    try {
+      const res = await fetch(`/words/${encodeURIComponent(book)}.json`);
+      return res.ok ? ((await res.json()) as BookWords) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [bookNotes] = createResource(wordBook, async (book) => {
+    try {
+      const res = await fetch(`/words/notes/${encodeURIComponent(book)}.json`);
+      return res.ok ? ((await res.json()) as BookNotes) : null;
+    } catch {
+      return null;
+    }
+  });
   const [lens, setLens] = createSignal<{
     lemma: string;
     letters: string;
@@ -649,6 +660,45 @@ export function App(props: AppProps = {}): JSX.Element {
   );
 
   const goto = (book: string, chapter: number) => update({ book, chapter }, true);
+
+  // Header Prev/Next follow Sefaria's real chapter links once the current
+  // chapter is loaded. Sefaria returns next: null at the end of a book, so
+  // fall through to chapter 1 of the next book in Tanach order (Genesis 50 ->
+  // Exodus 1) instead of 404ing on Genesis 51 or stranding the reader.
+  const loadedChapter = createMemo(() =>
+    data.error ? null : currentChapter(data(), loc().book, loc().chapter),
+  );
+  const nextBookFirstChapter = (book: string): { book: string; chapter: number } | null => {
+    const idx = BOOKS.findIndex((b) => b.name === book);
+    const next = idx >= 0 ? BOOKS[idx + 1] : undefined;
+    return next ? { book: next.name, chapter: 1 } : null;
+  };
+  const prevChapterTarget = createMemo(() => {
+    const ch = loadedChapter();
+    if (ch) return ch.prev ? parseRef(ch.prev) : null;
+    return loc().chapter > 1 ? { book: loc().book, chapter: loc().chapter - 1 } : null;
+  });
+  const nextChapterTarget = createMemo(() => {
+    const ch = loadedChapter();
+    if (ch) return (ch.next ? parseRef(ch.next) : null) ?? nextBookFirstChapter(ch.book);
+    return { book: loc().book, chapter: loc().chapter + 1 };
+  });
+  const [chapterDraft, setChapterDraft] = createSignal(String(untrack(loc).chapter));
+  createEffect(
+    () => loc().chapter,
+    (n) => {
+      setChapterDraft(String(n));
+    },
+  );
+  const commitChapter = (raw: string) => {
+    const n = Math.floor(Number(raw));
+    if (Number.isInteger(n) && n >= 1) {
+      if (n !== loc().chapter) goto(loc().book, n);
+      else setChapterDraft(String(n));
+    } else {
+      setChapterDraft(String(loc().chapter));
+    }
+  };
 
   const paragraphs = createMemo(() => {
     const ch = data();
@@ -1534,13 +1584,40 @@ export function App(props: AppProps = {}): JSX.Element {
           label={t('navigation', loc().lang)}
           previousLabel={t('previous', loc().lang)}
           nextLabel={t('next', loc().lang)}
-          previousDisabled={loc().chapter <= 1}
-          onPrevious={() => goto(loc().book, loc().chapter - 1)}
-          onNext={() => goNext(loc().book, loc().chapter + 1)}
+          previousDisabled={!prevChapterTarget()}
+          nextDisabled={!nextChapterTarget()}
+          onPrevious={() => {
+            const target = prevChapterTarget();
+            if (target) goto(target.book, target.chapter);
+          }}
+          onNext={() => {
+            const target = nextChapterTarget();
+            if (target) goNext(target.book, target.chapter);
+          }}
         >
-          <span class="ui-page-number" title={t('chapter', loc().lang)}>
-            {loc().lang === 'he' ? hebrewNumeral(loc().chapter) : loc().chapter}
-          </span>
+          <input
+            class="ui-page-number"
+            aria-label={t('chapter', loc().lang)}
+            title={t('chapter', loc().lang)}
+            type="number"
+            inputmode="numeric"
+            min={1}
+            step={1}
+            value={chapterDraft()}
+            onInput={(e) => setChapterDraft(e.currentTarget.value)}
+            onFocus={(e) => e.currentTarget.select()}
+            onClick={(e) => e.currentTarget.select()}
+            onBlur={(e) => commitChapter(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                commitChapter(e.currentTarget.value);
+                e.currentTarget.blur();
+              } else if (e.key === 'Escape') {
+                setChapterDraft(String(loc().chapter));
+                e.currentTarget.blur();
+              }
+            }}
+          />
         </PageNavigation>
         <Show when={parsha()}>
           {(p) => (
@@ -1716,7 +1793,13 @@ export function App(props: AppProps = {}): JSX.Element {
             </Show>
             <div class="scroll-caption">
               <span class="he">{ch().heRef}</span>
-              <ChapterFoot ch={ch()} goNext={goNext} goto={goto} lang={loc().lang} />
+              <ChapterFoot
+                ch={ch()}
+                nextFallback={nextBookFirstChapter(ch().book)}
+                goNext={goNext}
+                goto={goto}
+                lang={loc().lang}
+              />
             </div>
           </main>
         )}
@@ -2220,29 +2303,33 @@ function PassageList(props: {
 function ChapterFoot(props: {
   goNext: (book: string, chapter: number) => void;
   ch: Chapter;
+  nextFallback?: { book: string; chapter: number } | null;
   goto: (b: string, c: number) => void;
   lang: 'en' | 'he';
 }): JSX.Element {
   const fmt = (book: string, chapter: number) =>
     props.lang === 'he' ? `${heBook(book)} ${hebrewNumeral(chapter)}` : `${book} ${chapter}`;
-  const nav = (ref: string | null, dir: 'prev' | 'next') => (
-    <Show when={ref} fallback={<span />}>
-      {(r) => {
-        const p = parseRef(r());
-        if (!p) return <span />;
-        const txt = fmt(p.book, p.chapter);
+  const nav = (target: { book: string; chapter: number } | null, dir: 'prev' | 'next') => (
+    <Show when={target} fallback={<span />}>
+      {(p) => {
+        const txt = fmt(p().book, p().chapter);
         return (
-          <Button onClick={() => (dir === 'next' ? props.goNext : props.goto)(p.book, p.chapter)}>
+          <Button
+            onClick={() => (dir === 'next' ? props.goNext : props.goto)(p().book, p().chapter)}
+          >
             {dir === 'prev' ? `‹ ${txt}` : `${txt} ›`}
           </Button>
         );
       }}
     </Show>
   );
+  const prevTarget = () => (props.ch.prev ? parseRef(props.ch.prev) : null);
+  const nextTarget = () =>
+    (props.ch.next ? parseRef(props.ch.next) : null) ?? props.nextFallback ?? null;
   return (
     <nav class="chapter-foot">
-      {nav(props.ch.prev, 'prev')}
-      {nav(props.ch.next, 'next')}
+      {nav(prevTarget(), 'prev')}
+      {nav(nextTarget(), 'next')}
     </nav>
   );
 }
