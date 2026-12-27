@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'Sage and place underlines sit closer to their words',
+    body: 'Underlines under sage and place names on the daf used to sit too low and run into the line below, especially tall letters like lamed. They now sit right under the letters they mark in both the Gemara and Rashi.',
+  },
+  {
+    date: '2026-12-27',
     title: 'New notes and word translations use a lower-cost AI model',
     body: 'New page notes, word translations, background terms, verse notes, aggadata notes, and place notes in both readers now run on a newer, lower-cost model so the sites can prepare more pages for less. Notes that are already saved stay as they are.',
   },
