@@ -9,6 +9,7 @@
  */
 
 import { chapterHref } from '@corpus/core/links/tanach';
+import type { CommentatorSnippet, PasukCommentaryBundle } from '../lib/sefref';
 import type { PasukDetail } from './pasuk';
 
 /** The per-verse enrichments the study view shows, in card order, with the
@@ -59,6 +60,11 @@ export interface PesukimVerse {
    *  its input or returned fragments instead of the schema). Reported rather
    *  than hidden: a caller must not read null here as "not generated yet". */
   malformed: PesukimEnrichmentId[];
+  /** Classical Tanach commentaries (Rashi, Ramban, Ibn Ezra, Radak, etc.) —
+   *  present when requested with ?commentaries=1. */
+  commentaries?: Record<string, CommentatorSnippet>;
+  /** Torah Temimah on this verse (when linked and requested with ?commentaries=1). */
+  torahTemimah?: CommentatorSnippet;
 }
 
 /** The chapter page on tanach.dev for a "Book C:V" ref; null when unparseable. */
@@ -88,6 +94,7 @@ export function assemblePesukimVerse(
   inst: PesukimInstance,
   enrichments: Partial<Record<PesukimEnrichmentId, Record<string, unknown> | null>>,
   verse: PasukDetail | null,
+  commentaryBundle?: PasukCommentaryBundle | null,
 ): PesukimVerse {
   const f = inst.fields ?? {};
   const ref = instanceVerseRef(inst) ?? '';
@@ -122,6 +129,12 @@ export function assemblePesukimVerse(
     landing: prose.landing ?? null,
     missing,
     malformed,
+    ...(commentaryBundle
+      ? {
+          commentaries: commentaryBundle.commentaries,
+          ...(commentaryBundle.torahTemimah ? { torahTemimah: commentaryBundle.torahTemimah } : {}),
+        }
+      : {}),
   };
 }
 

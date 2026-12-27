@@ -2679,6 +2679,10 @@ const CATALOG = {
     en: 'Halacha texts a daf leads to',
     he: 'מקורות ההלכה שדף מוביל אליהם',
   },
+  'usage.route.saCommentary': {
+    en: 'Commentaries on a Shulchan Aruch ruling',
+    he: 'מפרשים על סעיף בשולחן ערוך',
+  },
   'usage.route.dafYerushalmi': { en: 'Yerushalmi parallel to a daf', he: 'מקבילה בירושלמי לדף' },
   'usage.route.siteWorking': { en: 'Whether the site is working', he: 'האם האתר פועל' },
   'usage.route.siteNumbers': {

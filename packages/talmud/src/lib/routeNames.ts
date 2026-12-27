@@ -46,6 +46,7 @@ const NAMES: Record<string, string> = {
   '/api/spine-view/:': 'tractateMap',
   '/api/spine-coverage/:': 'tractateMap',
   '/api/halacha-text/:/:': 'dafHalacha',
+  '/api/sa-commentary': 'saCommentary',
   '/api/yerushalmi/:/:': 'dafYerushalmi',
   '/api/health': 'siteWorking',
   '/api/worker-health': 'siteWorking',

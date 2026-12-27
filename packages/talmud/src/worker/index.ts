@@ -99,7 +99,12 @@ import { filterRabbiBoundaries, nameCrossesBoundary } from '../lib/rabbi/nameBou
 import type { EntityPiece } from '../lib/registry/entity';
 import { legacyPath } from '../lib/routes';
 import type { ReviewedEra } from '../lib/sage-graph/types';
-import { adjacentAmud, sefariaAPI, TRACTATE_OPTIONS } from '../lib/sefref';
+import {
+  adjacentAmud,
+  type PasukCommentaryBundle,
+  sefariaAPI,
+  TRACTATE_OPTIONS,
+} from '../lib/sefref';
 import { isValidAmud, iterAmudim, TRACTATE_END_AMUD } from '../lib/sefref/amudim';
 import { TRACTATE_IDS } from '../lib/sefref/hebrewbooks/client';
 import {
@@ -326,6 +331,7 @@ import {
   getHalachaRefsCached,
   getHebrewBooksDafCached,
   getMishnaBundleCached,
+  getPasukCommentaryCached,
   getRishonimCached,
   getSefariaPageCached,
   getSefariaSegmentsCached,
@@ -7601,9 +7607,21 @@ app.get('/api/yerushalmi/:tractate/:page', async (c) => {
 app.get('/api/pasuk', async (c) => {
   const ref = c.req.query('ref') ?? '';
   if (!ref || ref.length > 100) return c.json({ error: 'missing or invalid ref' }, 400);
+  const wantCommentaries = c.req.query('commentaries') === '1';
   try {
     const { detail, cached } = await fetchPasuk(c.env, ref);
-    return c.json(cached ? { ...detail, _cached: true } : detail);
+    if (!wantCommentaries) {
+      return c.json(cached ? { ...detail, _cached: true } : detail);
+    }
+    const com = await getPasukCommentaryCached(c.env.CACHE, detail.ref).catch(
+      (): PasukCommentaryBundle => ({ commentaries: {} }),
+    );
+    return c.json({
+      ...detail,
+      ...(cached ? { _cached: true } : {}),
+      commentaries: com.commentaries,
+      ...(com.torahTemimah ? { torahTemimah: com.torahTemimah } : {}),
+    });
   } catch (err) {
     return c.json({ error: String(err).slice(0, 200), ref }, 502);
   }
@@ -7625,6 +7643,7 @@ app.get('/api/pesukim/:tractate/:page', async (c) => {
   }
   const lang: ContentLang = parseLang(c.req.query('lang'));
   const wantGenerate = c.req.query('generate') === '1';
+  const wantCommentaries = c.req.query('commentaries') === '1';
 
   // Instances come from the EN mark and enrichments are keyed by lang — the
   // same join /api/daf-view (and the reader) uses, so cache keys line up.
@@ -7648,7 +7667,7 @@ app.get('/api/pesukim/:tractate/:page', async (c) => {
   }));
 
   const verses = await Promise.all(
-    instances.map(async (inst) => {
+    instances.map(async (inst, idx) => {
       const iid = await instanceIdOf(inst);
       const enrichments: Partial<Record<PesukimEnrichmentId, Record<string, unknown> | null>> = {};
       await Promise.all(
@@ -7675,7 +7694,15 @@ app.get('/api/pesukim/:tractate/:page', async (c) => {
       const verse = await fetchPasuk(c.env, ref)
         .then((r) => r.detail)
         .catch(() => null);
-      return assemblePesukimVerse(inst, enrichments, verse);
+      // Optional classical Tanach commentaries + Torah Temimah (capped at 15
+      // verses so a verse-heavy daf stays within the Worker subrequest budget).
+      const commentaryBundle =
+        wantCommentaries && idx < 15 && (verse?.ref || ref)
+          ? await getPasukCommentaryCached(c.env.CACHE, verse?.ref || ref).catch(
+              (): PasukCommentaryBundle => ({ commentaries: {} }),
+            )
+          : null;
+      return assemblePesukimVerse(inst, enrichments, verse, commentaryBundle);
     }),
   );
 

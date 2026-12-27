@@ -121,6 +121,25 @@ describe('assemblePesukimVerse', () => {
     expect(instanceVerseRef(inst)).toBe('Proverbs 3:12');
     expect(instanceVerseRef({ fields: {} })).toBeNull();
   });
+
+  it('attaches commentaries and torahTemimah only when a commentary bundle is supplied', () => {
+    const plain = assemblePesukimVerse(inst, {}, verse);
+    expect(plain.commentaries).toBeUndefined();
+    expect(plain.torahTemimah).toBeUndefined();
+
+    const rich = assemblePesukimVerse(inst, {}, verse, {
+      commentaries: {
+        Rashi: { ref: 'Rashi on Proverbs 3:12:1', hebrew: 'פירוש', english: 'comment' },
+      },
+      torahTemimah: {
+        ref: 'Torah Temimah on Proverbs 3:12:1',
+        hebrew: 'דרש',
+        english: 'midrash',
+      },
+    });
+    expect(rich.commentaries?.Rashi?.hebrew).toBe('פירוש');
+    expect(rich.torahTemimah?.hebrew).toBe('דרש');
+  });
 });
 
 describe('pesukimColdProducers', () => {

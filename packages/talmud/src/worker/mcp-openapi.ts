@@ -612,7 +612,8 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
     },
     '/api/pasuk': {
       get: {
-        summary: 'Fetch a single Tanakh verse (Hebrew + English).',
+        summary:
+          'Fetch a single Tanakh verse (Hebrew + English), optionally with classical commentaries and Torah Temimah.',
         parameters: [
           {
             name: 'ref',
@@ -621,8 +622,21 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             schema: { type: 'string' },
             description: 'Sefaria-style ref, e.g. "Genesis 1:1".',
           },
+          {
+            name: 'commentaries',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['1'] },
+            description:
+              'Include cached classical Tanach commentaries (Rashi, Ramban, Ibn Ezra, Rashbam, Radak, Sforno, Metzudat David, Malbim, Or HaChaim, Haamek Davar, Kli Yakar, etc.) and Torah Temimah.',
+          },
         ],
-        responses: { '200': { description: '{ ref, he, en, ... }' } },
+        responses: {
+          '200': {
+            description:
+              '{ ref, he, en, ..., commentaries?: Record<string, { ref, hebrew, english }>, torahTemimah?: { ref, hebrew, english } }',
+          },
+        },
       },
     },
 
@@ -635,7 +649,10 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
           '{ complete, cold, status, generating, checkUrl, readerUrl, retryAfterSeconds?, etaMinutes?, hint?, ' +
           'count, verses: [{ ref, heRef, hebrew, english, tanachUrl, citation { style, excerpt, endExcerpt, ' +
           'summary, startSegIdx, endSegIdx }, synthesis, tanachContext, whyHere, mechanism, landing, ' +
-          'missing[], malformed[] }] }. A null section is either not generated yet (in missing) or cached ' +
+          'missing[], malformed[], commentaries?, torahTemimah? }] }. Pass commentaries=1 to attach cached ' +
+          'classical Tanach commentaries (Rashi, Ramban, Ibn Ezra, Rashbam, Radak, Sforno, Metzudat David, ' +
+          'Malbim, Or HaChaim, Haamek Davar, etc.) and Torah Temimah to each verse (up to 15 verses). ' +
+          'A null section is either not generated yet (in missing) or cached ' +
           'but unusable (in malformed — needs a re-warm, not a wait; use the other sections). generate=1 starts ' +
           'generation of the whole daf when anything is missing (same rules as daf-view). Answer the ' +
           'user from `synthesis` / `whyHere` / `tanachContext`; tanachUrl is the chapter on tanach.dev ' +
@@ -657,6 +674,14 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             schema: { type: 'string', enum: ['1'] },
             description:
               'Start generation if anything is missing (spends LLM budget on a cold daf).',
+          },
+          {
+            name: 'commentaries',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['1'] },
+            description:
+              'Attach cached classical Tanach commentaries and Torah Temimah on each verse (up to 15 verses). Read-only, no LLM.',
           },
         ],
         responses: {
@@ -832,24 +857,65 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
 
     '/api/halacha-text/{tractate}/{page}': {
       get: {
-        summary: 'Full Hebrew/English codifier texts (Rambam/Tur/SA) cited from this daf.',
+        summary:
+          'Full Hebrew/English codifier texts (Rambam/Tur/SA) cited from this daf, plus optional Shulchan Aruch commentaries.',
         description:
           'Served from the cached halacha-refs bundle. Read-only, no LLM. Pass start/end ' +
           "(a halacha topic's 0-indexed daf segments) to also get `codes`: only the refs " +
           "Sefaria links to those lines, with the Shulchan Aruch split into the Mechaber's " +
-          "words and the Rema's glosses.",
+          "words and the Rema's glosses. Pass commentaries=1 to also attach `saCommentaries` " +
+          '(Mishnah Berurah, Biur Halacha, Beur HaGra, Magen Avraham, Taz, Shach, Kaf HaChayim, ' +
+          'Pitchei Teshuva, Beit Shmuel, Chelkat Mechokek, Sema, Ketzot HaChoshen, Netivot HaMishpat, ' +
+          'Eliyah Rabbah, Rabbi Akiva Eiger, etc.) for up to 4 linked Shulchan Aruch refs.',
         parameters: [
           tractate,
           page,
           { name: 'start', in: 'query', required: false, schema: { type: 'integer' } },
           { name: 'end', in: 'query', required: false, schema: { type: 'integer' } },
+          {
+            name: 'commentaries',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['1'] },
+            description:
+              'Include cached Shulchan Aruch commentaries for up to 4 linked Shulchan Aruch refs.',
+          },
         ],
         responses: {
           '200': {
             description:
               '{ nodes: [{ label, tier, refs: [{ ref, hebrew, english }] }], codes?: [{ id, label, ' +
-              "refs: [{ ref, match: 'on-lines'|'near', einMishpat, hebrew, english, rema? }] }] }",
+              "refs: [{ ref, match: 'on-lines'|'near', einMishpat, hebrew, english, rema? }] }], " +
+              'saCommentaries?: [{ saRef, commentaries: Record<string, { ref, hebrew, english }> }] }',
           },
+        },
+      },
+    },
+
+    '/api/sa-commentary': {
+      get: {
+        summary:
+          'Classical commentaries on a single Shulchan Aruch ref (Mishnah Berurah, Taz, Shach, etc.).',
+        description:
+          'Read-only, KV-cached per Shulchan Aruch ref, no LLM. Returns Mishnah Berurah, Biur Halacha, ' +
+          'Beur HaGra, Magen Avraham, Taz, Shach, Kaf HaChayim, Pitchei Teshuva, Beit Shmuel, Chelkat ' +
+          'Mechokek, Sema, Ketzot HaChoshen, Netivot HaMishpat, Eliyah Rabbah, Rabbi Akiva Eiger, ' +
+          "Kereti, Peleti, Urim VeTumim, Be'er HaGolah, and other linked classical glosses.",
+        parameters: [
+          {
+            name: 'ref',
+            in: 'query',
+            required: true,
+            schema: { type: 'string' },
+            description:
+              'Sefaria-style Shulchan Aruch ref, e.g. "Shulchan Arukh, Orach Chayim 671:1".',
+          },
+        ],
+        responses: {
+          '200': {
+            description: '{ ref, commentaries: Record<string, { ref, hebrew, english }> }',
+          },
+          '400': { description: 'Missing or invalid ref.' },
         },
       },
     },

@@ -69,13 +69,21 @@ describe('rishonLabel', () => {
     expect(rishonLabel('Chiddushei Rabbi Akiva Eiger on Berakhot', 'Berakhot')).toBe(
       'Rabbi Akiva Eiger',
     );
+    expect(rishonLabel('Tzelach on Berakhot', 'Berakhot')).toBe('Tzelach');
+    expect(rishonLabel('Chokhmat Shlomo on Bava Metzia', 'Bava Metzia')).toBe('Chokhmat Shlomo');
+    expect(rishonLabel('Maharam Schiff on Bava Metzia', 'Bava Metzia')).toBe('Maharam Schiff');
+    expect(rishonLabel("Haggahot Ya'avetz on Kiddushin", 'Kiddushin')).toBe("Haggahot Ya'avetz");
+    expect(rishonLabel('Petach Einayim on Sanhedrin', 'Sanhedrin')).toBe('Petach Einayim');
+    expect(rishonLabel('Marit HaAyin on Bava Metzia', 'Bava Metzia')).toBe('Marit HaAyin');
+    expect(rishonLabel('Yam shel Shelomoh on Kiddushin', 'Kiddushin')).toBe('Yam shel Shelomoh');
+    expect(rishonLabel('Chiddushei HaRim on Kiddushin', 'Kiddushin')).toBe('Chiddushei HaRim');
   });
   it('excludes Rashi/Tosafot/Steinsaltz and unknown books', () => {
     expect(rishonLabel('Rashi on Eruvin', 'Eruvin')).toBeNull();
     expect(rishonLabel('Tosafot on Eruvin', 'Eruvin')).toBeNull();
     expect(rishonLabel('Steinsaltz on Eruvin', 'Eruvin')).toBeNull();
     expect(rishonLabel('Reshimot Shiurim on Berakhot', 'Berakhot')).toBeNull(); // modern shiurim, not kept
-    expect(rishonLabel('Petach Einayim on Sanhedrin', 'Sanhedrin')).toBeNull();
+    expect(rishonLabel('Daf Shevui to Kiddushin', 'Kiddushin')).toBeNull();
   });
 });
 
@@ -521,6 +529,22 @@ describe('fetchCodeSources — Ein Mishpat flagging', () => {
               index_title: "Ba'er Hetev on Shulchan Arukh, Orach Chayim",
               ref: "Ba'er Hetev on Shulchan Arukh, Orach Chayim 672:1",
             },
+            {
+              index_title: 'Pitchei Teshuva on Shulchan Arukh, Yoreh Deah',
+              ref: 'Pitchei Teshuva on Shulchan Arukh, Yoreh Deah 87:1',
+            },
+            {
+              index_title: "Me'irat Einayim on Shulchan Arukh, Choshen Mishpat",
+              ref: "Me'irat Einayim on Shulchan Arukh, Choshen Mishpat 227:1",
+            },
+            {
+              index_title: 'Eliyah Rabbah on Shulchan Arukh, Orach Chayim',
+              ref: 'Eliyah Rabbah on Shulchan Arukh, Orach Chayim 672:1',
+            },
+            {
+              index_title: 'Rabbi Akiva Eiger on Shulchan Arukh, Orach Chayim',
+              ref: 'Rabbi Akiva Eiger on Shulchan Arukh, Orach Chayim 672:1',
+            },
           ],
         });
       }
@@ -532,11 +556,15 @@ describe('fetchCodeSources — Ein Mishpat flagging', () => {
       "Ba'er Hetev",
       'Beur HaGra',
       'Biur Halacha',
+      'Eliyah Rabbah',
       'Kaf HaChayim',
       'Mishnah Berurah',
+      'Pitchei Teshuva',
+      'Rabbi Akiva Eiger',
+      'Sema',
     ]);
     const textCalls = requestedUrls.filter((u) => u.includes('/api/texts/'));
-    expect(textCalls.length).toBe(5);
+    expect(textCalls.length).toBe(9);
     for (const u of textCalls) expect(u).toContain('context=0');
   });
 
@@ -575,7 +603,7 @@ describe('fetchCodeSources — Ein Mishpat flagging', () => {
     expect(links).toEqual([{ ref: 'Exodus 23:2', segStart: 4, segEnd: 4 }]);
   });
 
-  it('fetchPasukCommentaries loads Rashi and Torah Temimah with context=0', async () => {
+  it('fetchPasukCommentaries loads expanded classical commentaries and Torah Temimah across Tanach with context=0', async () => {
     const urls: string[] = [];
     fetchSpy.mockImplementation(async (input: string | URL | Request) => {
       const url = typeof input === 'string' ? input : input.toString();
@@ -585,13 +613,23 @@ describe('fetchCodeSources — Ein Mishpat flagging', () => {
           links: [
             {
               category: 'Commentary',
-              index_title: 'Rashi on Exodus',
-              ref: 'Rashi on Exodus 23:2:1',
+              index_title: 'Rashi on Psalms',
+              ref: 'Rashi on Psalms 4:5:1',
             },
             {
-              category: 'Quoting Commentary',
-              index_title: 'Torah Temimah on Torah',
-              ref: 'Torah Temimah on Torah, Exodus 23:2:1',
+              category: 'Commentary',
+              index_title: 'Malbim Beur Hamilot on Psalms',
+              ref: 'Malbim Beur Hamilot on Psalms 4:5:1',
+            },
+            {
+              category: 'Commentary',
+              index_title: 'Haamek Davar on Deuteronomy',
+              ref: 'Haamek Davar on Deuteronomy 6:7:1',
+            },
+            {
+              category: 'Commentary',
+              index_title: 'Torah Temimah on Psalms',
+              ref: 'Torah Temimah on Psalms 4:5:1',
             },
           ],
         });
@@ -599,12 +637,12 @@ describe('fetchCodeSources — Ein Mishpat flagging', () => {
       return jsonResponse({ ref: 'r', he: '<b>פירוש</b>', text: 'comment' });
     });
 
-    const bundle = await sefariaAPI.fetchPasukCommentaries('Exodus 23:2');
-    expect(Object.keys(bundle.commentaries)).toEqual(['Rashi']);
+    const bundle = await sefariaAPI.fetchPasukCommentaries('Psalms 4:5');
+    expect(Object.keys(bundle.commentaries).sort()).toEqual(['Haamek Davar', 'Malbim', 'Rashi']);
     expect(bundle.commentaries.Rashi?.hebrew).toBe('פירוש');
     expect(bundle.torahTemimah?.hebrew).toBe('פירוש');
     const textCalls = urls.filter((u) => u.includes('/api/texts/'));
-    expect(textCalls).toHaveLength(2);
+    expect(textCalls).toHaveLength(4);
     for (const u of textCalls) expect(u).toContain('context=0');
   });
 });

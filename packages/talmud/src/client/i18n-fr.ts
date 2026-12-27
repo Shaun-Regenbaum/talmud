@@ -1392,6 +1392,7 @@ export const FR: Record<string, string> = {
   'usage.route.dafStructure': 'Structure de la discussion d’un daf',
   'usage.route.tractateMap': 'Carte d’un traité entier',
   'usage.route.dafHalacha': 'Textes de halakha liés à un daf',
+  'usage.route.saCommentary': 'Commentaires sur une loi du Choulhan Aroukh',
   'usage.route.dafYerushalmi': 'Parallèle du Yerushalmi pour un daf',
   'usage.route.siteWorking': 'Si le site fonctionne',
   'usage.route.siteNumbers': 'Chiffres et journaux du site',

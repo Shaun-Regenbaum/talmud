@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'More classical commentaries across Halacha, verses, and the API',
+    body: 'Added classical Acharonim (Tzelach, Chokhmat Shlomo, Maharam Schiff, Haggahot Ya’avetz, Petach Einayim, Marit HaAyin, Yam shel Shelomoh, Chiddushei HaRim), more Shulchan Aruch commentaries (fixing Pitchei Teshuva and Sema spellings and adding Eliyah Rabbah, Rabbi Akiva Eiger, Kereti, Peleti, Urim VeTumim, and Be’er HaGolah), and more Tanach verse commentaries (including Rashbam, Malbim, Haamek Davar, Kli Yakar, and Torah Temimah across Psalms and Megillot). API and MCP callers can now read these raw commentaries via GET /api/sa-commentary and ?commentaries=1 on /api/halacha-text, /api/pasuk, and /api/pesukim.',
+  },
+  {
+    date: '2026-12-27',
     title: 'Tanach search box, side-by-side parallel chapters, and a "Who is king?" card',
     body: 'Press / or click Search on tanach.dev to jump straight to any chapter, verse, or Torah portion by name, or search Hebrew and English phrases across Tanach. Chapters with a twin passage elsewhere (such as Exodus 20 and Deuteronomy 5, or II Kings 18 and Isaiah 36) now show a Parallels button comparing the verses side by side, and Prophets and Chronicles chapters show which kings, prophets, and empires were active at the top of the Chapter guide.',
   },

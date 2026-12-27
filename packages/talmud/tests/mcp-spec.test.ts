@@ -44,8 +44,23 @@ describe('MCP spec: cold-daf honesty', () => {
   it('advertises the pesukim study shortcut (the chavruta question, one call)', () => {
     expect(spec.info.description).toMatch(/PESUKIM SHORTCUT/);
     const op = spec.paths['/api/pesukim/{tractate}/{page}'].get;
-    expect(op.parameters?.map((p) => p.name)).toEqual(['tractate', 'page', 'lang', 'generate']);
+    expect(op.parameters?.map((p) => p.name)).toEqual([
+      'tractate',
+      'page',
+      'lang',
+      'generate',
+      'commentaries',
+    ]);
     expect(op.responses?.['200'].description).toMatch(/verses/);
+  });
+
+  it('documents raw Shulchan Aruch and verse commentary access for MCP callers', () => {
+    const sa = spec.paths['/api/sa-commentary'].get;
+    expect(sa.parameters?.map((p) => p.name)).toEqual(['ref']);
+    const halacha = spec.paths['/api/halacha-text/{tractate}/{page}'].get;
+    expect(halacha.parameters?.map((p) => p.name)).toContain('commentaries');
+    const pasuk = spec.paths['/api/pasuk'].get;
+    expect(pasuk.parameters?.map((p) => p.name)).toContain('commentaries');
   });
 
   it('documents checkUrl + retryAfterSeconds on the pending run envelope', () => {
