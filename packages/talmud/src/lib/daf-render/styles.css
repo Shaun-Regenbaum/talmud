@@ -416,8 +416,12 @@
    `.city-highlighted` turns on when a GeographyMap city-dot for that city
    is the active selection. */
 .daf-root .daf-text .city-marker {
-  border-bottom: 1px dotted #6b7280;
-  padding-bottom: 0;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-decoration-color: #6b7280;
+  text-underline-offset: 0.12em;
+  text-decoration-skip-ink: none;
   cursor: pointer;
 }
 .daf-root .daf-text .city-marker > .daf-word {
@@ -539,28 +543,33 @@
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
 }
 
+/* Rabbi-name underline (generation marker). Injected by
+   src/client/injectRabbiUnderlines.ts. Thin colored underline spanning the
+   rabbi's name; shade indicates generation. Uses text-decoration (anchored to
+   the letter baseline via text-underline-offset) rather than border-bottom,
+   which sits below the font's full descender box and collides with the next
+   line at tight daf line-heights. */
+.daf-root .daf-text .rabbi-underline {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: currentColor;
+  text-underline-offset: 0.12em;
+  text-decoration-skip-ink: none;
+  color: inherit;
+}
 /* Anonymous-tannaitic variant: dashed underline. Signals "Tannaitic but
    specific generation unknown". The underline color is set inline from the
    generation spectrum (see injectRabbiUnderlines.ts); this rule only switches
    the stroke to dashed. */
 .daf-root .daf-text .rabbi-underline-anonymous {
-  /* biome-ignore lint/complexity/noImportantStyles: must beat the LATER equal-specificity .rabbi-underline rule whose border-bottom shorthand resets the style to solid */
-  border-bottom-style: dashed !important;
-}
-
-/* Rabbi-name underline (generation marker). Injected by
-   src/client/injectRabbiUnderlines.ts. Thin colored underline spanning the
-   rabbi's name; shade indicates generation. */
-.daf-root .daf-text .rabbi-underline {
-  border-bottom: 2px solid currentColor;
-  padding-bottom: 0;
-  color: inherit;
+  text-decoration-style: dashed;
 }
 /* When the header "Underline Rabbis" toggle is off, hide the underline
    styling while keeping the rabbi spans in the DOM so timeline/map clicks
    can still paint the yellow .rabbi-highlighted background. */
 .daf-no-rabbi-underlines .daf-root .daf-text .rabbi-underline {
-  border-bottom: none;
+  text-decoration-line: none;
 }
 .daf-root .daf-text .rabbi-underline > .daf-word {
   color: inherit;

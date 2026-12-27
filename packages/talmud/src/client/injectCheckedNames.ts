@@ -187,7 +187,7 @@ export function injectCheckedNames(html: string, occurrences: CheckedOccurrence[
         last = group[group.length - 1];
       const wrapper = doc.createElement('span');
       wrapper.className = `rabbi-underline rabbi-gen-${generation}`;
-      wrapper.style.borderBottomColor = colorForGeneration(generation);
+      wrapper.style.textDecorationColor = colorForGeneration(generation);
       wrapper.dataset.rabbi = row.name;
       wrapper.dataset.rabbiSlug = row.personId;
       wrapper.dataset.checkedPerson = row.personKey;
