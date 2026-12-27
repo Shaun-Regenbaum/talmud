@@ -46,3 +46,39 @@ When the reader's text preparation (`src/client/prepareDaf.ts`), the daf's
 CSS or its fonts change, bump `DAF_SHAPE_VERSION` in `src/lib/daf-shape.ts`
 and measure again. Until then the server keeps drawing the old shapes, and
 the reader swaps in its own drawing about a second later.
+
+## Check for overlapping columns before replacing saved pages
+
+After steps 2 and 3, run these from packages/talmud. The quick check uses
+the saved December 25 plan and the real Berakhot 2a text in tests/fixtures.
+It needs no downloads. It fails if the opening is missing or doubled, if
+columns overlap, or if the reader abandons the printed layout.
+
+```sh
+for browser in chromium firefox; do
+  browse run scripts/daf-shape/check.mjs --as=none --browser="$browser" -- smoke || exit 1
+done
+```
+
+For a full comparison, point candidate at the new shapes or use the same
+shapes to test a change to the reader. Use a previous full report from the
+same browser, width and pixel density. Keep the original reports separate.
+
+```sh
+base="$HOME/data/talmud/daf-shapes-2026-12-25"
+candidate="$base/shapes.ndjson"
+for browser in chromium firefox; do
+  browse run scripts/daf-shape/check.mjs --as=none --browser="$browser" -- \
+    "$candidate" "/tmp/check-$browser.ndjson" "baseline=$base/check-$browser.ndjson" || exit 1
+done
+```
+
+The comparison fails if a page gains overlaps on the first drawing or after
+the reader shrinks tight lines. It also flags missing printed pages, duplicate
+pages and broken opening boxes. Read the named pages before replacing anything.
+Pages already using the measured layout are outside this check. A wrapped line
+alone is reported but does not fail the comparison.
+
+The regular test suite checks the saved text, opening and line counts, and
+replays the Firefox failure counts. Run the browser checks separately to
+measure where the letters actually land.

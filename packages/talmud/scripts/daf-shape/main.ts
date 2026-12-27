@@ -22,12 +22,14 @@ import {
   applyPrintedPlan,
   type Column,
   type PrintedPage,
+  type PrintedPlan,
   printedOptions,
   scaleSpacers,
 } from '../../src/lib/daf-render/core/printed';
 import { fitPrinted } from '../../src/lib/daf-render/core/printed-fit';
 import {
   overlappingLines,
+  settlePrinted,
   squeezeLines,
   wrappedLines,
 } from '../../src/lib/daf-render/core/printed-settle';
@@ -153,7 +155,10 @@ interface CheckedShape {
  * reports lines that wrap and columns that run over each other. A plan is
  * fitted in one browser, and each browser rounds line heights its own way.
  */
-function checkOne(saved: SavedDafShape, width: number): CheckedShape {
+function checkOne(
+  saved: Pick<SavedDafShape, 'tractate' | 'page' | 'shape' | 'printed'>,
+  width: number,
+): CheckedShape {
   const { tractate, page, printed: plan } = saved;
   if (!plan) throw new Error('not laid out from the print');
   const f = width / plan.width;
@@ -170,6 +175,12 @@ function checkOne(saved: SavedDafShape, width: number): CheckedShape {
     page.endsWith('b') ? 'b' : 'a',
   );
   const root = host.querySelector('.daf-root') as Element;
+  for (const col of ['main', 'inner', 'outer'] as const) {
+    if (!plan.columns[col]?.words) continue;
+    const word = root.querySelector(`.daf-${col} .daf-text .daf-word`);
+    if (!word?.getBoundingClientRect().width)
+      throw new Error(`${tractate} ${page}: no visible word in ${col}`);
+  }
   const before = overlappingLines(root, options.fontSize);
   squeezeLines(root, plan.columns);
   const overlaps = overlappingLines(root, options.fontSize);
@@ -191,6 +202,7 @@ function checkOne(saved: SavedDafShape, width: number): CheckedShape {
 
 declare global {
   interface Window {
+    checkBerakhot: (reader: ReaderDaf, plan: PrintedPlan) => Promise<CheckedShape>;
     checkDafShapes: (shapes: SavedDafShape[], width: number) => Promise<CheckedShape[]>;
     dafShapePages: () => { tractate: string; page: string }[];
     measureDafShapes: (pages: { tractate: string; page: string }[]) => Promise<unknown[]>;
@@ -224,4 +236,23 @@ window.measureDafShapes = async (pages) => {
     }
   }
   return out;
+};
+
+// Exercise the real reader path as well as the first drawing from the saved plan.
+window.checkBerakhot = async (reader, plan) => {
+  await loadFonts();
+  const prepared = prepareDafTexts(reader, true);
+  const texts = applyPrintedPlan(plan.columns, prepared);
+  if (!texts) throw new Error('Berakhot 2a no longer matches the saved plan');
+  if (!settlePrinted(plan, prepared, 'a', plan.width))
+    throw new Error('Berakhot 2a lost its printed layout');
+  return checkOne(
+    {
+      tractate: 'Berakhot',
+      page: '2a',
+      printed: plan,
+      shape: { texts, spacers: plan.spacers, totalHeight: plan.totalHeight },
+    },
+    plan.width,
+  );
 };
