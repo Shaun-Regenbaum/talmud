@@ -83,6 +83,11 @@ import { buildGeoModel, type GeoEnrichment, type RabbiGeoSource } from '../lib/g
 import type { TopicCodifier } from '../lib/halacha/codifiers';
 import { localizeGeography } from '../lib/localizedGeography';
 import {
+  formatSectionContextForSegment,
+  formatSegmentStudyAids,
+  formatStorySages,
+} from '../lib/note-context';
+import {
   mergeRebuiltMoves,
   pickFanOutInstances,
   type RangeChange,
@@ -5425,6 +5430,52 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
           });
         }
       }
+      // Ground aggadata.background on our static sage registry (rabbi-places +
+      // rabbi-hierarchy) and segment-anchored dafyomi background/insights.
+      let storySages = '';
+      let storyContext = '';
+      if (def.id === 'aggadata.background') {
+        const mi = markInput as { startSegIdx?: unknown; endSegIdx?: unknown } | null;
+        const start = typeof mi?.startSegIdx === 'number' ? mi.startSegIdx : null;
+        const end = typeof mi?.endSegIdx === 'number' ? mi.endSegIdx : start;
+        const range = start !== null && end !== null ? { start, end } : null;
+        const [rabbiInsts, ctxItems] = await Promise.all([
+          readMarkInstances(rc.env, 'rabbi', tractate, page).catch(() => []),
+          range ? collectContext(rc.env, tractate, page).catch(() => []) : Promise.resolve([]),
+        ]);
+        storySages = formatStorySages(rabbiInsts, range, resolveRabbi, lookupRelationshipsBySlug);
+        if (range) {
+          const segs: number[] = [];
+          for (let s = range.start; s <= range.end; s++) segs.push(s);
+          storyContext = formatSegmentStudyAids(
+            ctxItems,
+            segs,
+            new Set(['dafyomi:background', 'dafyomi:insights']),
+          );
+        }
+      }
+
+      // Give rishonim.synthesis the enclosing argument section summary plus any
+      // segment-anchored dafyomi Tosfos/Insights notes already in the context pool.
+      let sectionContext = '';
+      let segmentStudyAids = '';
+      if (def.id === 'rishonim.synthesis') {
+        const mi = markInput as { segIdx?: unknown } | null;
+        const segIdx = typeof mi?.segIdx === 'number' ? mi.segIdx : null;
+        if (segIdx !== null) {
+          const [sections, ctxItems] = await Promise.all([
+            readMarkInstances(rc.env, 'argument', tractate, page).catch(() => []),
+            collectContext(rc.env, tractate, page).catch(() => []),
+          ]);
+          sectionContext = formatSectionContextForSegment(sections, segIdx);
+          segmentStudyAids = formatSegmentStudyAids(
+            ctxItems,
+            [segIdx],
+            new Set(['dafyomi:tosfos', 'dafyomi:insights']),
+          );
+        }
+      }
+
       return {
         vars: {
           pasuk_he: pasukHe,
@@ -5433,6 +5484,10 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
           pasuk_commentaries: pasukCommentaries,
           torah_temimah: torahTemimah,
           cross_refs_he: crossRefsHe,
+          story_sages: storySages,
+          story_context: storyContext,
+          section_context: sectionContext,
+          segment_study_aids: segmentStudyAids,
         },
       };
     },

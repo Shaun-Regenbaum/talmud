@@ -21,8 +21,8 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
-    title: 'Notes read Rashi, Tosafot, and more Rishonim and halachic links',
-    body: 'New verse and aggadah notes now receive Rashi and Tosafot alongside Meiri, Ohr Zarua, Tosafot Yeshanim, Milchemet Hashem, and other classical commentaries that were previously dropped. Halacha notes also match both Ein Mishpat link labels and keep more links on dense pages, and multi-line Rishonim comments attach across the lines they cover.',
+    title: 'Richer sources for Halacha, Rishonim, Aggadata, and verse notes',
+    body: 'New and re-warmed notes on talmud.dev now read Rashi, Tosafot, and more classical Rishonim (including Meiri and Ohr Zarua). Halacha notes check Mishnah Berurah, Biur Halacha, Beur HaGra, Taz, Shach, Kaf HaChayim, and Arukh HaShulchan and skip aggadic pages; verse notes read neighboring verses, Tanach commentaries, and Torah Temimah to catch peshat-vs-drash shifts; aggadah background reads our sage records; and Rishonim summaries scale to dense multi-comment lines.',
   },
   {
     date: '2026-12-27',
