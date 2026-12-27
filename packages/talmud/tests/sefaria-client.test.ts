@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import {
   flattenPieces,
   flattenTalmudCommentaryPieces,
+  isCanonicalTanakhRef,
+  isEinMishpatLinkType,
   pickV3Version,
   rishonLabel,
   sefariaAPI,
 } from '../src/lib/sefref/sefaria/client';
+import { parseAnchorSegmentRange } from '../src/worker/commentary';
 
 describe('rishonLabel', () => {
   it('maps Rishonim index_titles (various naming) to a short label', () => {
@@ -17,18 +20,45 @@ describe('rishonLabel', () => {
     expect(rishonLabel('Rashba on Bava Metzia', 'Bava Metzia')).toBe('Rashba'); // spaced tractate
   });
   it('maps the expanded Rishonim set (verified Sefaria index_titles)', () => {
+    expect(rishonLabel('Meiri on Berakhot', 'Berakhot')).toBe('Meiri');
+    expect(rishonLabel('Commentary of the Rosh on Nedarim', 'Nedarim')).toBe('Rosh');
     expect(rishonLabel('Yad Ramah on Sanhedrin', 'Sanhedrin')).toBe('Yad Ramah');
     expect(rishonLabel('Ri Migash on Bava Batra', 'Bava Batra')).toBe('Ri Migash');
     expect(rishonLabel('Rabbeinu Gershom on Bava Batra', 'Bava Batra')).toBe('Rabbeinu Gershom');
+    expect(rishonLabel('Rabbeinu Yonah on Berakhot', 'Berakhot')).toBe('Rabbeinu Yonah');
+    expect(rishonLabel('Rav Nissim Gaon on Berakhot', 'Berakhot')).toBe('Rav Nissim Gaon');
+    expect(rishonLabel('Nimukei Yosef on Bava Metzia', 'Bava Metzia')).toBe('Nimukei Yosef');
+    expect(rishonLabel('Milchemet Hashem on Sanhedrin', 'Sanhedrin')).toBe('Milchemet Hashem');
     expect(rishonLabel('Tosafot Rid on Bava Batra', 'Bava Batra')).toBe('Tosafot Rid');
     expect(rishonLabel('Tosafot HaRosh on Berakhot', 'Berakhot')).toBe('Tosafot HaRosh');
+    expect(rishonLabel('Tosafot Yeshanim on Yoma', 'Yoma')).toBe('Tosafot Yeshanim');
+    expect(rishonLabel('Tosafot Ri HaZaken on Kiddushin', 'Kiddushin')).toBe('Tosafot Ri HaZaken');
+    expect(rishonLabel('Piskei Tosafot on Berakhot', 'Berakhot')).toBe('Piskei Tosafot');
     expect(rishonLabel('Shita Mekubetzet on Bava Batra', 'Bava Batra')).toBe('Shita Mekubetzet');
+    expect(rishonLabel('Shita Mekubbetzet on Ketubot', 'Ketubot')).toBe('Shita Mekubetzet');
     expect(rishonLabel('Mordechai on Bava Batra', 'Bava Batra')).toBe('Mordechai');
+    expect(rishonLabel('Ohr Zarua on Berakhot', 'Berakhot')).toBe('Ohr Zarua');
     expect(rishonLabel('HaMaor HaKatan on Berakhot', 'Berakhot')).toBe('Baal HaMaor');
     expect(rishonLabel("Chiddushei HaRa'ah on Berakhot", 'Berakhot')).toBe("Ra'ah");
     expect(rishonLabel('Chiddushei Ramban on Bava Batra', 'Bava Batra')).toBe('Ramban');
     expect(rishonLabel('Chidushei Halachot on Berakhot', 'Berakhot')).toBe('Maharsha');
     expect(rishonLabel('Chidushei Agadot on Sanhedrin', 'Sanhedrin')).toBe('Maharsha (Aggadah)');
+  });
+
+  it('matches both Sefaria Ein Mishpat link spellings', () => {
+    expect(isEinMishpatLinkType('ein mishpat / ner mitsvah')).toBe(true);
+    expect(isEinMishpatLinkType('ein mishpat')).toBe(true);
+    expect(isEinMishpatLinkType('Ein Mishpat')).toBe(true);
+    expect(isEinMishpatLinkType('allusion')).toBe(false);
+    expect(isEinMishpatLinkType('')).toBe(false);
+    expect(isEinMishpatLinkType(undefined)).toBe(false);
+  });
+
+  it('parses single-segment, multi-segment, and depth-3 commentary anchor refs', () => {
+    expect(parseAnchorSegmentRange('Berakhot 2a:3')).toEqual({ start: 2, end: 2 });
+    expect(parseAnchorSegmentRange('Berakhot 2a:1-5')).toEqual({ start: 0, end: 4 });
+    expect(parseAnchorSegmentRange('Berakhot 5a:3:1-4')).toEqual({ start: 2, end: 2 });
+    expect(parseAnchorSegmentRange('Berakhot 2a')).toBeNull();
   });
   it('maps the select Acharonim now surfaced in align', () => {
     expect(rishonLabel('Rashash on Eruvin', 'Eruvin')).toBe('Rashash');
@@ -467,5 +497,114 @@ describe('fetchCodeSources — Ein Mishpat flagging', () => {
       { ref: 'Chullin 45a:11', category: 'Talmud', einMishpat: true },
       { ref: 'Shabbat 34b', category: 'Talmud', einMishpat: undefined },
     ]);
+  });
+
+  it('fetchSaCommentary matches real Sefaria titles and requests context=0', async () => {
+    const requestedUrls: string[] = [];
+    fetchSpy.mockImplementation(async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      requestedUrls.push(url);
+      if (url.includes('/api/related/')) {
+        return jsonResponse({
+          links: [
+            { index_title: 'Mishnah Berurah', ref: 'Mishnah Berurah 672:1' },
+            { index_title: 'Biur Halacha', ref: 'Biur Halacha 672:1:1' },
+            {
+              index_title: 'Beur HaGra on Shulchan Arukh, Orach Chayim',
+              ref: 'Beur HaGra on Shulchan Arukh, Orach Chayim 672:1',
+            },
+            {
+              index_title: 'Kaf HaChayim on Shulchan Arukh, Orach Chayim',
+              ref: 'Kaf HaChayim on Shulchan Arukh, Orach Chayim 672:1',
+            },
+            {
+              index_title: "Ba'er Hetev on Shulchan Arukh, Orach Chayim",
+              ref: "Ba'er Hetev on Shulchan Arukh, Orach Chayim 672:1",
+            },
+          ],
+        });
+      }
+      return jsonResponse({ ref: 'matched-ref', he: 'פסק', text: 'ruling' });
+    });
+
+    const bundle = await sefariaAPI.fetchSaCommentary('Shulchan Arukh, Orach Chayim 672:1');
+    expect(Object.keys(bundle).sort()).toEqual([
+      "Ba'er Hetev",
+      'Beur HaGra',
+      'Biur Halacha',
+      'Kaf HaChayim',
+      'Mishnah Berurah',
+    ]);
+    const textCalls = requestedUrls.filter((u) => u.includes('/api/texts/'));
+    expect(textCalls.length).toBe(5);
+    for (const u of textCalls) expect(u).toContain('context=0');
+  });
+
+  it('isCanonicalTanakhRef keeps canonical verses and rejects modern books mis-tagged as Tanakh', () => {
+    expect(isCanonicalTanakhRef('Exodus 23:2')).toBe(true);
+    expect(isCanonicalTanakhRef('I Samuel 17:4-7')).toBe(true);
+    expect(isCanonicalTanakhRef('Song of Songs 2:1')).toBe(true);
+    expect(
+      isCanonicalTanakhRef(
+        'Lessons in Leadership; Hebrew Edition, Vayeshev; The Power of Praise 29',
+      ),
+    ).toBe(false);
+    expect(isCanonicalTanakhRef('Exode 25:8')).toBe(false);
+  });
+
+  it('fetchDafTanakhLinks filters to canonical Tanakh verses and converts anchor refs to 0-based segments', async () => {
+    fetchSpy.mockImplementation(async () =>
+      jsonResponse({
+        links: [
+          { category: 'Tanakh', ref: 'Exodus 23:2', anchorRef: 'Bava Metzia 59b:5' },
+          {
+            category: 'Tanakh',
+            ref: 'Lessons in Leadership; Hebrew Edition, Vayeshev; The Power of Praise 29',
+            anchorRef: 'Bava Metzia 59b:1',
+          },
+          {
+            category: 'Commentary',
+            ref: 'Rashi on Bava Metzia 59b:5:1',
+            anchorRef: 'Bava Metzia 59b:5',
+          },
+        ],
+      }),
+    );
+
+    const links = await sefariaAPI.fetchDafTanakhLinks('Bava Metzia', '59b');
+    expect(links).toEqual([{ ref: 'Exodus 23:2', segStart: 4, segEnd: 4 }]);
+  });
+
+  it('fetchPasukCommentaries loads Rashi and Torah Temimah with context=0', async () => {
+    const urls: string[] = [];
+    fetchSpy.mockImplementation(async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      urls.push(url);
+      if (url.includes('/api/related/')) {
+        return jsonResponse({
+          links: [
+            {
+              category: 'Commentary',
+              index_title: 'Rashi on Exodus',
+              ref: 'Rashi on Exodus 23:2:1',
+            },
+            {
+              category: 'Quoting Commentary',
+              index_title: 'Torah Temimah on Torah',
+              ref: 'Torah Temimah on Torah, Exodus 23:2:1',
+            },
+          ],
+        });
+      }
+      return jsonResponse({ ref: 'r', he: '<b>פירוש</b>', text: 'comment' });
+    });
+
+    const bundle = await sefariaAPI.fetchPasukCommentaries('Exodus 23:2');
+    expect(Object.keys(bundle.commentaries)).toEqual(['Rashi']);
+    expect(bundle.commentaries.Rashi?.hebrew).toBe('פירוש');
+    expect(bundle.torahTemimah?.hebrew).toBe('פירוש');
+    const textCalls = urls.filter((u) => u.includes('/api/texts/'));
+    expect(textCalls).toHaveLength(2);
+    for (const u of textCalls) expect(u).toContain('context=0');
   });
 });

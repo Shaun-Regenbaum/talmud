@@ -26,7 +26,11 @@
  *      we care about) with Yerushalmi parallels and Tanakh roots.
  */
 
-import type { HalachicRefBundle, HalachicSnippet } from '../sefref/sefaria/client';
+import type {
+  HalachicRefBundle,
+  HalachicSnippet,
+  SaCommentaryBundle,
+} from '../sefref/sefaria/client';
 
 // ---------------------------------------------------------------------------
 // Codifier registry (forward: daf → codifiers)
@@ -412,6 +416,129 @@ export function formatGroundedRefsForPrompt(
     })
     .join('\n\n');
   return body;
+}
+
+/** Compact line-by-line index of a daf's primary codifiers (Mishneh Torah, Tur,
+ *  Shulchan Aruch) for the `halacha` mark extractor — tells the model which
+ *  lines Sefaria's Ein Mishpat actually links to codified law so aggadic pages
+ *  produce empty instances instead of invented halacha cards. */
+export function formatDafCodesForMarkPrompt(bundle: HalachicRefBundle | undefined): string {
+  const chain = buildCodificationChain(bundle);
+  if (!chain.length) {
+    return '(no Mishneh Torah, Tur, or Shulchan Aruch ref is linked to this daf)';
+  }
+  const byLine = new Map<string, { start: number; end: number; refs: string[] }>();
+  for (const node of chain) {
+    for (const r of node.refs) {
+      const tag = r.einMishpat ? ' [Ein Mishpat]' : '';
+      const anchors = anchorsOf(r);
+      if (!anchors.length) {
+        const key = 'daf';
+        const bucket = byLine.get(key) ?? { start: Number.MAX_SAFE_INTEGER, end: 0, refs: [] };
+        bucket.refs.push(`${r.ref}${tag}`);
+        byLine.set(key, bucket);
+        continue;
+      }
+      for (const a of anchors) {
+        const key = a.start === a.end ? `[${a.start}]` : `[${a.start}-${a.end}]`;
+        const bucket = byLine.get(key) ?? { start: a.start, end: a.end, refs: [] };
+        const entry = `${r.ref}${tag}`;
+        if (!bucket.refs.includes(entry)) bucket.refs.push(entry);
+        byLine.set(key, bucket);
+      }
+    }
+  }
+  return [...byLine.entries()]
+    .sort(([, a], [, b]) => a.start - b.start || a.end - b.end)
+    .map(([key, b]) => `- ${key === 'daf' ? 'Whole daf' : `Segment ${key}`}: ${b.refs.join('; ')}`)
+    .join('\n');
+}
+
+/** Display order for Shulchan Aruch commentaries fed into halacha.practical
+ *  and halacha.dispute — most practically decisive poskim first. */
+const SA_COMMENTARY_ORDER = [
+  'Mishnah Berurah',
+  'Biur Halacha',
+  'Kaf HaChayim',
+  'Arukh HaShulchan',
+  'Beur HaGra',
+  'Magen Avraham',
+  'Taz',
+  'Shach',
+  'Pithei Teshuva',
+  'Beit Shmuel',
+  'Chelkat Mechokek',
+  'Sema',
+  'Ketzot HaChoshen',
+  'Netivot HaMishpat',
+  "Sha'arei Teshuvah",
+  "Ba'er Hetev",
+  "Sha'ar HaTziyun",
+  'Beit Yosef',
+  'Pri Megadim',
+  'Chayei Adam',
+  'Chochmat Adam',
+] as const;
+
+const SA_COMMENTARY_PER_BOOK_CAP = 900;
+const SA_COMMENTARY_TOTAL_CAP = 6_000;
+
+/** Format Shulchan Aruch commentaries (Mishnah Berurah, Biur Halacha, Beur
+ *  HaGra, Taz, Shach, Kaf HaChayim, etc.) plus any directly-linked secondary
+ *  codifiers (Arukh HaShulchan / Mishnah Berurah on the daf) into one bounded
+ *  prompt block for halacha.practical and halacha.dispute. */
+export function formatSaCommentariesForPrompt(
+  saEntries: Array<{ saRef: string; commentaries: SaCommentaryBundle }>,
+  secondarySnippets?: Array<{ label: string; ref: string; hebrew: string; english: string }>,
+): string {
+  const rankOf = (book: string): number => {
+    const idx = SA_COMMENTARY_ORDER.indexOf(book as (typeof SA_COMMENTARY_ORDER)[number]);
+    return idx === -1 ? SA_COMMENTARY_ORDER.length : idx;
+  };
+  const blocks: Array<{ rank: number; text: string }> = [];
+  const seen = new Set<string>();
+
+  for (const { saRef, commentaries } of saEntries) {
+    for (const [book, snip] of Object.entries(commentaries)) {
+      const key = `${book}|${snip.ref || saRef}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const he = cleanCodeText(snip.hebrew);
+      const en = cleanCodeText(snip.english);
+      if (!he && !en) continue;
+      const lines = [`[${book} on ${saRef}]${snip.ref ? ` (${snip.ref})` : ''}`];
+      if (he) lines.push(`  HE: ${truncate(he, SA_COMMENTARY_PER_BOOK_CAP)}`);
+      if (en) lines.push(`  EN: ${truncate(en, SA_COMMENTARY_PER_BOOK_CAP)}`);
+      blocks.push({ rank: rankOf(book), text: lines.join('\n') });
+    }
+  }
+
+  for (const sec of secondarySnippets ?? []) {
+    const key = `${sec.label}|${sec.ref}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const he = cleanCodeText(sec.hebrew);
+    const en = cleanCodeText(sec.english);
+    if (!he && !en) continue;
+    const lines = [`[${sec.label}] (${sec.ref})`];
+    if (he) lines.push(`  HE: ${truncate(he, SA_COMMENTARY_PER_BOOK_CAP)}`);
+    if (en) lines.push(`  EN: ${truncate(en, SA_COMMENTARY_PER_BOOK_CAP)}`);
+    blocks.push({ rank: rankOf(sec.label), text: lines.join('\n') });
+  }
+
+  if (!blocks.length) {
+    return "(no Shulchan Aruch commentaries linked to this topic's lines)";
+  }
+
+  blocks.sort((a, b) => a.rank - b.rank);
+  const kept: string[] = [];
+  let used = 0;
+  for (const b of blocks) {
+    if (used + b.text.length > SA_COMMENTARY_TOTAL_CAP && kept.length > 0) break;
+    kept.push(b.text);
+    used += b.text.length + 2;
+  }
+  return kept.join('\n\n');
 }
 
 /** Loose ref equality for tying a model's cited ref back to a Sefaria ref: the

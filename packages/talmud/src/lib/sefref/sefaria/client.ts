@@ -128,6 +128,74 @@ export type HalachicRefBundle = Record<string, HalachicSnippet[]>;
  *  canonical book names (Mishnah Berurah, Biur Halakhah, Magen Avraham, etc.). */
 export type SaCommentaryBundle = Record<string, CommentatorSnippet>;
 
+/** One Tanakh verse Sefaria links directly to a daf segment, used to ground
+ *  the `pesukim` mark so verses are not missed and refs stay canonical. */
+export interface DafTanakhLink {
+  ref: string;
+  segStart: number;
+  segEnd: number;
+  type?: string;
+}
+
+/** Classical Tanach commentaries + Torah Temimah linked to a single verse. */
+export interface PasukCommentaryBundle {
+  /** Classical Tanach commentaries (Rashi, Ibn Ezra, Radak, Sforno, Metzudat David, Or HaChaim, Ramban). */
+  commentaries: Record<string, CommentatorSnippet>;
+  /** Torah Temimah entries linking this Torah verse to Talmudic drashot. */
+  torahTemimah?: CommentatorSnippet;
+}
+
+/** Canonical English book names Sefaria uses for Tanakh refs. Used to filter
+ *  out modern books that Sefaria occasionally files under category "Tanakh". */
+const CANONICAL_TANAKH_BOOKS = new Set([
+  'Genesis',
+  'Exodus',
+  'Leviticus',
+  'Numbers',
+  'Deuteronomy',
+  'Joshua',
+  'Judges',
+  'I Samuel',
+  'II Samuel',
+  'I Kings',
+  'II Kings',
+  'Isaiah',
+  'Jeremiah',
+  'Ezekiel',
+  'Hosea',
+  'Joel',
+  'Amos',
+  'Obadiah',
+  'Jonah',
+  'Micah',
+  'Nahum',
+  'Habakkuk',
+  'Zephaniah',
+  'Haggai',
+  'Zechariah',
+  'Malachi',
+  'Psalms',
+  'Proverbs',
+  'Job',
+  'Song of Songs',
+  'Ruth',
+  'Lamentations',
+  'Ecclesiastes',
+  'Esther',
+  'Daniel',
+  'Ezra',
+  'Nehemiah',
+  'I Chronicles',
+  'II Chronicles',
+]);
+
+/** True when a Sefaria ref names a canonical Tanakh verse (or verse range),
+ *  e.g. "Exodus 23:2" or "I Kings 8:27", and not a modern book filed under Tanakh. */
+export function isCanonicalTanakhRef(ref: string): boolean {
+  const m = (ref ?? '').trim().match(/^(.+?)\s+\d+:\d+(?:-\d+)?$/);
+  return m ? CANONICAL_TANAKH_BOOKS.has(m[1]) : false;
+}
+
 /** A single Mishnah anchored to a gemara daf. `anchorStartSeg` and
  *  `anchorEndSeg` are 0-indexed against the gemara segment array (Sefaria's
  *  ref segments are 1-indexed; we convert here so callers can compare
@@ -187,10 +255,16 @@ const RISHONIM: ReadonlyMap<string, string> = new Map([
   ['Ritva', 'Ritva'],
   ['Ramban', 'Ramban'],
   ['Chiddushei Ramban', 'Ramban'], // Sefaria titles the BB/Sanhedrin Ramban this way
+  ['Milchemet Hashem', 'Milchemet Hashem'], // Ramban's defense of the Rif
   ['Beit HaBechira', 'Meiri'],
+  ['Meiri', 'Meiri'], // Most tractates use "Meiri on <Tractate>"
   ['Rosh', 'Rosh'],
+  ['Commentary of the Rosh', 'Rosh'], // Nedarim / Nazir
   ['Ran', 'Ran'],
+  ['Chiddushei HaRan', 'Ran'],
   ['Rabbeinu Chananel', 'Rabbeinu Chananel'],
+  ['Rabbeinu Yonah', 'Rabbeinu Yonah'],
+  ['Rav Nissim Gaon', 'Rav Nissim Gaon'],
   ['Rif', 'Rif'],
   // Additional Rishonim Sefaria carries on various masechtos (the book part of
   // the index_title -> our label). Keys are the exact post-strip forms verified
@@ -199,12 +273,23 @@ const RISHONIM: ReadonlyMap<string, string> = new Map([
   ['Ri Migash', 'Ri Migash'],
   ['Yad Ramah', 'Yad Ramah'],
   ['Rabbeinu Gershom', 'Rabbeinu Gershom'],
+  ['Nimukei Yosef', 'Nimukei Yosef'],
   ['Tosafot Rid', 'Tosafot Rid'],
   ['Tosafot HaRosh', 'Tosafot HaRosh'],
+  ['Tosafot Yeshanim', 'Tosafot Yeshanim'],
+  ['Tosafot Ri HaZaken', 'Tosafot Ri HaZaken'],
+  ['Tosafot Shantz', 'Tosafot Shantz'],
+  ['Tosafot Chachmei Angliyah', 'Tosafot Chachmei Angliyah'],
+  ['Piskei Tosafot', 'Piskei Tosafot'],
+  ['Sefer HaYashar', 'Sefer HaYashar'],
   ['Shita Mekubetzet', 'Shita Mekubetzet'],
+  ['Shita Mekubbetzet', 'Shita Mekubetzet'], // Sefaria double-b spelling on some tractates
   ['Mordechai', 'Mordechai'],
+  ['Ohr Zarua', 'Ohr Zarua'],
+  ['Or Zarua', 'Ohr Zarua'],
   ['HaMaor HaKatan', 'Baal HaMaor'],
   ['HaMaor HaGadol', 'Baal HaMaor'],
+  ["Ra'ah", "Ra'ah"],
   ["Chiddushei HaRa'ah", "Ra'ah"],
   ['Maharam', 'Maharam'],
   // Maharsha — was surfaced before the discovery refactor dropped it.
@@ -234,9 +319,14 @@ export function rishonLabel(indexTitle: string, tractate: string): string | null
 }
 
 /** Sefaria's link `type` for the Ein Mishpat / Ner Mitzvah codification index
- *  (the classical "this din → this code" cross-reference). Spelled exactly as
- *  Sefaria returns it on /api/related links. */
+ *  (the classical "this din → this code" cross-reference). Sefaria emits both
+ *  the full form and the shorter "ein mishpat" form across Shas. */
 export const EIN_MISHPAT_LINK_TYPE = 'ein mishpat / ner mitsvah';
+
+export function isEinMishpatLinkType(type: string | undefined): boolean {
+  const t = (type ?? '').trim().toLowerCase();
+  return t === EIN_MISHPAT_LINK_TYPE || t === 'ein mishpat';
+}
 
 /** One Talmud↔Talmud cross-reference from Sefaria's "Mesorat HaShas" apparatus
  *  (its `category: "Talmud"` related links): `anchorRef` is the segment on the
@@ -488,13 +578,15 @@ class SefariaAPI {
     page: string,
     opts: { maxPerBook?: number } = {},
   ): Promise<RishonimBundle> {
-    const maxPerBook = opts.maxPerBook ?? 12;
+    const maxPerBook = opts.maxPerBook ?? 30;
     const ref = `${tractate}.${page}`;
     const related = await this.getRelated(ref).catch(() => null);
     if (!related) return [];
     const byBook = new Map<string, { ref: string; anchorRef: string }[]>();
     for (const l of related.links) {
-      if (l.category !== 'Commentary') continue;
+      // Sefaria files Ohr Zarua under Halakhah rather than Commentary; include it here.
+      const isOhrZarua = l.category === 'Halakhah' && /^(?:Ohr|Or) Zarua\b/.test(l.index_title);
+      if (l.category !== 'Commentary' && !isOhrZarua) continue;
       const label = rishonLabel(l.index_title, tractate);
       if (!label) continue;
       const arr = byBook.get(label) ?? [];
@@ -502,10 +594,14 @@ class SefariaAPI {
         arr.push({ ref: l.ref, anchorRef: l.anchorRef });
       byBook.set(label, arr);
     }
+    const workItems = Array.from(byBook.entries()).flatMap(([label, links]) =>
+      links.map((link) => ({ label, ...link })),
+    );
     const out: RishonComment[] = [];
-    await Promise.all(
-      Array.from(byBook.entries()).flatMap(([label, links]) =>
-        links.map(async ({ ref: cref, anchorRef }) => {
+    // Batch requests so raising maxPerBook doesn't trigger Sefaria burst throttling.
+    for (let i = 0; i < workItems.length; i += 10) {
+      await Promise.all(
+        workItems.slice(i, i + 10).map(async ({ label, ref: cref, anchorRef }) => {
           const range = parseAnchorRefRange(anchorRef);
           if (!range) return;
           const t = await this.getText(cref).catch(() => null);
@@ -523,8 +619,8 @@ class SefariaAPI {
             });
           }
         }),
-      ),
-    );
+      );
+    }
     out.sort((a, b) => a.segStart - b.segStart || a.label.localeCompare(b.label));
     return out;
   }
@@ -540,7 +636,7 @@ class SefariaAPI {
     page: string,
     opts: { maxPerBook?: number } = {},
   ): Promise<HalachicRefBundle> {
-    const maxPerBook = opts.maxPerBook ?? 12;
+    const maxPerBook = opts.maxPerBook ?? 30;
     const ref = `${tractate}.${page}`;
     const related = await this.getRelated(ref).catch(() => null);
     if (!related) return {};
@@ -554,7 +650,7 @@ class SefariaAPI {
     for (const link of halakhahLinks) {
       const book = link.index_title;
       const refs = grouped.get(book) ?? [];
-      const einMishpat = link.type === EIN_MISHPAT_LINK_TYPE;
+      const einMishpat = isEinMishpatLinkType(link.type);
       const existing = refs.find((r) => r.ref === link.ref);
       if (existing) {
         existing.einMishpat = existing.einMishpat || einMishpat;
@@ -572,12 +668,16 @@ class SefariaAPI {
         // context=0: without it the v1 texts API returns the WHOLE chapter / siman
         // around the ref (Rambam, Reading the Shema 1:9 came back as all of
         // chapter 1, ~39k chars), so the snippet was never the cited halacha.
-        const texts = await Promise.all(
-          capped.map(async (r) => ({
-            link: r,
-            t: await this.getText(r.ref, { context: 0 }).catch(() => null),
-          })),
-        );
+        const texts: Array<{ link: (typeof capped)[number]; t: SefariaTextResponse | null }> = [];
+        for (let i = 0; i < capped.length; i += 10) {
+          const batch = await Promise.all(
+            capped.slice(i, i + 10).map(async (r) => ({
+              link: r,
+              t: await this.getText(r.ref, { context: 0 }).catch(() => null),
+            })),
+          );
+          texts.push(...batch);
+        }
         const snippets: HalachicSnippet[] = [];
         for (const { link, t } of texts) {
           if (!t) continue;
@@ -625,7 +725,7 @@ class SefariaAPI {
       .map((l) => ({
         ref: l.ref,
         category: l.category,
-        einMishpat: l.type === EIN_MISHPAT_LINK_TYPE || undefined,
+        einMishpat: isEinMishpatLinkType(l.type) || undefined,
       }));
   }
 
@@ -653,7 +753,7 @@ class SefariaAPI {
     page: string,
     opts: { maxRefs?: number; textCap?: number } = {},
   ): Promise<ParallelCandidate[]> {
-    const maxRefs = opts.maxRefs ?? 40;
+    const maxRefs = opts.maxRefs ?? 80;
     const textCap = opts.textCap ?? 1500;
     const related = await this.getRelated(`${tractate}.${page}`);
     const byRef = new Map<string, ParallelCandidate>();
@@ -875,35 +975,55 @@ class SefariaAPI {
     const related = await this.getRelated(saRef).catch(() => null);
     if (!related) return {};
 
-    // Known SA-commentary books. Sefaria index_titles may include siman
-    // suffixes (e.g. "Mishnah Berurah, Siman 1"), so we match by prefix.
-    const SA_COMMENTARY_BOOKS = [
-      'Mishnah Berurah',
-      'Biur Halakhah',
-      "Sha'ar HaTziyun",
-      'Beit Yosef',
-      'Magen Avraham',
-      'Turei Zahav',
-      'Siftei Kohen',
-      "Ba'er Heitev",
-      'Arukh HaShulchan',
-      'Kaf HaChaim',
-      'Chayei Adam',
-      'Chochmat Adam',
-      'Kitzur Shulchan Arukh',
-      'Pri Megadim',
-      'Mishbetzot Zahav',
-      'Eshel Avraham',
-    ] as const;
+    // Known SA-commentary books across OC, YD, EH, and CM, mapped from Sefaria
+    // index_title prefixes to canonical display labels. Sefaria spells several
+    // titles differently from common transliteration (e.g. "Biur Halacha",
+    // "Kaf HaChayim", "Ba'er Hetev"), so aliases normalize to one key.
+    const SA_COMMENTARY_BOOKS: ReadonlyArray<readonly [prefix: string, label: string]> = [
+      ['Mishnah Berurah', 'Mishnah Berurah'],
+      ['Biur Halacha', 'Biur Halacha'],
+      ['Biur Halakhah', 'Biur Halacha'],
+      ["Sha'ar HaTziyun", "Sha'ar HaTziyun"],
+      ['Beur HaGra', 'Beur HaGra'],
+      ['Magen Avraham', 'Magen Avraham'],
+      ['Turei Zahav', 'Taz'],
+      ['Taz', 'Taz'],
+      ['Siftei Kohen', 'Shach'],
+      ['Shach', 'Shach'],
+      ['Kaf HaChayim', 'Kaf HaChayim'],
+      ['Kaf HaChaim', 'Kaf HaChayim'],
+      ['Arukh HaShulchan', 'Arukh HaShulchan'],
+      ["Ba'er Hetev", "Ba'er Hetev"],
+      ["Ba'er Heitev", "Ba'er Hetev"],
+      ["Sha'arei Teshuvah", "Sha'arei Teshuvah"],
+      ['Pithei Teshuva', 'Pithei Teshuva'],
+      ['Beit Shmuel', 'Beit Shmuel'],
+      ['Chelkat Mechokek', 'Chelkat Mechokek'],
+      ['Meirat Einayim', 'Sema'],
+      ['Sema', 'Sema'],
+      ['Ketzot HaChoshen', 'Ketzot HaChoshen'],
+      ['Netivot HaMishpat', 'Netivot HaMishpat'],
+      ['Beit Yosef', 'Beit Yosef'],
+      ['Chayei Adam', 'Chayei Adam'],
+      ['Chochmat Adam', 'Chochmat Adam'],
+      ['Kitzur Shulchan Arukh', 'Kitzur Shulchan Arukh'],
+      ['Pri Megadim', 'Pri Megadim'],
+      ['Mishbetzot Zahav', 'Mishbetzot Zahav'],
+      ['Eshel Avraham', 'Eshel Avraham'],
+    ];
 
     const byBook = new Map<string, string[]>();
     for (const link of related.links) {
       const title = link.index_title || '';
-      for (const book of SA_COMMENTARY_BOOKS) {
-        if (title === book || title.startsWith(`${book},`) || title.startsWith(`${book} on`)) {
-          const refs = byBook.get(book) ?? [];
+      for (const [prefix, label] of SA_COMMENTARY_BOOKS) {
+        if (
+          title === prefix ||
+          title.startsWith(`${prefix},`) ||
+          title.startsWith(`${prefix} on`)
+        ) {
+          const refs = byBook.get(label) ?? [];
           if (!refs.includes(link.ref)) refs.push(link.ref);
-          byBook.set(book, refs);
+          byBook.set(label, refs);
           break;
         }
       }
@@ -913,7 +1033,10 @@ class SefariaAPI {
     await Promise.all(
       Array.from(byBook.entries()).map(async ([book, refs]) => {
         const capped = refs.slice(0, maxPerBook);
-        const texts = await Promise.all(capped.map((r) => this.getText(r).catch(() => null)));
+        // context=0 returns just the cited seif-katan instead of the whole siman.
+        const texts = await Promise.all(
+          capped.map((r) => this.getText(r, { context: 0 }).catch(() => null)),
+        );
         const hebrewParts: string[] = [];
         const englishParts: string[] = [];
         const refParts: string[] = [];
@@ -1033,6 +1156,111 @@ class SefariaAPI {
       }),
     );
     return out;
+  }
+
+  /**
+   * Tanakh verses Sefaria links to a daf's segments. Used to ground the
+   * `pesukim` mark so explicit citations are not missed and canonical Sefaria
+   * refs are copied verbatim rather than recalled from memory.
+   */
+  async fetchDafTanakhLinks(tractate: string, page: string): Promise<DafTanakhLink[]> {
+    const related = await this.getRelated(`${tractate}.${page}`).catch(() => null);
+    if (!related) return [];
+    const seen = new Set<string>();
+    const out: DafTanakhLink[] = [];
+    for (const l of related.links) {
+      if (l.category !== 'Tanakh') continue;
+      const ref = (l.ref ?? '').trim();
+      if (!isCanonicalTanakhRef(ref)) continue;
+      const range = parseAnchorRefRange(l.anchorRef ?? '');
+      if (!range) continue;
+      const segStart = range.start - 1;
+      const segEnd = range.end - 1;
+      const dedup = `${ref}|${segStart}|${segEnd}`;
+      if (seen.has(dedup)) continue;
+      seen.add(dedup);
+      out.push({ ref, segStart, segEnd, ...(l.type ? { type: l.type } : {}) });
+    }
+    out.sort((a, b) => a.segStart - b.segStart || a.ref.localeCompare(b.ref));
+    return out;
+  }
+
+  /**
+   * Classical Tanach commentaries (Rashi, Ibn Ezra, Radak, Sforno, Metzudat
+   * David, Or HaChaim, Ramban) plus Torah Temimah linked to a single verse.
+   * Cached globally per verse ref.
+   */
+  async fetchPasukCommentaries(verseRef: string): Promise<PasukCommentaryBundle> {
+    const related = await this.getRelated(verseRef).catch(() => null);
+    if (!related) return { commentaries: {} };
+
+    const TANACH_COMMENTARY_PREFIXES: ReadonlyArray<readonly [prefix: string, label: string]> = [
+      ['Rashi on ', 'Rashi'],
+      ['Ibn Ezra on ', 'Ibn Ezra'],
+      ['Radak on ', 'Radak'],
+      ['Metzudat David on ', 'Metzudat David'],
+      ['Sforno on ', 'Sforno'],
+      ['Or HaChaim on ', 'Or HaChaim'],
+      ['Ramban on ', 'Ramban'],
+    ];
+
+    const byBook = new Map<string, string[]>();
+    const torahTemimahRefs: string[] = [];
+    for (const l of related.links) {
+      const title = l.index_title ?? '';
+      if (title.startsWith('Torah Temimah on Torah')) {
+        if (torahTemimahRefs.length < 3 && !torahTemimahRefs.includes(l.ref)) {
+          torahTemimahRefs.push(l.ref);
+        }
+        continue;
+      }
+      if (l.category !== 'Commentary') continue;
+      for (const [prefix, label] of TANACH_COMMENTARY_PREFIXES) {
+        if (title.startsWith(prefix)) {
+          const refs = byBook.get(label) ?? [];
+          if (refs.length < 2 && !refs.includes(l.ref)) refs.push(l.ref);
+          byBook.set(label, refs);
+          break;
+        }
+      }
+    }
+
+    const fetchGroup = async (refs: string[]): Promise<CommentatorSnippet | null> => {
+      const texts = await Promise.all(
+        refs.map((r) => this.getText(r, { context: 0 }).catch(() => null)),
+      );
+      const heParts: string[] = [];
+      const enParts: string[] = [];
+      const refParts: string[] = [];
+      for (const t of texts) {
+        if (!t) continue;
+        const he = cleanCodeText(Array.isArray(t.he) ? t.he.join(' ') : (t.he ?? ''));
+        const en = cleanCodeText(Array.isArray(t.text) ? t.text.join(' ') : (t.text ?? ''));
+        if (he) heParts.push(he);
+        if (en) enParts.push(en);
+        if (t.ref) refParts.push(t.ref);
+      }
+      if (!heParts.length && !enParts.length) return null;
+      return {
+        hebrew: heParts.join('\n'),
+        english: enParts.join('\n'),
+        ref: refParts.join(' | '),
+      };
+    };
+
+    const commentaries: Record<string, CommentatorSnippet> = {};
+    const [tt] = await Promise.all([
+      torahTemimahRefs.length ? fetchGroup(torahTemimahRefs) : Promise.resolve(null),
+      ...Array.from(byBook.entries()).map(async ([label, refs]) => {
+        const snip = await fetchGroup(refs);
+        if (snip) commentaries[label] = snip;
+      }),
+    ]);
+
+    return {
+      commentaries,
+      ...(tt ? { torahTemimah: tt } : {}),
+    };
   }
 }
 

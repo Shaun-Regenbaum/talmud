@@ -23,6 +23,12 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-27',
     title: 'Archaeology and ancient history notes on Tanach chapters',
     body: 'Chapters with verified inscriptions, excavations, manuscripts, or Ancient Near Eastern parallels now show an Archaeology button beside Geography. Opening it lists the real finds with museum links, explains how they connect to the chapter, and notes what remains open or debated.',
+    pr: 1058,
+  },
+  {
+    date: '2026-12-27',
+    title: 'Richer sources for Halacha, Rishonim, Aggadata, and verse notes',
+    body: 'New and re-warmed notes on talmud.dev now read Rashi, Tosafot, and more classical Rishonim (including Meiri and Ohr Zarua). Halacha notes check Mishnah Berurah, Biur Halacha, Beur HaGra, Taz, Shach, Kaf HaChayim, and Arukh HaShulchan and skip aggadic pages; verse notes read neighboring verses, Tanach commentaries, and Torah Temimah to catch peshat-vs-drash shifts; aggadah background reads our sage records; and Rishonim summaries scale to dense multi-comment lines.',
   },
   {
     date: '2026-12-27',

@@ -16,7 +16,15 @@ import {
 } from '@corpus/core/context/select';
 import { recordSource, type SourceResolver } from '@corpus/core/run/producer-run';
 import { candidatesForLines, formatParallelCandidatesForPrompt } from '../lib/aggadata/parallels';
-import { codesForLines, formatGroundedRefsForPrompt, lineRangeOf } from '../lib/halacha/codifiers';
+import {
+  buildCodificationChain,
+  codesForLines,
+  formatDafCodesForMarkPrompt,
+  formatGroundedRefsForPrompt,
+  formatSaCommentariesForPrompt,
+  lineRangeOf,
+  NEAR_LINES,
+} from '../lib/halacha/codifiers';
 import {
   buildPool,
   formatPoolForPrompt,
@@ -34,12 +42,15 @@ import { keyForBridge } from './cache-keys';
 import { collectContext } from './context-providers';
 import { kvGetJSONAs } from './kv-json';
 import { dafBridgeShape } from './kv-shapes';
+import { formatTanakhLinksForPrompt } from './pasuk';
 import { placeRevachWithAi } from './revach-ai-place';
 import {
+  getDafTanakhLinksCached,
   getHalachaRefsCached,
   getMishnaBundleCached,
   getParallelCandidatesCached,
   getRishonimCached,
+  getSaCommentaryCached,
   getSefariaPageCached,
   getYerushalmiCached,
 } from './source-cache';
@@ -178,8 +189,16 @@ export function rashiTosafotComments(
   return out;
 }
 
+const COMMENTARY_PRIORITY: Record<string, number> = { Rashi: 0, Tosafot: 1 };
+
 export function commentariesSliceToString(s: CommentariesSlice): string {
-  const names = Object.keys(s.by_commentator).sort();
+  // Put Rashi and Tosafot first so dense pages that hit the total character
+  // budget never drop the two primary commentaries on the daf.
+  const names = Object.keys(s.by_commentator).sort((a, b) => {
+    const pa = COMMENTARY_PRIORITY[a] ?? 2;
+    const pb = COMMENTARY_PRIORITY[b] ?? 2;
+    return pa !== pb ? pa - pb : a.localeCompare(b);
+  });
   const parts: string[] = [];
   let used = 0;
   let omitted = 0;
@@ -435,11 +454,66 @@ export function buildSourceResolvers<Curated>(
       // A topic instance without a line range falls back to the whole daf.
       const bundle = await getHalachaRefsCached(ctx.env.CACHE, tractate, page);
       const range = lineRangeOf(markInput);
+      const codes = codesForLines(bundle, range);
       out.vars.halacha_refs = formatGroundedRefsForPrompt(bundle, range);
+      // Compact line-to-code map for the halacha mark extractor (no full texts).
+      out.vars.halacha_refs_summary = formatDafCodesForMarkPrompt(bundle);
       // The same list, for the halacha-ground pass that drops any cited ref not
       // on it. Internal (double underscore): not a prompt placeholder.
-      out.vars.__halachaCodes = codesForLines(bundle, range);
+      out.vars.__halachaCodes = codes;
       recordSource(out, 'halacha-refs', out.vars.halacha_refs);
+
+      // For topic-level enrichments (range present), also pull the Shulchan
+      // Aruch commentaries (Mishnah Berurah, Biur Halacha, Beur HaGra, Taz,
+      // Shach, Kaf HaChayim, etc.) for up to 3 linked SA refs, plus any
+      // directly-linked secondary codifiers (Arukh HaShulchan / Mishnah Berurah).
+      if (range) {
+        const saRefs =
+          codes
+            .find((c) => c.id === 'shulchan-aruch')
+            ?.refs.slice(0, 3)
+            .map((r) => r.ref) ?? [];
+        const saEntries = await Promise.all(
+          saRefs.map(async (saRef) => ({
+            saRef,
+            commentaries: await getSaCommentaryCached(ctx.env.CACHE, saRef).catch(() => ({})),
+          })),
+        );
+        const secondarySnippets = buildCodificationChain(bundle, { includeSecondary: true })
+          .filter((n) => n.tier === 'secondary')
+          .flatMap((n) =>
+            n.refs
+              .filter((r) => {
+                const anchors = r.anchors?.length
+                  ? r.anchors
+                  : typeof r.segStart === 'number'
+                    ? [{ segStart: r.segStart, segEnd: r.segEnd ?? r.segStart }]
+                    : [];
+                return anchors.some(
+                  (a) =>
+                    a.segEnd >= range.start - NEAR_LINES && a.segStart <= range.end + NEAR_LINES,
+                );
+              })
+              .map((r) => ({
+                label: n.label,
+                ref: r.ref,
+                hebrew: r.hebrew,
+                english: r.english,
+              })),
+          );
+        out.vars.sa_commentaries = formatSaCommentariesForPrompt(saEntries, secondarySnippets);
+        recordSource(out, 'sa-commentaries', out.vars.sa_commentaries);
+      } else {
+        out.vars.sa_commentaries = '';
+      }
+    },
+    'tanakh-links': async ({ ctx, out, tractate, page }) => {
+      // Canonical Tanakh verses Sefaria links to this daf's lines, used to
+      // ground the `pesukim` mark so explicit citations are not missed and
+      // verseRef strings stay canonical.
+      const links = await getDafTanakhLinksCached(ctx.env.CACHE, tractate, page);
+      out.vars.tanakh_links = formatTanakhLinksForPrompt(links);
+      recordSource(out, 'tanakh-links', out.vars.tanakh_links);
     },
     'parallel-sources': async ({ ctx, out, tractate, page, markInput }) => {
       // The passages Sefaria links to THIS story's lines (or within two lines):

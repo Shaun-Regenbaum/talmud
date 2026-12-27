@@ -251,7 +251,10 @@ Output STRICT JSON only:
 }
 
 Rules:
-- 1-5 topics per daf. Skip purely aggadic or exegetical sections that have no halachic ruling.
+- 0-5 topics per daf. Use the "Codifiers linked to this daf (Ein Mishpat)" list below as your primary guide to which lines settle a real law.
+- If the daf is purely aggadic, ethical (mussar), or folklore and has NO Mishneh Torah, Tur, or Shulchan Aruch links, return {"instances": []}. Never turn protective folklore, theological teachings, or stories into halacha cards.
+- Align "startSegIdx" / "endSegIdx" to cover the linked Ein Mishpat segment(s) for each topic so downstream codification matches the right code.
+- Do NOT split two passages that share the same Shulchan Aruch siman:seif or settle the same rule into duplicate topics; merge them into one topic covering the relevant lines.
 - "excerpt" MUST be Hebrew/Aramaic verbatim from the source.
 - "startSegIdx" / "endSegIdx" must be valid 0-based indices from the [N] markers in the numbered source. For a one-segment topic, start === end.
 - Use Sefaria-style English transliteration with the (term) auto-hebraize convention: "the time for evening Shema (kriat shema)", "an act of designation (yi'ud)".
@@ -262,7 +265,10 @@ const HALACHA_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 Hebrew/Aramaic source — each line begins with [N], the 0-based segment index. USE these indices for startSegIdx / endSegIdx:
 {{segments_he}}
 
-Identify halachic topics. Return JSON per the schema.`;
+Codifiers linked to this daf (Ein Mishpat / Sefaria):
+{{halacha_refs_summary}}
+
+Identify practical halachic topics (return empty instances on purely aggadic pages with no codifier links). Return JSON per the schema.`;
 
 const HALACHA_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בהלכה. בהינתן מקור עברי/ארמי של עמוד ממוקד המחולק לקטעים ממוספרים ותרגומו לאנגלית (באותו מספור), זהה את הנושאים ההלכתיים המעשיים העיקריים הנידונים בדף.
 
@@ -284,7 +290,10 @@ const HALACHA_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בהלכה
 }
 
 כללים:
-- 1-5 נושאים לדף. דלג על חלקים אגדיים או דרשניים גרידא שאין בהם פסק הלכה.
+- 0-5 נושאים לדף. היעזר ברשימת "הפוסקים הקשורים לדף זה (עין משפט)" להלן כעוגן העיקרי לזיהוי השורות שבהן נפסקת הלכה למעשה.
+- אם הדף הוא אגדה, מוסר, או סיפורים בלבד ואין לו קישורי משנה תורה, טור או שולחן ערוך — החזר {"instances": []}. אל תהפוך דברי מוסר או הגנה רוחנית לכרטיס הלכה.
+- כוון את "startSegIdx" / "endSegIdx" כך שיכללו את קטעי עין משפט של הנושא כדי שהפסיקה תיצמד למראה המקום הנכון.
+- אל תפצל שני קטעים הנפסקים באותו סימן וסעיף בשולחן ערוך לשני נושאים כפולים; אחד אותם לנושא אחד.
 - "excerpt" חייב להיות עברית/ארמית מילה-במילה מן המקור.
 - "startSegIdx" / "endSegIdx" חייבים להיות אינדקסים תקפים מבוססי-0 מסימוני ה-[N] שבמקור הממוספר. לנושא בן קטע אחד, start שווה ל-end.
 - "topic" ו-"summary" נכתבים בעברית. מונח הלכתי/ארמי קבוע — השאר אותו בכתב עברי כפי שהוא (למשל "רוב בשר", "בית דין", "בני נח").`;
@@ -294,7 +303,10 @@ const HALACHA_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 מקור עברי/ארמי — כל שורה מתחילה ב-[N], אינדקס הקטע (מבוסס-0). השתמש באינדקסים אלה עבור startSegIdx / endSegIdx:
 {{segments_he}}
 
-זהה נושאים הלכתיים. החזר JSON לפי הסכמה.`;
+הפוסקים הקשורים לדף זה (עין משפט / ספריא):
+{{halacha_refs_summary}}
+
+זהה נושאים הלכתיים מעשיים (החזר instances ריק בדף אגדי ללא קישורי פוסקים). החזר JSON לפי הסכמה.`;
 
 // ---------------------------------------------------------------------------
 // Chart mark (experimental) — comparison tables for dense, multi-opinion
@@ -407,6 +419,8 @@ Output STRICT JSON only:
 
 Rules:
 - 0-6 aggadic units per daf. Many dafim have none — return an empty instances array if so.
+- Keep ONE continuous multi-beat story together as a single unit (or at most 2 major scenes when there is a sharp shift in setting and characters — e.g. do NOT chop one connected narrative like the Oven of Akhnai and its immediate aftermath into 5 tiny fragments).
+- Skip purely halachic dicta or brief ethical one-liners with no narrative element.
 - "excerpt" AND "endExcerpt" MUST be Hebrew/Aramaic verbatim from the source. excerpt anchors the story's start; endExcerpt anchors its end. The two MUST differ (an aggadic unit is at least one sentence long).
 - endExcerpt is the LAST 3-5 words of the story itself — the closing words of the narrative or maxim. Do NOT pick the first words of whatever comes next on the daf.
 - "startSegIdx" / "endSegIdx" must be valid 0-based indices from the [N] markers. endSegIdx must be the segment that contains endExcerpt.
@@ -443,6 +457,8 @@ const AGGADATA_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בש"ס. 
 
 כללים:
 - 0-6 יחידות אגדה לדף. בדפים רבים אין כלל — החזר מערך instances ריק במקרה כזה.
+- שמור סיפור רציף אחד כיחידה אחת (או לכל היותר 2 סצנות עיקריות כשיש מעבר חד של מקום ודמויות — אל תפרק עלילה אחת מחוברת כמו תנור של עכנאי ל-5 כרטיסים קטנים).
+- דלג על מימרות הלכתיות או פתגמים קצרים ללא מרכיב סיפורי.
 - "excerpt" וגם "endExcerpt" חייבים להיות עברית/ארמית מילה-במילה מן המקור. excerpt מעגן את תחילת הסיפור; endExcerpt את סופו. השניים חייבים להיות שונים (יחידה אגדית היא לכל הפחות משפט אחד).
 - endExcerpt הוא 3-5 המילים האחרונות של הסיפור עצמו — מילות הסיום של הנרטיב או המימרה. אל תבחר את מילות הפתיחה של מה שבא אחריו בדף.
 - "startSegIdx" / "endSegIdx" חייבים להיות אינדקסים תקפים מבוססי-0 מסימוני ה-[N]. endSegIdx הוא הקטע המכיל את endExcerpt.
@@ -481,7 +497,9 @@ Output STRICT JSON only:
 }
 
 Rules:
-- 0-15 pesukim per daf. Some have none — return empty instances if so.
+- Identify every genuine Tanach citation or clear allusion on the page (do not stop early on derashah-heavy pages with 20+ verses; return empty instances if none).
+- Use the "Sefaria Tanakh links on this daf" list below to catch explicit citations you might miss and to copy canonical English Sefaria verseRef spellings verbatim (e.g. 'Exodus 23:2', never misspelled book names). Only include a listed verse if the gemara on that segment actually quotes, paraphrases, or clearly alludes to it — skip mere topical background links.
+- Do NOT emit duplicate entries with the exact same verseRef on the same daf: when the gemara quotes or expounds the same verse several times in one sugya, emit ONE instance anchored to its primary citation and cover all uses in "summary".
 - For explicit citations marked by שנאמר / שנא' / דכתיב / כדכתיב / אמר קרא — use citationStyle: "explicit".
 - For phrasing that echoes a verse but doesn't introduce it — use citationStyle: "allusion".
 - For loose paraphrase — use citationStyle: "paraphrase".
@@ -493,6 +511,9 @@ const PESUKIM_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 
 Hebrew/Aramaic source — each line begins with [N], the 0-based segment index:
 {{segments_he}}
+
+Sefaria Tanakh links on this daf (use exact canonical verseRef spellings from here when the segment quotes or alludes to the verse):
+{{tanakh_links}}
 
 Identify Tanach references. Return JSON per the schema (empty instances if none).`;
 
@@ -517,7 +538,9 @@ const PESUKIM_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בתנ"ך 
 }
 
 כללים:
-- 0-15 פסוקים לדף. בחלק אין כלל — החזר instances ריק במקרה כזה.
+- זהה כל ציטוט או רמז אמיתי לפסוק מן התנ"ך בדף (אל תעצור מוקדם בדפי דרשה עמוסים; החזר instances ריק אם אין).
+- היעזר ברשימת "קישורי התנ"ך של ספריא לדף זה" להלן כדי לא לפספס ציטוטים מפורשים וכדי להעתיק בדיוק את ה-verseRef הקנוני באנגלית. כלול פסוק מן הרשימה רק כשהגמרא בקטע אכן מצטטת, מפרפרזת או רומזת לו — דלג על קישורי רקע עקיפים.
+- אל תפיק רשומות כפולות עם אותו verseRef בדיוק באותו דף: כשהגמרא דורשת את אותו פסוק כמה פעמים באותה סוגיה, הפק רשומה אחת בעוגן הציטוט הראשי וסכם את שימושיו יחד ב-"summary".
 - לציטוטים מפורשים המסומנים ב-שנאמר / שנא' / דכתיב / כדכתיב / אמר קרא — השתמש ב-citationStyle: "explicit".
 - לניסוח המהדהד פסוק אך אינו מציג אותו — השתמש ב-citationStyle: "allusion".
 - לפרפראזה חופשית — השתמש ב-citationStyle: "paraphrase".
@@ -530,6 +553,9 @@ const PESUKIM_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 מקור עברי/ארמי — כל שורה מתחילה ב-[N], אינדקס הקטע (מבוסס-0):
 {{segments_he}}
+
+קישורי התנ"ך של ספריא לדף זה (העתק מכאן את ה-verseRef הקנוני באנגלית כשהקטע מצטט או רומז לפסוק):
+{{tanakh_links}}
 
 זהה הפניות לתנ"ך. החזר JSON לפי הסכמה (instances ריק אם אין).`;
 
@@ -913,9 +939,9 @@ export const CODE_MARKS: MarkDefinition[] = [
       output_schema: HALACHA_OUTPUT_SCHEMA,
       thinking_off: true,
     },
-    dependencies: ['gemara'],
+    dependencies: ['gemara', 'halacha-refs'],
     status: 'promoted',
-    def_hash: 'halacha-llm-v2',
+    def_hash: 'halacha-llm-v3',
     cache_version: '3',
     source: 'code',
     updated_at: NOW,
@@ -1009,10 +1035,10 @@ export const CODE_MARKS: MarkDefinition[] = [
       output_schema: PESUKIM_OUTPUT_SCHEMA,
       thinking_off: true,
     },
-    dependencies: ['gemara'],
+    dependencies: ['gemara', 'tanakh-links'],
     passes: ['reanchor-pesukim', 'anchor-verbatim'],
     status: 'promoted',
-    def_hash: 'pesukim-llm-v4',
+    def_hash: 'pesukim-llm-v5',
     cache_version: '5',
     source: 'code',
     updated_at: NOW,
@@ -4864,31 +4890,41 @@ CODE_MARKS.push({
   updated_at: NOW,
 });
 
-const RISHONIM_SYNTHESIS_SYSTEM_PROMPT = `You are a Talmud scholar. Given ONE segment of gemara and the rishonim who commented on THIS segment (Rashi, Tosafot, Ramban, Rashba, Meiri, Ritva, Ran, etc.), compose a tight English paragraph that weaves their voices into a single reading.
+const RISHONIM_SYNTHESIS_SYSTEM_PROMPT = `You are a Talmud scholar. Given ONE segment of gemara and the rishonim who commented on THIS segment (Rashi, Tosafot, Ramban, Rashba, Meiri, Ritva, Ran, etc.), compose a tight English reading that weaves their voices together.
+
+Scale length to comment density:
+- 1-2 comments: 1-2 tight sentences. Don't pad a short Rashi gloss.
+- 3-8 comments: ONE paragraph, 2-3 tight sentences weaving the main voices and disagreements.
+- 9+ comments (dense opening or major sugya segment): 4-6 sentences (one focused paragraph or two short ones) grouped around the 2-4 central questions or מחלוקות (disputes) among the rishonim, so major debates are not dropped.
 
 Output STRICT JSON only:
 
 {
-  "synthesis": "ONE paragraph, 2-3 sentences. (a) State what the segment is saying in plain English (one short clause). (b) Weave in the most load-bearing rishonim — what does Rashi clarify? Where do Tosafot push back or open a question? If a notable rishon (Ramban, Meiri, Rashba) sharpens the point, mention them in one short clause. (c) When the rishonim disagree, name the disagreement concretely. Do NOT enumerate every commentary; pick the 1-3 that actually move the reading."
+  "synthesis": "Tight reading scaled by comment density: (a) state what the segment says in one short clause; (b) weave in the load-bearing rishonim — what Rashi clarifies, where Tosafot push back or open a question, and where Ramban / Rashba / Ritva / Meiri / Rosh / Ran sharpen or dispute the reading; (c) when rishonim disagree, name the exact disagreement concretely. Never list every comment mechanically — organize by the questions that move the reading."
 }
 
 HARD RULES (output is rejected if violated):
-- 2-3 sentences. Hard ceiling — do NOT pad.
-- About THIS segment only. Don't drift into the section's broader argument.
-- Reference rishonim by name in English (Rashi, Tosafot, Ramban, Meiri, Rashba, Ritva, Ran, …).
-- Ground every claim in the supplied commentary text — do NOT invent positions a rishon didn't take.
+- Match the length rule above (1-2 sentences for 1-2 comments, 2-3 for 3-8 comments, 4-6 for 9+ comments). Never pad.
+- About THIS segment only. Use the section context only to orient yourself — do not summarize the rest of the section.
+- Reference rishonim by name in English (Rashi, Tosafot, Ramban, Meiri, Rashba, Ritva, Ran, Rosh, Rif, …).
+- Ground every claim in the supplied commentary text (or the segment's Tosafot/Insights study aids when provided) — do NOT invent positions a rishon didn't take.
 - NO puff. Forbidden: "this teaches us", "we see that", "highlights", "underscores", "deeply", "intricate", "profound", "lens", "captures", "embodies".
 - NO jargon: write "transmitter" not "tradent", "interpret" not "exegete".
 - Technical terms Hebrew first with the English in parens (not transliteration); verbatim short Aramaic phrases only when distinctive.
 - If a rishon is silent or trivially restates the segment, skip them.
-- If only ONE commentary exists, just summarize their reading in 1-2 sentences — don't pad.
 
 ${HEBREW_GLOSS_STYLE}`;
 
 const RISHONIM_SYNTHESIS_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 
+Where this segment sits in the sugya (for orientation only):
+{{section_context}}
+
 THIS segment (with its rishonim):
 {{mark_input}}
+
+Segment study aids (Tosafot explanation / Insights anchored to this segment — may be empty):
+{{segment_study_aids}}
 
 Hebrew/Aramaic source for the surrounding daf:
 {{gemara_he}}
@@ -4896,30 +4932,40 @@ Hebrew/Aramaic source for the surrounding daf:
 English translation:
 {{gemara_en}}
 
-Compose ONE tight paragraph weaving the rishonim's reading of THIS segment per the schema.`;
+Compose a tight reading weaving the rishonim on THIS segment per the schema.`;
 
-const RISHONIM_SYNTHESIS_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בש"ס. בהינתן מקטע אחד של גמרא והראשונים שפירשו את המקטע הזה (רש"י, תוספות, רמב"ן, רשב"א, מאירי, ריטב"א, ר"ן וכו'), חבר פסקה הדוקה השוזרת את קולותיהם לכדי קריאה אחת.
+const RISHONIM_SYNTHESIS_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בש"ס. בהינתן מקטע אחד של גמרא והראשונים שפירשו את המקטע הזה (רש"י, תוספות, רמב"ן, רשב"א, מאירי, ריטב"א, ר"ן וכו'), חבר קריאה הדוקה השוזרת את קולותיהם.
+
+התאם את האורך לצפיפות הפירושים:
+- 1-2 פירושים: 1-2 משפטים קצרים. אל תמלא סביב רש"י קצר.
+- 3-8 פירושים: פסקה אחת, 2-3 משפטים הדוקים השוזרים את הקולות והמחלוקות העיקריות.
+- 9+ פירושים (מקטע פתיחה או סוגיה עמוסה): 4-6 משפטים המאורגנים סביב 2-4 שאלות או מחלוקות מרכזיות בין הראשונים, כדי שמחלוקות מהותיות לא יישמטו.
 
 החזר JSON תקין בלבד:
 
 {
-  "synthesis": "פסקה אחת, 2-3 משפטים. (א) נקוב במה המקטע אומר (פסוקית קצרה אחת). (ב) שזור את הראשונים הנושאים את המשקל הרב ביותר — מה רש"י מבהיר? היכן תוספות דוחים או פותחים שאלה? אם ראשון בולט (רמב"ן, מאירי, רשב"א) מחדד את הנקודה, הזכר אותו בפסוקית קצרה. (ג) כשהראשונים חולקים, נקוב במחלוקת באופן קונקרטי. אל תמנה כל פירוש; בחר את ה-1-3 שבאמת מזיזים את הקריאה."
+  "synthesis": "קריאה הדוקה בהתאם לצפיפות הפירושים: (א) נקוב במה המקטע אומר בפסוקית קצרה אחת; (ב) שזור את הראשונים הנושאים משקל — מה רש"י מבהיר, היכן תוספות מקשים או חולקים, והיכן רמב"ן / רשב"א / ריטב"א / מאירי / רא"ש / ר"ן מחדדים; (ג) כשהראשונים חולקים, נקוב במחלוקת באופן קונקרטי. אל תמנה כל פירוש באופן מכני."
 }
 
 כללים נוקשים (הפלט נפסל אם מופרים):
-- 2-3 משפטים. תקרה קשיחה — אל תמלא.
-- על המקטע הזה בלבד. אל תיסחף לטיעון הרחב של המקטע.
-- בסס כל טענה בטקסט הפירוש שסופק — אל תמציא עמדה שראשון לא נקט.
+- עמוד בכלל האורך שלעיל (1-2 משפטים ל-1-2 פירושים, 2-3 ל-3-8 פירושים, 4-6 ל-9+ פירושים). אל תמלא.
+- על המקטע הזה בלבד. היעזר בהקשר הסוגיה להתמצאות בלבד.
+- בסס כל טענה בטקסט הפירוש שסופק (או בעזרי התוספות/העיונים למקטע כשקיימים) — אל תמציא עמדה שראשון לא נקט.
 - ללא מליצה. אסור: "מכאן אנו למדים", "אנו רואים ש", "מבליט", "מדגיש", "עמוק", "מורכב", "עדשה", "לוכד", "מגלם".
 - אם ראשון שותק או רק חוזר על המקטע, דלג עליו.
-- אם קיים פירוש אחד בלבד, סכם את קריאתו ב-1-2 משפטים — אל תמלא.
 
 ${HEBREW_NATIVE_STYLE}`;
 
 const RISHONIM_SYNTHESIS_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
+מיקום המקטע בסוגיה (להתמצאות בלבד):
+{{section_context}}
+
 המקטע הזה (עם ראשוניו):
 {{mark_input}}
+
+עזרי לימוד למקטע (ביאור תוספות / עיונים המעוגנים למקטע זה — ייתכן ריק):
+{{segment_study_aids}}
 
 מקור עברי/ארמי לדף הסובב:
 {{gemara_he}}
@@ -4927,7 +4973,7 @@ const RISHONIM_SYNTHESIS_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page
 תרגום אנגלי:
 {{gemara_en}}
 
-חבר פסקה הדוקה אחת השוזרת את קריאת הראשונים של המקטע הזה לפי הסכימה.`;
+חבר קריאה הדוקה השוזרת את הראשונים על המקטע הזה לפי הסכימה.`;
 
 CODE_ENRICHMENTS.push(
   makeSynthesis(
@@ -4938,7 +4984,8 @@ CODE_ENRICHMENTS.push(
     RISHONIM_SYNTHESIS_USER_TEMPLATE,
     {
       dependencies: ['gemara', { mark: 'rishonim' }],
-      defHash: 'rishonim.synthesis-v4',
+      passes: ['hebrew-gloss'],
+      defHash: 'rishonim.synthesis-v5',
       cacheVersion: '4',
       model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: RISHONIM_SYNTHESIS_SYSTEM_PROMPT_HE,
@@ -5022,7 +5069,7 @@ Output STRICT JSON only — fill ONLY the fields for the chosen shape, leave the
 }
 
 Rules:
-- BASE IT ON THE CODES. You are given the codes linked to this topic's lines, with their exact text. State the practice the way the Shulchan Aruch text says it (with the Rema's gloss where one is listed and differs). With no Shulchan Aruch, use the Rambam's text. Put the ref you relied on in "basis".
+- BASE IT ON THE CODES. You are given the codes linked to this topic's lines and the Shulchan Aruch commentaries (Mishnah Berurah, Biur Halacha, Kaf HaChayim, Arukh HaShulchan, Taz, Shach, etc.) on those seifim. State the practice the way the Shulchan Aruch text says it (with the Rema's gloss and settled later-posek clarifications where listed and relevant to practice today). With no Shulchan Aruch, use the Rambam's text. Put the ref you relied on in "basis".
 - Do not add rules, times, or conditions the listed texts do not state. If no listed code covers this topic, answer from the gemara's conclusion, keep it modest, and leave "basis" empty.
 - Choose exactly ONE shape and fill only its fields. Do NOT invent a בדיעבד fallback to fill best-fallback — if there's no real after-the-fact distinction, use "statement".
 - "note" is ONE short plain sentence: an exception or condition that changes what a person does (who is exempt, when the rule does not apply). It is NOT the reason for the rule, a history, or a restatement. "" if none.
@@ -5031,8 +5078,9 @@ Rules:
 
 ${HEBREW_GLOSS_STYLE}`;
 
-// Practical reads the same topic-scoped codes as codification, so the "what to
-// do" line comes from the Shulchan Aruch / Rambam text rather than memory.
+// Practical reads the same topic-scoped codes as codification, plus the
+// Shulchan Aruch commentaries on those seifim, so "what to do" reflects both
+// the codes and settled later psak rather than memory.
 const HALACHA_PRACTICAL_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 
 Halacha topic identified on this daf:
@@ -5040,6 +5088,9 @@ Halacha topic identified on this daf:
 
 Codes linked to THIS topic's lines of the daf — real Sefaria refs with their exact text:
 {{halacha_refs}}
+
+Shulchan Aruch commentaries on the linked seifim (Mishnah Berurah, Biur Halacha, Beur HaGra, Taz, Shach, Kaf HaChayim, Arukh HaShulchan, etc.):
+{{sa_commentaries}}
 
 Hebrew/Aramaic source for the daf:
 {{gemara_he}}
@@ -5060,6 +5111,9 @@ Codification trail (Mishneh Torah / Tur / Shulchan Aruch / Rema on this topic):
 Codes linked to THIS topic's lines of the daf — real Sefaria refs with their exact text (a Shulchan Aruch seif lists the Rema's printed glosses as REMA lines):
 {{halacha_refs}}
 
+Shulchan Aruch commentaries on the linked seifim (Mishnah Berurah, Biur Halacha, Beur HaGra, Magen Avraham, Taz, Shach, Kaf HaChayim, Arukh HaShulchan, etc.):
+{{sa_commentaries}}
+
 Study-aid context for this daf (may include poskim notes — Gra, Pri Chodosh, Chazon Ish, Igros Moshe, etc.; may be empty):
 {{context}}
 
@@ -5068,7 +5122,7 @@ Hebrew/Aramaic source for the daf (for grounding):
 
 Produce the dispute object per the schema.`;
 
-const HALACHA_DISPUTE_SYSTEM_PROMPT = `You are a scholar of halacha. Given ONE halachic topic, its codification trail, and any study-aid poskim context, decide whether there is a LIVE dispute that actually changes what a person does — and if so, capture it.
+const HALACHA_DISPUTE_SYSTEM_PROMPT = `You are a scholar of halacha. Given ONE halachic topic, its codification trail, the linked Shulchan Aruch commentaries (Mishnah Berurah, Biur Halacha, Beur HaGra, Taz, Shach, Kaf HaChayim, Arukh HaShulchan), and any study-aid poskim context, decide whether there is a LIVE dispute that actually changes what a person does — and if so, capture it.
 
 Output STRICT JSON only:
 
@@ -5077,20 +5131,23 @@ Output STRICT JSON only:
   "axis": "mechaber-rema" | "ashkenaz-sefarad" | "rishonim" | "acharonim" | "poskim" | "none",
   "label": "Short phrase naming the split (e.g. 'Mechaber vs Rema on kitniyot'). Empty when present=false.",
   "positions": [
-    { "voice": "Mechaber" | "Rema" | "Rambam" | "Gra" | "Chazon Ish" | "Igros Moshe" | "...named source...",
+    { "voice": "Mechaber" | "Rema" | "Rambam" | "Mishnah Berurah" | "Beur HaGra" | "Kaf HaChayim" | "Taz" | "Shach" | "Chazon Ish" | "Igros Moshe" | "...named source...",
       "side": "a" | "b" | "neutral",
       "stance": "1 sentence: what this voice holds on THIS topic.",
       "ref": "its citation if known (e.g. 'OC 453:1'), else empty." }
   ],
   "sephardi":  "What Sephardim do, plain (e.g. 'Eat kitniyot on Pesach'). Empty if the split is not along community lines.",
   "ashkenazi": "What Ashkenazim do, plain. Empty if not community-based.",
-  "settled":   "The bottom line: where it lands, or 'Both customs are followed' when neither dominates."
+  "settled":   "The bottom line when present=true: where practice lands, or 'Both customs are followed'. MUST be empty string '' when present=false."
 }
 
 Rules:
-- present=false is the COMMON case. Most topics are settled. Set present=false (and leave the other fields empty/[]) unless there is a real dispute that changes practice. DO NOT fabricate a dispute to fill the field.
-- GROUND it in the inputs. A Mechaber/Rema split needs a REMA line under a listed Shulchan Aruch seif that differs from the Mechaber's words there; with no such line there is no Mechaber/Rema dispute. Use the study-aid context's poskim notes for Acharonim positions — do not invent voices or refs not supported by the inputs.
-- A position's "ref" is copied from the listed codes when it is a Rambam / Tur / Shulchan Aruch ref; otherwise it comes from the study-aid context, or is empty.
+- present=false is common when a ruling is settled. When present=false, leave label, sephardi, ashkenazi, and settled as empty strings "" and positions as [] — do NOT write a summary paragraph in "settled".
+- DO catch real practical splits present in the inputs:
+  (1) If a REMA line under a listed Shulchan Aruch seif disagrees with, restricts, or changes practice from the Mechaber on THIS topic, set present=true (axis "mechaber-rema" or "ashkenaz-sefarad").
+  (2) If the Shulchan Aruch commentaries (Mishnah Berurah, Biur Halacha, Beur HaGra, Magen Avraham, Taz, Shach, Kaf HaChayim, Arukh HaShulchan) or study-aid context show a real dispute that changes what people do today (for example, sunset vs nightfall for lighting, or Sephardi vs Ashkenazi custom), set present=true and cite those voices.
+- GROUND every voice and ref in the inputs — never invent positions not supported by the listed codes, Shulchan Aruch commentaries, or study-aid context.
+- A position's "ref" is copied from the listed codes or Shulchan Aruch commentaries, or comes from the study-aid context, or is empty.
 - "side": put the two opposing camps on "a" vs "b" consistently (e.g. Mechaber=a, Rema=b); a citing or background voice is "neutral".
 - "sephardi"/"ashkenazi" are the practical consequence — fill them only when the split is genuinely along community lines (Mechaber/Rema, Ashkenaz/Sefarad); otherwise leave empty and rely on "settled".
 - NO puff.
@@ -5205,7 +5262,7 @@ const HALACHA_PRACTICAL_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא 
 }
 
 כללים:
-- בסס על הפוסקים. ניתנו לך הפוסקים הקשורים לשורות של הנושא, עם לשונם המדויקת. נסח את ההנהגה כפי שלשון השולחן ערוך אומרת (עם הגהת הרמ"א כשהיא מופיעה וחולקת). בלי שולחן ערוך — לפי לשון הרמב"ם. כתוב ב-"basis" את מראה המקום שעליו נשענת.
+- בסס על הפוסקים. ניתנו לך הפוסקים הקשורים לשורות של הנושא ונושאי הכלים על השולחן ערוך (משנה ברורה, ביאור הלכה, כף החיים, ערוך השולחן, ט"ז, ש"ך וכו'). נסח את ההנהגה כפי שלשון השולחן ערוך אומרת (עם הגהת הרמ"א והכרעות נושאי הכלים כשהן משנות את המעשה כיום). בלי שולחן ערוך — לפי לשון הרמב"ם. כתוב ב-"basis" את מראה המקום שעליו נשענת.
 - אל תוסיף דינים, זמנים או תנאים שאינם בלשונות שברשימה. אם אף פוסק ברשימה אינו עוסק בנושא, ענה לפי מסקנת הגמרא, בזהירות, והשאר "basis" ריק.
 - בחר צורה אחת בלבד ומלא רק את שדותיה. אל תמציא בדיעבד כדי למלא best-fallback — אם אין הבחנה אמיתית, השתמש ב-"statement".
 - "note" הוא משפט יחיד קצר: חריג או תנאי שמשנה את מה שאדם עושה (מי פטור, מתי הדין אינו חל). הוא אינו טעם הדין, היסטוריה או חזרה. "" כשאין.
@@ -5220,6 +5277,9 @@ const HALACHA_PRACTICAL_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}
 
 הפוסקים הקשורים לשורות של הנושא הזה בדף — מראי מקום אמיתיים מספריא עם לשונם המדויקת:
 {{halacha_refs}}
+
+נושאי הכלים על השולחן ערוך בסעיפים אלה (משנה ברורה, ביאור הלכה, ביאור הגר"א, ט"ז, ש"ך, כף החיים, ערוך השולחן וכו'):
+{{sa_commentaries}}
 
 מקור עברי/ארמי לדף:
 {{gemara_he}}
@@ -5240,6 +5300,9 @@ const HALACHA_DISPUTE_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 הפוסקים הקשורים לשורות של הנושא הזה בדף — מראי מקום אמיתיים מספריא עם לשונם המדויקת (בסעיף של השולחן ערוך, הגהות הרמ"א המודפסות מופיעות כשורות REMA):
 {{halacha_refs}}
 
+נושאי הכלים על השולחן ערוך בסעיפים אלה (משנה ברורה, ביאור הלכה, ביאור הגר"א, מגן אברהם, ט"ז, ש"ך, כף החיים, ערוך השולחן וכו'):
+{{sa_commentaries}}
+
 הקשר מעזרי לימוד לדף זה (עשוי לכלול הערות פוסקים — גר"א, פרי חדש, חזון איש, אגרות משה וכו'; עשוי להיות ריק):
 {{context}}
 
@@ -5248,7 +5311,7 @@ const HALACHA_DISPUTE_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 הפק את אובייקט המחלוקת לפי הסכימה.`;
 
-const HALACHA_DISPUTE_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בהלכה. בהינתן נושא הלכתי, שלשלת הפסיקה שלו, וכל הקשר פוסקים מעזרי לימוד, הכרע האם יש מחלוקת חיה המשנה את ההלכה למעשה — ואם כן, תפוס אותה.
+const HALACHA_DISPUTE_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בהלכה. בהינתן נושא הלכתי, שלשלת הפסיקה שלו, נושאי הכלים על השולחן ערוך, וכל הקשר פוסקים מעזרי לימוד, הכרע האם יש מחלוקת חיה המשנה את ההלכה למעשה — ואם כן, תפוס אותה.
 
 החזר JSON תקין בלבד:
 
@@ -5257,20 +5320,21 @@ const HALACHA_DISPUTE_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא ב
   "axis": "mechaber-rema" | "ashkenaz-sefarad" | "rishonim" | "acharonim" | "poskim" | "none",
   "label": "ביטוי קצר הנוקב במחלוקת (למשל 'מחבר מול רמ"א בקטניות'). ריק כש-present=false.",
   "positions": [
-    { "voice": "מחבר / רמ"א / רמב"ם / גר"א / חזון איש / אגרות משה / ...שם מקור...",
+    { "voice": "מחבר / רמ"א / רמב"ם / משנה ברורה / ביאור הגר"א / כף החיים / ט"ז / ש"ך / חזון איש / אגרות משה / ...שם מקור...",
       "side": "a" | "b" | "neutral",
       "stance": "משפט אחד: מה קול זה מחזיק בנושא הזה.",
       "ref": "מראה המקום אם ידוע (למשל 'או"ח תנג:א'), אחרת ריק." }
   ],
   "sephardi":  "מה הספרדים עושים, בפשטות. ריק אם הפיצול אינו לפי עדות.",
   "ashkenazi": "מה האשכנזים עושים, בפשטות. ריק אם אינו לפי עדות.",
-  "settled":   "השורה התחתונה: היכן זה נוחת, או 'שני המנהגים נוהגים' כשאף צד אינו מכריע."
+  "settled":   "השורה התחתונה כש-present=true: היכן זה נוחת, או 'שני המנהגים נוהגים'. חייב להיות מחרוזת ריקה '' כש-present=false."
 }
 
 כללים:
-- present=false הוא המקרה הנפוץ. רוב הנושאים מיושבים. קבע present=false (והשאר את השאר ריק/[]) אלא אם יש מחלוקת אמיתית המשנה את ההלכה למעשה. אל תמציא מחלוקת.
-- בסס על הקלט. מחלוקת מחבר/רמ"א דורשת שורת REMA תחת סעיף של השולחן ערוך שברשימה, השונה מדברי המחבר שם; בלי שורה כזו אין מחלוקת מחבר/רמ"א. השתמש בהערות הפוסקים שבהקשר לעמדות האחרונים — אל תמציא קולות או מראי מקום שאינם נתמכים בקלט.
-- "ref" של עמדה מועתק מרשימת הפוסקים כשהוא מראה מקום ברמב"ם / טור / שולחן ערוך; אחרת מן ההקשר, או ריק.
+- כש-present=false, השאר את label, sephardi, ashkenazi ו-settled כמחרוזות ריקות "" ואת positions כ-[] — אל תכתוב פסקת סיכום ב-settled.
+- זהה מחלוקות מעשיות אמיתיות שמופיעות בקלט: (1) אם שורת REMA תחת סעיף שולחן ערוך חולקת, מסייגת או משנה את המעשה לעומת המחבר, קבע present=true; (2) אם נושאי הכלים על השולחן ערוך (משנה ברורה, ביאור הלכה, ביאור הגר"א, מגן אברהם, ט"ז, ש"ך, כף החיים, ערוך השולחן) או ההקשר מראים מחלוקת מעשית חיה, קבע present=true וציין אותם.
+- בסס כל קול ומראה מקום בקלט — אל תמציא עמדות שאינן נתמכות בפוסקים, בנושאי הכלים או בהקשר.
+- "ref" של עמדה מועתק מרשימת הפוסקים או מנושאי הכלים, או מן ההקשר, או ריק.
 - "side": שים את שני המחנות החולקים על "a" מול "b" באופן עקבי (למשל מחבר=a, רמ"א=b); קול מצטט או רקע הוא "neutral".
 - "sephardi"/"ashkenazi" — מלא רק כשהפיצול הוא באמת לפי עדות; אחרת השאר ריק והסתמך על "settled".
 - ללא מליצה.
@@ -5502,7 +5566,16 @@ const PESUKIM_TANACH_CONTEXT_USER_TEMPLATE = `Pasuk citation:
 Focal pasuk — Hebrew verbatim text (quote from THIS when citing the verse):
 {{pasuk_he}}
 
-Write the Tanach-context summary per the schema. The mark_input contains verseRef (e.g. 'Deuteronomy 6:7'), the Hebrew excerpt as it appears in the gemara, and citationStyle. Use the verseRef as authoritative; the excerpt is just the snippet the gemara quoted.`;
+Plain English translation:
+{{pasuk_en}}
+
+Neighboring verses in Tanach (for immediate setting):
+{{pasuk_neighbors}}
+
+Classical Tanach commentaries on this verse (Rashi, Ibn Ezra, Radak, Metzudat David, Sforno, Or HaChaim — may be empty):
+{{pasuk_commentaries}}
+
+Write the Tanach-context summary per the schema. The mark_input contains verseRef (e.g. 'Deuteronomy 6:7'), the Hebrew excerpt as it appears in the gemara, and citationStyle. Use the verseRef as authoritative; ground your summary in the verse text, neighboring verses, and classical commentaries above.`;
 
 // Shared leaf user template for the daf-local pesukim leaves (why-here,
 // mechanism). Daf-constant blocks (gemara, commentaries) come BEFORE the
@@ -5520,6 +5593,15 @@ Pasuk citation:
 
 Focal pasuk — Hebrew verbatim text (quote from THIS when citing the verse):
 {{pasuk_he}}
+
+Plain English meaning in Tanach (check for any peshat vs. drash shift):
+{{pasuk_en}}
+
+Neighboring verses in Tanach (may be empty):
+{{pasuk_neighbors}}
+
+Torah Temimah on this verse (classical map of how the Talmud derives laws from this verse — may be empty):
+{{torah_temimah}}
 
 Produce the requested output per the schema.`;
 
@@ -5566,7 +5648,8 @@ The midot you should identify when applicable (the מידות שהתורה נד�
 
 Rules:
 - Daf-LOCAL: about how the gemara uses THIS pasuk on THIS daf.
-- ONLY name a method when the gemara genuinely invokes one. Plain proof citations should say so explicitly and not force a method name.
+- CHECK PESHAT VS. DRASH. Compare the verse's plain Tanach meaning (given above) against how the gemara reads it. When the gemara lifts a clause out of context, reverses a negation (e.g. reading 'אחרי רבים להטות' as a positive mandate to follow the majority even though the full verse warns against following a majority for evil), or reads a word against its plain sense, EXPLAIN that peshat-vs-drash shift explicitly — never call a selective or counter-peshat reading "plain proof" or "plain word-order proof".
+- ONLY name a formal midah when the gemara genuinely invokes one. For a simple illustrative or devotional quote with no derivation (e.g. an example of a bedtime verse), write ONE short sentence instead of padding.
 - Concrete. NO puff. NO "this teaches us", NO "we see that".
 
 ${TANACH_NAMING_STYLE}`;
@@ -5619,8 +5702,9 @@ Output STRICT JSON only:
 }
 
 HARD RULES:
-- 3-4 sentences. Hard ceiling — do NOT pad.
+- 2-4 sentences (keep simple illustrative quotes to 2-3 sentences; hard ceiling 4 — do NOT pad).
 - About THIS citation only. Don't summarize the whole daf.
+- WATCH FOR PESHAT VS. DRASH TENSIONS. If the gemara's reading departs from or flips the verse's plain Tanach meaning (for example, slicing a positive rule out of a warning clause), name that contrast explicitly instead of smoothing it over as a straightforward proof.
 - The synthesis is the NARRATIVE THREAD connecting the four section cards the user sees below — not a verbatim restatement of them. If the only thing you can say is what those cards already say, write fewer sentences.
 - Ground every claim in the four section inputs + the pasuk text. Don't invent.
 - Quote Hebrew verbatim when the precise wording carries the proof. The {{pasuk_he}} field has the focal pasuk; quote from THAT.
@@ -5819,6 +5903,15 @@ const PESUKIM_LEAF_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 הפסוק המוקד — לשון עברית מילה במילה (צטט מכאן בעת ציטוט הפסוק):
 {{pasuk_he}}
 
+משמעות פשט הפסוק בתנ"ך (בדוק אם יש פער בין הפשט לדרש):
+{{pasuk_en}}
+
+פסוקים סמוכים בתנ"ך (ייתכן ריק):
+{{pasuk_neighbors}}
+
+תורה תמימה על פסוק זה (ייתכן ריק):
+{{torah_temimah}}
+
 הפק את הפלט המבוקש לפי הסכימה.`;
 
 const PESUKIM_TANACH_CONTEXT_SYSTEM_PROMPT_HE = `אתה מלמד חומש. בהינתן פסוק אחד לפי מראה מקום קנוני, הסבר מה הוא אומר בפשטו בתורה, היכן הוא יושב, ומי הדובר — ולא יותר מזה.
@@ -5845,7 +5938,16 @@ const PESUKIM_TANACH_CONTEXT_USER_TEMPLATE_HE = `ציטוט הפסוק:
 הפסוק המוקד — לשון עברית מילה במילה (צטט מכאן בעת ציטוט הפסוק):
 {{pasuk_he}}
 
-כתוב את סיכום הקשר התנ"ך לפי הסכימה. ה-mark_input מכיל verseRef (למשל 'Deuteronomy 6:7'), את הציטוט העברי כפי שהוא מופיע בגמרא, ואת citationStyle. השתמש ב-verseRef כמוסמך; הציטוט הוא רק הקטע שהגמרא ציטטה.`;
+תרגום פשוט של הפסוק:
+{{pasuk_en}}
+
+פסוקים סמוכים בתנ"ך (להקשר מיידי):
+{{pasuk_neighbors}}
+
+מפרשי התנ"ך הקלאסיים על פסוק זה (רש"י, אבן עזרא, רד"ק, מצודת דוד, ספורנו, אור החיים — ייתכן ריק):
+{{pasuk_commentaries}}
+
+כתוב את סיכום הקשר התנ"ך לפי הסכימה. ה-mark_input מכיל verseRef (למשל 'Deuteronomy 6:7'), את הציטוט העברי כפי שהוא מופיע בגמרא, ואת citationStyle. השתמש ב-verseRef כמוסמך ובסס את הסיכום בלשון הפסוק, בפסוקים הסמוכים ובמפרשים שלעיל.`;
 
 const PESUKIM_WHY_HERE_SYSTEM_PROMPT_HE = `אתה חברותא. בהינתן ציטוט פסוק אחד בדף — מראה מקום + הציטוט העברי כפי שהוא מופיע בגמרא + הגמרא הסובבת — אמור במילים פשוטות את השאלה או הבעיה המקומית בדף הזה שמביאה את הגמרא לפנות לפסוק הזה.
 
@@ -5889,7 +5991,8 @@ const PESUKIM_MECHANISM_SYSTEM_PROMPT_HE = `אתה חברותא. בהינתן צ
 
 כללים:
 - מקומי-לדף: על אופן השימוש של הגמרא בפסוק הזה בדף הזה.
-- נקוב במידה רק כשהגמרא באמת מפעילה אחת. ציטוטי ראיה פשוטה — אמור זאת במפורש ואל תכפה שם מידה.
+- בדוק פשט מול דרש: השווה את פשט הפסוק בתנ"ך (לעיל) לאופן שבו הגמרא קוראת אותו. כשהגמרא חותכת חלק מפסוק מתוך הקשרו, הופכת לשון שלילה להוראה חיובית (כמו "אחרי רבים להטות" מתוך "לא תהיה אחרי רבים לרעת"), או דורשת מילה שלא כפשוטה — ציין את המעבר הזה במפורש ואל תקרא לו "ראיה פשוטה".
+- נקוב במידה פורמלית רק כשהגמרא באמת מפעילה אחת. בציטוט דוגמה פשוט ללא דרשה, כתוב משפט קצר אחד בלי למלא.
 - קונקרטי. ללא מליצה. ללא "מכאן אנו למדים", ללא "אנו רואים ש".
 
 ${HEBREW_NATIVE_TANACH_STYLE}`;
@@ -5936,8 +6039,9 @@ const PESUKIM_SYNTHESIS_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא 
 }
 
 כללים נוקשים:
-- 3-4 משפטים. תקרה קשיחה — אל תמלא.
+- 2-4 משפטים (בציטוט דוגמה פשוט הסתפק ב-2-3 משפטים; תקרה קשיחה 4 — אל תמלא).
 - על הציטוט הזה בלבד. אל תסכם את כל הדף.
+- שים לב למתח בין פשט לדרש: אם קריאת הגמרא סוטה מפשט הפסוק בתנ"ך או הופכת אותו (למשל גזירת כלל חיובי מפסוק אזהרה), נקוב בניגוד הזה במפורש במקום להציג זאת כראיה פשוטה.
 - ה-synthesis הוא חוט הסיפור המחבר את ארבעת הכרטיסים שהמשתמש רואה מתחת — לא חזרה מילולית עליהם. אם כל מה שתוכל לומר הוא מה שאותם כרטיסים כבר אומרים, כתוב פחות משפטים.
 - בסס כל טענה בארבעת הקלטים + לשון הפסוק. אל תמציא.
 - צטט עברית מילה במילה כשהדיוק נושא את הראיה. שדה {{pasuk_he}} מכיל את הפסוק המוקד; צטט ממנו.
@@ -6276,6 +6380,12 @@ const AGGADATA_LEAF_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 Aggadic story identified on this daf:
 {{mark_input}}
 
+Verified sage registry entries for figures on these lines (use these for era, place, and teachers/students — do not guess):
+{{story_sages}}
+
+Background / study-aid notes for these lines (may be empty):
+{{story_context}}
+
 Hebrew/Aramaic source for the daf:
 {{gemara_he}}
 
@@ -6284,22 +6394,22 @@ English translation:
 
 Produce the requested output per the schema.`;
 
-const AGGADATA_BACKGROUND_SYSTEM_PROMPT = `You are a Talmud teacher setting the HUMAN scene for an aggadic story — the people and their everyday world, NOT the law. Given ONE story (title, Hebrew label, summary, opening Hebrew excerpt, theme) and the daf's source, write a short, warm background that introduces the figures and the cultural-historical world the story takes place in, so the learner has the context to picture it.
+const AGGADATA_BACKGROUND_SYSTEM_PROMPT = `You are a Talmud teacher setting the HUMAN scene for an aggadic story — the people and their everyday world, NOT the law. Given ONE story (title, Hebrew label, summary, opening Hebrew excerpt, theme), verified sage entries, and the daf's source, write a short, warm background that introduces the figures and the cultural-historical world the story takes place in, so the learner has the context to picture it.
 
 Output STRICT JSON only:
 
 {
-  "background": "2-4 sentences, plain and warm. (a) Who the named figures are — vivid and concrete, the way a teacher introduces them (not a résumé); if the text leaves someone unnamed (e.g. 'his sons'), just say so. (b) Roughly when and where, in plain terms (Bavel vs. Eretz Yisrael, the era, the town or beit midrash). (c) The cultural and material background a reader of the time would have known but a modern reader wouldn't — the customs, objects, practices, and social setting of the story's world. Just give the context plainly; you do NOT need to spell out how each detail causes what happens in the story — only paint the world the learner is stepping into."
+  "background": "2-4 sentences, plain and warm. (a) Who the named figures are — grounded in the verified sage entries above (era, town, academy, teachers/family), the way a teacher introduces them (not a résumé); if the text leaves someone unnamed (e.g. 'his sons'), just say so. (b) Roughly when and where, in plain terms (Bavel vs. Eretz Yisrael, the era, the town or beit midrash). (c) Specific cultural or material context a modern reader would NOT already know — skip obvious filler (never explain that a wedding feast is a celebration where people eat and stay up late). If there is no concrete historical detail to add beyond the people and setting, stop at 2 sentences."
 }
 
 THE ONE HARD BOUNDARY — what this card must NEVER do:
-- Do NOT explain the halachic question, the dispute, the ruling, the deadline, what the law requires, or 'safeguard vs. Torah-law'. No machlokes, no din, no legal stakes, no 'his ruling gave them leniency'. That is ENTIRELY the Interpretation card's job. The moment you start explaining the law or what the halacha is, you have failed this card — stop and stay on the human scene.
+- Do NOT explain the halachic question, the dispute, the ruling, the deadline, what the law requires, or 'safeguard vs. Torah-law'. No machlokes, no din, no legal stakes, no 'the Sages debated when the time began and ended'. That is ENTIRELY the Interpretation card's job. The moment you start explaining the law or a halachic debate, you have failed this card — stop and stay on the human scene.
 - Do NOT say what the story 'illustrates', 'shows', or 'teaches'. Just set the scene.
 
 Rules:
 - 2-4 sentences. Plain language — write the way you'd actually say it to a chavruta, not an encyclopedia.
-- Just the people + the cultural-historical context of their world. Describe the context; don't frame details as 'this is why X happened' — the story's own logic belongs to the Interpretation card. Name figures only by their canonical names; never invent identifications.
-- Ground details in what is actually known; don't fabricate.
+- Ground sage eras, locations, and relationships in the verified sage registry entries provided above; never fabricate identifications.
+- Skip generic filler about obvious everyday things. Only include concrete historical or cultural details a modern reader would miss.
 - NO academic register, NO filler. Banned words: "realia", "milieu", "this teaches us", "we see that", "highlights", "underscores", "profoundly", "captures", "embodies".
 
 ${HEBREW_GLOSS_STYLE}`;
@@ -6378,8 +6488,8 @@ Output STRICT JSON only:
 Rules:
 - CITE ONLY LISTED PASSAGES. The "Passages Sefaria links to this story's lines" block is the whole candidate list. Never cite a passage from memory, and never cite a listed ref for something its text does not contain.
 - READ EACH PASSAGE'S TEXT. Keep it only if the text itself shows the parallel. Most linked passages are NOT parallels of the story: Sefaria links a line for many reasons (a shared verse, a legal point, a quoted name). Drop those.
-- 'same-story' = the same narrative incident with the same actors, told in the passage. 'same-actors' = the same named people in a different incident. 'same-motif' = a different story with the same structural beats — use it only when the passage tells a story. 'tanach-source' = a verse the story itself quotes or retells.
-- A Bavli passage marked Mesorat HaShas often repeats a line of this sugya in another tractate; call it 'same-story' only when the passage retells the story itself, not just a ruling from it.
+- 'same-story' = the same narrative incident with the same actors, told in the passage. 'same-actors' = the same named people in a different incident. 'same-motif' = a DIFFERENT NARRATIVE/STORY with the same structural beats — NEVER use 'same-motif' for a purely halachic passage that merely restates a legal ruling without telling a story. 'tanach-source' = a verse the story itself quotes or retells.
+- A Bavli passage marked Mesorat HaShas often repeats a legal line of this sugya in another tractate; drop it unless the passage actually retells a story or narrative motif.
 - 0-4 parallels. Most stories have 0 — return an empty array when none of the listed passages is a real parallel.
 - excerpt MUST be copied verbatim from the Hebrew/Aramaic source provided above (the daf) — never paraphrase, never translate, never quote the parallel passage itself. Empty string if no phrase on THIS daf fits.
 - prose is OPTIONAL — empty string when the parallels speak for themselves.
@@ -6555,6 +6665,12 @@ const AGGADATA_LEAF_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 סיפור אגדי שזוהה בדף זה:
 {{mark_input}}
+
+נתוני חכמים מאומתים לדמויות בשורות אלה (היעזר בהם לתקופה, מקום, רבות ותלמידים — אל תנחש):
+{{story_sages}}
+
+הערות רקע / עיונים לשורות אלה (ייתכן ריק):
+{{story_context}}
 
 מקור עברי/ארמי לדף:
 {{gemara_he}}
@@ -6781,7 +6897,8 @@ CODE_ENRICHMENTS.push(
       mode: 'augment-content',
       scope: 'global',
       dependencies: [],
-      defHash: 'aggadata.background-v4',
+      passes: ['hebrew-gloss'],
+      defHash: 'aggadata.background-v5',
       cacheVersion: '4',
       model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: AGGADATA_BACKGROUND_SYSTEM_PROMPT_HE,

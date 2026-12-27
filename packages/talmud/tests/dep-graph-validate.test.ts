@@ -14,6 +14,7 @@ const SOURCES = new Set([
   'context-light',
   'mishna',
   'halacha-refs',
+  'tanakh-links',
   'parallel-sources',
   'question-sources',
   'yerushalmi-text',

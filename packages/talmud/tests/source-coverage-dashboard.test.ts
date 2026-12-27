@@ -86,6 +86,14 @@ const CLASSIFICATION: Record<string, Classification> = {
   keyForSaCommentary: { role: 'not-source', note: 'per-ref Shulchan Aruch commentary text' },
   keyForCommentaryText: { role: 'not-source', note: 'per-ref commentary text' },
   keyForPasuk: { role: 'not-source', note: 'per-ref Tanach verse text' },
+  keyForPasukCommentary: {
+    role: 'not-source',
+    note: 'per-ref Tanach commentaries and Torah Temimah',
+  },
+  keyForDafTanakh: {
+    role: 'not-source',
+    note: 'per-daf Sefaria Tanakh verse links grounding the pesukim mark',
+  },
   keyForParallelCandidates: {
     role: 'not-source',
     note: 'CANDIDATE: per-daf aggadata parallel candidates (Sefaria links + text), built on demand',
