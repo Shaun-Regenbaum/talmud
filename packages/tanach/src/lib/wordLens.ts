@@ -383,6 +383,70 @@ export function markVerseHtml(
 }
 
 /**
+ * Wrap rare/noted words (`.rw`) AND every ordinary word (`.tw`) with its
+ * zero-based verse word index (`data-wi`) so readers can tap any word to
+ * translate and break it down without altering `markVerseHtml`'s contract.
+ */
+export function markInteractiveVerseHtml(
+  html: string,
+  marks: WordMark[] | undefined,
+  notes?: WordNote[],
+): string {
+  const { pieces, words } = splitVerseHtml(html);
+  const hash = marks?.some((m) => m[6]) ? verseFingerprint(words) : '';
+  const want = new Map<number, { lemma: string; form: string }>();
+  const conflicts = new Set<number>();
+  const add = (at: number, lemma: string, form: string) => {
+    if (at < 0 || conflicts.has(at)) return;
+    const previous = want.get(at);
+    if (previous && previous.lemma !== lemma) {
+      want.delete(at);
+      conflicts.add(at);
+      return;
+    }
+    want.set(at, { lemma, form: previous && previous.form !== form ? '' : form });
+  };
+  for (const [cons, k, lemma, , form, , position] of marks ?? []) {
+    if (position && position.h === hash) {
+      if (validWordPosition(position, words)) {
+        position.w.forEach((_, offset) => {
+          add(position.p + offset, lemma, form ?? '');
+        });
+      }
+    } else {
+      add(
+        words.findIndex((w) => w.letters === cons && w.k === k),
+        lemma,
+        form ?? '',
+      );
+    }
+  }
+  const noted = new Set<number>();
+  for (const n of notes ?? []) {
+    const at = words.findIndex((w) => w.letters === n.letters && w.k === n.k);
+    if (at < 0) continue;
+    noted.add(at);
+    if (!want.has(at)) want.set(at, { lemma: '', form: '' });
+  }
+  words.forEach(({ letters: cons, k, first: i, last: end }, at) => {
+    const range = balancedRange(pieces, i, end);
+    if (!range) return;
+    const hit = want.get(at);
+    if (hit) {
+      const cls = noted.has(at) ? 'rw rw-n' : 'rw';
+      const form = hit.form ? ` data-kq="${hit.form}"` : '';
+      pieces[range[0]].before =
+        `<span class="${cls}" data-wi="${at}" data-lemma="${hit.lemma}" data-w="${cons}" data-k="${k}"${form}>`;
+      pieces[range[1]].after = '</span>';
+    } else {
+      pieces[range[0]].before = `<span class="tw" data-wi="${at}">`;
+      pieces[range[1]].after = '</span>';
+    }
+  });
+  return pieces.map((p) => p.before + p.text + p.after).join('');
+}
+
+/**
  * The run of pieces to wrap so the span does not cut a letter tag in half.
  * A word that starts inside <small> and ends after it takes the opening tag
  * in; one that ends inside takes the closing tag in. Returns null when the

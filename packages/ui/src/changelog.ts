@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'Tap any word in Tanach for its shoresh, parts, grammar, and verse translation',
+    body: 'Tapping any word in Tanach now highlights its shoresh letters, breaks prefixes and suffixes apart, shows its grammar form, and lets you switch to the half-verse or full verse with a clickable word-by-word breakdown. Dragging across longer phrases and full verses works in English, Hebrew, French and Spanish.',
+  },
+  {
+    date: '2026-12-27',
     title: 'Archaeology and ancient history notes on Tanach chapters',
     body: 'Chapters with verified inscriptions, excavations, manuscripts, or Ancient Near Eastern parallels now show an Archaeology button beside Geography. Opening it lists the real finds with museum links, explains how they connect to the chapter, and notes what remains open or debated.',
     pr: 1058,

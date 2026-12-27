@@ -47,6 +47,7 @@ import {
   type WeeklyParsha,
 } from '../lib/parsha.ts';
 import { chapterHref, legacyPath } from '../lib/routes.ts';
+import { shortHash, type TanachBreakdown } from '../lib/wordBreakdown.ts';
 import { lookupPlace } from './gazetteer.ts';
 import { aliasRedirect } from './host-redirect.ts';
 import { chapterRuns, chapterRunTree } from './inspect.ts';
@@ -54,6 +55,7 @@ import { TANACH_OPENAPI } from './mcp-openapi.ts';
 import { currentParsha } from './parsha-calendar.ts';
 import type { EventSection } from './producers/events.ts';
 import { translateHebrew } from './producers/translate.ts';
+import { analyzeHebrew, type BreakdownContext } from './producers/word-breakdown.ts';
 import type { TanachEnv, TanachRunCtx } from './run-ports.ts';
 import {
   groundArchaeologyNote,
@@ -867,6 +869,120 @@ app.get('/api/translate', async (c) => {
     ]).then(() => undefined),
   );
   return c.json({ q, translation: result.translation });
+});
+
+/** Look up one verse's Hebrew + English from the already-cached chapter entry
+ *  (zero extra Sefaria calls on a warm chapter). */
+async function cachedVerseContext(
+  cache: KVNamespace | undefined,
+  book: string,
+  chapter: string,
+  verse: number,
+): Promise<BreakdownContext> {
+  if (!cache || !isBook(book) || !/^\d+$/.test(chapter) || !Number.isInteger(verse) || verse < 1) {
+    return {};
+  }
+  const raw = await cache.get(`chapter:v1:${book}:${Number(chapter)}`);
+  if (!raw) return { book, chapter, ref: `${book} ${chapter}:${verse}` };
+  try {
+    const parsed = JSON.parse(raw) as { verses?: Array<{ n: number; he?: string; en?: string }> };
+    const hit = parsed.verses?.find((v) => v.n === verse);
+    if (!hit) return { book, chapter, ref: `${book} ${chapter}:${verse}` };
+    const clean = (s?: string) =>
+      (s ?? '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return {
+      book,
+      chapter,
+      ref: `${book} ${chapter}:${verse}`,
+      verseHe: clean(hit.he),
+      verseEn: clean(hit.en),
+    };
+  } catch {
+    return { book, chapter, ref: `${book} ${chapter}:${verse}` };
+  }
+}
+
+// Rich word, phrase, clause, and verse translation with shoresh, morpheme,
+// grammar, and word-by-word breakdown. Context-aware 30-day KV cache.
+app.get('/api/translate-detail', async (c) => {
+  const q = (c.req.query('q') ?? '').trim();
+  const ctx = (c.req.query('ctx') ?? '').trim().slice(0, 600);
+  const book = (c.req.query('book') ?? '').trim();
+  const chapter = (c.req.query('chapter') ?? '').trim();
+  const verseNum = Number(c.req.query('verse'));
+  const lang = parseLang(c.req.query('lang'));
+  if (!q) return c.json({ error: 'Missing q' }, 400);
+  if (q.length > 500) return c.json({ error: 'Selection too long' }, 400);
+  if (!/[\u05D0-\u05EA]/.test(q)) return c.json({ error: 'Selection must include Hebrew' }, 400);
+
+  const normalizeKeyText = (s: string) =>
+    s
+      .normalize('NFC')
+      .replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, '')
+      .replace(/\u05BE/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const norm = normalizeKeyText(q);
+  const hasVerseRef =
+    book && isBook(book) && /^\d+$/.test(chapter) && Number.isInteger(verseNum) && verseNum >= 1;
+  const scopeTag = hasVerseRef
+    ? `${book}:${Number(chapter)}:${verseNum}`
+    : ctx
+      ? shortHash(normalizeKeyText(ctx))
+      : 'bare';
+  let key = `xlate-detail:v1:${lang}:${norm}:${scopeTag}`;
+  const keyBytes = new TextEncoder().encode(key);
+  if (keyBytes.length > 480) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', keyBytes));
+    key = `xlate-detail:v1:h:${Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  const cached = await c.env.CACHE.get(key);
+  if (cached !== null) {
+    try {
+      const breakdown = JSON.parse(cached) as TanachBreakdown;
+      return c.json({ q, lang, breakdown, cached: true });
+    } catch {
+      /* corrupt cache falls through */
+    }
+  }
+
+  const verseCtx = await cachedVerseContext(c.env.CACHE, book, chapter, verseNum);
+  let result: Awaited<ReturnType<typeof analyzeHebrew>>;
+  try {
+    result = await analyzeHebrew(c.env, q, ctx, lang, verseCtx);
+  } catch (e) {
+    const ai = aiUnavailableResponse(c, e);
+    if (ai) return ai;
+    return c.json({ error: `Translate detail failed: ${(e as Error).message}` }, 502);
+  }
+  if (!result.breakdown) return c.json({ error: 'No breakdown available' }, 502);
+
+  c.executionCtx.waitUntil(
+    Promise.all([
+      c.env.CACHE.put(key, JSON.stringify(result.breakdown), {
+        expirationTtl: 60 * 60 * 24 * 30,
+      }),
+      recordUsage(c.env.CACHE, {
+        ts: Date.now(),
+        ref: verseCtx.ref ?? norm.slice(0, 40),
+        producer: 'translate-detail',
+        model: result.model,
+        tokensIn: result.inTokens,
+        tokensOut: result.outTokens,
+        costUsd: result.costUsd,
+        ...costSplitUsd(result.model, {
+          prompt_tokens: result.inTokens,
+          completion_tokens: result.outTokens,
+        }),
+      }),
+    ]).then(() => undefined),
+  );
+  return c.json({ q, lang, breakdown: result.breakdown });
 });
 
 // Classic commentary for a single verse: each commentator's note from Sefaria

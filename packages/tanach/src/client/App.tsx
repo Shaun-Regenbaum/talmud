@@ -67,14 +67,15 @@ import {
   type SourceVerse,
   standoutMarginIcons,
 } from '../lib/sources.ts';
+import { extractVerseScopes } from '../lib/verseScope.ts';
 import {
   type BookNotes,
   type BookWords,
   entryBucket,
   type Lemma,
   type LemmaIndex,
+  markInteractiveVerseHtml,
   marksForVerse,
-  markVerseHtml,
   noteFor,
   PLACES_SHOWN,
   pairForm,
@@ -103,6 +104,7 @@ import { MikraotGedolot } from './MikraotGedolot.tsx';
 import { goTo } from './navigate.ts';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
 import { RelatedWord } from './RelatedWord.tsx';
+import { type AnchorRect, TranslationPopup } from './TranslationPopup.tsx';
 import { FEATURED_CHAPTER, setTourReader, setTourSeen } from './tutorial.ts';
 import { verseIconPosition } from './verseIconAnchor.ts';
 
@@ -290,7 +292,7 @@ function buildParagraphs(
       // point (.evt-pt); the label itself is positioned in the margin by App.
       const cls = label ? 'vnum evt-pt' : 'vnum';
       const attrs = label ? ` data-v="${v.n}" data-label="${escapeHtml(label)}"` : '';
-      return `<span class="vtext" data-vn="${v.n}"><span class="${cls}"${attrs}>${hebrewNumeral(v.n)}</span> ${markVerseHtml(v.he, marksForVerse(words?.data, words?.chapter ?? 0, v.n), words?.notes?.notes[`${words.chapter}:${v.n}`])}</span>`;
+      return `<span class="vtext" data-vn="${v.n}"><span class="${cls}"${attrs}>${hebrewNumeral(v.n)}</span> ${markInteractiveVerseHtml(v.he, marksForVerse(words?.data, words?.chapter ?? 0, v.n), words?.notes?.notes[`${words.chapter}:${v.n}`])}</span>`;
     })
     .join(' ');
   joined = joined
@@ -738,10 +740,12 @@ export function App(props: AppProps = {}): JSX.Element {
     letters: string;
     k: number;
     verse: number;
+    wi: number;
     /** 'k' when the tapped word is a written form (ketiv), 'q' a read form (qere). */
     form: 'k' | 'q' | null;
     x: number;
     y: number;
+    anchor: AnchorRect;
   } | null>(null);
   const [lemmaIndex] = createResource(
     () => (lens()?.lemma ? true : null),
@@ -994,49 +998,65 @@ export function App(props: AppProps = {}): JSX.Element {
     setSelected(null);
   });
 
-  // Word / phrase translation: select Hebrew in the text (double-click a word or
-  // drag a phrase) -> a gloss popup at the selection in the reader's language.
+  // Word, phrase, clause, and verse translation with shoresh + grammar breakdown:
+  // tap any word or drag across a phrase or sentence.
   const [wordSel, setWordSel] = createSignal<{
     he: string;
     ctx: string;
-    x: number;
-    y: number;
+    clause?: string | null;
+    verse?: string | null;
+    verseNum?: number;
+    anchor: AnchorRect;
   } | null>(null);
-  const [translation] = createResource(
-    () => {
-      const w = wordSel();
-      return w ? { ...w, lang: loc().lang } : null;
-    },
-    async (w) => {
-      const langParam = w.lang === 'en' ? '' : `&lang=${w.lang}`;
-      const res = await fetch(
-        `/api/translate?q=${encodeURIComponent(w.he)}&ctx=${encodeURIComponent(w.ctx)}${langParam}`,
-      );
-      if (res.ok) {
-        noteAiSuccess();
-        return ((await res.json()) as { translation?: string }).translation ?? null;
-      }
-      // A paused AI service (out of credits / cost cap) comes back as the shared
-      // { aiUnavailable, reason } envelope: raise the banner that explains it
-      // rather than leaving the popup showing a bare "—".
-      noteAiResponse(await res.json().catch(() => null));
-      return null;
-    },
-  );
+  const [xlateOutcome, setXlateOutcome] = createSignal<'loading' | 'ready' | 'failed' | null>(null);
+  createEffect(wordSel, () => {
+    setXlateOutcome(null);
+  });
+  const openWordAt = (vn: number, wi: number, rect: AnchorRect, fallbackText: string) => {
+    const rawVerse = data()?.verses.find((v) => v.n === vn);
+    const scopes = rawVerse ? extractVerseScopes(rawVerse.he, wi) : null;
+    const he = scopes?.word || fallbackText.trim();
+    if (!he || !/[א-ת]/.test(he)) return;
+    setLens(null);
+    setWordSel({
+      he,
+      ctx: scopes?.verse ?? fallbackText,
+      clause: scopes?.clause ?? null,
+      verse: scopes?.verse ?? null,
+      verseNum: vn || undefined,
+      anchor: rect,
+    });
+  };
   const onTextSelect = () => {
     const g = window.getSelection();
     const text = g?.toString().trim() ?? '';
-    if (!g || g.rangeCount === 0 || !text || text.length > 80 || !/[א-ת]/.test(text)) return;
-    const r = g.getRangeAt(0).getBoundingClientRect();
-    const ctx = (g.anchorNode?.parentElement?.textContent ?? '').replace(/\s+/g, ' ').trim();
-    setWordSel({ he: text, ctx, x: r.left + r.width / 2, y: r.bottom });
+    if (!g || g.rangeCount === 0 || !text || text.length > 500 || !/[א-ת]/.test(text)) return;
+    const range = g.getRangeAt(0);
+    const r = range.getBoundingClientRect();
+    const anchorEl =
+      g.anchorNode instanceof HTMLElement ? g.anchorNode : g.anchorNode?.parentElement;
+    const vt = anchorEl?.closest<HTMLElement>('.vtext');
+    const vn = vt ? Number(vt.dataset.vn) : NaN;
+    const rawVerse = Number.isInteger(vn) ? data()?.verses.find((v) => v.n === vn) : undefined;
+    const scopes = rawVerse ? extractVerseScopes(rawVerse.he, 0) : null;
+    const ctx =
+      scopes?.verse ??
+      (anchorEl?.closest('.vtext')?.textContent ?? anchorEl?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    setLens(null);
+    setWordSel({
+      he: text,
+      ctx,
+      clause: null,
+      verse: scopes?.verse && scopes.verse !== text ? scopes.verse : null,
+      verseNum: Number.isInteger(vn) ? vn : undefined,
+      anchor: { top: r.top, left: r.left, bottom: r.bottom, right: r.right },
+    });
   };
   onSettled(() => {
-    const clear = () => setWordSel(null);
-    window.addEventListener('scroll', clear, { passive: true });
-    // Dismiss the gloss popup on click-away or Escape. A fresh selection still
-    // works: the mousedown clears the old popup, the following mouseup
-    // (onTextSelect) opens a new one for the new selection.
+    // Dismiss popups on outside click or Escape. A fresh click on another word
+    // or drag selection replaces the popup cleanly.
     const onPointerDown = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest('.xlate-pop')) return;
@@ -1054,7 +1074,6 @@ export function App(props: AppProps = {}): JSX.Element {
     window.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('scroll', clear);
       window.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKey);
     };
@@ -1155,10 +1174,13 @@ export function App(props: AppProps = {}): JSX.Element {
   const [source, setSource] = createSignal<{ verse: number; kind: SourceKind } | null>(null);
   const openSource = (verse: number, kind: SourceKind) => setSource({ verse, kind });
   const onTextClick = (e: MouseEvent) => {
+    // If the reader just dragged across text, let onTextSelect own the popup.
+    if (window.getSelection()?.toString().trim()) return;
     const rw = loc().words ? (e.target as HTMLElement).closest<HTMLElement>('.rw') : null;
     if (rw?.dataset.w) {
       const r = rw.getBoundingClientRect();
       const vn = Number((rw.closest('.vtext') as HTMLElement | null)?.dataset.vn);
+      const wi = Number(rw.dataset.wi);
       startStudy('word-lens')('opened');
       // Sefaria wraps a written form, a read form, and a pair printed as one word.
       const shown = rw.closest('.mam-kq-k')
@@ -1168,22 +1190,40 @@ export function App(props: AppProps = {}): JSX.Element {
           : rw.closest('.mam-kq-trivial')
             ? 'joined'
             : null;
+      setWordSel(null);
       setLens({
         lemma: rw.dataset.lemma ?? '',
         letters: rw.dataset.w,
         k: Number(rw.dataset.k) || 1,
         verse: vn,
+        wi: Number.isInteger(wi) ? wi : -1,
         form: pairForm(shown, rw.dataset.kq),
         x: r.left + r.width / 2,
         y: r.bottom,
+        anchor: { top: r.top, left: r.left, bottom: r.bottom, right: r.right },
       });
       return;
     }
     const num = (e.target as HTMLElement).closest('.vnum');
-    if (!num) return;
-    const vt = num.closest('.vtext') as HTMLElement | null;
-    const vn = vt ? Number(vt.dataset.vn) : NaN;
-    if (vn) setSource({ verse: vn, kind: 'rishonim' });
+    if (num) {
+      const vt = num.closest('.vtext') as HTMLElement | null;
+      const vn = vt ? Number(vt.dataset.vn) : NaN;
+      if (vn) setSource({ verse: vn, kind: 'rishonim' });
+      return;
+    }
+    const tw = (e.target as HTMLElement).closest<HTMLElement>('.tw, .rw');
+    if (tw) {
+      const vt = tw.closest<HTMLElement>('.vtext');
+      const vn = vt ? Number(vt.dataset.vn) : NaN;
+      const wi = Number(tw.dataset.wi);
+      const r = tw.getBoundingClientRect();
+      openWordAt(
+        Number.isInteger(vn) ? vn : 0,
+        Number.isInteger(wi) ? wi : 0,
+        { top: r.top, left: r.left, bottom: r.bottom, right: r.right },
+        tw.textContent ?? '',
+      );
+    }
   };
   const whenKind = (kind: SourceKind) => () => {
     const s = source();
@@ -1247,7 +1287,10 @@ export function App(props: AppProps = {}): JSX.Element {
   watchStudy(
     wordSel,
     () => 'translation',
-    () => resourceOutcome(translation, Boolean),
+    () => {
+      const s = xlateOutcome();
+      return s === 'ready' || s === 'failed' ? s : undefined;
+    },
   );
   const [sourceQuestion, { refetch: retrySourceQuestion }] = createResource(
     () => {
@@ -2050,22 +2093,22 @@ export function App(props: AppProps = {}): JSX.Element {
         )}
       </Show>
 
-      {/* Word/phrase translation gloss, pinned at the selection */}
+      {/* Word, clause, and verse translation with shoresh + grammar breakdown */}
       <Show when={wordSel()}>
         {(w) => (
-          <div class="xlate-pop" style={{ left: `${w().x}px`, top: `${w().y + 8}px` }}>
-            <span class="xlate-he" dir="rtl">
-              {w().he}
-            </span>
-            <Show when={translation.loading}>
-              <span class="xlate-en muted">…</span>
-            </Show>
-            <Show when={!translation.loading}>
-              <span class={['xlate-en', { muted: !translation() && !!aiStatus() }]}>
-                {translation() ?? (aiStatus() ? t('aiPaused', loc().lang) : '—')}
-              </span>
-            </Show>
-          </div>
+          <TranslationPopup
+            he={w().he}
+            ctx={w().ctx}
+            clause={w().clause}
+            verse={w().verse}
+            book={loc().book}
+            chapter={loc().chapter}
+            verseNum={w().verseNum}
+            lang={loc().lang}
+            anchor={w().anchor}
+            onClose={() => setWordSel(null)}
+            onOutcome={setXlateOutcome}
+          />
         )}
       </Show>
 
@@ -2241,6 +2284,15 @@ export function App(props: AppProps = {}): JSX.Element {
                     />
                   </div>
                 )}
+              </Show>
+              <Show when={l().wi >= 0}>
+                <button
+                  type="button"
+                  class="lens-breakdown-btn"
+                  onClick={() => openWordAt(l().verse, l().wi, l().anchor, l().letters)}
+                >
+                  {t('xlateBreakDownLink', loc().lang)}
+                </button>
               </Show>
             </div>
           );

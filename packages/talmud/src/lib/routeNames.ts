@@ -35,6 +35,7 @@ const NAMES: Record<string, string> = {
   '/api/mesorah/:/:': 'dafTeachers',
   '/api/region/:/:': 'dafRegions',
   '/api/translate': 'translate',
+  '/api/translate-detail': 'translate',
   '/api/word-info': 'wordInfo',
   '/api/pasuk': 'verse',
   '/api/pesukim/:/:': 'dafVerses',

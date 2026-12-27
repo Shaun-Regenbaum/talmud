@@ -499,35 +499,351 @@ body {
   color: var(--accent);
 }
 
-/* word/phrase translation gloss (text selection) */
+/* interactive ordinary words in the scroll: quiet hover hint, tap to translate + break down */
+.tw {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 0.1s ease;
+}
+.tw:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* word, clause, and verse translation + shoresh breakdown popup */
 .xlate-pop {
   position: fixed;
   transform: translateX(-50%);
-  z-index: 40;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  max-width: 360px;
-  padding: 7px 13px;
+  z-index: 42;
+  width: min(370px, calc(100vw - 20px));
+  max-height: min(72vh, calc(100dvh - 20px));
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 12px 15px;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: var(--shadow-pop);
-  pointer-events: none;
+  font-size: 14px;
+  line-height: 1.45;
+  pointer-events: auto;
 }
-.xlate-pop .xlate-he {
+.xlate-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.xlate-back,
+.xlate-close {
+  all: unset;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.xlate-back:hover,
+.xlate-close:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.xlate-word {
   font-family: var(--font-hebrew);
-  font-size: 15px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.xlate-word-long {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.xlate-root-ch {
   color: var(--accent);
+}
+.xlate-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: auto;
+}
+.xlate-root-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent-strong);
+  font-size: 11px;
   white-space: nowrap;
 }
-.xlate-pop .xlate-en {
-  font-size: 14px;
-  line-height: 1.35;
+.xlate-root-label {
+  font-family: var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 9.5px;
+  opacity: 0.85;
 }
-.xlate-pop .xlate-en.muted {
+.xlate-root-letters {
+  font-family: var(--font-hebrew);
+  font-size: 14px;
+  font-weight: 700;
+}
+.xlate-meta-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
   color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.xlate-body {
+  padding-top: 9px;
+}
+.xlate-gloss {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.45;
+}
+.xlate-gloss-phrase {
+  font-weight: 400;
+}
+.xlate-muted {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 400;
+}
+.xlate-error {
+  color: var(--accent-strong);
+  font-weight: 400;
+}
+/* Right-to-left morpheme breakdown chips */
+.xlate-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 8px 9px;
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.xlate-part {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  min-width: 34px;
+}
+.xlate-part-root {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.xlate-part-he {
+  font-family: var(--font-hebrew);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.xlate-part-root .xlate-part-he {
+  color: var(--accent-strong);
+}
+.xlate-part-gloss {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.xlate-part-plus {
+  color: var(--muted);
+  font-size: 12px;
+  opacity: 0.7;
+}
+.xlate-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.xlate-facts > div {
+  display: contents;
+}
+.xlate-facts dt {
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.xlate-facts dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+.xlate-fact-root,
+.xlate-fact-he {
+  font-family: var(--font-hebrew);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+.xlate-fact-origin {
+  font-style: italic;
+}
+.xlate-words-toggle {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 10px;
+  padding: 4px 0;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  cursor: pointer;
+}
+.xlate-words-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.xlate-words-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.xlate-word-row {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+.xlate-word-row:hover {
+  background: var(--surface-sunk);
+}
+.xlate-word-row:disabled {
+  cursor: default;
+}
+.xlate-word-row:disabled:hover {
+  background: transparent;
+}
+.xlate-back:focus-visible,
+.xlate-close:focus-visible,
+.xlate-words-toggle:focus-visible,
+.xlate-word-row:focus-visible,
+.xlate-scopes button:focus-visible,
+.lens-breakdown-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.xlate-row-he {
+  font-family: var(--font-hebrew);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.xlate-row-root {
+  font-family: var(--font-hebrew);
+  font-size: 12.5px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  padding: 0 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.xlate-row-gloss {
+  font-size: 13px;
+  color: var(--muted);
+}
+.xlate-scopes {
+  display: flex;
+  gap: 5px;
+  margin: 10px 0 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.xlate-scopes button {
+  all: unset;
+  flex: 1 1 auto;
+  text-align: center;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.1s ease,
+    color 0.1s ease,
+    border-color 0.1s ease;
+}
+.xlate-scopes button:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.xlate-scopes button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 500;
+}
+.lens-breakdown-btn {
+  all: unset;
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  color: var(--accent);
+  cursor: pointer;
+}
+.lens-breakdown-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* Highlighted verses (.vtext.hl in the scroll, .mg-seg.hl in Mikraot
