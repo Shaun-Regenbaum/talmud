@@ -1,3 +1,4 @@
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
 import { Button } from '@corpus/ui/Button';
 import { createResource } from '@corpus/ui/resource';
@@ -16,12 +17,13 @@ import {
   sanitizeParshaTerms,
 } from '../lib/parsha.ts';
 import { proseIn } from '../lib/prose';
+import { t } from './i18n.ts';
 import { PARSHA_KIND_LABEL, ParshaMap } from './ParshaMap.tsx';
 import { TermedProse } from './TermedProse.tsx';
 
 export interface ParshaDrawerProps {
   study: ParshaStudy;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   location: 'israel' | 'diaspora';
   onOpenText: (book: string, chapter: number, verse: number) => void;
   /** Highlight a flow section's verse range in the reader (null clears it).
@@ -37,29 +39,44 @@ function sourceUrl(ref: string): string {
 }
 
 export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
-  const textFor = (language: 'en' | 'he', en: string, he: string) =>
+  const textFor = (language: ContentLang, en: string, he: string) =>
     proseIn(language, en, he, props.study.terms ?? []);
+  const langSuffix = () =>
+    props.lang === 'fr' || props.lang === 'es' ? `&lang=${props.lang}` : '';
   const [selected, setSelected] = createSignal<number | null>(null);
   const [threadRequest, setThreadRequest] = createSignal<{ index: number } | null>(null);
   const [copied, setCopied] = createSignal(false);
-  const [thread] = createResource(threadRequest, async ({ index }) => {
-    const response = await fetch(
-      `/api/parsha-thread/${index}?${parshaQuery(props.location, props.study.ref)}`,
-    );
-    if (response.ok) {
-      noteAiSuccess();
-      return (await response.json()) as ParshaThread;
-    }
-    noteAiResponse(await response.json().catch(() => null));
-    return null;
+  // Reset any open section/thread when switching into or out of French/Spanish:
+  // each language's parsha-overview can split the portion into different moves.
+  createEffect(langSuffix, () => {
+    setSelected(null);
+    setThreadRequest(null);
+    props.onFocusRange(null);
   });
+  const [thread] = createResource(
+    () => {
+      const req = threadRequest();
+      return req ? { index: req.index, lang: langSuffix() } : null;
+    },
+    async ({ index, lang }) => {
+      const response = await fetch(
+        `/api/parsha-thread/${index}?${parshaQuery(props.location, props.study.ref)}${lang}`,
+      );
+      if (response.ok) {
+        noteAiSuccess();
+        return (await response.json()) as ParshaThread;
+      }
+      noteAiResponse(await response.json().catch(() => null));
+      return null;
+    },
+  );
   // The selected move's in-depth close reading (cached server-side; warm-cron
   // pre-warms it, so this is usually instant).
   const [deep] = createResource(
-    () => (selected() === null ? null : { index: selected() as number }),
-    async ({ index }) => {
+    () => (selected() === null ? null : { index: selected() as number, lang: langSuffix() }),
+    async ({ index, lang }) => {
       const response = await fetch(
-        `/api/parsha-section/${index}?${parshaQuery(props.location, props.study.ref)}`,
+        `/api/parsha-section/${index}?${parshaQuery(props.location, props.study.ref)}${lang}`,
       );
       if (response.ok) {
         noteAiSuccess();
@@ -152,13 +169,13 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
 
       <section class="parsha-section">
         <SectionHeading
-          title={props.lang === 'he' ? 'מהלך הפרשה' : 'The parsha, move by move'}
+          title={t('parshaMoveByMove', props.lang)}
           detail={
             <>
               {drawColumn()
-                ? `${props.study.map?.totalVerses} ${props.lang === 'he' ? 'פסוקים' : 'verses'} · `
+                ? `${props.study.map?.totalVerses} ${t('versesLower', props.lang)} · `
                 : ''}
-              {props.study.flow.length} {props.lang === 'he' ? 'יחידות' : 'moves'}
+              {props.study.flow.length} {t('parshaMoves', props.lang)}
             </>
           }
         />
@@ -210,7 +227,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
                   {(count) => (
                     <>
                       {' · '}
-                      {count()} {props.lang === 'he' ? 'פסוקים' : 'verses'}
+                      {count()} {t('versesLower', props.lang)}
                     </>
                   )}
                 </Show>
@@ -222,22 +239,14 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
                 {textFor(props.lang, section().summaryEn, section().summaryHe)}
               </p>
               <Show when={deep.loading}>
-                <StatusMessage>
-                  {props.lang === 'he' ? 'קורא את הקטע מקרוב…' : 'Reading the passage closely…'}
-                </StatusMessage>
+                <StatusMessage>{t('parshaReadingClosely', props.lang)}</StatusMessage>
               </Show>
               {/* deep.error first: reading deep() while the resource is
                   errored (a rejected fetch, not a non-ok status) would
                   rethrow and break the drawer subtree. */}
               <Show when={!deep.loading && (deep.error || deep() === null)}>
                 <StatusMessage>
-                  {aiStatus()
-                    ? props.lang === 'he'
-                      ? 'יצירת תוכן מושבתת כרגע.'
-                      : 'AI generation is paused right now.'
-                    : props.lang === 'he'
-                      ? 'לא הצלחנו לקרוא את הקטע. נסו שוב.'
-                      : "Couldn't read this passage. Try again."}
+                  {aiStatus() ? t('aiPausedShort', props.lang) : t('parshaCannotRead', props.lang)}
                 </StatusMessage>
               </Show>
               <Show when={!deep.loading && !deep.error && deep()}>
@@ -257,14 +266,14 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
                     props.onOpenText(props.study.book, section().startChapter, section().startVerse)
                   }
                 >
-                  {props.lang === 'he' ? 'פתח בטקסט' : 'Open in the text'}
+                  {t('parshaOpenInText', props.lang)}
                 </Button>
                 <Button
                   type="button"
                   variant="primary"
                   onClick={() => buildThread(selected() ?? 0)}
                 >
-                  {props.lang === 'he' ? 'בנה דבר תורה' : 'Build a dvar Torah'}
+                  {t('parshaBuildDvar', props.lang)}
                 </Button>
               </div>
             </div>
@@ -274,8 +283,8 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
 
       <section class="parsha-section">
         <SectionHeading
-          title={props.lang === 'he' ? 'ציוני דרך' : 'Landmarks'}
-          detail={props.lang === 'he' ? 'מקומות שכדאי להכיר' : 'Find them quickly'}
+          title={t('parshaLandmarks', props.lang)}
+          detail={t('parshaLandmarksDetail', props.lang)}
         />
         <div class="parsha-landmarks">
           <For each={props.study.landmarks}>
@@ -294,24 +303,16 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
         <section class="parsha-thread" ref={(element) => (threadPanel = element)}>
           <p class="parsha-thread-kicker">
             {localizeRef(selectedFlow()?.ref ?? '', props.lang)} ·{' '}
-            {props.lang === 'he' ? 'מסלול לימוד' : 'study thread'}
+            {t('parshaStudyThread', props.lang)}
           </p>
           <Show when={thread.loading}>
-            <StatusMessage>
-              {props.lang === 'he'
-                ? 'מחבר את הפסוקים למקורות ולדבר תורה…'
-                : 'Connecting the passage, sources, and dvar Torah…'}
-            </StatusMessage>
+            <StatusMessage>{t('parshaBuildingThread', props.lang)}</StatusMessage>
           </Show>
           <Show when={!thread.loading && (thread.error || thread() === null)}>
             <StatusMessage>
               {aiStatus()
-                ? props.lang === 'he'
-                  ? 'יצירת תוכן מושבתת כרגע.'
-                  : 'AI generation is paused right now.'
-                : props.lang === 'he'
-                  ? 'לא הצלחנו לבנות את מסלול הלימוד. נסו שוב.'
-                  : "Couldn't build this study thread. Try again."}
+                ? t('aiPausedShort', props.lang)
+                : t('parshaCannotBuildThread', props.lang)}
             </StatusMessage>
           </Show>
           <Show when={!thread.error && thread()}>
@@ -319,7 +320,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
               <>
                 <h4>{textFor(props.lang, value().titleEn, value().titleHe)}</h4>
                 <div class="parsha-thread-block question">
-                  <span>{props.lang === 'he' ? 'השאלה' : 'The question'}</span>
+                  <span>{t('parshaQuestion', props.lang)}</span>
                   <TermedProse
                     en={value().questionEn}
                     he={value().questionHe}
@@ -328,7 +329,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
                   />
                 </div>
                 <div class="parsha-thread-block">
-                  <span>{props.lang === 'he' ? 'העומק' : 'The deeper idea'}</span>
+                  <span>{t('parshaDeeperIdea', props.lang)}</span>
                   <TermedProse
                     en={value().insightEn}
                     he={value().insightHe}
@@ -338,7 +339,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
                 </div>
                 <Show when={value().sources.length}>
                   <div class="parsha-thread-sources">
-                    <span>{props.lang === 'he' ? 'מקורות' : 'Sources that sharpen it'}</span>
+                    <span>{t('parshaSources', props.lang)}</span>
                     <For each={value().sources}>
                       {(source) => (
                         <SourceCard
@@ -362,7 +363,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
                   </div>
                 </Show>
                 <div class="parsha-thread-block dvar">
-                  <span>{props.lang === 'he' ? 'דבר תורה מוכן' : 'Ready-to-share dvar Torah'}</span>
+                  <span>{t('parshaReadyDvar', props.lang)}</span>
                   <TermedProse
                     en={value().dvarEn}
                     terms={props.study.terms ?? []}
@@ -371,13 +372,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
                     class="parsha-dvar-copy"
                   />
                   <Button type="button" onClick={copyDvar}>
-                    {copied()
-                      ? props.lang === 'he'
-                        ? 'הועתק'
-                        : 'Copied'
-                      : props.lang === 'he'
-                        ? 'העתק דבר תורה'
-                        : 'Copy dvar Torah'}
+                    {copied() ? t('parshaCopied', props.lang) : t('parshaCopyDvar', props.lang)}
                   </Button>
                 </div>
               </>

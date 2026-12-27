@@ -26,6 +26,18 @@ const labels = {
     reader: 'חזרה לקורא',
     nav: 'אתרי הלימוד',
   },
+  fr: {
+    title: 'Nouveautés',
+    intro: 'Un même historique des changements pour le Talmud et le Tanakh.',
+    reader: 'Retour à la lecture',
+    nav: 'Lecteurs',
+  },
+  es: {
+    title: 'Novedades',
+    intro: 'Un historial de cambios común para Talmud y Tanaj.',
+    reader: 'Volver a la lectura',
+    nav: 'Lectores',
+  },
 };
 
 export function ChangelogPage(props: {
@@ -33,7 +45,14 @@ export function ChangelogPage(props: {
   readerHref: string;
   links?: { href: string; label: string }[];
 }): JSX.Element {
-  const text = () => (props.lang === 'he' ? labels.he : labels.en);
+  const text = () =>
+    props.lang === 'he'
+      ? labels.he
+      : props.lang === 'fr'
+        ? labels.fr
+        : props.lang === 'es'
+          ? labels.es
+          : labels.en;
   return (
     <main class="reader-changelog" dir="ltr">
       <header class="reader-changelog-header">

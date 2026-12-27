@@ -127,6 +127,36 @@ describe('key byte-parity with the legacy literals', () => {
     const def = info(markRunDefOf('events'), 'mark');
     expect(TANACH_KEY_SCHEME.previousKey('events:v2:Genesis:1', def)).toBeNull();
   });
+
+  it('namespaces French and Spanish cache keys while leaving English and Hebrew keys byte-identical', () => {
+    const eventsDef = info(markRunDefOf('events'), 'mark');
+    expect(
+      TANACH_KEY_SCHEME.key(eventsDef, { unit: { work: 'Genesis', unit: '1' }, lang: 'he' }),
+    ).toBe('events:v2:Genesis:1');
+    expect(
+      TANACH_KEY_SCHEME.key(eventsDef, { unit: { work: 'Genesis', unit: '1' }, lang: 'fr' }),
+    ).toBe('events:v2:Genesis:1:fr');
+    expect(
+      TANACH_KEY_SCHEME.key(eventsDef, { unit: { work: 'Genesis', unit: '1' }, lang: 'es' }),
+    ).toBe('events:v2:Genesis:1:es');
+
+    const noteDef = info(enrichRunDefOf('note'), 'enrich');
+    expect(
+      TANACH_KEY_SCHEME.key(noteDef, enrichmentAddress('note', '3-5', 'Genesis', '1', 'he')),
+    ).toBe('note:v1:Genesis:1:3-5');
+    expect(
+      TANACH_KEY_SCHEME.key(noteDef, enrichmentAddress('note', '3-5', 'Genesis', '1', 'fr')),
+    ).toBe('note:v1:Genesis:1:3-5:fr');
+    expect(
+      TANACH_KEY_SCHEME.key(noteDef, enrichmentAddress('note', '3-5', 'Genesis', '1', 'es')),
+    ).toBe('note:v1:Genesis:1:3-5:es');
+
+    // Geography stays on the base key because coordinates join on English place names.
+    const geoDef = info(enrichRunDefOf('geography'), 'enrich');
+    expect(
+      TANACH_KEY_SCHEME.key(geoDef, enrichmentAddress('geography', 'perek', 'Genesis', '12', 'fr')),
+    ).toBe('geography:v3:Genesis:12');
+  });
 });
 
 describe('the markInput id carrier survives instanceIdOf verbatim', () => {

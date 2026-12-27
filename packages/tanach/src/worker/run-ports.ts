@@ -33,6 +33,7 @@
  */
 
 import { instanceIdOf, recipeHash } from '@corpus/core/cache/keys';
+import { type ContentLang, langKeySeg } from '@corpus/core/cache/lang';
 import type { LLMEnv, LLMUsage } from '@corpus/core/llm/llm';
 import { runLLM } from '@corpus/core/llm/llm';
 import { costSplitUsd, costUsd, normalizeUsage } from '@corpus/core/llm/pricing';
@@ -112,16 +113,31 @@ type TanachAddress = ArtifactAddress & {
   start?: string | number;
   end?: string | number;
   verse?: string | number;
+  lang?: ContentLang;
 };
 
+/** Storage language for Tanach's bilingual producers: English and Hebrew share
+ *  the original bilingual cache key (no suffix), while French and Spanish each
+ *  get their own `:fr` / `:es` namespace so existing entries never cold-miss. */
+export function storageLang(lang: ContentLang): ContentLang {
+  return lang === 'fr' || lang === 'es' ? lang : 'en';
+}
+
+const langSuffix = (a: TanachAddress): string => langKeySeg(storageLang(a.lang ?? 'en'));
+
 const KEY_TEMPLATES: Record<string, KeyTemplate> = {
-  events: { key: (a: TanachAddress) => `events:v2:${a.unit?.work}:${a.unit?.unit}` },
+  events: {
+    key: (a: TanachAddress) => `events:v2:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
+  },
   note: {
-    key: (a: TanachAddress) => `note:v1:${a.unit?.work}:${a.unit?.unit}:${a.start}-${a.end}`,
+    key: (a: TanachAddress) =>
+      `note:v1:${a.unit?.work}:${a.unit?.unit}:${a.start}-${a.end}${langSuffix(a)}`,
   },
   // Chapter-scoped: the key ignores the instance (there's one overview per
   // chapter), so enrichmentAddress('overview', …) carries no verse/range.
-  overview: { key: (a: TanachAddress) => `overview:v1:${a.unit?.work}:${a.unit?.unit}` },
+  overview: {
+    key: (a: TanachAddress) => `overview:v1:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
+  },
   // overview v3 / section v2 / thread v3: PARSHA_HEBREW_STYLE tightened to the
   // talmud reader's literal convention — Hebrew script is the DEFAULT surface
   // for the passage's key words and quoted phrases (dense Form A; the English
@@ -130,10 +146,18 @@ const KEY_TEMPLATES: Record<string, KeyTemplate> = {
   // overview v4: the composition estimate is gone (the route counts the split
   // off the anchored units instead), `kind` gains poetry + records, and unit
   // titles are capped at 2-5 words to fit the map's bands.
-  'parsha-overview': { key: (a: TanachAddress) => `parsha-overview:v4:${a.instanceId}` },
-  'parsha-section': { key: (a: TanachAddress) => `parsha-section:v2:${a.instanceId}` },
-  'parsha-thread': { key: (a: TanachAddress) => `parsha-thread:v3:${a.instanceId}` },
+  'parsha-overview': {
+    key: (a: TanachAddress) => `parsha-overview:v4:${a.instanceId}${langSuffix(a)}`,
+  },
+  'parsha-section': {
+    key: (a: TanachAddress) => `parsha-section:v2:${a.instanceId}${langSuffix(a)}`,
+  },
+  'parsha-thread': {
+    key: (a: TanachAddress) => `parsha-thread:v3:${a.instanceId}${langSuffix(a)}`,
+  },
   // Chapter-scoped like overview (one geography per chapter; instance ignored).
+  // Coordinates come from the English OpenBible gazetteer, so geography stays
+  // language-neutral on the base key.
   // v2: the output now carries per-place verse numbers (for click-to-highlight).
   // v3: the prompt now excludes peoples (Jebusites) and personal names that
   // are spelled like places (Havilah as a son of Joktan) — cached chapters
@@ -142,19 +166,25 @@ const KEY_TEMPLATES: Record<string, KeyTemplate> = {
   // Chapter-scoped like overview/geography (one tidbit per chapter; instance ignored).
   // v2: prompt tuned (Hebrew script over transliteration, no markdown, worked
   // example swapped off a Torah chapter) — bump regenerates with the new recipe.
-  tidbit: { key: (a: TanachAddress) => `tidbit:v2:${a.unit?.work}:${a.unit?.unit}` },
+  tidbit: {
+    key: (a: TanachAddress) => `tidbit:v2:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
+  },
   synthesis: {
-    key: (a: TanachAddress) => `synthesis:v1:${a.unit?.work}:${a.unit?.unit}:${a.verse}`,
+    key: (a: TanachAddress) =>
+      `synthesis:v1:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
   },
   'gemara-question': {
-    key: (a: TanachAddress) => `gemara-question:v2:${a.unit?.work}:${a.unit?.unit}:${a.verse}`,
+    key: (a: TanachAddress) =>
+      `gemara-question:v2:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
   },
   'midrash-question': {
-    key: (a: TanachAddress) => `midrash-question:v2:${a.unit?.work}:${a.unit?.unit}:${a.verse}`,
+    key: (a: TanachAddress) =>
+      `midrash-question:v2:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
   },
   // This legacy producer intentionally uses the shorter midrash-synth prefix.
   'midrash-synthesis': {
-    key: (a: TanachAddress) => `midrash-synth:v1:${a.unit?.work}:${a.unit?.unit}:${a.verse}`,
+    key: (a: TanachAddress) =>
+      `midrash-synth:v1:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
   },
 };
 
@@ -184,21 +214,22 @@ export function enrichmentAddress(
   instanceId: string,
   book: string,
   chapter: string,
+  lang: ContentLang = 'en',
 ): TanachAddress {
   const unit = { work: book, unit: chapter };
   if (id === 'note') {
     const [start, end] = instanceId.split('-');
-    return { unit, instanceId, start, end };
+    return { unit, instanceId, start, end, lang };
   }
   // Parsha pieces key on their explicit ref/range instance rather than chapter.
   if (id === 'parsha-overview' || id === 'parsha-section' || id === 'parsha-thread') {
-    return { unit, instanceId };
+    return { unit, instanceId, lang };
   }
   // Chapter-scoped (overview / geography / tidbit): key uses only {work}:{unit}.
   if (id === 'overview' || id === 'geography' || id === 'tidbit') {
-    return { unit, instanceId };
+    return { unit, instanceId, lang };
   }
-  return { unit, instanceId, verse: instanceId };
+  return { unit, instanceId, verse: instanceId, lang };
 }
 
 /** The overview's literal KV key for a weekly parsha — lets the warm-cron gate
@@ -732,6 +763,19 @@ function renderTanachTemplate(tpl: string, vars: Record<string, unknown>): strin
   });
 }
 
+function bilingualLangNote(lang: ContentLang): string {
+  if (lang !== 'fr' && lang !== 'es') return '';
+  const name = lang === 'fr' ? 'French' : 'Spanish';
+  return (
+    `\n\nTANACH BILINGUAL FIELDS (overrides any conflicting wording above): ` +
+    `This is a bilingual Tanach JSON response. Keep every JSON key name exact. ` +
+    `Write every English-named prose field ("en", "titleEn", "overviewEn", "summaryEn", "labelEn", "questionEn", "insightEn", "dvarEn", "contributionEn") in natural ${name}, ` +
+    `instead of English. Keep "he" / "*He" fields in Hebrew (do not translate Hebrew fields into ${name}). ` +
+    `Ignore Talmud-only rules about daf/Gemara terminology unless the passage quotes the Talmud. ` +
+    `For quoted Hebrew words from Tanach, keep Hebrew script first with the ${name} gloss in parentheses when helpful.`
+  );
+}
+
 const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkDef> = {
   cacheRead: (rc, key) => readArtifactOrLegacy(rc.env, key),
   // Writes go through the store's put (the human-edit guard chokepoint), with
@@ -741,10 +785,10 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
   },
   markKey: (def, book, chapter, lang) =>
     TANACH_KEY_SCHEME.key(keyInfoOf(def, 'mark'), { unit: { work: book, unit: chapter }, lang }),
-  enrichmentKey: (def, instanceId, book, chapter, _qualifier, _lang) =>
+  enrichmentKey: (def, instanceId, book, chapter, _qualifier, lang) =>
     TANACH_KEY_SCHEME.key(
       keyInfoOf(def, 'enrich'),
-      enrichmentAddress(def.id, instanceId, book, chapter),
+      enrichmentAddress(def.id, instanceId, book, chapter, lang),
     ),
   // Content hash of the generation inputs — stamped on fresh enrichment writes
   // (StoredArtifact.recipe_hash) so staleness is detectable later.
@@ -776,7 +820,7 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
   // schema, tag 'tanach:events').
   markLLM: async (rc, a) => {
     const ext = a.def.extractor;
-    const systemPrompt = renderTanachTemplate(a.sysTpl, a.vars);
+    const systemPrompt = renderTanachTemplate(a.sysTpl, a.vars) + bilingualLangNote(a.lang);
     const userPrompt = renderTanachTemplate(a.usrTpl, a.vars);
     const result = await runLLM(rc.env, {
       messages: [
@@ -788,7 +832,7 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
       response_format: { type: 'json_schema', json_schema: ext.output_schema },
       bypass_cache: a.bypassCache,
       tag: ext.tag,
-      attribution: { producerId: a.def.id, kind: 'mark', tractate: rc.ref },
+      attribution: { producerId: a.def.id, kind: 'mark', tractate: rc.ref, lang: a.lang },
     });
     return { result, systemPrompt, userPrompt };
   },
@@ -798,7 +842,7 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
     const def = a.def;
     return runLLM(rc.env, {
       messages: [
-        { role: 'system', content: a.systemPrompt },
+        { role: 'system', content: a.systemPrompt + bilingualLangNote(a.lang) },
         { role: 'user', content: a.userPrompt },
       ],
       max_tokens: def.max_tokens,
@@ -806,7 +850,7 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
       response_format: { type: 'json_schema', json_schema: def.output_schema },
       bypass_cache: a.bypassCache,
       tag: def.tag,
-      attribution: { producerId: def.id, kind: 'enrichment', tractate: rc.ref },
+      attribution: { producerId: def.id, kind: 'enrichment', tractate: rc.ref, lang: a.lang },
     });
   },
   runChecks: async (_rc, a) => {
@@ -1081,10 +1125,11 @@ export async function runTanachEvents(
   rc: TanachRunCtx,
   book: string,
   chapter: string,
+  lang: ContentLang = 'en',
 ): Promise<StoredArtifact> {
   return runProducer(RUN_PORTS, rc, 'mark', markRunDefOf('events'), book, chapter, undefined, {
     bypassCache: false,
-    lang: 'en',
+    lang: storageLang(lang),
   });
 }
 
@@ -1107,9 +1152,10 @@ export async function runTanachEnrichment(
   /** The instance the enrichment is FOR. Its `id` field is the legacy key
    *  component (`${start}-${end}` / `${verse}`) — see enrichmentAddress. */
   markInput: Record<string, unknown> & { id: string },
+  lang: ContentLang = 'en',
 ): Promise<StoredArtifact> {
   return runProducer(RUN_PORTS, rc, 'enrich', enrichRunDefOf(id), book, chapter, markInput, {
     bypassCache: false,
-    lang: 'en',
+    lang: id === 'geography' ? 'en' : storageLang(lang),
   });
 }

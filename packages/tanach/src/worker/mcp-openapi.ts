@@ -43,6 +43,14 @@ const loc = {
   description: 'Use the Israel reading calendar (default: diaspora).',
 } as const;
 
+const lang = {
+  name: 'lang',
+  in: 'query',
+  required: false,
+  schema: { type: 'string', enum: ['en', 'he', 'fr', 'es'] },
+  description: 'Output language (default: en).',
+} as const;
+
 const section = {
   name: 'section',
   in: 'path',
@@ -127,7 +135,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
       get: {
         summary: 'Where each narrative unit of the chapter begins (short bilingual labels).',
         description: 'Returns { book, chapter, ref, sections: [{ verse, en, he }] }.' + AI,
-        parameters: [book, chapter],
+        parameters: [book, chapter, lang],
         responses: { '200': { description: '{ sections: [{ verse, en, he }] }' } },
       },
     },
@@ -136,7 +144,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         summary:
           'Perek overview: a title + a few sentences on what the chapter is about (EN + HE).',
         description: 'Returns { book, chapter, titleEn, titleHe, en, he }.' + AI,
-        parameters: [book, chapter],
+        parameters: [book, chapter, lang],
         responses: { '200': { description: '{ titleEn, titleHe, en, he }' } },
       },
     },
@@ -157,7 +165,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         description:
           'Returns { book, chapter, flavor, titleEn, titleHe, en, he, textConfidence, readingConfidence }.' +
           AI,
-        parameters: [book, chapter],
+        parameters: [book, chapter, lang],
         responses: { '200': { description: '{ flavor, titleEn, titleHe, en, he, … }' } },
       },
     },
@@ -178,7 +186,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
           'flow: [sections with kind + verse range], map, aliyot }. Use an index into `flow` with ' +
           '/api/parsha-section and /api/parsha-thread.' +
           AI,
-        parameters: [loc],
+        parameters: [loc, lang],
         responses: { '200': { description: '{ …, flow[], map, aliyot }' } },
       },
     },
@@ -199,7 +207,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         description:
           'Returns { parsha, parshaRef, section, titleEn, titleHe, en, he, terms[] }. `section` indexes /api/parsha-study `flow`.' +
           AI,
-        parameters: [section],
+        parameters: [section, lang],
         responses: { '200': { description: '{ titleEn, titleHe, en, he, terms[] }' } },
       },
     },
@@ -209,7 +217,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         description:
           'Returns { parsha, parshaRef, section, …, sources: [{ ref, labelEn, labelHe, contributionEn, contributionHe }] }.' +
           AI,
-        parameters: [section],
+        parameters: [section, lang],
         responses: { '200': { description: '{ …, sources[] }' } },
       },
     },
@@ -241,6 +249,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
             schema: { type: 'string' },
             description: 'Optional label for the range (from /api/events).',
           },
+          lang,
         ],
         responses: { '200': { description: '{ start, end, en, he }' } },
       },
@@ -264,6 +273,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
             schema: { type: 'string' },
             description: 'Surrounding text (≤400 chars) to disambiguate.',
           },
+          lang,
         ],
         responses: { '200': { description: '{ q, translation }' } },
       },
@@ -284,7 +294,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         description:
           'Returns { book, chapter, verse, en, he }. 404 when fewer than two commentators comment.' +
           AI,
-        parameters: [book, chapter, verse],
+        parameters: [book, chapter, verse, lang],
         responses: {
           '200': { description: '{ en, he }' },
           '404': { description: 'Not enough commentary on this verse.' },
@@ -320,7 +330,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
       get: {
         summary: "The verse's midrashim distilled into a thematic overview (EN + HE).",
         description: 'Returns { book, chapter, verse, en, he }.' + AI,
-        parameters: [book, chapter, verse],
+        parameters: [book, chapter, verse, lang],
         responses: { '200': { description: '{ en, he }' } },
       },
     },
@@ -341,6 +351,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
           book,
           chapter,
           verse,
+          lang,
         ],
         responses: {
           '200': { description: '{ en, he }' },
@@ -369,7 +380,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
     '/api/chapter-runs/{book}/{chapter}': {
       get: {
         summary: 'Inspector: which pieces are cached for a chapter, with cost/time each.',
-        parameters: [book, chapter],
+        parameters: [book, chapter, lang],
         responses: { '200': { description: '{ book, chapter, runs[], totals }' } },
       },
     },
@@ -397,7 +408,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['en', 'he'] },
+            schema: { type: 'string', enum: ['en', 'he', 'fr', 'es'] },
           },
         ],
         responses: {

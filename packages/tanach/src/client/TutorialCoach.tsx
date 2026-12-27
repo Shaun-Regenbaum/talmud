@@ -5,6 +5,7 @@
  * between steps, does a step on "Show me", and supplies the words.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { markTourCompleted } from '@corpus/ui/TourBanner';
 import { TourCoach, type TourStep } from '@corpus/ui/TourCoach';
 import type { JSX } from '@solidjs/web';
@@ -21,7 +22,7 @@ import {
   tourSeen,
 } from './tutorial';
 
-export function TutorialCoach(props: { lang: 'en' | 'he' }): JSX.Element {
+export function TutorialCoach(props: { lang: ContentLang }): JSX.Element {
   // Button names in the copy are read from the live interface.
   const say = (key: string) => {
     let text = t(key as MessageKey, props.lang);
@@ -67,7 +68,7 @@ export function TutorialCoach(props: { lang: 'en' | 'he' }): JSX.Element {
       onEnd={() => {
         markTourCompleted();
         // "/" opens this week's Torah portion.
-        goTo(props.lang === 'he' ? '/?lang=he' : '/');
+        goTo(props.lang === 'en' ? '/' : `/?lang=${props.lang}`);
       }}
       onLeave={() => tourReader()?.clear()}
       closing={

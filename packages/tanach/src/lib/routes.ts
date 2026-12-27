@@ -16,6 +16,7 @@
  * ones, so links people saved or shared keep working.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { chapterHref } from '@corpus/core/links/tanach';
 
 export { bookFromSlug, bookToSlug, chapterHref } from '@corpus/core/links/tanach';
@@ -36,7 +37,7 @@ export function pageHref(name: PageName, ...parts: string[]): string {
  * The alignment workbench for a chapter: /align?book=Genesis&chapter=1. The
  * chapter is one of the workbench's options, so it stays in the query string.
  */
-export function alignHref(book: string, chapter: number, lang?: 'en' | 'he'): string {
+export function alignHref(book: string, chapter: number, lang?: ContentLang): string {
   const query = new URLSearchParams({ book, chapter: String(chapter) });
   if (lang) query.set('lang', lang);
   return `${pageHref('align')}?${query}`;
@@ -46,7 +47,7 @@ export function alignHref(book: string, chapter: number, lang?: 'en' | 'he'): st
  * The release history, remembering the chapter its "back to reader" link
  * returns to: /changelog?book=Genesis&chapter=1.
  */
-export function changelogHref(book: string, chapter: number, lang?: 'en' | 'he'): string {
+export function changelogHref(book: string, chapter: number, lang?: ContentLang): string {
   const query = new URLSearchParams({ book, chapter: String(chapter) });
   if (lang) query.set('lang', lang);
   return `${pageHref('changelog')}?${query}`;

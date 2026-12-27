@@ -1,4 +1,5 @@
 import '@corpus/ui/usage.css';
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import type { UsageEntry, UsageSummary } from '@corpus/core/telemetry/types';
 import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
@@ -21,10 +22,10 @@ async function fetchUsage(): Promise<UsageLedger> {
 }
 export default function TanachCosts(props: Partial<RouteSectionProps> = {}): JSX.Element {
   const search = untrack(() => props.location?.search) ?? window.location.search;
-  const [lang, setLang] = createSignal<'en' | 'he'>(
-    new URLSearchParams(search).get('lang') === 'he' ? 'he' : 'en',
+  const [lang, setLang] = createSignal<ContentLang>(
+    parseLang(new URLSearchParams(search).get('lang')),
   );
-  const changeLang = (value: 'en' | 'he') => {
+  const changeLang = (value: ContentLang) => {
     setLang(value);
     const query = new URLSearchParams(window.location.search);
     query.set('lang', value);

@@ -43,8 +43,9 @@ const messages = {
   showLess: ['Show less', 'הצגת פחות', 'Afficher moins', 'Mostrar menos'],
   showMore: ['Show more', 'הצגת עוד', 'Afficher plus', 'Mostrar más'],
 } as const;
-type Lang = 'en' | 'he';
-function t(key: keyof typeof messages, lang: Lang | 'fr' | 'es'): string {
+type Lang = 'en' | 'he' | 'fr' | 'es';
+const USAGE_LANGS: readonly Lang[] = ['en', 'fr', 'es', 'he'];
+function t(key: keyof typeof messages, lang: Lang): string {
   return messages[key][lang === 'he' ? 1 : lang === 'fr' ? 2 : lang === 'es' ? 3 : 0];
 }
 const usd = (n: number) => `$${(n ?? 0).toFixed(4)}`;
@@ -73,7 +74,11 @@ export function UsagePage(props: UsagePageProps): JSX.Element {
         </Show>
         <h1 class="usage-title">{props.title ?? label('title')}</h1>
         <Show when={props.onLangChange}>
-          <LangToggle lang={lang()} onChange={(value) => props.onLangChange?.(value)} />
+          <LangToggle
+            lang={lang()}
+            languages={USAGE_LANGS}
+            onChange={(value) => props.onLangChange?.(value)}
+          />
         </Show>
       </header>
       <UsageBreakdown summary={props.summary} recent={props.recent} lang={lang()} />
@@ -84,7 +89,7 @@ export function UsagePage(props: UsagePageProps): JSX.Element {
 export function UsageBreakdown(props: {
   summary: UsageSummary;
   recent: UsageEntry[];
-  lang: Lang | 'fr' | 'es';
+  lang: Lang;
 }): JSX.Element {
   const [tab, setTab] = createSignal<Tab>('producer');
   const lang = () => props.lang;

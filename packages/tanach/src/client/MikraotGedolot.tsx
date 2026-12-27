@@ -1,3 +1,4 @@
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { paintRangeOverlay, resetOverlay } from '@corpus/ui/highlightOverlay';
 import { clusterByLine, MarginPod } from '@corpus/ui/MarginPod';
 import { createResource } from '@corpus/ui/resource';
@@ -65,7 +66,7 @@ function seg(n: number, html: string, lead = ''): string {
 export function MikraotGedolot(props: {
   book: string;
   chapter: number;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   biblicalText?: BiblicalChapter | null;
   sections: Section[];
   sources: SourceVerse[];
@@ -258,7 +259,7 @@ export function MikraotGedolot(props: {
   return (
     <main class="mg-main" ref={mainEl}>
       <Show when={data.loading}>
-        <p class="status">Loading commentaries…</p>
+        <p class="status">{t('loadingCommentaries', props.lang)}</p>
       </Show>
       <Show when={data.error}>
         <p class="status error">{(data.error as Error)?.message}</p>
@@ -294,7 +295,7 @@ export function MikraotGedolot(props: {
                   type="button"
                   class="evt-margin evt-left mg-anchor"
                   style={{ top: `${a.top}px` }}
-                  title={`${a.label} (verse ${a.verse})`}
+                  title={`${a.label} (${t('verseLower', props.lang)} ${a.verse})`}
                   onClick={() => props.onAnchor(a.verse)}
                 >
                   {a.label}

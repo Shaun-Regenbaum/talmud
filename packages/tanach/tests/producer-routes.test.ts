@@ -350,4 +350,55 @@ describe('fresh runs — legacy response shape + legacy prompts + envelope write
     expect(status).toBe(502);
     expect((body as { error: string }).error).toMatch(/^Sefaria fetch failed: /);
   });
+
+  it('generates and caches French and Spanish notes under separate keys without touching English', async () => {
+    const kv = mockKV({
+      'note:v1:Genesis:1:1-2': JSON.stringify({
+        book: 'Genesis',
+        chapter: 1,
+        start: 1,
+        end: 2,
+        en: 'English note.',
+        he: 'הערה.',
+      }),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => sefariaChapter()),
+    );
+    runLLMMock
+      .mockResolvedValueOnce(llmResult(JSON.stringify({ en: 'Note en français.', he: 'הערה.' })))
+      .mockResolvedValueOnce(llmResult(JSON.stringify({ en: 'Nota en español.', he: 'הערה.' })));
+
+    const fr = await getJson('/api/note/Genesis/1/1?end=2&label=Creation&lang=fr', kv);
+    expect(fr.status).toBe(200);
+    expect(fr.body).toMatchObject({ en: 'Note en français.' });
+    expect(kv.map.has('note:v1:Genesis:1:1-2:fr')).toBe(true);
+    expect(runLLMMock.mock.calls[0][1].messages[0].content).toContain('OUTPUT LANGUAGE: FRENCH.');
+
+    const es = await getJson('/api/note/Genesis/1/1?end=2&label=Creation&lang=es', kv);
+    expect(es.status).toBe(200);
+    expect(es.body).toMatchObject({ en: 'Nota en español.' });
+    expect(kv.map.has('note:v1:Genesis:1:1-2:es')).toBe(true);
+    expect(runLLMMock.mock.calls[1][1].messages[0].content).toContain('OUTPUT LANGUAGE: SPANISH.');
+
+    // Original English/Hebrew cache entry is untouched.
+    expect(JSON.parse(kv.map.get('note:v1:Genesis:1:1-2') ?? '{}').en).toBe('English note.');
+  });
+
+  it('translates into French and Spanish under per-language keys while preserving English keys', async () => {
+    const kv = mockKV({ 'translate:v1:שלום': 'peace' });
+    runLLMMock.mockResolvedValueOnce(llmResult('paix')).mockResolvedValueOnce(llmResult('paz'));
+
+    const fr = await getJson(`/api/translate?q=${encodeURIComponent('שלום')}&lang=fr`, kv);
+    expect(fr.status).toBe(200);
+    expect(fr.body).toEqual({ q: 'שלום', translation: 'paix' });
+    expect(kv.map.get('translate:v1:fr:שלום')).toBe('paix');
+
+    const es = await getJson(`/api/translate?q=${encodeURIComponent('שלום')}&lang=es`, kv);
+    expect(es.status).toBe(200);
+    expect(es.body).toEqual({ q: 'שלום', translation: 'paz' });
+    expect(kv.map.get('translate:v1:es:שלום')).toBe('paz');
+    expect(kv.map.get('translate:v1:שלום')).toBe('peace');
+  });
 });
