@@ -7919,6 +7919,34 @@ async function deepWarmDaf(
   const wanted = (eid: string): boolean =>
     (!only || only.has(eid)) && !(isStagingOnlyId(eid) && stagingOnlyBlockedInRun(rc.env));
 
+  // Warm shared whole-daf `daf-background.concepts` ONCE before fanning out
+  // per-instance jobs onto ENRICHMENT_QUEUE. Every synthesis enrichment
+  // (argument, halacha, aggadata, rabbi, tidbit) declares it as a dependency:
+  // without this barrier, 10-13 parallel queue consumers on a cold daf all miss
+  // KV at once and pay deepseek-v4-pro 10-13 times for the same whole-daf note.
+  const needsConcepts =
+    wanted('daf-background.concepts') ||
+    CODE_ENRICHMENTS.some(
+      (e) =>
+        wanted(e.id) &&
+        (e.dependencies ?? []).some((d) => dependencyId(d) === 'daf-background.concepts'),
+    );
+  let conceptsWarmed = false;
+  const warmSharedConcepts = async (): Promise<void> => {
+    if (!needsConcepts || conceptsWarmed) return;
+    conceptsWarmed = true;
+    try {
+      const conceptsDef = await loadEnrichmentDef(rc.env, 'daf-background.concepts');
+      if (!conceptsDef) return;
+      const iid = await instanceIdOf({ fields: {} });
+      const key = store.keyFor(enrichKeyInfo(conceptsDef), { instanceId: iid, unit, lang });
+      if (key && cache && (await cache.get(key))) return;
+      await runEnrichmentOnce({ ...rc, lang }, conceptsDef, tractate, page, { fields: {} }, false);
+    } catch {
+      /* best-effort warm — downstream jobs still resolve inline if this failed */
+    }
+  };
+
   for (const [markId, enrichmentIds] of Object.entries(DEEP_WARM_PLAN)) {
     if (!enrichmentIds.some(wanted)) continue; // no cascade enrichment uses this mark
     const markDef = await loadMarkDef(rc.env, markId);
@@ -7932,6 +7960,11 @@ async function deepWarmDaf(
     } catch {
       continue;
     }
+
+    // `daf-background.concepts` depends on the `argument` mark (first in
+    // DEEP_WARM_PLAN). Run it synchronously once that mark is cached, before
+    // any dependent per-instance jobs enter the concurrent queue.
+    await warmSharedConcepts();
 
     for (const inst of instances) {
       for (const enrichmentId of enrichmentIds) {
@@ -8011,6 +8044,10 @@ async function deepWarmDaf(
   } catch {
     /* profile composition is best-effort; never block the deep-warm */
   }
+
+  // Ensure shared `daf-background.concepts` ran even when `only` skipped
+  // DEEP_WARM_PLAN (e.g. a cascade targeting only tidbit.essay or concepts).
+  await warmSharedConcepts();
 
   // Whole-daf Overview: warm argument-overview.flow (the section-to-section
   // connections) and .synthesis (the daf summary). The flow is what the reader
