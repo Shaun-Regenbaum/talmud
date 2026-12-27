@@ -457,6 +457,12 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
     fr: 'Paracha ouverte',
     es: 'Parashá abierta',
   },
+  chapter: {
+    en: 'Chapter guide opened',
+    he: 'פתיחת מדריך הפרק',
+    fr: 'Guide du chapitre ouvert',
+    es: 'Guía del capítulo abierta',
+  },
   return: {
     en: 'Source closed, back to the chapter',
     he: 'סגירת מקור וחזרה לפרק',

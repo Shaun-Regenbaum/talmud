@@ -62,6 +62,7 @@ export const readerFeatures = {
     'midrash',
     'note',
     'translation',
+    'chapter',
     'parsha',
     'geography',
     'return',
