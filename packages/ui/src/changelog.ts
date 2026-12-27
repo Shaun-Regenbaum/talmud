@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'Notes read Rashi, Tosafot, and more Rishonim and halachic links',
+    body: 'New verse and aggadah notes now receive Rashi and Tosafot alongside Meiri, Ohr Zarua, Tosafot Yeshanim, Milchemet Hashem, and other classical commentaries that were previously dropped. Halacha notes also match both Ein Mishpat link labels and keep more links on dense pages, and multi-line Rishonim comments attach across the lines they cover.',
+  },
+  {
+    date: '2026-12-27',
     title: 'Cost charts and per-page estimates now use real billed spend',
     body: 'The daily spend chart, the cost-per-page chart and the estimate to finish Shas on the Usage page now read recorded provider charges instead of an older counter that dropped updates under heavy warming.',
   },

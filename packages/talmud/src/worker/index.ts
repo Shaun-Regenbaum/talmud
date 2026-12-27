@@ -3466,18 +3466,69 @@ function getCommentariesSlice(
 ): Promise<CommentariesSlice> {
   return coalesce(`slice:commentaries:${tractate}:${page}:${bypass}`, async () => {
     const cache = env.CACHE;
+    const isYerushalmi = isYerushalmiTractate(tractate);
     // As in getGemaraSlice: a Yerushalmi slice is rebuilt from the saved page.
-    const sliceCache = isYerushalmiTractate(tractate) ? undefined : cache;
+    const sliceCache = isYerushalmi ? undefined : cache;
     const key = keyForCommentaries(tractate, page);
+
+    const attachSideColumns = async (
+      by: Record<string, { hebrew: string; english: string; ref: string }>,
+    ): Promise<boolean> => {
+      if (isYerushalmi) return false;
+      const sefariaPage = await getSefariaPageCached(cache, tractate, page);
+      let added = false;
+      if (
+        !by.Rashi &&
+        sefariaPage?.rashi &&
+        (sefariaPage.rashi.hebrew || sefariaPage.rashi.english)
+      ) {
+        by.Rashi = {
+          hebrew: sefariaPage.rashi.hebrew ?? '',
+          english: sefariaPage.rashi.english ?? '',
+          ref: `Rashi on ${tractate} ${page}`,
+        };
+        added = true;
+      }
+      if (
+        !by.Tosafot &&
+        sefariaPage?.tosafot &&
+        (sefariaPage.tosafot.hebrew || sefariaPage.tosafot.english)
+      ) {
+        by.Tosafot = {
+          hebrew: sefariaPage.tosafot.hebrew ?? '',
+          english: sefariaPage.tosafot.english ?? '',
+          ref: `Tosafot on ${tractate} ${page}`,
+        };
+        added = true;
+      }
+      return added;
+    };
+
     if (sliceCache && !bypass) {
       const cached = await kvGetJSONAs<CommentariesSlice>(sliceCache, key, commentariesSliceShape);
-      if (cached) return cached;
+      if (cached) {
+        // Older cached Bavli slices predated Rashi/Tosafot inclusion; backfill
+        // them from the already-cached Sefaria page bundle without changing the
+        // slice key.
+        if (!('Rashi' in cached.by_commentator) && !('Tosafot' in cached.by_commentator)) {
+          const merged: CommentariesSlice = {
+            ...cached,
+            by_commentator: { ...cached.by_commentator },
+          };
+          if (await attachSideColumns(merged.by_commentator)) {
+            await sliceCache.put(key, JSON.stringify(merged), { expirationTtl: SLICE_TTL_S });
+            return merged;
+          }
+        }
+        return cached;
+      }
     }
-    // Rishonim now arrive as per-comment, segment-anchored entries; collapse them
-    // back into the per-commentator { hebrew, english, ref } map this slice
-    // exposes to enrichment prompts (joining a commentator's comments in order).
-    const bundle = await getRishonimCached(cache, tractate, page);
+    // Rishonim arrive as per-comment, segment-anchored entries; collapse them
+    // into the per-commentator { hebrew, english, ref } map this slice exposes
+    // to enrichment prompts, alongside Rashi and Tosafot from the daf bundle.
+    const [bundle] = await Promise.all([getRishonimCached(cache, tractate, page)]);
     const by_commentator: Record<string, { hebrew: string; english: string; ref: string }> = {};
+    await attachSideColumns(by_commentator);
     for (const c of bundle ?? []) {
       const ex = by_commentator[c.label];
       if (ex) {
@@ -4173,25 +4224,39 @@ const RISHONIM_TITLES = new Set<string>([
   'Tosafot Yeshanim',
   'Tosafot Rid',
   'Tosafot HaRosh',
+  'Tosafot Ri HaZaken',
+  'Tosafot Shantz',
+  'Tosafot Chachmei Angliyah',
   'Piskei Tosafot', // Tosafot's halachic-ruling digest
+  'Sefer HaYashar',
   // Geonim / early rishonim
+  'Rav Nissim Gaon',
   'Rabbeinu Chananel',
   'Rabbeinu Gershom',
   'Rabbeinu Yonah',
   'Ri Migash',
   // Core rishonim
-  'Chiddushei Ramban', // Ramban — Sefaria never keys this bare "Ramban"
+  'Ramban',
+  'Chiddushei Ramban', // Ramban — Sefaria usually keys this as Chiddushei Ramban
+  'Milchemet Hashem', // Ramban's defense of the Rif
   'Rashba',
   'Ritva',
   'Ran',
+  'Chiddushei HaRan',
   'Rosh',
   'Commentary of the Rosh', // the Rosh on Nedarim/Nazir
   'Meiri',
+  'Beit HaBechira',
   'Rif',
+  'Nimukei Yosef',
   'Yad Ramah',
+  'Ohr Zarua', // Sefaria spells it with an h (and files under Halakhah)
   'Or Zarua',
   'Shita Mekubetzet',
+  'Shita Mekubbetzet', // Sefaria double-b spelling on some tractates
   'HaMaor', // Baal HaMaor
+  'HaMaor HaKatan',
+  'HaMaor HaGadol',
   "Ra'ah",
   "Chiddushei HaRa'ah",
   'Maharam', // Maharam of Rothenburg
@@ -4204,6 +4269,11 @@ const RISHONIM_TITLES = new Set<string>([
 /** Titles Sefaria stores tractate-suffixed (e.g. "Mordechai on Bava Batra"),
  *  matched by prefix rather than exact `collectiveTitle.en`. */
 const RISHONIM_TITLE_PREFIXES = ['Mordechai'] as const;
+
+/** Maximum segment span for spreading a range-anchored Rishon comment across
+ *  segments. Covers multi-line Mishnah/sugya links (e.g. 2a:1-5) without
+ *  duplicating whole-daf introductory notes onto every line of the page. */
+const MAX_RISHON_RANGE_SPREAD = 6;
 
 const isRishonTitle = (title: string): boolean =>
   RISHONIM_TITLES.has(title) || RISHONIM_TITLE_PREFIXES.some((p) => title.startsWith(p));
@@ -4230,15 +4300,25 @@ const COMPUTED_FNS: Record<string, ComputedMarkFn> = {
     for (const work of result.works) {
       if (!isRishonTitle(work.title)) continue;
       for (const c of work.comments) {
-        const list = bySeg.get(c.anchorSegIdx) ?? [];
-        list.push({
-          work: work.title,
-          workHe: work.titleHe,
-          textHe: c.textHe,
-          textEn: c.textEn,
-          sourceRef: c.sourceRef,
-        });
-        bySeg.set(c.anchorSegIdx, list);
+        const end =
+          typeof c.anchorEndSegIdx === 'number' &&
+          c.anchorEndSegIdx > c.anchorSegIdx &&
+          c.anchorEndSegIdx - c.anchorSegIdx < MAX_RISHON_RANGE_SPREAD
+            ? c.anchorEndSegIdx
+            : c.anchorSegIdx;
+        for (let seg = c.anchorSegIdx; seg <= end; seg++) {
+          const list = bySeg.get(seg) ?? [];
+          if (!c.sourceRef || !list.some((x) => x.sourceRef === c.sourceRef)) {
+            list.push({
+              work: work.title,
+              workHe: work.titleHe,
+              textHe: c.textHe,
+              textEn: c.textEn,
+              sourceRef: c.sourceRef,
+            });
+          }
+          bySeg.set(seg, list);
+        }
       }
     }
     const instances = [...bySeg.entries()]

@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import {
   flattenPieces,
   flattenTalmudCommentaryPieces,
+  isEinMishpatLinkType,
   pickV3Version,
   rishonLabel,
   sefariaAPI,
 } from '../src/lib/sefref/sefaria/client';
+import { parseAnchorSegmentRange } from '../src/worker/commentary';
 
 describe('rishonLabel', () => {
   it('maps Rishonim index_titles (various naming) to a short label', () => {
@@ -17,18 +19,45 @@ describe('rishonLabel', () => {
     expect(rishonLabel('Rashba on Bava Metzia', 'Bava Metzia')).toBe('Rashba'); // spaced tractate
   });
   it('maps the expanded Rishonim set (verified Sefaria index_titles)', () => {
+    expect(rishonLabel('Meiri on Berakhot', 'Berakhot')).toBe('Meiri');
+    expect(rishonLabel('Commentary of the Rosh on Nedarim', 'Nedarim')).toBe('Rosh');
     expect(rishonLabel('Yad Ramah on Sanhedrin', 'Sanhedrin')).toBe('Yad Ramah');
     expect(rishonLabel('Ri Migash on Bava Batra', 'Bava Batra')).toBe('Ri Migash');
     expect(rishonLabel('Rabbeinu Gershom on Bava Batra', 'Bava Batra')).toBe('Rabbeinu Gershom');
+    expect(rishonLabel('Rabbeinu Yonah on Berakhot', 'Berakhot')).toBe('Rabbeinu Yonah');
+    expect(rishonLabel('Rav Nissim Gaon on Berakhot', 'Berakhot')).toBe('Rav Nissim Gaon');
+    expect(rishonLabel('Nimukei Yosef on Bava Metzia', 'Bava Metzia')).toBe('Nimukei Yosef');
+    expect(rishonLabel('Milchemet Hashem on Sanhedrin', 'Sanhedrin')).toBe('Milchemet Hashem');
     expect(rishonLabel('Tosafot Rid on Bava Batra', 'Bava Batra')).toBe('Tosafot Rid');
     expect(rishonLabel('Tosafot HaRosh on Berakhot', 'Berakhot')).toBe('Tosafot HaRosh');
+    expect(rishonLabel('Tosafot Yeshanim on Yoma', 'Yoma')).toBe('Tosafot Yeshanim');
+    expect(rishonLabel('Tosafot Ri HaZaken on Kiddushin', 'Kiddushin')).toBe('Tosafot Ri HaZaken');
+    expect(rishonLabel('Piskei Tosafot on Berakhot', 'Berakhot')).toBe('Piskei Tosafot');
     expect(rishonLabel('Shita Mekubetzet on Bava Batra', 'Bava Batra')).toBe('Shita Mekubetzet');
+    expect(rishonLabel('Shita Mekubbetzet on Ketubot', 'Ketubot')).toBe('Shita Mekubetzet');
     expect(rishonLabel('Mordechai on Bava Batra', 'Bava Batra')).toBe('Mordechai');
+    expect(rishonLabel('Ohr Zarua on Berakhot', 'Berakhot')).toBe('Ohr Zarua');
     expect(rishonLabel('HaMaor HaKatan on Berakhot', 'Berakhot')).toBe('Baal HaMaor');
     expect(rishonLabel("Chiddushei HaRa'ah on Berakhot", 'Berakhot')).toBe("Ra'ah");
     expect(rishonLabel('Chiddushei Ramban on Bava Batra', 'Bava Batra')).toBe('Ramban');
     expect(rishonLabel('Chidushei Halachot on Berakhot', 'Berakhot')).toBe('Maharsha');
     expect(rishonLabel('Chidushei Agadot on Sanhedrin', 'Sanhedrin')).toBe('Maharsha (Aggadah)');
+  });
+
+  it('matches both Sefaria Ein Mishpat link spellings', () => {
+    expect(isEinMishpatLinkType('ein mishpat / ner mitsvah')).toBe(true);
+    expect(isEinMishpatLinkType('ein mishpat')).toBe(true);
+    expect(isEinMishpatLinkType('Ein Mishpat')).toBe(true);
+    expect(isEinMishpatLinkType('allusion')).toBe(false);
+    expect(isEinMishpatLinkType('')).toBe(false);
+    expect(isEinMishpatLinkType(undefined)).toBe(false);
+  });
+
+  it('parses single-segment, multi-segment, and depth-3 commentary anchor refs', () => {
+    expect(parseAnchorSegmentRange('Berakhot 2a:3')).toEqual({ start: 2, end: 2 });
+    expect(parseAnchorSegmentRange('Berakhot 2a:1-5')).toEqual({ start: 0, end: 4 });
+    expect(parseAnchorSegmentRange('Berakhot 5a:3:1-4')).toEqual({ start: 2, end: 2 });
+    expect(parseAnchorSegmentRange('Berakhot 2a')).toBeNull();
   });
   it('maps the select Acharonim now surfaced in align', () => {
     expect(rishonLabel('Rashash on Eruvin', 'Eruvin')).toBe('Rashash');

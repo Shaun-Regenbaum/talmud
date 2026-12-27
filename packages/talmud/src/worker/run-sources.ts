@@ -178,8 +178,16 @@ export function rashiTosafotComments(
   return out;
 }
 
+const COMMENTARY_PRIORITY: Record<string, number> = { Rashi: 0, Tosafot: 1 };
+
 export function commentariesSliceToString(s: CommentariesSlice): string {
-  const names = Object.keys(s.by_commentator).sort();
+  // Put Rashi and Tosafot first so dense pages that hit the total character
+  // budget never drop the two primary commentaries on the daf.
+  const names = Object.keys(s.by_commentator).sort((a, b) => {
+    const pa = COMMENTARY_PRIORITY[a] ?? 2;
+    const pb = COMMENTARY_PRIORITY[b] ?? 2;
+    return pa !== pb ? pa - pb : a.localeCompare(b);
+  });
   const parts: string[] = [];
   let used = 0;
   let omitted = 0;

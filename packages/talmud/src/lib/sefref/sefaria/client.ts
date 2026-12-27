@@ -187,10 +187,16 @@ const RISHONIM: ReadonlyMap<string, string> = new Map([
   ['Ritva', 'Ritva'],
   ['Ramban', 'Ramban'],
   ['Chiddushei Ramban', 'Ramban'], // Sefaria titles the BB/Sanhedrin Ramban this way
+  ['Milchemet Hashem', 'Milchemet Hashem'], // Ramban's defense of the Rif
   ['Beit HaBechira', 'Meiri'],
+  ['Meiri', 'Meiri'], // Most tractates use "Meiri on <Tractate>"
   ['Rosh', 'Rosh'],
+  ['Commentary of the Rosh', 'Rosh'], // Nedarim / Nazir
   ['Ran', 'Ran'],
+  ['Chiddushei HaRan', 'Ran'],
   ['Rabbeinu Chananel', 'Rabbeinu Chananel'],
+  ['Rabbeinu Yonah', 'Rabbeinu Yonah'],
+  ['Rav Nissim Gaon', 'Rav Nissim Gaon'],
   ['Rif', 'Rif'],
   // Additional Rishonim Sefaria carries on various masechtos (the book part of
   // the index_title -> our label). Keys are the exact post-strip forms verified
@@ -199,12 +205,23 @@ const RISHONIM: ReadonlyMap<string, string> = new Map([
   ['Ri Migash', 'Ri Migash'],
   ['Yad Ramah', 'Yad Ramah'],
   ['Rabbeinu Gershom', 'Rabbeinu Gershom'],
+  ['Nimukei Yosef', 'Nimukei Yosef'],
   ['Tosafot Rid', 'Tosafot Rid'],
   ['Tosafot HaRosh', 'Tosafot HaRosh'],
+  ['Tosafot Yeshanim', 'Tosafot Yeshanim'],
+  ['Tosafot Ri HaZaken', 'Tosafot Ri HaZaken'],
+  ['Tosafot Shantz', 'Tosafot Shantz'],
+  ['Tosafot Chachmei Angliyah', 'Tosafot Chachmei Angliyah'],
+  ['Piskei Tosafot', 'Piskei Tosafot'],
+  ['Sefer HaYashar', 'Sefer HaYashar'],
   ['Shita Mekubetzet', 'Shita Mekubetzet'],
+  ['Shita Mekubbetzet', 'Shita Mekubetzet'], // Sefaria double-b spelling on some tractates
   ['Mordechai', 'Mordechai'],
+  ['Ohr Zarua', 'Ohr Zarua'],
+  ['Or Zarua', 'Ohr Zarua'],
   ['HaMaor HaKatan', 'Baal HaMaor'],
   ['HaMaor HaGadol', 'Baal HaMaor'],
+  ["Ra'ah", "Ra'ah"],
   ["Chiddushei HaRa'ah", "Ra'ah"],
   ['Maharam', 'Maharam'],
   // Maharsha — was surfaced before the discovery refactor dropped it.
@@ -234,9 +251,14 @@ export function rishonLabel(indexTitle: string, tractate: string): string | null
 }
 
 /** Sefaria's link `type` for the Ein Mishpat / Ner Mitzvah codification index
- *  (the classical "this din → this code" cross-reference). Spelled exactly as
- *  Sefaria returns it on /api/related links. */
+ *  (the classical "this din → this code" cross-reference). Sefaria emits both
+ *  the full form and the shorter "ein mishpat" form across Shas. */
 export const EIN_MISHPAT_LINK_TYPE = 'ein mishpat / ner mitsvah';
+
+export function isEinMishpatLinkType(type: string | undefined): boolean {
+  const t = (type ?? '').trim().toLowerCase();
+  return t === EIN_MISHPAT_LINK_TYPE || t === 'ein mishpat';
+}
 
 /** One Talmud↔Talmud cross-reference from Sefaria's "Mesorat HaShas" apparatus
  *  (its `category: "Talmud"` related links): `anchorRef` is the segment on the
@@ -488,13 +510,15 @@ class SefariaAPI {
     page: string,
     opts: { maxPerBook?: number } = {},
   ): Promise<RishonimBundle> {
-    const maxPerBook = opts.maxPerBook ?? 12;
+    const maxPerBook = opts.maxPerBook ?? 30;
     const ref = `${tractate}.${page}`;
     const related = await this.getRelated(ref).catch(() => null);
     if (!related) return [];
     const byBook = new Map<string, { ref: string; anchorRef: string }[]>();
     for (const l of related.links) {
-      if (l.category !== 'Commentary') continue;
+      // Sefaria files Ohr Zarua under Halakhah rather than Commentary; include it here.
+      const isOhrZarua = l.category === 'Halakhah' && /^(?:Ohr|Or) Zarua\b/.test(l.index_title);
+      if (l.category !== 'Commentary' && !isOhrZarua) continue;
       const label = rishonLabel(l.index_title, tractate);
       if (!label) continue;
       const arr = byBook.get(label) ?? [];
@@ -502,10 +526,14 @@ class SefariaAPI {
         arr.push({ ref: l.ref, anchorRef: l.anchorRef });
       byBook.set(label, arr);
     }
+    const workItems = Array.from(byBook.entries()).flatMap(([label, links]) =>
+      links.map((link) => ({ label, ...link })),
+    );
     const out: RishonComment[] = [];
-    await Promise.all(
-      Array.from(byBook.entries()).flatMap(([label, links]) =>
-        links.map(async ({ ref: cref, anchorRef }) => {
+    // Batch requests so raising maxPerBook doesn't trigger Sefaria burst throttling.
+    for (let i = 0; i < workItems.length; i += 10) {
+      await Promise.all(
+        workItems.slice(i, i + 10).map(async ({ label, ref: cref, anchorRef }) => {
           const range = parseAnchorRefRange(anchorRef);
           if (!range) return;
           const t = await this.getText(cref).catch(() => null);
@@ -523,8 +551,8 @@ class SefariaAPI {
             });
           }
         }),
-      ),
-    );
+      );
+    }
     out.sort((a, b) => a.segStart - b.segStart || a.label.localeCompare(b.label));
     return out;
   }
@@ -540,7 +568,7 @@ class SefariaAPI {
     page: string,
     opts: { maxPerBook?: number } = {},
   ): Promise<HalachicRefBundle> {
-    const maxPerBook = opts.maxPerBook ?? 12;
+    const maxPerBook = opts.maxPerBook ?? 30;
     const ref = `${tractate}.${page}`;
     const related = await this.getRelated(ref).catch(() => null);
     if (!related) return {};
@@ -554,7 +582,7 @@ class SefariaAPI {
     for (const link of halakhahLinks) {
       const book = link.index_title;
       const refs = grouped.get(book) ?? [];
-      const einMishpat = link.type === EIN_MISHPAT_LINK_TYPE;
+      const einMishpat = isEinMishpatLinkType(link.type);
       const existing = refs.find((r) => r.ref === link.ref);
       if (existing) {
         existing.einMishpat = existing.einMishpat || einMishpat;
@@ -572,12 +600,16 @@ class SefariaAPI {
         // context=0: without it the v1 texts API returns the WHOLE chapter / siman
         // around the ref (Rambam, Reading the Shema 1:9 came back as all of
         // chapter 1, ~39k chars), so the snippet was never the cited halacha.
-        const texts = await Promise.all(
-          capped.map(async (r) => ({
-            link: r,
-            t: await this.getText(r.ref, { context: 0 }).catch(() => null),
-          })),
-        );
+        const texts: Array<{ link: (typeof capped)[number]; t: SefariaTextResponse | null }> = [];
+        for (let i = 0; i < capped.length; i += 10) {
+          const batch = await Promise.all(
+            capped.slice(i, i + 10).map(async (r) => ({
+              link: r,
+              t: await this.getText(r.ref, { context: 0 }).catch(() => null),
+            })),
+          );
+          texts.push(...batch);
+        }
         const snippets: HalachicSnippet[] = [];
         for (const { link, t } of texts) {
           if (!t) continue;
@@ -625,7 +657,7 @@ class SefariaAPI {
       .map((l) => ({
         ref: l.ref,
         category: l.category,
-        einMishpat: l.type === EIN_MISHPAT_LINK_TYPE || undefined,
+        einMishpat: isEinMishpatLinkType(l.type) || undefined,
       }));
   }
 
@@ -653,7 +685,7 @@ class SefariaAPI {
     page: string,
     opts: { maxRefs?: number; textCap?: number } = {},
   ): Promise<ParallelCandidate[]> {
-    const maxRefs = opts.maxRefs ?? 40;
+    const maxRefs = opts.maxRefs ?? 80;
     const textCap = opts.textCap ?? 1500;
     const related = await this.getRelated(`${tractate}.${page}`);
     const byRef = new Map<string, ParallelCandidate>();
