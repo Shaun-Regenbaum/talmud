@@ -20,6 +20,7 @@ import { getYerushalmiPageCached, yerushalmiCommentaryWorks } from './yerushalmi
 interface CommentaryComment {
   anchorRef: string; // e.g. "Berakhot 5a:3" or "Berakhot 5a:3:1-4"
   anchorSegIdx: number; // zero-based index into Sefaria segments
+  anchorEndSegIdx?: number; // inclusive end segment when anchorRef spans a multi-segment range
   sourceRef: string; // commentary's own ref, e.g. "Ramban on Berakhot 5a:3:1"
   textHe: string;
   textEn: string;
@@ -42,13 +43,27 @@ const commentaryWorksShape = z.looseObject({
   fetchedAt: z.string().optional(),
 });
 
-/** Parse the first segment number out of a Sefaria ref like "Berakhot 5a:3"
- *  or "Berakhot 5a:3:1-4". Returns zero-based index, or -1 if unparseable. */
-function parseAnchorSegment(anchorRef: string): number {
-  const m = anchorRef.match(/:(\d+)/);
-  if (!m) return -1;
-  const n = parseInt(m[1], 10);
-  return Number.isFinite(n) && n > 0 ? n - 1 : -1;
+/** Parse the 0-based segment range out of a Sefaria ref:
+ *  - "Berakhot 5a:3"     -> { start: 2, end: 2 }
+ *  - "Berakhot 5a:1-5"   -> { start: 0, end: 4 }
+ *  - "Berakhot 5a:3:1-4" -> { start: 2, end: 2 } (the ":1-4" is a sub-segment range)
+ *  Returns null if no valid segment number is present. */
+export function parseAnchorSegmentRange(anchorRef: string): { start: number; end: number } | null {
+  // Depth-2 segment range right after the daf (e.g. "Berakhot 2a:1-5") — no second colon.
+  const rangeMatch = anchorRef.match(/\d+[ab]:(\d+)-(\d+)$/);
+  if (rangeMatch) {
+    const start = parseInt(rangeMatch[1], 10);
+    const end = parseInt(rangeMatch[2], 10);
+    if (Number.isFinite(start) && start > 0) {
+      const clampedEnd = Number.isFinite(end) && end >= start ? end : start;
+      return { start: start - 1, end: clampedEnd - 1 };
+    }
+  }
+  const singleMatch = anchorRef.match(/:(\d+)/);
+  if (!singleMatch) return null;
+  const n = parseInt(singleMatch[1], 10);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return { start: n - 1, end: n - 1 };
 }
 
 // (Rashi / Tosafot are rendered inline on the daf, but we STILL surface them
@@ -141,15 +156,20 @@ export async function fetchCommentaryWorks(
 
   const byWork = new Map<string, CommentaryWork>();
   for (const l of raw) {
-    if (l.category !== 'Commentary') continue;
+    // Sefaria files Ohr Zarua under Halakhah rather than Commentary; include it with Rishonim.
+    const isOhrZarua =
+      l.category === 'Halakhah' &&
+      /^(?:Ohr|Or) Zarua\b/.test(l.collectiveTitle?.en ?? l.index_title ?? '');
+    if (l.category !== 'Commentary' && !isOhrZarua) continue;
     const title = l.collectiveTitle?.en ?? l.index_title ?? 'Unknown';
     const titleHe = l.collectiveTitle?.he ?? '';
     const anchorRef = l.anchorRef ?? '';
-    const anchorSegIdx = parseAnchorSegment(anchorRef);
-    if (anchorSegIdx < 0) continue;
+    const range = parseAnchorSegmentRange(anchorRef);
+    if (!range) continue;
     const comment: CommentaryComment = {
       anchorRef,
-      anchorSegIdx,
+      anchorSegIdx: range.start,
+      ...(range.end > range.start ? { anchorEndSegIdx: range.end } : {}),
       sourceRef: l.sourceRef ?? l.ref ?? '',
       textHe: joinText(l.he),
       textEn: joinText(l.text),

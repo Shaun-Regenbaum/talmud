@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'Richer sources for Halacha, Rishonim, Aggadata, and verse notes',
+    body: 'New and re-warmed notes on talmud.dev now read Rashi, Tosafot, and more classical Rishonim (including Meiri and Ohr Zarua). Halacha notes check Mishnah Berurah, Biur Halacha, Beur HaGra, Taz, Shach, Kaf HaChayim, and Arukh HaShulchan and skip aggadic pages; verse notes read neighboring verses, Tanach commentaries, and Torah Temimah to catch peshat-vs-drash shifts; aggadah background reads our sage records; and Rishonim summaries scale to dense multi-comment lines.',
+  },
+  {
+    date: '2026-12-27',
     title:
       'A calmer Tanach page, a Chapter guide with Overview and Did you notice?, and steadier prewarming',
     body: 'tanach.dev now flags only the standout verses in the margin instead of stamping icons on every line, softens rare-word underlines (with a toggle under More), and links Bavli citations straight to talmud.dev. Every book now has a Chapter button with the chapter overview, a Did you notice? note, and its passage list, while Parsha only shows on Torah books. Weekly prewarming also stops giving up during temporary AI pauses and now warms chapter notes across the rest of Tanach once this week’s parsha is done.',

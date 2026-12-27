@@ -20,10 +20,12 @@
 import { z } from 'zod';
 import type { ParallelCandidate } from '../lib/aggadata/parallels';
 import {
+  type DafTanakhLink,
   fetchHebrewBooksDaf,
   type HalachicRefBundle,
   type HebrewBooksDaf,
   type MishnaBundle,
+  type PasukCommentaryBundle,
   type RishonimBundle,
   type SaCommentaryBundle,
   type SefariaTopicBundle,
@@ -36,12 +38,14 @@ import type { DafyomiDaf } from '../lib/sefref/dafyomi/schema';
 import { isYerushalmiTractate } from '../lib/sefref/tractates';
 import {
   keyForCodeSources,
+  keyForDafTanakh,
   keyForDafTopics,
   keyForDafyomi,
   keyForHalachaRefs,
   keyForHebrewBooks,
   keyForMishnaBundle,
   keyForParallelCandidates,
+  keyForPasukCommentary,
   keyForRishonim,
   keyForSaCommentary,
   keyForSefariaBundle,
@@ -162,6 +166,26 @@ const parallelCandidates = z.array(
     english: z.string(),
   }),
 );
+
+const dafTanakhLinks = z.array(
+  z.looseObject({
+    ref: z.string(),
+    segStart: z.number(),
+    segEnd: z.number(),
+    type: z.string().optional(),
+  }),
+);
+
+const pasukCommentarySnippet = z.looseObject({
+  ref: z.string(),
+  hebrew: z.string().optional(),
+  english: z.string().optional(),
+});
+
+const pasukCommentaryBundle = z.looseObject({
+  commentaries: z.record(z.string(), pasukCommentarySnippet),
+  torahTemimah: pasukCommentarySnippet.optional(),
+});
 
 const codeSources = z.array(
   z.looseObject({
@@ -621,6 +645,45 @@ export async function getSaCommentaryCached(
     return data;
   } catch {
     return {};
+  }
+}
+
+export async function getDafTanakhLinksCached(
+  cache: KVNamespace | undefined,
+  tractate: string,
+  page: string,
+  track?: CacheTrack,
+): Promise<DafTanakhLink[]> {
+  if (isYerushalmiTractate(tractate)) return [];
+  const key = keyForDafTanakh(tractate, page);
+  const hit = await readCache<DafTanakhLink[]>(cache, key, dafTanakhLinks);
+  track?.onCache?.(hit ? 'hit' : 'miss');
+  if (hit) return hit;
+  try {
+    const data = await sefariaAPI.fetchDafTanakhLinks(tractate, page);
+    await writeCache(cache, key, data);
+    return data;
+  } catch {
+    return [];
+  }
+}
+
+export async function getPasukCommentaryCached(
+  cache: KVNamespace | undefined,
+  verseRef: string,
+): Promise<PasukCommentaryBundle> {
+  const safeKey = verseRef.replace(/[^A-Za-z0-9._:,-]+/g, '_');
+  const key = keyForPasukCommentary(safeKey);
+  const hit = await readCache<PasukCommentaryBundle>(cache, key, pasukCommentaryBundle);
+  if (hit) return hit;
+  try {
+    const data = await sefariaAPI.fetchPasukCommentaries(verseRef);
+    if (cache) {
+      await cache.put(key, JSON.stringify(data), { expirationTtl: 60 * 60 * 24 * 365 });
+    }
+    return data;
+  } catch {
+    return { commentaries: {} };
   }
 }
 

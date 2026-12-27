@@ -42,6 +42,24 @@ describe('commentariesSliceToString — context budget', () => {
     expect(out).toMatch(/\d+ further commentaries omitted to fit the context budget/);
   });
 
+  it('places Rashi and Tosafot ahead of other commentaries so they are never omitted', () => {
+    const many: Record<string, { hebrew: string; english: string }> = {
+      Aardvark: { hebrew: 'א'.repeat(11_000), english: 'a'.repeat(11_000) },
+      Rashi: { hebrew: 'רש"י', english: 'Rashi says' },
+      Tosafot: { hebrew: 'תוספות', english: 'Tosafot says' },
+    };
+    for (let i = 0; i < 40; i++) {
+      many[`Work${String(i).padStart(2, '0')}`] = {
+        hebrew: 'ת'.repeat(11_000),
+        english: 'a'.repeat(11_000),
+      };
+    }
+    const out = commentariesSliceToString(slice(many));
+    expect(out.startsWith('[Rashi]\n')).toBe(true);
+    expect(out.indexOf('[Tosafot]\n')).toBeGreaterThan(0);
+    expect(out.indexOf('[Tosafot]\n')).toBeLessThan(out.indexOf('[Aardvark]\n'));
+  });
+
   it('returns empty string when there is no commentary', () => {
     expect(commentariesSliceToString(slice({}))).toBe('');
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatTanakhLinksForPrompt } from '../src/worker/pasuk';
 import {
   assemblePesukimVerse,
   instanceVerseRef,
@@ -140,5 +141,21 @@ describe('pesukimColdProducers', () => {
       null,
     );
     expect(pesukimColdProducers(true, [whole])).toEqual([]);
+  });
+});
+
+describe('formatTanakhLinksForPrompt', () => {
+  it('groups Sefaria Tanakh links by 0-based segment and deduplicates refs', () => {
+    const out = formatTanakhLinksForPrompt([
+      { ref: 'Deuteronomy 30:12', segStart: 4, segEnd: 4 },
+      { ref: 'Exodus 23:2', segStart: 4, segEnd: 4 },
+      { ref: 'Exodus 23:2', segStart: 4, segEnd: 4 },
+      { ref: 'Exodus 22:20', segStart: 12, segEnd: 12 },
+    ]);
+    expect(out).toBe('- Segment [4]: Deuteronomy 30:12, Exodus 23:2\n- Segment [12]: Exodus 22:20');
+  });
+
+  it('returns a clear sentinel when no links exist', () => {
+    expect(formatTanakhLinksForPrompt([])).toBe('(no Sefaria Tanakh links found for this daf)');
   });
 });
