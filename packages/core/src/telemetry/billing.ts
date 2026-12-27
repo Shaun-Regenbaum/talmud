@@ -243,9 +243,13 @@ export interface BillingDay {
   day: string;
   /** When the day's first call started, or null for a day with none. */
   firstAt: string | null;
+  /** Distinct pages (work + unit) that had at least one billed call this day. */
+  pages?: number;
   producers: Array<{
     producer: string;
     attempts: number;
+    /** Calls that recorded a billed charge (denominator for average cost per paid call). */
+    billedCalls?: number;
     /** Calls whose charge is not known. They add nothing to billedNanos. */
     unresolved: number;
     gatewayHits: number;
@@ -269,22 +273,29 @@ export async function billingDay(db: D1Database, app: string, day: string): Prom
   const { results } = await db
     .prepare(`SELECT COALESCE(a.producer, a.kind, 'unattributed') AS producer,
       COUNT(DISTINCT a.id) AS attempts,
+      SUM(CASE WHEN c.billed_nanos IS NOT NULL THEN 1 ELSE 0 END) AS billedCalls,
       SUM(CASE WHEN a.gateway_hit = 0 AND a.charge_id IS NULL THEN 1 ELSE 0 END) AS unresolved,
       SUM(a.gateway_hit) AS gatewayHits,
       SUM(CASE WHEN a.status = 'failed' THEN 1 ELSE 0 END) AS failed,
       COALESCE(SUM(c.billed_nanos), 0) AS billedNanos,
-      MIN(a.started_at) AS firstAt
+      MIN(a.started_at) AS firstAt,
+      (SELECT COUNT(DISTINCT a2.work || ':' || a2.unit)
+       FROM billing_attempts a2 JOIN billing_charges c2 ON c2.attempt_id = a2.id
+       WHERE a2.app = ? AND a2.started_at >= ? AND a2.started_at < ?
+         AND a2.work IS NOT NULL AND a2.unit IS NOT NULL) AS dayPages
       FROM billing_attempts a LEFT JOIN billing_charges c ON c.attempt_id = a.id
       WHERE a.app = ? AND a.started_at >= ? AND a.started_at < ?
       GROUP BY COALESCE(a.producer, a.kind, 'unattributed')`)
-    .bind(app, start, until)
-    .all<BillingDay['producers'][number] & { firstAt: string | null }>();
+    .bind(app, start, until, app, start, until)
+    .all<BillingDay['producers'][number] & { firstAt: string | null; dayPages?: number | null }>();
   let firstAt: string | null = null;
-  const producers = results.map(({ firstAt: at, ...row }) => {
+  let pages: number | undefined;
+  const producers = results.map(({ firstAt: at, dayPages, ...row }) => {
     if (at && (!firstAt || at < firstAt)) firstAt = at;
+    if (typeof dayPages === 'number') pages = dayPages;
     return row;
   });
-  return { day, firstAt, producers };
+  return pages !== undefined ? { day, firstAt, pages, producers } : { day, firstAt, producers };
 }
 
 /** One finished call to the model, as the ledger recorded it. */

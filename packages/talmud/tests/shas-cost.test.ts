@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { estimateShasCost, type ShasCostInput, workersAiGrossUp } from '../src/lib/shasCost';
+import {
+  estimateShasCost,
+  mergeLedgerCostBuckets,
+  type ShasCostInput,
+  workersAiGrossUp,
+} from '../src/lib/shasCost';
 
 // A once-per-amud producer (`argument`) and a per-section fan-out producer
 // (`argument-move.commentaries`) over a tiny 100-amud "shas".
@@ -225,5 +230,39 @@ describe('workersAiGrossUp', () => {
         { provider: 'workers-ai', costUsd: 68 },
       ]),
     ).toBeCloseTo(368 / 300);
+  });
+});
+
+describe('mergeLedgerCostBuckets', () => {
+  it('prefers real D1 billed spend and billedCalls while keeping fallback producers outside the window', () => {
+    const { byMark, byEnrichment } = mergeLedgerCostBuckets({
+      ledgerProducers: [
+        // 50 attempts, only 10 billed at $0.20 total -> $0.02/billed call (not $0.004)
+        { producer: 'pesukim.synthesis', attempts: 50, billedCalls: 10, billedNanos: 200_000_000 },
+        { producer: 'rabbi', attempts: 20, billedCalls: 20, billedNanos: 100_000_000 },
+        // Unbilled / failed producer in D1 must not clobber fallback
+        { producer: 'halacha', attempts: 5, billedCalls: 0, billedNanos: 0 },
+      ],
+      fallbackByMark: {
+        rabbi: { costUsd: 0.02, pricedCalls: 20 },
+        halacha: { costUsd: 0.05, pricedCalls: 10 },
+      },
+      fallbackByEnrichment: {
+        'pesukim.synthesis': { costUsd: 0.05, pricedCalls: 10 },
+        'tidbit.essay': { costUsd: 0.3, pricedCalls: 10 },
+      },
+      marks: [
+        { id: 'rabbi', count: 100 },
+        { id: 'halacha', count: 100 },
+      ],
+      enrichments: [
+        { id: 'pesukim.synthesis', count: 100 },
+        { id: 'tidbit.essay', count: 50 },
+      ],
+    });
+    expect(byEnrichment['pesukim.synthesis']).toEqual({ costUsd: 0.2, pricedCalls: 10 });
+    expect(byEnrichment['tidbit.essay']).toEqual({ costUsd: 0.3, pricedCalls: 10 });
+    expect(byMark.rabbi).toEqual({ costUsd: 0.1, pricedCalls: 20 });
+    expect(byMark.halacha).toEqual({ costUsd: 0.05, pricedCalls: 10 });
   });
 });
