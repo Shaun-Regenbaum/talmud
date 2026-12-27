@@ -744,17 +744,44 @@ body {
 }
 
 /* word lens: rare words get a quiet dotted underline; a tap opens the card.
-   The card is a light card like the passage note beside the text: the page has
-   one light theme, and a dark panel on it read as a different app. */
+   Softer tint and slightly deeper offset keep the underline from colliding
+   with niqqud vowels. */
 .rw {
   cursor: pointer;
   text-decoration: underline dotted;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-decoration-thickness: 1.25px;
+  text-underline-offset: 6px;
 }
 .rw:hover {
   text-decoration-style: solid;
+  text-decoration-color: var(--accent);
+}
+.chapter-tidbit-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fg);
+  line-height: 1.35;
+}
+.ui-drawer[dir="rtl"] .chapter-tidbit-title {
+  font-family: var(--font-hebrew);
+}
+.chapter-tidbit-flavor {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.chapter-passages {
+  display: grid;
+  gap: 6px;
 }
 .lens-card {
   position: fixed;
@@ -866,7 +893,13 @@ body {
 }
 .rw-n {
   text-decoration-style: solid;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 62%, transparent);
+}
+.app.hide-rare-words .rw,
+.app.hide-rare-words .rw-n {
+  text-decoration: none;
+  cursor: text;
 }
 .lens-card {
   max-height: 70vh;
