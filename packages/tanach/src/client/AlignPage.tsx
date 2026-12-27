@@ -1,10 +1,11 @@
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
 import { Button } from '@corpus/ui/Button';
 import { LangToggle } from '@corpus/ui/LangToggle';
 import { PageNavigation } from '@corpus/ui/PageNavigation';
 import { Select } from '@corpus/ui/Select';
 import { ChoiceCard, FilterChip, Input, SectionHeading, StatusMessage } from '@corpus/ui/Study';
-import { t } from './i18n';
+import { t, UI_LANGS } from './i18n';
 /**
  * Alignment workbench (tanach) — the chapter's verse SPINE on the left, every
  * cached producer piece on the right, aligned to the verses it anchors to.
@@ -25,7 +26,7 @@ import { createResource } from '@corpus/ui/resource';
 import type { RouteSectionProps } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js';
-import { BOOKS, isBook, SECTIONS } from '../lib/books.ts';
+import { BOOKS, bookTitle, isBook, SECTION_LABELS, SECTIONS } from '../lib/books.ts';
 import { alignHref } from '../lib/routes.ts';
 import { anchorLabel, versesOf } from './align.ts';
 import { goTo } from './navigate.ts';
@@ -74,7 +75,7 @@ export function AlignPage(props: Partial<RouteSectionProps> = {}): JSX.Element {
     const b = params.get('book');
     return b && isBook(b) ? b : 'Genesis';
   })();
-  const [uiLang, setUiLang] = createSignal<'en' | 'he'>(params.get('lang') === 'he' ? 'he' : 'en');
+  const [uiLang, setUiLang] = createSignal<ContentLang>(parseLang(params.get('lang')));
   const label = (key: Parameters<typeof t>[0]) => t(key, uiLang());
   const [book, setBook] = createSignal(initialBook);
   const [chapter, setChapter] = createSignal(Math.max(1, Number(params.get('chapter')) || 1));
@@ -94,7 +95,7 @@ export function AlignPage(props: Partial<RouteSectionProps> = {}): JSX.Element {
     });
 
   // Writes land on the next flush, so callers pass the values they just set.
-  const syncUrl = (next: { lang?: 'en' | 'he'; book?: string; chapter?: number } = {}) => {
+  const syncUrl = (next: { lang?: ContentLang; book?: string; chapter?: number } = {}) => {
     const to = alignHref(next.book ?? book(), next.chapter ?? chapter(), next.lang ?? uiLang());
     goTo(to, { replace: true, scroll: false });
   };
@@ -114,10 +115,14 @@ export function AlignPage(props: Partial<RouteSectionProps> = {}): JSX.Element {
       .then((res) => (res.ok ? (res.json() as Promise<ChapterResp>) : null))
       .catch(() => null),
   );
-  const [runs, { refetch: retryRuns }] = createResource(ref, (r) =>
-    fetch(`/api/chapter-runs/${encodeURIComponent(r.b)}/${r.c}`)
-      .then((res) => (res.ok ? (res.json() as Promise<ChapterRuns>) : null))
-      .catch(() => null),
+  const [runs, { refetch: retryRuns }] = createResource(
+    () => ({ b: book(), c: chapter(), lang: uiLang() }),
+    (r) => {
+      const qs = r.lang === 'fr' || r.lang === 'es' ? `?lang=${r.lang}` : '';
+      return fetch(`/api/chapter-runs/${encodeURIComponent(r.b)}/${r.c}${qs}`)
+        .then((res) => (res.ok ? (res.json() as Promise<ChapterRuns>) : null))
+        .catch(() => null);
+    },
   );
 
   const verses = () => chap()?.verses ?? [];
@@ -151,7 +156,7 @@ export function AlignPage(props: Partial<RouteSectionProps> = {}): JSX.Element {
   const [tree] = createResource(
     () => {
       const p = picked();
-      return p ? { ...p, b: book(), c: chapter(), lang: lang() === 'he' ? 'he' : 'en' } : null;
+      return p ? { ...p, b: book(), c: chapter(), lang: uiLang() } : null;
     },
     async (k): Promise<RunTree | null> => {
       const qs = new URLSearchParams({ lang: k.lang });
@@ -178,9 +183,9 @@ export function AlignPage(props: Partial<RouteSectionProps> = {}): JSX.Element {
         >
           <For each={SECTIONS}>
             {(section) => (
-              <optgroup label={section}>
+              <optgroup label={SECTION_LABELS[section][uiLang()]}>
                 <For each={BOOKS.filter((b) => b.section === section)}>
-                  {(b) => <option value={b.name}>{b.name}</option>}
+                  {(b) => <option value={b.name}>{bookTitle(b.name, uiLang())}</option>}
                 </For>
               </optgroup>
             )}
@@ -206,6 +211,7 @@ export function AlignPage(props: Partial<RouteSectionProps> = {}): JSX.Element {
         </PageNavigation>
         <LangToggle
           lang={uiLang()}
+          languages={UI_LANGS}
           onChange={(value) => {
             setUiLang(value);
             syncUrl({ lang: value });

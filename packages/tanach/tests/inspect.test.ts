@@ -145,6 +145,27 @@ describe('chapterRuns', () => {
     expect(res.runs.find((r) => r.id === 'note')?.instance).toBe('1-10');
     expect(res.runs.find((r) => r.id === 'overview')?.cached).toBe(true);
   });
+
+  it('isolates French and Spanish cache entries from English and strips suffixes for run-tree lookup', async () => {
+    const store = {
+      'events:v2:Genesis:1': envelope({ elapsed_ms: 100 }),
+      'events:v2:Genesis:1:fr': envelope({ elapsed_ms: 200 }),
+      'note:v1:Genesis:1:1-5': envelope({ elapsed_ms: 300 }),
+      'note:v1:Genesis:1:1-5:fr': envelope({ elapsed_ms: 400 }),
+      'note:v1:Genesis:1:1-5:es': envelope({ elapsed_ms: 500 }),
+    };
+    const en = await chapterRuns(fakeCache(store), 'Genesis', '1', 'en');
+    expect(en.runs.filter((r) => r.id === 'note').map((r) => r.instanceRaw)).toEqual(['1-5']);
+    expect(en.runs.find((r) => r.id === 'events')?.coldMs).toBe(100);
+
+    const fr = await chapterRuns(fakeCache(store), 'Genesis', '1', 'fr');
+    expect(fr.runs.filter((r) => r.id === 'note').map((r) => r.instanceRaw)).toEqual(['1-5']);
+    expect(fr.runs.find((r) => r.id === 'note')?.coldMs).toBe(400);
+    expect(fr.runs.find((r) => r.id === 'events')?.coldMs).toBe(200);
+
+    const tree = await chapterRunTree(fakeCache(store), 'Genesis', '1', 'note', '1-5', 'fr');
+    expect(tree?.nodes.note.cold_ms).toBe(400);
+  });
 });
 
 describe('tanachProducerDefs — the run-tree IS derived from the registry', () => {

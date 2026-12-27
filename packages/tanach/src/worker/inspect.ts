@@ -24,6 +24,7 @@
  * Pure over a minimal KV surface so it unit-tests without a Worker.
  */
 
+import { langKeySeg, parseLang } from '@corpus/core/cache/lang';
 import type { CostStamp } from '@corpus/core/model/provenance';
 import type { StoredArtifact } from '@corpus/core/store/envelope';
 import { authorityOf } from '@corpus/core/store/envelope';
@@ -31,7 +32,7 @@ import { buildRunTree, isExpandable, type RunTelemetry } from '@corpus/core/tele
 import type { RunTree } from '@corpus/core/telemetry/types';
 import { hasArchaeology } from '../lib/archaeology.ts';
 import { TANACH_PRODUCERS, tanachProducerDefs } from './producers/defs.ts';
-import { isStoredArtifact } from './run-ports.ts';
+import { isStoredArtifact, storageLang } from './run-ports.ts';
 
 export interface RunRow {
   /** Producer id. */
@@ -188,24 +189,33 @@ export async function chapterRuns(
   cache: RunsCache,
   book: string,
   chapter: string,
+  lang = 'en',
 ): Promise<ChapterRuns> {
   const defs = tanachProducerDefs();
   const expandableOf = (id: string) => isExpandable(defs, id);
+  const targetSuffix = langKeySeg(storageLang(parseLang(lang)));
 
   const rows: RunRow[] = [];
   for (const id of INSPECTED_IDS) {
     if (id === 'archaeology' && !hasArchaeology(book, Number(chapter))) continue;
     const shape = KEY_SHAPES[id];
+    const suffix = id === 'geography' ? '' : targetSuffix;
     const base = { id, label: labelOf(id), expandable: expandableOf(id) };
     if (shape.kind === 'chapter') {
-      const raw = await cache.get(shape.key(book, chapter));
+      const raw = await cache.get(shape.key(book, chapter) + suffix);
       rows.push({ ...base, instance: null, instanceRaw: null, ...telemetryOf(raw) });
     } else {
       const prefix = shape.prefix(book, chapter);
       const { keys } = await cache.list({ prefix });
+      const matching = keys.filter((k) => {
+        const tail = k.name.slice(prefix.length);
+        if (suffix) return tail.endsWith(suffix);
+        return !tail.endsWith(':fr') && !tail.endsWith(':es');
+      });
       const found = await Promise.all(
-        keys.map(async (k): Promise<RunRow> => {
-          const tail = k.name.slice(prefix.length);
+        matching.map(async (k): Promise<RunRow> => {
+          const fullTail = k.name.slice(prefix.length);
+          const tail = suffix ? fullTail.slice(0, -suffix.length) : fullTail;
           const raw = await cache.get(k.name);
           return {
             ...base,
@@ -257,10 +267,12 @@ export async function chapterRunTree(
   const defs = tanachProducerDefs();
 
   const telemetry: Record<string, RunTelemetry> = {};
+  const parsedLang = parseLang(lang);
+  const suffix = id === 'geography' ? '' : langKeySeg(storageLang(parsedLang));
   const key =
-    shape.kind === 'chapter'
+    (shape.kind === 'chapter'
       ? shape.key(book, chapter)
-      : shape.key(book, chapter, instanceRaw ?? '');
+      : shape.key(book, chapter, instanceRaw ?? '')) + suffix;
   telemetry[id] = treeTelemetryOf(await cache.get(key));
   // Source inputs are fetched/assembled on demand — show them as available.
   for (const s of sourceIdsOf(defs)) telemetry[s] = { cached: true };

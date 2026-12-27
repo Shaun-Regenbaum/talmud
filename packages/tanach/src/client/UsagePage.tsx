@@ -12,7 +12,7 @@ export default function UsagePage(props: Partial<RouteSectionProps>) {
   // The dashboard is the Talmud app's page: it moves between its tabs
   // (/usage/cost) through that app's goTo, which has to drive this router.
   setDashboardNavigator(useNavigate());
-  const readerLang = () => (lang() === 'he' ? 'he' : 'en');
+  const readerLang = () => lang();
   const talmudHost = location.hostname.startsWith('staging.') ? 'staging.talmud.dev' : 'talmud.dev';
   return (
     <DashboardRequest

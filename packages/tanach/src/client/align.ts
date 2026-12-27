@@ -9,6 +9,9 @@
  * the instance shape the registry's key already encodes.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
+import { t } from './i18n';
+
 /** The fields of a chapter-runs row the alignment view needs to place a piece. */
 export interface AlignAnchor {
   instanceRaw: string | null;
@@ -30,9 +33,9 @@ export function versesOf(r: AlignAnchor, totalVerses: number): number[] {
 }
 
 /** A short human label for a piece's anchor (whole chapter / verses a-b / verse n). */
-export function anchorLabel(r: AlignAnchor, lang: 'en' | 'he' = 'en'): string {
-  if (r.instanceRaw == null) return lang === 'he' ? 'כל הפרק' : 'whole chapter';
+export function anchorLabel(r: AlignAnchor, lang: ContentLang = 'en'): string {
+  if (r.instanceRaw == null) return t('wholeChapter', lang);
   return /^\d+-\d+$/.test(r.instanceRaw)
-    ? `${lang === 'he' ? 'פסוקים' : 'verses'} ${r.instanceRaw}`
-    : `${lang === 'he' ? 'פסוק' : 'verse'} ${r.instanceRaw}`;
+    ? `${t('versesLower', lang)} ${r.instanceRaw}`
+    : `${t('verseLower', lang)} ${r.instanceRaw}`;
 }

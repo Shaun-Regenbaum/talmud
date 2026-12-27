@@ -66,7 +66,7 @@ export interface GeoMapProps {
   points: GeoPoint[];
   routes?: GeoRoute[];
   regions?: GeoRegion[];
-  lang?: 'en' | 'he';
+  lang?: 'en' | 'he' | 'fr' | 'es';
   /** Target pixel height; width follows the projection's aspect. */
   height?: number;
   /** Initial layer visibility (merged over the defaults). */

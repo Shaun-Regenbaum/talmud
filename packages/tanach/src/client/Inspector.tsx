@@ -1,4 +1,6 @@
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { SectionHeading, StatusMessage } from '@corpus/ui/Study';
+import { bookTitle } from '../lib/books.ts';
 import { t } from './i18n';
 /**
  * Chapter inspector — the build-provenance surfaces for the open chapter, the
@@ -49,13 +51,14 @@ interface Picked {
 export function Inspector(props: {
   book: string;
   chapter: number;
-  lang?: 'en' | 'he';
+  lang?: ContentLang;
   onClose: () => void;
 }): JSX.Element {
   const [runs, { refetch }] = createResource(
-    () => ({ book: props.book, chapter: props.chapter }),
+    () => ({ book: props.book, chapter: props.chapter, lang: props.lang ?? 'en' }),
     async (k) => {
-      const res = await fetch(`/api/chapter-runs/${encodeURIComponent(k.book)}/${k.chapter}`);
+      const qs = k.lang === 'fr' || k.lang === 'es' ? `?lang=${k.lang}` : '';
+      const res = await fetch(`/api/chapter-runs/${encodeURIComponent(k.book)}/${k.chapter}${qs}`);
       return res.ok ? ((await res.json()) as ChapterRuns) : null;
     },
   );
@@ -114,7 +117,7 @@ export function Inspector(props: {
 
   return (
     <Drawer
-      title={`${props.book} ${props.chapter}`}
+      title={`${bookTitle(props.book, props.lang ?? 'en')} ${props.chapter}`}
       label={t('inspect', props.lang ?? 'en')}
       dir={props.lang === 'he' ? 'rtl' : 'ltr'}
       onClose={props.onClose}

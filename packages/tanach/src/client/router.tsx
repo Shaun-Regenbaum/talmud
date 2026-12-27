@@ -1,6 +1,8 @@
+import { type ContentLang, isContentLang } from '@corpus/core/cache/lang';
 import { startStudy } from '@corpus/ui/studyMetrics';
 import { createRouter, type RouteSectionProps, useNavigate } from '@solidjs/router';
 import { createEffect, lazy, onSettled, Show, untrack } from 'solid-js';
+import { detectBrowserLang } from '../lib/browserLang';
 import { bookFromSlug, chapterHref } from '../lib/routes';
 import { AlignPage } from './AlignPage.tsx';
 import { App } from './App.tsx';
@@ -32,8 +34,19 @@ function ChapterRoute(props: RouteSectionProps) {
  * /tutorial while the coach walks around the chapter.
  */
 function TutorialRoute(props: RouteSectionProps) {
-  const lang = () =>
-    new URLSearchParams(props.location.search).get('lang') === 'he' ? 'he' : 'en';
+  const lang = (): ContentLang => {
+    const raw = new URLSearchParams(props.location.search).get('lang');
+    if (isContentLang(raw)) return raw;
+    try {
+      const stored = window.localStorage.getItem('tanach:lang');
+      if (isContentLang(stored)) return stored;
+    } catch {
+      /* ignore */
+    }
+    const nav = window.navigator;
+    const list = nav.languages?.length ? nav.languages : [nav.language];
+    return detectBrowserLang(list) ?? 'en';
+  };
   // One visit to the tour is counted. The taps made on it are not.
   onSettled(() => {
     startStudy('tutorial')('opened');

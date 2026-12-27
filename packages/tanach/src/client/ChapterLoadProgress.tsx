@@ -6,13 +6,14 @@
  * render + auto-show/hide behaviour live in the shared component.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { LoadProgress } from '@corpus/ui/LoadProgress';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import { chapterLoadEntries } from './chapterLoad.ts';
 import { t } from './i18n.ts';
 
-export function ChapterLoadProgress(props: { lang: 'en' | 'he' }): JSX.Element {
+export function ChapterLoadProgress(props: { lang: ContentLang }): JSX.Element {
   const cohort = createMemo(() => {
     const all = chapterLoadEntries();
     const done = all.filter((e) => e.state === 'ok' || e.state === 'error').length;

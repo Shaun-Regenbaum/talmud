@@ -1,3 +1,4 @@
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import { releaseResponse, type StagingEnv, withStaging } from '@corpus/core/cache/staging';
 import { securityHeaders } from '@corpus/core/http/security-headers';
 import { apiRequestBridge, mcpCallLog, serveCodeModeMcp } from '@corpus/core/mcp/code-mode';
@@ -47,6 +48,7 @@ import {
 } from '../lib/parsha.ts';
 import { chapterHref, legacyPath } from '../lib/routes.ts';
 import { lookupPlace } from './gazetteer.ts';
+import { aliasRedirect } from './host-redirect.ts';
 import { chapterRuns, chapterRunTree } from './inspect.ts';
 import { TANACH_OPENAPI } from './mcp-openapi.ts';
 import { currentParsha } from './parsha-calendar.ts';
@@ -114,24 +116,15 @@ app.get('/api/billing', async (c) => {
 
 /** The public name. Every other hostname on this worker is an alias for it. */
 const CANONICAL_HOST = 'tanach.dev';
-/** Aliases that redirect to CANONICAL_HOST. www.tanach.dev is deliberately
- *  absent — it is served as-is, same as it was before. */
-const LEGACY_HOSTS = new Set(['tanach.shaunregenbaum.com']);
 
 /**
- * Send browsers on a legacy hostname to the canonical one, path and query
- * intact, so the app has a single public name. The machine surfaces are
- * exempt and keep answering on every hostname: /api/* has callers (the Talmud
- * app links here) and /mcp is POST-based (a redirect asks the client to
- * re-issue the POST, which not every MCP client does). Redirecting them would
- * break live clients to buy nothing.
+ * Send browsers on a legacy or language alias hostname to the canonical one,
+ * path and query intact. Machine surfaces (/api/*, /mcp) are exempt.
  */
 app.use('*', async (c, next) => {
-  const url = new URL(c.req.url);
-  if (!LEGACY_HOSTS.has(url.hostname)) return next();
-  if (url.pathname === '/mcp' || url.pathname.startsWith('/api/')) return next();
-  url.hostname = CANONICAL_HOST;
-  return c.redirect(url.toString(), 301);
+  const target = aliasRedirect(c.req.url, c.req.method, CANONICAL_HOST);
+  if (target) return c.redirect(target, 301);
+  return next();
 });
 
 // Handle counts before general request logging so this route never creates a caller hash.
@@ -359,10 +352,11 @@ app.get('/api/events/:book/:chapter', async (c) => {
   if (!/^\d+$/.test(chapter)) return c.json({ error: `Bad chapter: ${chapter}` }, 400);
 
   const ref = `${book} ${chapter}`;
+  const lang = parseLang(c.req.query('lang'));
   const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref };
   let artifact: StoredArtifact;
   try {
-    artifact = await runTanachEvents(rc, book, chapter);
+    artifact = await runTanachEvents(rc, book, chapter, lang);
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -386,10 +380,11 @@ app.get('/api/overview/:book/:chapter', async (c) => {
   if (!/^\d+$/.test(chapter)) return c.json({ error: `Bad chapter: ${chapter}` }, 400);
 
   const ref = `${book} ${chapter}`;
+  const lang = parseLang(c.req.query('lang'));
   const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref };
   let artifact: StoredArtifact;
   try {
-    artifact = await runTanachEnrichment(rc, 'overview', book, chapter, { id: 'perek' });
+    artifact = await runTanachEnrichment(rc, 'overview', book, chapter, { id: 'perek' }, lang);
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -460,10 +455,11 @@ app.get('/api/tidbit/:book/:chapter', async (c) => {
   if (!/^\d+$/.test(chapter)) return c.json({ error: `Bad chapter: ${chapter}` }, 400);
 
   const ref = `${book} ${chapter}`;
+  const lang = parseLang(c.req.query('lang'));
   const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref };
   let artifact: StoredArtifact;
   try {
-    artifact = await runTanachEnrichment(rc, 'tidbit', book, chapter, { id: 'perek' });
+    artifact = await runTanachEnrichment(rc, 'tidbit', book, chapter, { id: 'perek' }, lang);
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -506,11 +502,12 @@ app.get('/api/archaeology/:book/:chapter', async (c) => {
     return c.json({ error: 'No cataloged archaeological finds for this chapter' }, 404);
   }
 
+  const lang = parseLang(c.req.query('lang'));
   const ref = `${book} ${chapter}`;
   const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref };
   let artifact: StoredArtifact;
   try {
-    artifact = await runTanachEnrichment(rc, 'archaeology', book, chapter, { id: 'perek' });
+    artifact = await runTanachEnrichment(rc, 'archaeology', book, chapter, { id: 'perek' }, lang);
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -566,14 +563,22 @@ app.get('/api/parsha-study', async (c) => {
   }
   if (!parsha) return c.json({ error: 'No addressable parsha' }, 502);
 
+  const lang = parseLang(c.req.query('lang'));
   const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref: parsha.ref };
   let artifact: StoredArtifact;
   try {
-    artifact = await runTanachEnrichment(rc, 'parsha-overview', parsha.book, parsha.ref, {
-      id: parsha.ref,
-      parshaName: parsha.name,
-      parshaRef: parsha.ref,
-    });
+    artifact = await runTanachEnrichment(
+      rc,
+      'parsha-overview',
+      parsha.book,
+      parsha.ref,
+      {
+        id: parsha.ref,
+        parshaName: parsha.name,
+        parshaRef: parsha.ref,
+      },
+      lang,
+    );
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -645,6 +650,7 @@ app.get('/api/parsha-study', async (c) => {
 async function resolveParshaSection(
   c: Context<{ Bindings: Env }>,
   rawSection: string,
+  lang: ContentLang,
 ): Promise<
   | {
       parsha: WeeklyParsha;
@@ -667,11 +673,18 @@ async function resolveParshaSection(
   const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref: parsha.ref };
   let overview: StoredArtifact;
   try {
-    overview = await runTanachEnrichment(rc, 'parsha-overview', parsha.book, parsha.ref, {
-      id: parsha.ref,
-      parshaName: parsha.name,
-      parshaRef: parsha.ref,
-    });
+    overview = await runTanachEnrichment(
+      rc,
+      'parsha-overview',
+      parsha.book,
+      parsha.ref,
+      {
+        id: parsha.ref,
+        parshaName: parsha.name,
+        parshaRef: parsha.ref,
+      },
+      lang,
+    );
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -685,18 +698,26 @@ async function resolveParshaSection(
 // One selected flow unit -> an in-depth bilingual close reading (the
 // click-a-move surface), with the terms pool for hover hints.
 app.get('/api/parsha-section/:section', async (c) => {
-  const resolved = await resolveParshaSection(c, c.req.param('section'));
+  const lang = parseLang(c.req.query('lang'));
+  const resolved = await resolveParshaSection(c, c.req.param('section'), lang);
   if (resolved instanceof Response) return resolved;
   const { parsha, rc, sectionIndex, section } = resolved;
 
   let study: StoredArtifact;
   try {
-    study = await runTanachEnrichment(rc, 'parsha-section', parsha.book, parsha.ref, {
-      id: `${parsha.ref}#${sectionIndex}`,
-      parshaName: parsha.name,
-      parshaRef: parsha.ref,
-      ...section,
-    });
+    study = await runTanachEnrichment(
+      rc,
+      'parsha-section',
+      parsha.book,
+      parsha.ref,
+      {
+        id: `${parsha.ref}#${sectionIndex}`,
+        parshaName: parsha.name,
+        parshaRef: parsha.ref,
+        ...section,
+      },
+      lang,
+    );
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -713,18 +734,26 @@ app.get('/api/parsha-section/:section', async (c) => {
 // The section index resolves through the cached overview, so clients cannot
 // float an unanchored passage into the thread producer.
 app.get('/api/parsha-thread/:section', async (c) => {
-  const resolved = await resolveParshaSection(c, c.req.param('section'));
+  const lang = parseLang(c.req.query('lang'));
+  const resolved = await resolveParshaSection(c, c.req.param('section'), lang);
   if (resolved instanceof Response) return resolved;
   const { parsha, rc, sectionIndex, section } = resolved;
 
   let thread: StoredArtifact;
   try {
-    thread = await runTanachEnrichment(rc, 'parsha-thread', parsha.book, parsha.ref, {
-      id: `${parsha.ref}#${sectionIndex}`,
-      parshaName: parsha.name,
-      parshaRef: parsha.ref,
-      ...section,
-    });
+    thread = await runTanachEnrichment(
+      rc,
+      'parsha-thread',
+      parsha.book,
+      parsha.ref,
+      {
+        id: `${parsha.ref}#${sectionIndex}`,
+        parshaName: parsha.name,
+        parshaRef: parsha.ref,
+        ...section,
+      },
+      lang,
+    );
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -752,15 +781,23 @@ app.get('/api/note/:book/:chapter/:start', async (c) => {
   if (!/^\d+$/.test(chapter) || !start) return c.json({ error: 'Bad chapter/verse' }, 400);
 
   const ref = end > start ? `${book} ${chapter}:${start}-${end}` : `${book} ${chapter}:${start}`;
+  const lang = parseLang(c.req.query('lang'));
   const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref };
   let artifact: StoredArtifact;
   try {
-    artifact = await runTanachEnrichment(rc, 'note', book, chapter, {
-      id: `${start}-${end}`,
-      start,
-      end,
-      label,
-    });
+    artifact = await runTanachEnrichment(
+      rc,
+      'note',
+      book,
+      chapter,
+      {
+        id: `${start}-${end}`,
+        start,
+        end,
+        label,
+      },
+      lang,
+    );
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -789,18 +826,20 @@ app.get('/api/note/:book/:chapter/:start', async (c) => {
 app.get('/api/translate', async (c) => {
   const q = (c.req.query('q') ?? '').trim();
   const ctx = (c.req.query('ctx') ?? '').trim().slice(0, 400);
+  const lang = parseLang(c.req.query('lang'));
   if (!q) return c.json({ error: 'Missing q' }, 400);
   if (q.length > 120) return c.json({ error: 'Selection too long' }, 400);
 
   // Cache key ignores niqqud/cantillation so vocalized + bare forms share a hit.
+  // English keeps the original translate:v1:{norm} key byte-for-byte.
   const norm = q.replace(/[֑-ׇ]/g, '').replace(/\s+/g, ' ').trim();
-  const key = `translate:v1:${norm}`;
+  const key = lang === 'en' ? `translate:v1:${norm}` : `translate:v1:${lang}:${norm}`;
   const cached = await c.env.CACHE.get(key);
   if (cached !== null) return c.json({ q, translation: cached, cached: true });
 
   let result: Awaited<ReturnType<typeof translateHebrew>>;
   try {
-    result = await translateHebrew(c.env, q, ctx);
+    result = await translateHebrew(c.env, q, ctx, lang);
   } catch (e) {
     const ai = aiUnavailableResponse(c, e);
     if (ai) return ai;
@@ -863,15 +902,23 @@ app.get('/api/synthesis/:book/:chapter/:verse', async (c) => {
   if (!/^\d+$/.test(chapter) || !/^\d+$/.test(verse))
     return c.json({ error: 'Bad chapter/verse' }, 400);
 
+  const lang = parseLang(c.req.query('lang'));
   const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref: `${book} ${chapter}:${verse}` };
   let artifact: StoredArtifact;
   try {
     // RAW verse string throughout (legacy parity): '007' must reach the source
     // ref, the prompt, and the output key identically.
-    artifact = await runTanachEnrichment(rc, 'synthesis', book, chapter, {
-      id: verse,
-      verse,
-    });
+    artifact = await runTanachEnrichment(
+      rc,
+      'synthesis',
+      book,
+      chapter,
+      {
+        id: verse,
+        verse,
+      },
+      lang,
+    );
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -973,13 +1020,21 @@ app.get('/api/midrash-synthesis/:book/:chapter/:verse', async (c) => {
   if (!/^\d+$/.test(chapter) || !/^\d+$/.test(verse))
     return c.json({ error: 'Bad chapter/verse' }, 400);
 
+  const lang = parseLang(c.req.query('lang'));
   const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref: `${book} ${chapter}:${verse}` };
   let artifact: StoredArtifact;
   try {
-    artifact = await runTanachEnrichment(rc, 'midrash-synthesis', book, chapter, {
-      id: verse,
-      verse,
-    });
+    artifact = await runTanachEnrichment(
+      rc,
+      'midrash-synthesis',
+      book,
+      chapter,
+      {
+        id: verse,
+        verse,
+      },
+      lang,
+    );
   } catch (e) {
     return runErrorResponse(c, e);
   }
@@ -1003,6 +1058,7 @@ app.get('/api/source-question/:kind/:book/:chapter/:verse', async (c) => {
     !/^[1-9]\d*$/.test(verse)
   )
     return c.json({ error: 'Invalid source or verse' }, 400);
+  const lang = parseLang(c.req.query('lang'));
   try {
     const artifact = await runTanachEnrichment(
       { env: c.env, ctx: c.executionCtx, ref: `${book} ${chapter}:${verse}` },
@@ -1010,6 +1066,7 @@ app.get('/api/source-question/:kind/:book/:chapter/:verse', async (c) => {
       book,
       chapter,
       { id: verse, verse },
+      lang,
     );
     const parsed = artifact.parsed as { en?: string; he?: string } | null;
     if (
@@ -1074,7 +1131,8 @@ app.get('/api/chapter-runs/:book/:chapter', async (c) => {
   const chapter = c.req.param('chapter');
   if (!isBook(book)) return c.json({ error: `Unknown book: ${book}` }, 400);
   if (!/^\d+$/.test(chapter)) return c.json({ error: `Bad chapter: ${chapter}` }, 400);
-  return c.json(await chapterRuns(c.env.CACHE, book, chapter));
+  const lang = parseLang(c.req.query('lang'));
+  return c.json(await chapterRuns(c.env.CACHE, book, chapter, lang));
 });
 
 // GET /api/run-tree/:book/:chapter/:id[?inst=…&lang=…] — the build PROVENANCE of
@@ -1090,7 +1148,7 @@ app.get('/api/run-tree/:book/:chapter/:id', async (c) => {
   if (!isBook(book)) return c.json({ error: `Unknown book: ${book}` }, 400);
   if (!/^\d+$/.test(chapter)) return c.json({ error: `Bad chapter: ${chapter}` }, 400);
   const inst = c.req.query('inst') ?? null;
-  const lang = c.req.query('lang') === 'he' ? 'he' : 'en';
+  const lang = parseLang(c.req.query('lang'));
   const tree = await chapterRunTree(c.env.CACHE, book, chapter, id, inst, lang);
   if (!tree) return c.json({ error: `Unknown producer: ${id}` }, 404);
   return c.json(tree);

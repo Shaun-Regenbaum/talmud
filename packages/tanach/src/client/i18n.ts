@@ -1,4 +1,11 @@
+import { CONTENT_LANGS, type ContentLang } from '@corpus/core/cache/lang';
 import type { RootFact } from '../lib/wordLens';
+import { ES } from './i18n-es';
+import { FR } from './i18n-fr';
+
+/** The buttons the language switch shows, in order: the left-to-right languages
+ *  first (EN, FR, ES), then Hebrew, the only right-to-left one. */
+export const UI_LANGS: readonly ContentLang[] = [...CONTENT_LANGS.filter((l) => l !== 'he'), 'he'];
 
 const messages = {
   changelog: { en: 'Changelog', he: 'יומן שינויים' },
@@ -40,14 +47,34 @@ const messages = {
   loadingNote: { en: 'Reading the section\u2026', he: 'קורא את הקטע…' },
 
   loading: { en: 'Loading\u2026', he: 'טוען…' },
+  loadingCommentaries: { en: 'Loading commentaries\u2026', he: 'טוען פירושים…' },
   retry: { en: 'Try again', he: 'ניסיון נוסף' },
   unavailable: { en: 'Could not load this content.', he: 'לא ניתן לטעון את התוכן.' },
+  aiPaused: { en: 'AI paused', he: 'ה־AI מושהה' },
+  aiPausedShort: { en: 'AI generation is paused right now.', he: 'יצירת תוכן מושבתת כרגע.' },
+  sponsorMessage: {
+    en: 'This is a self-funded project (about $300/week of AI). If you would like to help keep its AI features running, get in touch.',
+    he: 'זה פרויקט במימון עצמי (כ-300 דולר לשבוע ל-AI). אם תרצו לעזור להמשיך להפעיל את תכונות ה-AI, צרו קשר.',
+  },
+  sponsorCta: { en: 'Sponsor / get in touch', he: 'לתמיכה / ליצירת קשר' },
+  pillErrorPaused: {
+    en: "AI generation is paused right now, so the {what} for this chapter isn't available yet. Chapters that were already generated still work.",
+    he: 'יצירת התוכן ב־AI מושהה כרגע, ולכן {what} לפרק הזה אינם זמינים עדיין. פרקים שכבר נוצרו ממשיכים לעבוד.',
+  },
+  pillErrorRetry: {
+    en: "Couldn't load the {what} — try reopening.",
+    he: 'לא ניתן לטעון את {what} — נסו לפתוח מחדש.',
+  },
+  parshaOverviewName: { en: 'parsha overview', he: 'סקירת הפרשה' },
   emptyCache: { en: 'Nothing saved for this chapter yet.', he: 'עדיין לא נשמר תוכן לפרק הזה.' },
   emptyPiece: { en: 'Nothing saved for this item yet.', he: 'עדיין לא נשמר תוכן לפריט הזה.' },
   readingCache: { en: 'Loading saved content\u2026', he: 'טוען תוכן שמור…' },
   all: { en: 'All', he: 'הכול' },
+  wholeChapter: { en: 'whole chapter', he: 'כל הפרק' },
   verse: { en: 'Verse', he: 'פסוק' },
   verses: { en: 'Verses', he: 'פסוקים' },
+  verseLower: { en: 'verse', he: 'פסוק' },
+  versesLower: { en: 'verses', he: 'פסוקים' },
   saved: { en: 'Saved items', he: 'פריטים שמורים' },
   items: { en: 'Items', he: 'פריטים' },
   locate: {
@@ -66,6 +93,32 @@ const messages = {
   loadingParsha: { en: 'Loading the portion overview\u2026', he: 'טוען את סקירת הפרשה…' },
   loadingMap: { en: 'Loading places\u2026', he: 'טוען מקומות…' },
   noPlaces: { en: 'No mapped places in this chapter.', he: 'אין מקומות ממופים בפרק הזה.' },
+  parshaMoveByMove: { en: 'The parsha, move by move', he: 'מהלך הפרשה' },
+  parshaMoves: { en: 'moves', he: 'יחידות' },
+  parshaReadingClosely: { en: 'Reading the passage closely…', he: 'קורא את הקטע מקרוב…' },
+  parshaCannotRead: {
+    en: "Couldn't read this passage. Try again.",
+    he: 'לא הצלחנו לקרוא את הקטע. נסו שוב.',
+  },
+  parshaOpenInText: { en: 'Open in the text', he: 'פתח בטקסט' },
+  parshaBuildDvar: { en: 'Build a dvar Torah', he: 'בנה דבר תורה' },
+  parshaLandmarks: { en: 'Landmarks', he: 'ציוני דרך' },
+  parshaLandmarksDetail: { en: 'Find them quickly', he: 'מקומות שכדאי להכיר' },
+  parshaStudyThread: { en: 'study thread', he: 'מסלול לימוד' },
+  parshaBuildingThread: {
+    en: 'Connecting the passage, sources, and dvar Torah…',
+    he: 'מחבר את הפסוקים למקורות ולדבר תורה…',
+  },
+  parshaCannotBuildThread: {
+    en: "Couldn't build this study thread. Try again.",
+    he: 'לא הצלחנו לבנות את מסלול הלימוד. נסו שוב.',
+  },
+  parshaQuestion: { en: 'The question', he: 'השאלה' },
+  parshaDeeperIdea: { en: 'The deeper idea', he: 'העומק' },
+  parshaSources: { en: 'Sources that sharpen it', he: 'מקורות' },
+  parshaReadyDvar: { en: 'Ready-to-share dvar Torah', he: 'דבר תורה מוכן' },
+  parshaCopied: { en: 'Copied', he: 'הועתק' },
+  parshaCopyDvar: { en: 'Copy dvar Torah', he: 'העתק דבר תורה' },
   gemaraQuestion: {
     en: 'Why does the Gemara bring this verse?',
     he: 'מדוע הגמרא מביאה את הפסוק הזה?',
@@ -246,33 +299,38 @@ const messages = {
 /** Every key in the catalog. */
 export type MessageKey = keyof typeof messages;
 
-export function t(key: keyof typeof messages, lang: 'en' | 'he'): string {
+/** Every key in the catalog, for parity tests. */
+export const MESSAGE_KEYS = Object.keys(messages) as MessageKey[];
+
+export function t(key: MessageKey, lang: ContentLang): string {
+  if (lang === 'fr') return FR[key] ?? messages[key].en;
+  if (lang === 'es') return ES[key] ?? messages[key].en;
   return messages[key][lang];
 }
 
-export function checkedWordCount(count: number, lang: 'en' | 'he'): string {
+export function checkedWordCount(count: number, lang: ContentLang): string {
   if (count === 1) return t('lensOnce', lang);
   if (count === 2) return t('lensTwice', lang);
   return t('lensTimes', lang).replace('{n}', String(count));
 }
 
 /** The label over the card's line about the root: a variant is a form, a name is a kind. */
-export function rootFactLabel(kind: RootFact['kind'], lang: 'en' | 'he'): string {
+export function rootFactLabel(kind: RootFact['kind'], lang: ContentLang): string {
   if (kind === 'form') return t('lensFactForm', lang);
   if (kind === 'name') return t('lensFactKind', lang);
   return t('lensFactRoot', lang);
 }
 
 /** "twice in Tanach", "17 times in Tanach": the same words for a word's uses and for its root's. */
-export function usesInTanach(count: number, lang: 'en' | 'he'): string {
+export function usesInTanach(count: number, lang: ContentLang): string {
   return t('lensInTanach', lang).replace('{n}', checkedWordCount(count, lang));
 }
 
-export function morePlacesLabel(count: number, lang: 'en' | 'he'): string {
+export function morePlacesLabel(count: number, lang: ContentLang): string {
   return t('lensMorePlaces', lang).replace('{n}', String(count));
 }
 
-export function sourceCountLabel(count: number, lang: 'en' | 'he'): string {
+export function sourceCountLabel(count: number, lang: ContentLang): string {
   return count === 1
     ? t('lensSourcesOne', lang)
     : t('lensSources', lang).replace('{n}', String(count));
@@ -282,7 +340,7 @@ export function sourceCountLabel(count: number, lang: 'en' | 'he'): string {
 export function sourcesButtonName(
   part: 'note' | 'entry',
   count: number,
-  lang: 'en' | 'he',
+  lang: ContentLang,
 ): string {
   return t(part === 'note' ? 'lensSourcesForNote' : 'lensSourcesForEntry', lang).replace(
     '{n}',

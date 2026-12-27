@@ -16,6 +16,7 @@
  * cannot hold a line of text.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import type { JSX } from '@solidjs/web';
 import { For, onCleanup, Show } from 'solid-js';
 import { createHoverIntent, hoverHeld } from './hoverIntent';
@@ -38,12 +39,19 @@ export interface ReadingColumn {
   height: number;
 }
 
-export const PARSHA_KIND_LABEL: Record<ReadingKind, { en: string; he: string }> = {
-  narrative: { en: 'Narrative', he: 'סיפור' },
-  law: { en: 'Halachah', he: 'הלכה' },
-  discourse: { en: 'Discourse', he: 'נאום ורעיון' },
-  poetry: { en: 'Poetry', he: 'שירה' },
-  records: { en: 'Records', he: 'רשימות' },
+export const PARSHA_KIND_LABEL: Record<ReadingKind, Record<ContentLang, string>> = {
+  narrative: { en: 'Narrative', he: 'סיפור', fr: 'Récit', es: 'Relato' },
+  law: { en: 'Halachah', he: 'הלכה', fr: 'Halakha', es: 'Halajá' },
+  discourse: { en: 'Discourse', he: 'נאום ורעיון', fr: 'Discours', es: 'Discurso' },
+  poetry: { en: 'Poetry', he: 'שירה', fr: 'Poésie', es: 'Poesía' },
+  records: { en: 'Records', he: 'רשימות', fr: 'Listes', es: 'Registros' },
+};
+
+const ALIYAH_LABEL: Record<ContentLang, string> = {
+  en: 'Aliyah',
+  he: 'עלייה',
+  fr: 'Aliya',
+  es: 'Aliá',
 };
 
 /** Display order for the legend — the reading kinds as the Torah tends to run
@@ -55,7 +63,7 @@ export interface ReadingMapProps {
   column: ReadingColumn;
   height: number;
   formatDivision: (number: number) => string;
-  lang: 'en' | 'he';
+  lang: ContentLang;
   selected: number | null;
   onSelect: (index: number) => void;
   /** The move under the pointer or keyboard focus, or null when it leaves.
@@ -112,7 +120,7 @@ export function ReadingMap(props: ReadingMapProps): JSX.Element {
                         top: `${y(aliyah.offset)}px`,
                         height: `${Math.max(11, y(aliyah.verses) - 2)}px`,
                       }}
-                      title={`${props.lang === 'he' ? 'עלייה' : 'Aliyah'} ${aliyah.n} · ${shortRef(aliyah.ref)}`}
+                      title={`${ALIYAH_LABEL[props.lang]} ${aliyah.n} · ${shortRef(aliyah.ref)}`}
                     >
                       {props.formatDivision(aliyah.n)}
                     </i>
