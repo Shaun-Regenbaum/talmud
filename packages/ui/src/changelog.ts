@@ -20,6 +20,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-27',
+    title:
+      'Type any chapter on Tanach, cross book boundaries, and open the weekly parsha straight away',
+    body: 'On tanach.dev you can now type a chapter number directly into the top bar instead of clicking through one chapter at a time, and clicking Next at the end of a book moves to chapter 1 of the next book instead of showing an error. Visiting tanach.dev also redirects straight to this week’s parsha on the server, and chapter text is now cached so repeat visits load faster.',
+  },
+  {
     date: '2026-12-25',
     title: 'The columns of the daf no longer run over each other',
     body: 'Since the daf took its lines from the printed page, the Gemara on Berakhot 2a and other pages could start too low and run over Tosafot, most often in Firefox. The reader now checks for this before it shows a page. A page that cannot follow the printed lines uses the earlier layout.',
