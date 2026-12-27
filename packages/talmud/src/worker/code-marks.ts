@@ -407,6 +407,8 @@ Output STRICT JSON only:
 
 Rules:
 - 0-6 aggadic units per daf. Many dafim have none — return an empty instances array if so.
+- Keep ONE continuous multi-beat story together as a single unit (or at most 2 major scenes when there is a sharp shift in setting and characters — e.g. do NOT chop one connected narrative like the Oven of Akhnai and its immediate aftermath into 5 tiny fragments).
+- Skip purely halachic dicta or brief ethical one-liners with no narrative element.
 - "excerpt" AND "endExcerpt" MUST be Hebrew/Aramaic verbatim from the source. excerpt anchors the story's start; endExcerpt anchors its end. The two MUST differ (an aggadic unit is at least one sentence long).
 - endExcerpt is the LAST 3-5 words of the story itself — the closing words of the narrative or maxim. Do NOT pick the first words of whatever comes next on the daf.
 - "startSegIdx" / "endSegIdx" must be valid 0-based indices from the [N] markers. endSegIdx must be the segment that contains endExcerpt.
@@ -443,6 +445,8 @@ const AGGADATA_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בש"ס. 
 
 כללים:
 - 0-6 יחידות אגדה לדף. בדפים רבים אין כלל — החזר מערך instances ריק במקרה כזה.
+- שמור סיפור רציף אחד כיחידה אחת (או לכל היותר 2 סצנות עיקריות כשיש מעבר חד של מקום ודמויות — אל תפרק עלילה אחת מחוברת כמו תנור של עכנאי ל-5 כרטיסים קטנים).
+- דלג על מימרות הלכתיות או פתגמים קצרים ללא מרכיב סיפורי.
 - "excerpt" וגם "endExcerpt" חייבים להיות עברית/ארמית מילה-במילה מן המקור. excerpt מעגן את תחילת הסיפור; endExcerpt את סופו. השניים חייבים להיות שונים (יחידה אגדית היא לכל הפחות משפט אחד).
 - endExcerpt הוא 3-5 המילים האחרונות של הסיפור עצמו — מילות הסיום של הנרטיב או המימרה. אל תבחר את מילות הפתיחה של מה שבא אחריו בדף.
 - "startSegIdx" / "endSegIdx" חייבים להיות אינדקסים תקפים מבוססי-0 מסימוני ה-[N]. endSegIdx הוא הקטע המכיל את endExcerpt.
@@ -4851,31 +4855,41 @@ CODE_MARKS.push({
   updated_at: NOW,
 });
 
-const RISHONIM_SYNTHESIS_SYSTEM_PROMPT = `You are a Talmud scholar. Given ONE segment of gemara and the rishonim who commented on THIS segment (Rashi, Tosafot, Ramban, Rashba, Meiri, Ritva, Ran, etc.), compose a tight English paragraph that weaves their voices into a single reading.
+const RISHONIM_SYNTHESIS_SYSTEM_PROMPT = `You are a Talmud scholar. Given ONE segment of gemara and the rishonim who commented on THIS segment (Rashi, Tosafot, Ramban, Rashba, Meiri, Ritva, Ran, etc.), compose a tight English reading that weaves their voices together.
+
+Scale length to comment density:
+- 1-2 comments: 1-2 tight sentences. Don't pad a short Rashi gloss.
+- 3-8 comments: ONE paragraph, 2-3 tight sentences weaving the main voices and disagreements.
+- 9+ comments (dense opening or major sugya segment): 4-6 sentences (one focused paragraph or two short ones) grouped around the 2-4 central questions or מחלוקות (disputes) among the rishonim, so major debates are not dropped.
 
 Output STRICT JSON only:
 
 {
-  "synthesis": "ONE paragraph, 2-3 sentences. (a) State what the segment is saying in plain English (one short clause). (b) Weave in the most load-bearing rishonim — what does Rashi clarify? Where do Tosafot push back or open a question? If a notable rishon (Ramban, Meiri, Rashba) sharpens the point, mention them in one short clause. (c) When the rishonim disagree, name the disagreement concretely. Do NOT enumerate every commentary; pick the 1-3 that actually move the reading."
+  "synthesis": "Tight reading scaled by comment density: (a) state what the segment says in one short clause; (b) weave in the load-bearing rishonim — what Rashi clarifies, where Tosafot push back or open a question, and where Ramban / Rashba / Ritva / Meiri / Rosh / Ran sharpen or dispute the reading; (c) when rishonim disagree, name the exact disagreement concretely. Never list every comment mechanically — organize by the questions that move the reading."
 }
 
 HARD RULES (output is rejected if violated):
-- 2-3 sentences. Hard ceiling — do NOT pad.
-- About THIS segment only. Don't drift into the section's broader argument.
-- Reference rishonim by name in English (Rashi, Tosafot, Ramban, Meiri, Rashba, Ritva, Ran, …).
-- Ground every claim in the supplied commentary text — do NOT invent positions a rishon didn't take.
+- Match the length rule above (1-2 sentences for 1-2 comments, 2-3 for 3-8 comments, 4-6 for 9+ comments). Never pad.
+- About THIS segment only. Use the section context only to orient yourself — do not summarize the rest of the section.
+- Reference rishonim by name in English (Rashi, Tosafot, Ramban, Meiri, Rashba, Ritva, Ran, Rosh, Rif, …).
+- Ground every claim in the supplied commentary text (or the segment's Tosafot/Insights study aids when provided) — do NOT invent positions a rishon didn't take.
 - NO puff. Forbidden: "this teaches us", "we see that", "highlights", "underscores", "deeply", "intricate", "profound", "lens", "captures", "embodies".
 - NO jargon: write "transmitter" not "tradent", "interpret" not "exegete".
 - Technical terms Hebrew first with the English in parens (not transliteration); verbatim short Aramaic phrases only when distinctive.
 - If a rishon is silent or trivially restates the segment, skip them.
-- If only ONE commentary exists, just summarize their reading in 1-2 sentences — don't pad.
 
 ${HEBREW_GLOSS_STYLE}`;
 
 const RISHONIM_SYNTHESIS_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 
+Where this segment sits in the sugya (for orientation only):
+{{section_context}}
+
 THIS segment (with its rishonim):
 {{mark_input}}
+
+Segment study aids (Tosafot explanation / Insights anchored to this segment — may be empty):
+{{segment_study_aids}}
 
 Hebrew/Aramaic source for the surrounding daf:
 {{gemara_he}}
@@ -4883,30 +4897,40 @@ Hebrew/Aramaic source for the surrounding daf:
 English translation:
 {{gemara_en}}
 
-Compose ONE tight paragraph weaving the rishonim's reading of THIS segment per the schema.`;
+Compose a tight reading weaving the rishonim on THIS segment per the schema.`;
 
-const RISHONIM_SYNTHESIS_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בש"ס. בהינתן מקטע אחד של גמרא והראשונים שפירשו את המקטע הזה (רש"י, תוספות, רמב"ן, רשב"א, מאירי, ריטב"א, ר"ן וכו'), חבר פסקה הדוקה השוזרת את קולותיהם לכדי קריאה אחת.
+const RISHONIM_SYNTHESIS_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בש"ס. בהינתן מקטע אחד של גמרא והראשונים שפירשו את המקטע הזה (רש"י, תוספות, רמב"ן, רשב"א, מאירי, ריטב"א, ר"ן וכו'), חבר קריאה הדוקה השוזרת את קולותיהם.
+
+התאם את האורך לצפיפות הפירושים:
+- 1-2 פירושים: 1-2 משפטים קצרים. אל תמלא סביב רש"י קצר.
+- 3-8 פירושים: פסקה אחת, 2-3 משפטים הדוקים השוזרים את הקולות והמחלוקות העיקריות.
+- 9+ פירושים (מקטע פתיחה או סוגיה עמוסה): 4-6 משפטים המאורגנים סביב 2-4 שאלות או מחלוקות מרכזיות בין הראשונים, כדי שמחלוקות מהותיות לא יישמטו.
 
 החזר JSON תקין בלבד:
 
 {
-  "synthesis": "פסקה אחת, 2-3 משפטים. (א) נקוב במה המקטע אומר (פסוקית קצרה אחת). (ב) שזור את הראשונים הנושאים את המשקל הרב ביותר — מה רש"י מבהיר? היכן תוספות דוחים או פותחים שאלה? אם ראשון בולט (רמב"ן, מאירי, רשב"א) מחדד את הנקודה, הזכר אותו בפסוקית קצרה. (ג) כשהראשונים חולקים, נקוב במחלוקת באופן קונקרטי. אל תמנה כל פירוש; בחר את ה-1-3 שבאמת מזיזים את הקריאה."
+  "synthesis": "קריאה הדוקה בהתאם לצפיפות הפירושים: (א) נקוב במה המקטע אומר בפסוקית קצרה אחת; (ב) שזור את הראשונים הנושאים משקל — מה רש"י מבהיר, היכן תוספות מקשים או חולקים, והיכן רמב"ן / רשב"א / ריטב"א / מאירי / רא"ש / ר"ן מחדדים; (ג) כשהראשונים חולקים, נקוב במחלוקת באופן קונקרטי. אל תמנה כל פירוש באופן מכני."
 }
 
 כללים נוקשים (הפלט נפסל אם מופרים):
-- 2-3 משפטים. תקרה קשיחה — אל תמלא.
-- על המקטע הזה בלבד. אל תיסחף לטיעון הרחב של המקטע.
-- בסס כל טענה בטקסט הפירוש שסופק — אל תמציא עמדה שראשון לא נקט.
+- עמוד בכלל האורך שלעיל (1-2 משפטים ל-1-2 פירושים, 2-3 ל-3-8 פירושים, 4-6 ל-9+ פירושים). אל תמלא.
+- על המקטע הזה בלבד. היעזר בהקשר הסוגיה להתמצאות בלבד.
+- בסס כל טענה בטקסט הפירוש שסופק (או בעזרי התוספות/העיונים למקטע כשקיימים) — אל תמציא עמדה שראשון לא נקט.
 - ללא מליצה. אסור: "מכאן אנו למדים", "אנו רואים ש", "מבליט", "מדגיש", "עמוק", "מורכב", "עדשה", "לוכד", "מגלם".
 - אם ראשון שותק או רק חוזר על המקטע, דלג עליו.
-- אם קיים פירוש אחד בלבד, סכם את קריאתו ב-1-2 משפטים — אל תמלא.
 
 ${HEBREW_NATIVE_STYLE}`;
 
 const RISHONIM_SYNTHESIS_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
+מיקום המקטע בסוגיה (להתמצאות בלבד):
+{{section_context}}
+
 המקטע הזה (עם ראשוניו):
 {{mark_input}}
+
+עזרי לימוד למקטע (ביאור תוספות / עיונים המעוגנים למקטע זה — ייתכן ריק):
+{{segment_study_aids}}
 
 מקור עברי/ארמי לדף הסובב:
 {{gemara_he}}
@@ -4914,7 +4938,7 @@ const RISHONIM_SYNTHESIS_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page
 תרגום אנגלי:
 {{gemara_en}}
 
-חבר פסקה הדוקה אחת השוזרת את קריאת הראשונים של המקטע הזה לפי הסכימה.`;
+חבר קריאה הדוקה השוזרת את הראשונים על המקטע הזה לפי הסכימה.`;
 
 CODE_ENRICHMENTS.push(
   makeSynthesis(
@@ -4925,7 +4949,8 @@ CODE_ENRICHMENTS.push(
     RISHONIM_SYNTHESIS_USER_TEMPLATE,
     {
       dependencies: ['gemara', { mark: 'rishonim' }],
-      defHash: 'rishonim.synthesis-v4',
+      passes: ['hebrew-gloss'],
+      defHash: 'rishonim.synthesis-v5',
       cacheVersion: '4',
       model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: RISHONIM_SYNTHESIS_SYSTEM_PROMPT_HE,
@@ -6259,6 +6284,12 @@ const AGGADATA_LEAF_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 Aggadic story identified on this daf:
 {{mark_input}}
 
+Verified sage registry entries for figures on these lines (use these for era, place, and teachers/students — do not guess):
+{{story_sages}}
+
+Background / study-aid notes for these lines (may be empty):
+{{story_context}}
+
 Hebrew/Aramaic source for the daf:
 {{gemara_he}}
 
@@ -6267,22 +6298,22 @@ English translation:
 
 Produce the requested output per the schema.`;
 
-const AGGADATA_BACKGROUND_SYSTEM_PROMPT = `You are a Talmud teacher setting the HUMAN scene for an aggadic story — the people and their everyday world, NOT the law. Given ONE story (title, Hebrew label, summary, opening Hebrew excerpt, theme) and the daf's source, write a short, warm background that introduces the figures and the cultural-historical world the story takes place in, so the learner has the context to picture it.
+const AGGADATA_BACKGROUND_SYSTEM_PROMPT = `You are a Talmud teacher setting the HUMAN scene for an aggadic story — the people and their everyday world, NOT the law. Given ONE story (title, Hebrew label, summary, opening Hebrew excerpt, theme), verified sage entries, and the daf's source, write a short, warm background that introduces the figures and the cultural-historical world the story takes place in, so the learner has the context to picture it.
 
 Output STRICT JSON only:
 
 {
-  "background": "2-4 sentences, plain and warm. (a) Who the named figures are — vivid and concrete, the way a teacher introduces them (not a résumé); if the text leaves someone unnamed (e.g. 'his sons'), just say so. (b) Roughly when and where, in plain terms (Bavel vs. Eretz Yisrael, the era, the town or beit midrash). (c) The cultural and material background a reader of the time would have known but a modern reader wouldn't — the customs, objects, practices, and social setting of the story's world. Just give the context plainly; you do NOT need to spell out how each detail causes what happens in the story — only paint the world the learner is stepping into."
+  "background": "2-4 sentences, plain and warm. (a) Who the named figures are — grounded in the verified sage entries above (era, town, academy, teachers/family), the way a teacher introduces them (not a résumé); if the text leaves someone unnamed (e.g. 'his sons'), just say so. (b) Roughly when and where, in plain terms (Bavel vs. Eretz Yisrael, the era, the town or beit midrash). (c) Specific cultural or material context a modern reader would NOT already know — skip obvious filler (never explain that a wedding feast is a celebration where people eat and stay up late). If there is no concrete historical detail to add beyond the people and setting, stop at 2 sentences."
 }
 
 THE ONE HARD BOUNDARY — what this card must NEVER do:
-- Do NOT explain the halachic question, the dispute, the ruling, the deadline, what the law requires, or 'safeguard vs. Torah-law'. No machlokes, no din, no legal stakes, no 'his ruling gave them leniency'. That is ENTIRELY the Interpretation card's job. The moment you start explaining the law or what the halacha is, you have failed this card — stop and stay on the human scene.
+- Do NOT explain the halachic question, the dispute, the ruling, the deadline, what the law requires, or 'safeguard vs. Torah-law'. No machlokes, no din, no legal stakes, no 'the Sages debated when the time began and ended'. That is ENTIRELY the Interpretation card's job. The moment you start explaining the law or a halachic debate, you have failed this card — stop and stay on the human scene.
 - Do NOT say what the story 'illustrates', 'shows', or 'teaches'. Just set the scene.
 
 Rules:
 - 2-4 sentences. Plain language — write the way you'd actually say it to a chavruta, not an encyclopedia.
-- Just the people + the cultural-historical context of their world. Describe the context; don't frame details as 'this is why X happened' — the story's own logic belongs to the Interpretation card. Name figures only by their canonical names; never invent identifications.
-- Ground details in what is actually known; don't fabricate.
+- Ground sage eras, locations, and relationships in the verified sage registry entries provided above; never fabricate identifications.
+- Skip generic filler about obvious everyday things. Only include concrete historical or cultural details a modern reader would miss.
 - NO academic register, NO filler. Banned words: "realia", "milieu", "this teaches us", "we see that", "highlights", "underscores", "profoundly", "captures", "embodies".
 
 ${HEBREW_GLOSS_STYLE}`;
@@ -6361,8 +6392,8 @@ Output STRICT JSON only:
 Rules:
 - CITE ONLY LISTED PASSAGES. The "Passages Sefaria links to this story's lines" block is the whole candidate list. Never cite a passage from memory, and never cite a listed ref for something its text does not contain.
 - READ EACH PASSAGE'S TEXT. Keep it only if the text itself shows the parallel. Most linked passages are NOT parallels of the story: Sefaria links a line for many reasons (a shared verse, a legal point, a quoted name). Drop those.
-- 'same-story' = the same narrative incident with the same actors, told in the passage. 'same-actors' = the same named people in a different incident. 'same-motif' = a different story with the same structural beats — use it only when the passage tells a story. 'tanach-source' = a verse the story itself quotes or retells.
-- A Bavli passage marked Mesorat HaShas often repeats a line of this sugya in another tractate; call it 'same-story' only when the passage retells the story itself, not just a ruling from it.
+- 'same-story' = the same narrative incident with the same actors, told in the passage. 'same-actors' = the same named people in a different incident. 'same-motif' = a DIFFERENT NARRATIVE/STORY with the same structural beats — NEVER use 'same-motif' for a purely halachic passage that merely restates a legal ruling without telling a story. 'tanach-source' = a verse the story itself quotes or retells.
+- A Bavli passage marked Mesorat HaShas often repeats a legal line of this sugya in another tractate; drop it unless the passage actually retells a story or narrative motif.
 - 0-4 parallels. Most stories have 0 — return an empty array when none of the listed passages is a real parallel.
 - excerpt MUST be copied verbatim from the Hebrew/Aramaic source provided above (the daf) — never paraphrase, never translate, never quote the parallel passage itself. Empty string if no phrase on THIS daf fits.
 - prose is OPTIONAL — empty string when the parallels speak for themselves.
@@ -6538,6 +6569,12 @@ const AGGADATA_LEAF_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 סיפור אגדי שזוהה בדף זה:
 {{mark_input}}
+
+נתוני חכמים מאומתים לדמויות בשורות אלה (היעזר בהם לתקופה, מקום, רבות ותלמידים — אל תנחש):
+{{story_sages}}
+
+הערות רקע / עיונים לשורות אלה (ייתכן ריק):
+{{story_context}}
 
 מקור עברי/ארמי לדף:
 {{gemara_he}}
@@ -6764,7 +6801,8 @@ CODE_ENRICHMENTS.push(
       mode: 'augment-content',
       scope: 'global',
       dependencies: [],
-      defHash: 'aggadata.background-v4',
+      passes: ['hebrew-gloss'],
+      defHash: 'aggadata.background-v5',
       cacheVersion: '4',
       model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: AGGADATA_BACKGROUND_SYSTEM_PROMPT_HE,
