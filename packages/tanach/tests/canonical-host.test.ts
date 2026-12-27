@@ -43,4 +43,29 @@ describe('canonical host (tanach.dev)', () => {
     );
     expect(res.status).toBe(400);
   });
+
+  it('redirects francais.tanach.dev to tanach.dev with lang=fr', async () => {
+    const res = await fetchAs('https://francais.tanach.dev/chapter/Genesis/12');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe('https://tanach.dev/chapter/Genesis/12?lang=fr');
+  });
+
+  it('redirects espanol.tanach.dev to tanach.dev with lang=es', async () => {
+    const res = await fetchAs('https://espanol.tanach.dev/');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe('https://tanach.dev/?lang=es');
+  });
+
+  it('keeps an explicit lang query on language host redirects', async () => {
+    const res = await fetchAs('https://espanol.tanach.dev/chapter/Exodus/1?lang=he');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe('https://tanach.dev/chapter/Exodus/1?lang=he');
+  });
+
+  it('does not redirect POST or /api/* on language hosts', async () => {
+    const mcp = await fetchAs('https://francais.tanach.dev/mcp', { method: 'POST' });
+    expect(mcp.status).not.toBe(301);
+    const api = await fetchAs('https://espanol.tanach.dev/api/chapter/Genesis/not-a-chapter');
+    expect(api.status).toBe(400);
+  });
 });

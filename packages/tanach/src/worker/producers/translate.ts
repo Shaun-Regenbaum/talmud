@@ -1,8 +1,9 @@
 /**
  * Word / phrase translation. The reader selects Hebrew in the text (double-click
- * a word, or drag across a phrase) and gets a concise English gloss. Context
- * (the surrounding verse) is passed so a word is translated in the sense it has
- * here. Cached per normalized selection.
+ * a word, or drag across a phrase) and gets a concise gloss in the reader's
+ * language. Context (the surrounding verse) is passed so a word is translated
+ * in the sense it has here. Cached per normalized selection (and target language
+ * for non-English targets).
  *
  * DELIBERATELY NOT migrated onto runProducer/ArtifactStore (the only one of the
  * five producers left on bespoke plumbing): its cache stores a RAW STRING with
@@ -13,6 +14,7 @@
  * is complete; this module remains its live implementation.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { type LLMEnv, runLLM } from '@corpus/core/llm/llm';
 import { costUsd } from '@corpus/core/llm/pricing';
 
@@ -32,6 +34,22 @@ export const TRANSLATE_SYSTEM = [
   'English translation — a word or short phrase, in the sense it carries in this',
   'context. No explanation, no transliteration, no notes.',
 ].join('\n');
+
+function translateSystemFor(lang: ContentLang): string {
+  if (lang === 'en') return TRANSLATE_SYSTEM;
+  if (lang === 'he') {
+    return [
+      'You explain Biblical Hebrew or Biblical Aramaic words and short phrases in clear, plain modern Hebrew (עברית מודרנית).',
+      '',
+      'You are given a word or short phrase (it may carry niqqud and cantillation)',
+      'and, when available, the verse it comes from for context. Return ONLY the',
+      'modern Hebrew gloss — a word or short phrase, in the sense it carries in this',
+      'context. No explanation, no transliteration, no notes.',
+    ].join('\n');
+  }
+  const target = lang === 'fr' ? 'French' : 'Spanish';
+  return TRANSLATE_SYSTEM.replace(/English/g, target);
+}
 
 /** DESCRIPTIVE template for the registry (the live call below builds the same
  *  prompt by hand — this producer does not run through runProducer). */
@@ -84,16 +102,17 @@ export async function translateHebrew(
   env: LLMEnv,
   q: string,
   context: string,
+  lang: ContentLang = 'en',
 ): Promise<TranslateResult> {
   const res = await runLLM(env, {
     messages: [
-      { role: 'system', content: TRANSLATE_SYSTEM },
+      { role: 'system', content: translateSystemFor(lang) },
       { role: 'user', content: `Hebrew: ${q}${context ? `\n\nFrom this verse: ${context}` : ''}` },
     ],
     max_tokens: 120,
     temperature: 0.2,
     tag: 'tanach:translate',
-    attribution: { kind: 'translate' },
+    attribution: { kind: 'translate', lang },
   });
 
   const translation = extractGloss(res.content);
