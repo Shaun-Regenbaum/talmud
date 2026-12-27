@@ -31,6 +31,7 @@ import { visitorTimeZone } from '@corpus/core/sefaria/local-day';
 import type { StoredArtifact } from '@corpus/core/store/envelope';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
+import { archaeologyForChapter } from '../lib/archaeology.ts';
 import { isBook } from '../lib/books.ts';
 import { locatePlaces, type NamedPlace } from '../lib/geography.ts';
 import {
@@ -54,7 +55,12 @@ import { currentParsha } from './parsha-calendar.ts';
 import type { EventSection } from './producers/events.ts';
 import { translateHebrew } from './producers/translate.ts';
 import type { TanachEnv, TanachRunCtx } from './run-ports.ts';
-import { runTanachEnrichment, runTanachEvents, TanachSourceError } from './run-ports.ts';
+import {
+  groundArchaeologyNote,
+  runTanachEnrichment,
+  runTanachEvents,
+  TanachSourceError,
+} from './run-ports.ts';
 import {
   asVerses,
   bookChapterLengths,
@@ -479,6 +485,45 @@ app.get('/api/tidbit/:book/:chapter', async (c) => {
     he: String(p?.he ?? '').trim(),
     textConfidence: String(p?.textConfidence ?? '').trim(),
     readingConfidence: String(p?.readingConfidence ?? '').trim(),
+  });
+});
+
+// Archaeology & Ancient Near Eastern context (whole-chapter enrichment):
+// strictly grounded in the curated catalog (`src/lib/archaeology.ts`). Chapters
+// without cataloged finds return 404 rather than inventing historical claims.
+app.get('/api/archaeology/:book/:chapter', async (c) => {
+  const book = c.req.param('book');
+  const chapter = c.req.param('chapter');
+  if (!isBook(book)) return c.json({ error: `Unknown book: ${book}` }, 400);
+  if (!/^\d+$/.test(chapter)) return c.json({ error: `Bad chapter: ${chapter}` }, 400);
+
+  const finds = archaeologyForChapter(book, Number(chapter));
+  if (!finds.length) {
+    return c.json({ error: 'No cataloged archaeological finds for this chapter' }, 404);
+  }
+
+  const lang = parseLang(c.req.query('lang'));
+  const ref = `${book} ${chapter}`;
+  const rc: TanachRunCtx = { env: c.env, ctx: c.executionCtx, ref };
+  let artifact: StoredArtifact;
+  try {
+    artifact = await runTanachEnrichment(rc, 'archaeology', book, chapter, { id: 'perek' }, lang);
+  } catch (e) {
+    return runErrorResponse(c, e);
+  }
+  if (artifact.parse_error) {
+    return c.json({ error: `Archaeology generation failed: ${artifact.parse_error}` }, 502);
+  }
+  const grounded = groundArchaeologyNote(
+    artifact.parsed,
+    finds.map((find) => find.id),
+  );
+  c.header('Cache-Control', 'public, max-age=600, stale-while-revalidate=86400');
+  return c.json({
+    book,
+    chapter: Number(chapter),
+    finds: finds.map(({ chapters: _chapters, ...rest }) => rest),
+    ...grounded,
   });
 });
 

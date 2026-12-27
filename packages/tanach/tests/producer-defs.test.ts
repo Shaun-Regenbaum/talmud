@@ -22,9 +22,10 @@ describe('tanach spine registry', () => {
   });
 });
 
-describe('the thirteen producers as core Producer objects', () => {
-  it('declares all thirteen with their model shapes', () => {
+describe('the fourteen producers as core Producer objects', () => {
+  it('declares all fourteen with their model shapes', () => {
     expect(Object.keys(TANACH_PRODUCERS).sort()).toEqual([
+      'archaeology',
       'events',
       'gemara-question',
       'geography',
@@ -109,6 +110,17 @@ describe('the thirteen producers as core Producer objects', () => {
     expect(tidbit.cardinality).toBe('one');
     expect(tidbit.scope).toBe('local');
 
+    const archaeology = TANACH_PRODUCERS.archaeology;
+    expect(archaeology.kind).toBe('enrichment');
+    expect(archaeology.anchoring).toEqual({
+      behavior: 'inherits',
+      precision: 'unit', // whole-chapter scoped
+      spine: 'tanach',
+    });
+    expect(archaeology.cardinality).toBe('one');
+    expect(archaeology.scope).toBe('local');
+    expect(archaeology.cacheVersion).toBe('1');
+
     const translate = TANACH_PRODUCERS.translate;
     expect(translate.anchoring.behavior).toBe('inherits');
     expect(translate.scope).toBe('global');
@@ -131,6 +143,7 @@ describe('the thirteen producers as core Producer objects', () => {
       // shorter one. The reader-facing cap lives in locatePlaces.
       geography: { max_tokens: 8000, temperature: 0.2, tag: 'tanach:geography' },
       tidbit: { max_tokens: 1800, temperature: 0.45, tag: 'tanach:tidbit' },
+      archaeology: { max_tokens: 2400, temperature: 0.25, tag: 'tanach:archaeology' },
       synthesis: { max_tokens: 800, temperature: 0.3, tag: 'tanach:synthesis' },
       'gemara-question': { max_tokens: 2400, temperature: 0.2, tag: 'tanach:gemara-question' },
       'midrash-question': { max_tokens: 2400, temperature: 0.2, tag: 'tanach:midrash-question' },
@@ -184,6 +197,10 @@ describe('the thirteen producers as core Producer objects', () => {
     const tidbit = enrichRunDefOf('tidbit');
     expect(tidbit.dependencies).toEqual(['chapter-verses']);
     expect(tidbit.system_prompt.length).toBeGreaterThan(50);
+
+    const archaeology = enrichRunDefOf('archaeology');
+    expect(archaeology.dependencies).toEqual(['chapter-verses', 'archaeology-catalog']);
+    expect(archaeology.system_prompt.length).toBeGreaterThan(50);
 
     const synth = enrichRunDefOf('synthesis');
     expect(synth.dependencies).toEqual(['verse-text', 'commentaries']);

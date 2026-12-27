@@ -76,6 +76,7 @@ const NAMES: Record<string, string> = {
   '/api/overview/:/:': 'chapterOverview',
   '/api/geography/:/:': 'chapterPlaces',
   '/api/tidbit/:/:': 'chapterTidbit',
+  '/api/archaeology/:/:': 'chapterArchaeology',
   '/api/sources-index/:/:': 'chapterSources',
   '/api/parsha': 'parsha',
   '/api/parsha-study': 'parshaStudy',

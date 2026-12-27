@@ -463,6 +463,12 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
     fr: 'Guide du chapitre ouvert',
     es: 'Guía del capítulo abierta',
   },
+  archaeology: {
+    en: 'Archaeology opened',
+    he: 'פתיחת ארכיאולוגיה',
+    fr: 'Archéologie ouverte',
+    es: 'Arqueología abierta',
+  },
   return: {
     en: 'Source closed, back to the chapter',
     he: 'סגירת מקור וחזרה לפרק',

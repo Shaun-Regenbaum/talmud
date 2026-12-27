@@ -52,6 +52,7 @@ import type { StoredArtifact } from '@corpus/core/store/envelope';
 import type { ArtifactAddress, KeyTemplate, ProducerKeyInfo } from '@corpus/core/store/key-schemes';
 import { templateKeyScheme } from '@corpus/core/store/key-schemes';
 import type { UsageEntry } from '@corpus/core/telemetry/types';
+import { archaeologyForChapter } from '../lib/archaeology.ts';
 import {
   formatParshaRange,
   PARSHA_KINDS,
@@ -63,6 +64,7 @@ import {
   sectionInParsha,
   type WeeklyParsha,
 } from '../lib/parsha.ts';
+import type { ArchaeologyConnection, ChapterArchaeologyNote } from './producers/archaeology.ts';
 import type { TanachEnrichmentDef, TanachMarkDef } from './producers/defs.ts';
 import { enrichRunDefOf, markRunDefOf } from './producers/defs.ts';
 import type { EventSection } from './producers/events.ts';
@@ -169,6 +171,10 @@ const KEY_TEMPLATES: Record<string, KeyTemplate> = {
   tidbit: {
     key: (a: TanachAddress) => `tidbit:v2:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
   },
+  // Chapter-scoped external history and archaeology grounded in the curated catalog.
+  archaeology: {
+    key: (a: TanachAddress) => `archaeology:v1:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
+  },
   synthesis: {
     key: (a: TanachAddress) =>
       `synthesis:v1:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
@@ -225,8 +231,8 @@ export function enrichmentAddress(
   if (id === 'parsha-overview' || id === 'parsha-section' || id === 'parsha-thread') {
     return { unit, instanceId, lang };
   }
-  // Chapter-scoped (overview / geography / tidbit): key uses only {work}:{unit}.
-  if (id === 'overview' || id === 'geography' || id === 'tidbit') {
+  // Chapter-scoped (overview / geography / tidbit / archaeology): key uses only {work}:{unit}.
+  if (id === 'overview' || id === 'geography' || id === 'tidbit' || id === 'archaeology') {
     return { unit, instanceId, lang };
   }
   return { unit, instanceId, verse: instanceId, lang };
@@ -349,6 +355,57 @@ const chapterVersesResolver: SourceResolver<TanachRunCtx> = async ({
   out.vars.verses_text = versesText;
   recordSource(out, 'chapter-verses', versesText);
 };
+
+/** The verified catalog finds for a chapter — the sole external sources the
+ *  archaeology producer is allowed to cite. */
+const archaeologyCatalogResolver: SourceResolver<TanachRunCtx> = async ({
+  out,
+  tractate: book,
+  page: chapter,
+}) => {
+  const finds = archaeologyForChapter(book, Number(chapter));
+  if (!finds.length) {
+    throw new TanachSourceError(404, 'No cataloged archaeological finds for this chapter');
+  }
+  const catalogText = finds
+    .map(
+      (find) =>
+        `findId: ${find.id}\nkind: ${find.kind}\nname: ${find.nameEn} (${find.nameHe})\ndate: ${find.dateEn}\nwhere: ${find.whereEn}\nfact: ${find.factEn}`,
+    )
+    .join('\n\n');
+  out.vars.archaeology_catalog = catalogText;
+  out.vars.archaeology_find_ids = JSON.stringify(finds.map((find) => find.id));
+  recordSource(out, 'archaeology-catalog', catalogText);
+};
+
+/** Drop any AI connection whose findId is not in the chapter's curated catalog. */
+export function groundArchaeologyNote(
+  parsed: unknown,
+  allowedIds: readonly string[],
+): ChapterArchaeologyNote {
+  const obj = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
+  const allowed = new Set(allowedIds);
+  const seen = new Set<string>();
+  const connections: ArchaeologyConnection[] = [];
+  for (const item of Array.isArray(obj.connections) ? obj.connections : []) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const findId = String(rec.findId ?? '').trim();
+    if (!findId || !allowed.has(findId) || seen.has(findId)) continue;
+    const en = String(rec.en ?? '').trim();
+    const he = String(rec.he ?? '').trim();
+    if (!en && !he) continue;
+    seen.add(findId);
+    connections.push({ findId, en, he });
+  }
+  return {
+    summaryEn: String(obj.summaryEn ?? '').trim(),
+    summaryHe: String(obj.summaryHe ?? '').trim(),
+    connections,
+    limitsEn: String(obj.limitsEn ?? '').trim(),
+    limitsHe: String(obj.limitsHe ?? '').trim(),
+  };
+}
 
 interface NumberedVerse {
   chapter: number;
@@ -706,6 +763,7 @@ const talmudVerseContextResolver: SourceResolver<TanachRunCtx> = async ({
 const RESOLVE_PORTS: ResolveInputsPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkDef> = {
   sources: {
     'chapter-verses': chapterVersesResolver,
+    'archaeology-catalog': archaeologyCatalogResolver,
     'parsha-verses': parshaVersesResolver,
     'parsha-section-verses': parshaSectionVersesResolver,
     'parsha-thread-material': parshaThreadResolver,
@@ -729,6 +787,7 @@ const RESOLVE_PORTS: ResolveInputsPorts<TanachRunCtx, TanachEnrichmentDef, Tanac
     id === 'parsha-thread' ||
     id === 'geography' ||
     id === 'tidbit' ||
+    id === 'archaeology' ||
     id === 'synthesis' ||
     id === 'gemara-question' ||
     id === 'midrash-question' ||
@@ -983,6 +1042,20 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
           : [{ severity: 'hard', message: 'Parsha thread has no dvar Torah' }];
       return { parsed: normalized, issues };
     }
+    if (a.def.id === 'archaeology') {
+      let allowedIds: string[] = [];
+      try {
+        allowedIds = JSON.parse(String(a.inputs.vars.archaeology_find_ids ?? '[]')) as string[];
+      } catch {
+        // Missing catalog metadata rejects every connection.
+      }
+      const normalized = groundArchaeologyNote(a.parsed, allowedIds);
+      const issues =
+        normalized.summaryEn || normalized.summaryHe || normalized.connections.length > 0
+          ? []
+          : [{ severity: 'hard', message: 'Archaeology note has no grounded content' }];
+      return { parsed: normalized, issues };
+    }
     return { parsed: a.parsed, issues: [] };
   },
   lintGate: async () => true,
@@ -1084,6 +1157,19 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
         }
         return;
       }
+      if (a.def.id === 'archaeology') {
+        const result = a.parsed as ChapterArchaeologyNote | null;
+        if (
+          !a.parse_error &&
+          result &&
+          !String(result.summaryEn ?? '').trim() &&
+          !String(result.summaryHe ?? '').trim() &&
+          !(Array.isArray(result.connections) && result.connections.length > 0)
+        ) {
+          throw new Error('archaeology: empty generation (not caching)');
+        }
+        return;
+      }
       // Overview-like producers reject an empty-but-valid
       // generation so it isn't pinned (truncated JSON parses to blank fields).
       if (
@@ -1143,6 +1229,7 @@ export async function runTanachEnrichment(
     | 'parsha-thread'
     | 'geography'
     | 'tidbit'
+    | 'archaeology'
     | 'synthesis'
     | 'gemara-question'
     | 'midrash-question'

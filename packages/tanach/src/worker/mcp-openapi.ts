@@ -74,7 +74,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
       '',
       'WHAT IS HERE: chapter text (Hebrew + English) from Sefaria; per-chapter AI',
       'pieces (overview, events = where each narrative unit begins, geography,',
-      'tidbit); per-verse sources from Sefaria (Rishonim commentary, midrash, how',
+      'tidbit, archaeology); per-verse sources from Sefaria (Rishonim commentary, midrash, how',
       "the Gemara uses the verse) and AI syntheses of them; a p'shat note for any",
       "verse range; word/phrase translation; this week's parsha with a study map.",
       'Books use Sefaria English names ("Genesis", "I Samuel", "Song of Songs").',
@@ -167,6 +167,23 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
           AI,
         parameters: [book, chapter, lang],
         responses: { '200': { description: '{ flavor, titleEn, titleHe, en, he, … }' } },
+      },
+    },
+    '/api/archaeology/{book}/{chapter}': {
+      get: {
+        summary:
+          'Curated archaeological finds and Ancient Near Eastern context for the chapter (EN + HE).',
+        description:
+          'Returns { book, chapter, finds[], summaryEn, summaryHe, connections[], limitsEn, limitsHe }. ' +
+          'Grounded strictly in a curated catalog of real finds; returns 404 for chapters with no cataloged finds.' +
+          AI,
+        parameters: [book, chapter],
+        responses: {
+          '200': {
+            description: '{ finds[], summaryEn, summaryHe, connections[], limitsEn, limitsHe }',
+          },
+          '404': { description: 'No cataloged archaeological finds for this chapter.' },
+        },
       },
     },
     '/api/parsha': {

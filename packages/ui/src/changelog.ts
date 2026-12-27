@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'Archaeology and ancient history notes on Tanach chapters',
+    body: 'Chapters with verified inscriptions, excavations, manuscripts, or Ancient Near Eastern parallels now show an Archaeology button beside Geography. Opening it lists the real finds with museum links, explains how they connect to the chapter, and notes what remains open or debated.',
+    pr: 1058,
+  },
+  {
+    date: '2026-12-27',
     title: 'Read Tanach and its study notes in French and Spanish',
     body: 'Tanach now has French and Spanish in the language switcher, translates menus, book names, parsha notes, verse summaries and word glosses, follows your browser language on a first visit, and redirects francais.tanach.dev and espanol.tanach.dev straight into those languages.',
   },
