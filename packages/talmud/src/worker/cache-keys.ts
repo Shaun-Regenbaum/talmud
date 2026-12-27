@@ -120,6 +120,16 @@ export function keyForParallelCandidates(tractate: string, page: string): string
 export function keyForSaCommentary(safeKey: string): string {
   return `sa-commentary:v1:${safeKey}`;
 }
+/** Canonical Tanakh verse links on a daf (Sefaria category "Tanakh"), used to
+ *  ground the `pesukim` mark so verses are not missed and refs stay exact. */
+export function keyForDafTanakh(tractate: string, page: string): string {
+  return `daf-tanakh:v1:${tractate}:${page}`;
+}
+/** Classical Tanach commentaries + Torah Temimah for one verse, keyed by an
+ *  already-sanitised Sefaria verse ref. */
+export function keyForPasukCommentary(safeKey: string): string {
+  return `pasuk-commentary:v1:${safeKey}`;
+}
 
 /** daf -> cached pieces reverse index (the "build manifest" read side). One KV
  *  entry PER (daf, producer, instance, lang), written at every fresh mark/

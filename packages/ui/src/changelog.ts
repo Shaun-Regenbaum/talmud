@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'Verse notes read surrounding pesukim, Tanach commentaries, and Torah Temimah',
+    body: 'New and re-warmed verse notes on talmud.dev now check Sefaria Tanakh links so cited verses are not missed or misspelled, read neighboring verses with Rashi, Ibn Ezra, Radak, Sforno, Metzudat David, and Torah Temimah, and call out when the Gemara reads a verse against its plain Tanach meaning.',
+  },
+  {
+    date: '2026-12-27',
     title:
       'Type any chapter on Tanach, cross book boundaries, and open the weekly parsha straight away',
     body: 'On tanach.dev you can now type a chapter number directly into the top bar instead of clicking through one chapter at a time, and clicking Next at the end of a book moves to chapter 1 of the next book instead of showing an error. Visiting tanach.dev also redirects straight to this week’s parsha on the server, and chapter text is now cached so repeat visits load faster.',

@@ -128,6 +128,74 @@ export type HalachicRefBundle = Record<string, HalachicSnippet[]>;
  *  canonical book names (Mishnah Berurah, Biur Halakhah, Magen Avraham, etc.). */
 export type SaCommentaryBundle = Record<string, CommentatorSnippet>;
 
+/** One Tanakh verse Sefaria links directly to a daf segment, used to ground
+ *  the `pesukim` mark so verses are not missed and refs stay canonical. */
+export interface DafTanakhLink {
+  ref: string;
+  segStart: number;
+  segEnd: number;
+  type?: string;
+}
+
+/** Classical Tanach commentaries + Torah Temimah linked to a single verse. */
+export interface PasukCommentaryBundle {
+  /** Classical Tanach commentaries (Rashi, Ibn Ezra, Radak, Sforno, Metzudat David, Or HaChaim, Ramban). */
+  commentaries: Record<string, CommentatorSnippet>;
+  /** Torah Temimah entries linking this Torah verse to Talmudic drashot. */
+  torahTemimah?: CommentatorSnippet;
+}
+
+/** Canonical English book names Sefaria uses for Tanakh refs. Used to filter
+ *  out modern books that Sefaria occasionally files under category "Tanakh". */
+const CANONICAL_TANAKH_BOOKS = new Set([
+  'Genesis',
+  'Exodus',
+  'Leviticus',
+  'Numbers',
+  'Deuteronomy',
+  'Joshua',
+  'Judges',
+  'I Samuel',
+  'II Samuel',
+  'I Kings',
+  'II Kings',
+  'Isaiah',
+  'Jeremiah',
+  'Ezekiel',
+  'Hosea',
+  'Joel',
+  'Amos',
+  'Obadiah',
+  'Jonah',
+  'Micah',
+  'Nahum',
+  'Habakkuk',
+  'Zephaniah',
+  'Haggai',
+  'Zechariah',
+  'Malachi',
+  'Psalms',
+  'Proverbs',
+  'Job',
+  'Song of Songs',
+  'Ruth',
+  'Lamentations',
+  'Ecclesiastes',
+  'Esther',
+  'Daniel',
+  'Ezra',
+  'Nehemiah',
+  'I Chronicles',
+  'II Chronicles',
+]);
+
+/** True when a Sefaria ref names a canonical Tanakh verse (or verse range),
+ *  e.g. "Exodus 23:2" or "I Kings 8:27", and not a modern book filed under Tanakh. */
+export function isCanonicalTanakhRef(ref: string): boolean {
+  const m = (ref ?? '').trim().match(/^(.+?)\s+\d+:\d+(?:-\d+)?$/);
+  return m ? CANONICAL_TANAKH_BOOKS.has(m[1]) : false;
+}
+
 /** A single Mishnah anchored to a gemara daf. `anchorStartSeg` and
  *  `anchorEndSeg` are 0-indexed against the gemara segment array (Sefaria's
  *  ref segments are 1-indexed; we convert here so callers can compare
@@ -1033,6 +1101,111 @@ class SefariaAPI {
       }),
     );
     return out;
+  }
+
+  /**
+   * Tanakh verses Sefaria links to a daf's segments. Used to ground the
+   * `pesukim` mark so explicit citations are not missed and canonical Sefaria
+   * refs are copied verbatim rather than recalled from memory.
+   */
+  async fetchDafTanakhLinks(tractate: string, page: string): Promise<DafTanakhLink[]> {
+    const related = await this.getRelated(`${tractate}.${page}`).catch(() => null);
+    if (!related) return [];
+    const seen = new Set<string>();
+    const out: DafTanakhLink[] = [];
+    for (const l of related.links) {
+      if (l.category !== 'Tanakh') continue;
+      const ref = (l.ref ?? '').trim();
+      if (!isCanonicalTanakhRef(ref)) continue;
+      const range = parseAnchorRefRange(l.anchorRef ?? '');
+      if (!range) continue;
+      const segStart = range.start - 1;
+      const segEnd = range.end - 1;
+      const dedup = `${ref}|${segStart}|${segEnd}`;
+      if (seen.has(dedup)) continue;
+      seen.add(dedup);
+      out.push({ ref, segStart, segEnd, ...(l.type ? { type: l.type } : {}) });
+    }
+    out.sort((a, b) => a.segStart - b.segStart || a.ref.localeCompare(b.ref));
+    return out;
+  }
+
+  /**
+   * Classical Tanach commentaries (Rashi, Ibn Ezra, Radak, Sforno, Metzudat
+   * David, Or HaChaim, Ramban) plus Torah Temimah linked to a single verse.
+   * Cached globally per verse ref.
+   */
+  async fetchPasukCommentaries(verseRef: string): Promise<PasukCommentaryBundle> {
+    const related = await this.getRelated(verseRef).catch(() => null);
+    if (!related) return { commentaries: {} };
+
+    const TANACH_COMMENTARY_PREFIXES: ReadonlyArray<readonly [prefix: string, label: string]> = [
+      ['Rashi on ', 'Rashi'],
+      ['Ibn Ezra on ', 'Ibn Ezra'],
+      ['Radak on ', 'Radak'],
+      ['Metzudat David on ', 'Metzudat David'],
+      ['Sforno on ', 'Sforno'],
+      ['Or HaChaim on ', 'Or HaChaim'],
+      ['Ramban on ', 'Ramban'],
+    ];
+
+    const byBook = new Map<string, string[]>();
+    const torahTemimahRefs: string[] = [];
+    for (const l of related.links) {
+      const title = l.index_title ?? '';
+      if (title.startsWith('Torah Temimah on Torah')) {
+        if (torahTemimahRefs.length < 3 && !torahTemimahRefs.includes(l.ref)) {
+          torahTemimahRefs.push(l.ref);
+        }
+        continue;
+      }
+      if (l.category !== 'Commentary') continue;
+      for (const [prefix, label] of TANACH_COMMENTARY_PREFIXES) {
+        if (title.startsWith(prefix)) {
+          const refs = byBook.get(label) ?? [];
+          if (refs.length < 2 && !refs.includes(l.ref)) refs.push(l.ref);
+          byBook.set(label, refs);
+          break;
+        }
+      }
+    }
+
+    const fetchGroup = async (refs: string[]): Promise<CommentatorSnippet | null> => {
+      const texts = await Promise.all(
+        refs.map((r) => this.getText(r, { context: 0 }).catch(() => null)),
+      );
+      const heParts: string[] = [];
+      const enParts: string[] = [];
+      const refParts: string[] = [];
+      for (const t of texts) {
+        if (!t) continue;
+        const he = cleanCodeText(Array.isArray(t.he) ? t.he.join(' ') : (t.he ?? ''));
+        const en = cleanCodeText(Array.isArray(t.text) ? t.text.join(' ') : (t.text ?? ''));
+        if (he) heParts.push(he);
+        if (en) enParts.push(en);
+        if (t.ref) refParts.push(t.ref);
+      }
+      if (!heParts.length && !enParts.length) return null;
+      return {
+        hebrew: heParts.join('\n'),
+        english: enParts.join('\n'),
+        ref: refParts.join(' | '),
+      };
+    };
+
+    const commentaries: Record<string, CommentatorSnippet> = {};
+    const [tt] = await Promise.all([
+      torahTemimahRefs.length ? fetchGroup(torahTemimahRefs) : Promise.resolve(null),
+      ...Array.from(byBook.entries()).map(async ([label, refs]) => {
+        const snip = await fetchGroup(refs);
+        if (snip) commentaries[label] = snip;
+      }),
+    ]);
+
+    return {
+      commentaries,
+      ...(tt ? { torahTemimah: tt } : {}),
+    };
   }
 }
 

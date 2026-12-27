@@ -271,6 +271,7 @@ export type MarkDependency =
   | 'gemara'
   | 'commentaries'
   | 'context'
+  | 'tanakh-links'
   | 'yerushalmi-text'
   | { mark: string };
 

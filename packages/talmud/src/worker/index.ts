@@ -232,7 +232,7 @@ import { ALIGN_MARKS } from './mark-categories';
 import { MCP_EXECUTE_TIMEOUT_MS } from './mcp-limits';
 import { TALMUD_OPENAPI } from './mcp-openapi';
 import { ARGUMENT_BRIDGE_OUTPUT_SCHEMA, ARGUMENT_CROSS_FLOW_OUTPUT_SCHEMA } from './output-schemas';
-import { fetchPasuk } from './pasuk';
+import { fetchPasuk, fetchPasukPromptContext } from './pasuk';
 import {
   assemblePesukimVerse,
   instanceVerseRef,
@@ -5272,16 +5272,35 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
       if (def.id === 'rabbi.observations') {
         return { shortCircuit: await runRabbiObservations(rc, def, tractate, page, inputs) };
       }
-      // Pre-fetch the focal pasuk's Hebrew verbatim for pesukim.* enrichments so
-      // the LLM has a verbatim source to quote from. Without this the model
-      // translates the verse to English and quotes that — the regression the
-      // synthesisLint catches.
+      // Pre-fetch the focal pasuk's Hebrew verbatim, plain English translation,
+      // surrounding verses (prev/next), classical Tanach commentaries, and Torah
+      // Temimah for pesukim.* enrichments so the model reads real peshat +
+      // commentary context instead of reconstructing from memory.
       let pasukHe = '';
+      let pasukEn = '';
+      let pasukNeighbors = '';
+      let pasukCommentaries = '';
+      let torahTemimah = '';
       let crossRefsHe = '';
       if (def.id.startsWith('pesukim.')) {
         const mi = markInput as { verseRef?: string; fields?: { verseRef?: string } } | null;
         const focalRef = mi?.verseRef ?? mi?.fields?.verseRef ?? '';
-        if (focalRef) pasukHe = await fetchPasukHebrewForPrompt(rc.env, focalRef);
+        if (focalRef) {
+          const needRich =
+            def.id === 'pesukim.tanach-context' ||
+            def.id === 'pesukim.why-here' ||
+            def.id === 'pesukim.mechanism' ||
+            def.id === 'pesukim.qa';
+          const ctx = await fetchPasukPromptContext(rc.env, focalRef, {
+            includeNeighbors: needRich,
+            includeCommentaries: needRich,
+          });
+          pasukHe = ctx.he;
+          pasukEn = ctx.en;
+          pasukNeighbors = ctx.neighbors;
+          pasukCommentaries = ctx.commentaries;
+          torahTemimah = ctx.torahTemimah;
+        }
         // For synthesis only: also fetch Hebrew for every OTHER pasuk cited on
         // the daf, so the LLM can quote cross-references (e.g. Tehillim 119:148
         // when the focal is 119:62) without reconstructing from training memory.
@@ -5326,7 +5345,16 @@ const RUN_PORTS: RunProducerPorts<RunCtx, EnrichmentDefinition, SchemaMarkDefini
           });
         }
       }
-      return { vars: { pasuk_he: pasukHe, cross_refs_he: crossRefsHe } };
+      return {
+        vars: {
+          pasuk_he: pasukHe,
+          pasuk_en: pasukEn,
+          pasuk_neighbors: pasukNeighbors,
+          pasuk_commentaries: pasukCommentaries,
+          torah_temimah: torahTemimah,
+          cross_refs_he: crossRefsHe,
+        },
+      };
     },
     // daf-background.concepts has no global glossary — log every term it emits to
     // the observed-concept backlog so the canonical glossary can be grown from
