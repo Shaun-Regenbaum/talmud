@@ -78,6 +78,7 @@ describe('reader drawer layout and verse source tabs', () => {
   let requests: string[];
 
   beforeEach(() => {
+    vi.useFakeTimers();
     requests = [];
     Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
     Element.prototype.scrollIntoView = () => {};
@@ -123,6 +124,8 @@ describe('reader drawer layout and verse source tabs', () => {
     dispose?.();
     dispose = undefined;
     document.body.replaceChildren();
+    vi.clearAllTimers();
+    vi.useRealTimers();
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
     Reflect.deleteProperty(Range.prototype, 'getClientRects');
     vi.restoreAllMocks();
@@ -140,9 +143,8 @@ describe('reader drawer layout and verse source tabs', () => {
       ),
       document.body,
     );
-    await vi.waitFor(() => {
-      expect(document.querySelector('.vnum')).not.toBeNull();
-    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(document.querySelector('.vnum')).not.toBeNull();
 
     const appEl = document.querySelector('.app');
     expect(appEl?.classList.contains('has-drawer')).toBe(false);
