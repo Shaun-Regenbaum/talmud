@@ -73,9 +73,18 @@ export const MODEL_PRESETS: ModelPreset[] = [
     vendor: 'DeepSeek',
     label: 'DeepSeek V4.1 Flash (Oct 17)',
     notes:
-      'Newest Flash. OpenRouter hosts list $0.02-$0.30 in / $0.20-$1.20 out per 1M (Dec 2026); priced here at a mid host',
-    inputPer1M: 0.1,
-    outputPer1M: 0.4,
+      'Replaced by V4.1 Flash (Dec 14) everywhere in the app. Kept so older notes and cost records still show a price.',
+    inputPer1M: 0.04,
+    outputPer1M: 0.3,
+  },
+  {
+    id: 'openrouter/deepseek/deepseek-v4.1-flash-1214',
+    vendor: 'DeepSeek',
+    label: 'DeepSeek V4.1 Flash (Dec 14)',
+    notes:
+      'Newest Flash. OpenRouter catalog rate $0.02 in / $0.10 out per 1M ($0.018 cached read, Dec 2026)',
+    inputPer1M: 0.02,
+    outputPer1M: 0.1,
   },
   {
     id: 'openrouter/deepseek/deepseek-v4-pro',
@@ -120,7 +129,7 @@ export const MODEL_PRESETS: ModelPreset[] = [
 // what actually runs in prod; never Kimi (dropped over Workers AI limits).
 export const DEFAULT_MODEL: LLMModelId = 'openrouter/deepseek/deepseek-v4-pro';
 export const DEFAULT_FALLBACK_CHAIN: LLMModelId[] = [
-  'openrouter/deepseek/deepseek-v4.1-flash-1017',
+  'openrouter/deepseek/deepseek-v4.1-flash-1214',
 ];
 
 /** Validate a string is one of the model-id shapes runLLM accepts. */

@@ -624,13 +624,12 @@ const YERUSHALMI_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 זהה את קטעי הבבלי שיש להם מקבילה ישירה בירושלמי והסבר את ההבדלים קטע-אחר-קטע (לפי תיוגי ה-[Bavli seg N] שבמתאר). החזר JSON לפי הסכמה (instances ריק אם אין מקבילה אמיתית).`;
 
-// The newest Flash (V4.1, 17 Oct 2026), used by every Flash note. About a
-// tenth of Pro's price per token, and cheaper per token than the older V4
-// Flash at the cheapest OpenRouter hosts. The rabbi and halacha notes used to
-// fall through to the Pro default without anyone choosing it;
-// aggadata.interpretation was pinned to Pro. Declared up top because CODE_MARKS and the rabbi
-// helpers below run at module load, before ARGUMENT_* further down.
-export const FLASH_LATEST_MODEL = 'openrouter/deepseek/deepseek-v4.1-flash-1017' as LLMModelId;
+// The newest Flash (V4.1, 14 Dec 2026), used by every Flash note. Roughly
+// one-fortieth of Pro's uncached input price ($0.02 vs $0.89 per 1M) and half
+// the input / one-third the output price of the Oct 17 Flash snapshot. Declared
+// up top because CODE_MARKS and the rabbi helpers below run at module load,
+// before ARGUMENT_* further down.
+export const FLASH_LATEST_MODEL = 'openrouter/deepseek/deepseek-v4.1-flash-1214' as LLMModelId;
 
 export const CODE_MARKS: MarkDefinition[] = [
   {
@@ -1909,6 +1908,7 @@ const makeRabbiEnrichment = (
     passes?: string[];
     defHash: string;
     cacheVersion: string;
+    model?: LLMModelId;
     systemPromptHe?: string;
     userPromptTemplateHe?: string;
   },
@@ -3121,11 +3121,10 @@ CODE_ENRICHMENTS.push(
       dependencies: ['gemara', 'context', { mark: 'argument' }],
       defHash: 'daf-background.concepts-v1',
       cacheVersion: '5', // v5: native Hebrew prompt (gloss prose no longer falls back to English)
-      // Pro (vs flash) follows the "background, not summary" rule far better —
-      // flash kept leaking "the Gemara debates…" and naming disputants. Thinking
-      // stays off (no reasoningEffort) so the big gemara+context prompt lands
-      // well under the OpenRouter cap, like the synthesis below.
-      model: ARGUMENT_PRO_MODEL,
+      // Moved from Pro to V4.1 Flash (1214): this whole-daf glossary was the
+      // single largest Pro spend driver during warming. Thinking stays off so
+      // the big gemara+context prompt stays fast and cheap.
+      model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: DAF_BACKGROUND_CONCEPTS_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: DAF_BACKGROUND_CONCEPTS_USER_TEMPLATE_HE,
     },
@@ -4517,6 +4516,7 @@ const makePlaceEnrichment = (
     dependencies?: EnrichmentDependency[];
     defHash: string;
     cacheVersion: string;
+    model?: LLMModelId;
     systemPromptHe?: string;
     userPromptTemplateHe?: string;
   },
@@ -4658,6 +4658,7 @@ CODE_ENRICHMENTS.push(
       scope: 'global',
       defHash: 'places.profile-v1',
       cacheVersion: '1',
+      model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: PLACE_PROFILE_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: PLACE_LEAF_USER_TEMPLATE_HE,
     },
@@ -4674,6 +4675,7 @@ CODE_ENRICHMENTS.push(
       scope: 'global',
       defHash: 'places.significance-v1',
       cacheVersion: '1',
+      model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: PLACE_SIGNIFICANCE_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: PLACE_LEAF_USER_TEMPLATE_HE,
     },
@@ -4690,6 +4692,7 @@ CODE_ENRICHMENTS.push(
       scope: 'global',
       defHash: 'places.figures-v1',
       cacheVersion: '1',
+      model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: PLACE_FIGURES_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: PLACE_LEAF_USER_TEMPLATE_HE,
     },
@@ -6169,10 +6172,10 @@ CODE_ENRICHMENTS.push(
       passes: ['hebrew-excerpt'],
       defHash: 'pesukim.synthesis-v12',
       cacheVersion: '12',
-      // Pro instead of Flash: the synthesis must follow the 3-4 sentence
-      // structure and avoid the explicit banned-phrase list. Flash skims
-      // multi-rule prompts (the same reason argument-move.qa runs on Pro).
-      model: ARGUMENT_PRO_MODEL,
+      // Moved from Pro to V4.1 Flash (1214): verse-heavy pages fire 10-20
+      // pesukim.synthesis calls per amud, making this one of the largest Pro
+      // cost drivers. Existing cached entries stay untouched (same cacheVersion).
+      model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: PESUKIM_SYNTHESIS_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: PESUKIM_SYNTHESIS_USER_TEMPLATE_HE,
     },
@@ -6837,7 +6840,7 @@ CODE_ENRICHMENTS.push(
       // v4: reruns on the grounded parallels (v3), so the paragraph stops
       // repeating parallels that were recalled and wrong.
       cacheVersion: '4',
-      model: ARGUMENT_PRO_MODEL,
+      model: ARGUMENT_FLASH_MODEL,
       systemPromptHe: AGGADATA_SYNTHESIS_SYSTEM_PROMPT_HE,
       userPromptTemplateHe: AGGADATA_SYNTHESIS_USER_TEMPLATE_HE,
     },

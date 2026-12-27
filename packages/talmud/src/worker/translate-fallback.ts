@@ -33,7 +33,7 @@ export interface TranslateModelSpec {
 
 export const TRANSLATE_MODELS: readonly TranslateModelSpec[] = [
   {
-    id: 'openrouter/deepseek/deepseek-v4.1-flash-1017',
+    id: 'openrouter/deepseek/deepseek-v4.1-flash-1214',
     label: 'deepseek-v4.1-flash',
     provider: 'openrouter',
   },
