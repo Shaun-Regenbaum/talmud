@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'Cost charts and per-page estimates now use real billed spend',
+    body: 'The daily spend chart, the cost-per-page chart and the estimate to finish Shas on the Usage page now read recorded provider charges instead of an older counter that dropped updates under heavy warming.',
+  },
+  {
+    date: '2026-12-27',
     title: 'Sage and place underlines sit closer to their words',
     body: 'Underlines under sage and place names on the daf used to sit too low and run into the line below, especially tall letters like lamed. They now sit right under the letters they mark in both the Gemara and Rashi.',
   },

@@ -18,9 +18,14 @@ export interface LedgerSummary {
     billedNanos: number;
     firstRecordedAt: string | null;
   };
-  byProducer: Array<{ producer: string; attempts: number; billedNanos: number }>;
+  byProducer: Array<{
+    producer: string;
+    attempts: number;
+    billedCalls?: number;
+    billedNanos: number;
+  }>;
   /** Each day's calls and spend, oldest first. Absent on an older answer. */
-  byDay?: Array<{ day: string; attempts: number; billedNanos: number }>;
+  byDay?: Array<{ day: string; attempts: number; billedNanos: number; pages?: number }>;
 }
 
 /** One line under the Cost cards: how many calls the spend covers, and which

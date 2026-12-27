@@ -118,6 +118,55 @@ describe('adding days up', () => {
     expect(s.byProducer.reduce((sum, p) => sum + p.billedNanos, 0)).toBe(s.totals.billedNanos);
     expect(s.byProducer.find((p) => p.producer === 'synthesis')).toMatchObject({ attempts: 8 });
   });
+
+  it('carries billedCalls per producer and distinct pages per day when present', () => {
+    const s = summaryFromDays('talmud', '2026-03-01', '2026-03-02', [
+      {
+        day: '2026-03-01',
+        firstAt: '2026-03-01T05:00:00.000Z',
+        pages: 12,
+        producers: [
+          {
+            producer: 'argument.synthesis',
+            attempts: 10,
+            billedCalls: 8,
+            unresolved: 0,
+            gatewayHits: 2,
+            failed: 0,
+            billedNanos: 800_000_000,
+          },
+        ],
+      },
+      {
+        day: '2026-03-02',
+        firstAt: '2026-03-02T05:00:00.000Z',
+        pages: 5,
+        producers: [
+          {
+            producer: 'argument.synthesis',
+            attempts: 4,
+            billedCalls: 4,
+            unresolved: 0,
+            gatewayHits: 0,
+            failed: 0,
+            billedNanos: 400_000_000,
+          },
+        ],
+      },
+    ]);
+    expect(s.byDay).toEqual([
+      { day: '2026-03-01', attempts: 10, billedNanos: 800_000_000, pages: 12 },
+      { day: '2026-03-02', attempts: 4, billedNanos: 400_000_000, pages: 5 },
+    ]);
+    expect(s.byProducer).toEqual([
+      {
+        producer: 'argument.synthesis',
+        attempts: 14,
+        billedCalls: 12,
+        billedNanos: 1_200_000_000,
+      },
+    ]);
+  });
 });
 
 describe('counting the spend one day at a time', () => {
@@ -250,8 +299,8 @@ describe('counting the spend one day at a time', () => {
       noon('2026-03-04'),
     );
     expect([...kept.keys()].sort()).toEqual([
-      'billing-day:v1:talmud:2026-03-04',
-      'billing-day:v1:tanach:2026-03-04',
+      'billing-day:v2:talmud:2026-03-04',
+      'billing-day:v2:tanach:2026-03-04',
     ]);
   });
 });
@@ -323,7 +372,7 @@ describe('GET /api/billing', () => {
     expect(asked).toHaveLength(3);
     // One key per day, whatever ranges are asked for: a public caller cannot
     // fill the namespace with a key for every pair of dates.
-    expect([...kept.keys()].every((key) => key.startsWith('billing-day:v1:talmud:'))).toBe(true);
+    expect([...kept.keys()].every((key) => key.startsWith('billing-day:v2:talmud:'))).toBe(true);
     expect(kept.size).toBe(3);
   });
 
@@ -384,7 +433,7 @@ describe('GET /api/billing', () => {
         },
       ],
     };
-    kept.set('billing-day:v1:talmud:2026-03-01', JSON.stringify({ at: Date.now(), day: liveDay }));
+    kept.set('billing-day:v2:talmud:2026-03-01', JSON.stringify({ at: Date.now(), day: liveDay }));
     const own = billingDb(7);
     const res = await call(
       'https://staging.talmud.dev/api/billing?own=1&from=2026-03-01&through=2026-03-01',

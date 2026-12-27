@@ -16,8 +16,9 @@
 import { recentModelCalls } from '@corpus/core/telemetry/billing';
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { estimateShasCost } from '../../lib/shasCost';
+import { estimateShasCost, mergeLedgerCostBuckets } from '../../lib/shasCost';
 import { fetchGatewayCost } from '../aigw-analytics';
+import { keptSpendSummary } from '../billing-read';
 import { attemptsToTelemetry } from '../billing-telemetry';
 import { readCachedCacheStats } from '../cache-stats';
 import { fetchZoneActivity, type UsageSite, usageSite } from '../cf-zone-analytics';
@@ -487,20 +488,49 @@ export function registerUsageRoutes(app: Hono<{ Bindings: Bindings }>): void {
   app.get('/api/shas-cost', (c) => {
     const cache = c.env.CACHE;
     if (!cache) return c.json({ error: 'no cache binding' }, 503);
-    return serveUsageSection(c, cache, 'shas-cost:v1', 6 * 60 * 60 * 1000, async () => {
-      const [cost, stats] = await Promise.all([
+    return serveUsageSection(c, cache, 'shas-cost:v2', 6 * 60 * 60 * 1000, async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const from = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
+      const later = (work: Promise<unknown>) => {
+        try {
+          c.executionCtx.waitUntil(work);
+        } catch {
+          void work;
+        }
+      };
+      const billingKv = c.env.APP_ENV === 'staging' ? undefined : cache;
+      const [cost, stats, ledger] = await Promise.all([
         buildCostSection(c, cache),
         // Cron-maintained copy only — never computeCacheStats on the reader
         // (the scan has OOM'd reader isolates). Missing only on a fresh
         // namespace; degrade the same way as "no cost data yet".
         readCachedCacheStats(cache),
+        c.env.BILLING_DB && c.env.BILLING_APP
+          ? keptSpendSummary(
+              c.env.BILLING_DB,
+              billingKv,
+              c.env.BILLING_APP,
+              from,
+              today,
+              later,
+            ).catch(() => null)
+          : Promise.resolve(null),
       ]);
       const self = cost.selfTracked;
-      if (!stats || !self || self.totals.costUsd <= 0) return { available: false as const };
+      const hasLedger = (ledger?.totals.billedNanos ?? 0) > 0;
+      const hasSelf = (self?.totals.costUsd ?? 0) > 0;
+      if (!stats || (!hasLedger && !hasSelf)) return { available: false as const };
+      const { byMark, byEnrichment } = mergeLedgerCostBuckets({
+        ledgerProducers: ledger?.byProducer,
+        fallbackByMark: self?.byMark,
+        fallbackByEnrichment: self?.byEnrichment,
+        marks: stats.marks,
+        enrichments: stats.enrichments,
+      });
       const est = estimateShasCost({
         amudim: stats.total,
-        byMark: self.byMark,
-        byEnrichment: self.byEnrichment,
+        byMark,
+        byEnrichment,
         marks: stats.marks,
         enrichments: stats.enrichments,
         gatewayByModel: cost.aiGateway?.byModel,
