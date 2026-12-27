@@ -497,4 +497,45 @@ describe('fetchCodeSources — Ein Mishpat flagging', () => {
       { ref: 'Shabbat 34b', category: 'Talmud', einMishpat: undefined },
     ]);
   });
+
+  it('fetchSaCommentary matches real Sefaria titles and requests context=0', async () => {
+    const requestedUrls: string[] = [];
+    fetchSpy.mockImplementation(async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      requestedUrls.push(url);
+      if (url.includes('/api/related/')) {
+        return jsonResponse({
+          links: [
+            { index_title: 'Mishnah Berurah', ref: 'Mishnah Berurah 672:1' },
+            { index_title: 'Biur Halacha', ref: 'Biur Halacha 672:1:1' },
+            {
+              index_title: 'Beur HaGra on Shulchan Arukh, Orach Chayim',
+              ref: 'Beur HaGra on Shulchan Arukh, Orach Chayim 672:1',
+            },
+            {
+              index_title: 'Kaf HaChayim on Shulchan Arukh, Orach Chayim',
+              ref: 'Kaf HaChayim on Shulchan Arukh, Orach Chayim 672:1',
+            },
+            {
+              index_title: "Ba'er Hetev on Shulchan Arukh, Orach Chayim",
+              ref: "Ba'er Hetev on Shulchan Arukh, Orach Chayim 672:1",
+            },
+          ],
+        });
+      }
+      return jsonResponse({ ref: 'matched-ref', he: 'פסק', text: 'ruling' });
+    });
+
+    const bundle = await sefariaAPI.fetchSaCommentary('Shulchan Arukh, Orach Chayim 672:1');
+    expect(Object.keys(bundle).sort()).toEqual([
+      "Ba'er Hetev",
+      'Beur HaGra',
+      'Biur Halacha',
+      'Kaf HaChayim',
+      'Mishnah Berurah',
+    ]);
+    const textCalls = requestedUrls.filter((u) => u.includes('/api/texts/'));
+    expect(textCalls.length).toBe(5);
+    for (const u of textCalls) expect(u).toContain('context=0');
+  });
 });
