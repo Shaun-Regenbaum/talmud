@@ -5,21 +5,60 @@
 //   browse run check.mjs --browser=firefox -- <shapes.ndjson> <report.ndjson> [width=520] [dpr=1] [every=1]
 //
 // every=20 checks one page in twenty. Tractate openings are always checked.
-import { createReadStream, writeFileSync } from 'node:fs';
+import { createReadStream, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 
+import { regressions } from './regressions.ts';
+
 export default async ({ context, args, log }) => {
-  const [shapes, report] = args.filter((a) => a.endsWith('.ndjson'));
+  const [shapes, report] = args.filter((a) => !a.includes('=') && a.endsWith('.ndjson'));
   const opt = (name, fallback) =>
     args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) ?? fallback;
+  const smoke = args.includes('smoke');
+  if (!smoke && (!shapes || !report))
+    throw new Error('Provide shapes and report paths or use smoke');
   const width = Number(opt('width', 520));
   const every = Number(opt('every', 1));
+  const reference = opt('baseline');
+  if (reference === '') throw new Error('Provide a baseline report path');
+  if (smoke && (reference || opt('width') !== undefined || opt('every') !== undefined))
+    throw new Error('Smoke checks use the saved width and no baseline or sampling');
+  if (!Number.isFinite(width) || width <= 0 || !Number.isInteger(every) || every <= 0)
+    throw new Error('Use a positive width and a positive integer sampling interval');
+  if (!smoke && [shapes, reference].some((path) => path && resolve(path) === resolve(report)))
+    throw new Error('Choose a separate output file');
+  if (reference && every !== 1) throw new Error('Compare full runs only');
+  const baseline =
+    reference &&
+    readFileSync(reference, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
   const ctx = await context.browser().newContext({
     viewport: { width: 1200, height: 900 },
     deviceScaleFactor: Number(opt('dpr', 1)),
   });
   const page = await ctx.newPage();
   await page.goto(opt('origin', 'http://localhost:5396'), { waitUntil: 'load' });
+  if (smoke) {
+    const fixture = (name) =>
+      JSON.parse(
+        readFileSync(
+          new URL(`../../tests/fixtures/berakhot-2a-${name}.json`, import.meta.url),
+          'utf8',
+        ),
+      );
+    const result = await page.evaluate(
+      ([reader, plan]) => window.checkBerakhot(reader, plan),
+      [fixture('reader'), fixture('plan')],
+    );
+    await ctx.close();
+    log(JSON.stringify(result));
+    if (result.before || result.overlaps || result.openings !== 1)
+      throw new Error('Berakhot 2a has overlapping columns or a broken opening');
+    return;
+  }
   const results = [];
   const check = async (batch) =>
     results.push(...(await page.evaluate(([b, w]) => window.checkDafShapes(b, w), [batch, width])));
@@ -48,4 +87,9 @@ export default async ({ context, args, log }) => {
       `${count((r) => r.overlaps > 0)} once settled (the reader measures these), ` +
       `${count((r) => r.openings > 1)} with the opening word's box drawn twice`,
   );
+  if (baseline) {
+    const failures = regressions(baseline, results);
+    if (failures.length)
+      throw new Error(`${failures.length} layout regressions\n${failures.slice(0, 20).join('\n')}`);
+  }
 };
