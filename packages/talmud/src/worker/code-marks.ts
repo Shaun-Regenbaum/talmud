@@ -493,7 +493,9 @@ Output STRICT JSON only:
 }
 
 Rules:
-- 0-15 pesukim per daf. Some have none — return empty instances if so.
+- Identify every genuine Tanach citation or clear allusion on the page (do not stop early on derashah-heavy pages with 20+ verses; return empty instances if none).
+- Use the "Sefaria Tanakh links on this daf" list below to catch explicit citations you might miss and to copy canonical English Sefaria verseRef spellings verbatim (e.g. 'Exodus 23:2', never misspelled book names). Only include a listed verse if the gemara on that segment actually quotes, paraphrases, or clearly alludes to it — skip mere topical background links.
+- Do NOT emit duplicate entries with the exact same verseRef on the same daf: when the gemara quotes or expounds the same verse several times in one sugya, emit ONE instance anchored to its primary citation and cover all uses in "summary".
 - For explicit citations marked by שנאמר / שנא' / דכתיב / כדכתיב / אמר קרא — use citationStyle: "explicit".
 - For phrasing that echoes a verse but doesn't introduce it — use citationStyle: "allusion".
 - For loose paraphrase — use citationStyle: "paraphrase".
@@ -505,6 +507,9 @@ const PESUKIM_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 
 Hebrew/Aramaic source — each line begins with [N], the 0-based segment index:
 {{segments_he}}
+
+Sefaria Tanakh links on this daf (use exact canonical verseRef spellings from here when the segment quotes or alludes to the verse):
+{{tanakh_links}}
 
 Identify Tanach references. Return JSON per the schema (empty instances if none).`;
 
@@ -529,7 +534,9 @@ const PESUKIM_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בתנ"ך 
 }
 
 כללים:
-- 0-15 פסוקים לדף. בחלק אין כלל — החזר instances ריק במקרה כזה.
+- זהה כל ציטוט או רמז אמיתי לפסוק מן התנ"ך בדף (אל תעצור מוקדם בדפי דרשה עמוסים; החזר instances ריק אם אין).
+- היעזר ברשימת "קישורי התנ"ך של ספריא לדף זה" להלן כדי לא לפספס ציטוטים מפורשים וכדי להעתיק בדיוק את ה-verseRef הקנוני באנגלית. כלול פסוק מן הרשימה רק כשהגמרא בקטע אכן מצטטת, מפרפרזת או רומזת לו — דלג על קישורי רקע עקיפים.
+- אל תפיק רשומות כפולות עם אותו verseRef בדיוק באותו דף: כשהגמרא דורשת את אותו פסוק כמה פעמים באותה סוגיה, הפק רשומה אחת בעוגן הציטוט הראשי וסכם את שימושיו יחד ב-"summary".
 - לציטוטים מפורשים המסומנים ב-שנאמר / שנא' / דכתיב / כדכתיב / אמר קרא — השתמש ב-citationStyle: "explicit".
 - לניסוח המהדהד פסוק אך אינו מציג אותו — השתמש ב-citationStyle: "allusion".
 - לפרפראזה חופשית — השתמש ב-citationStyle: "paraphrase".
@@ -542,6 +549,9 @@ const PESUKIM_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 מקור עברי/ארמי — כל שורה מתחילה ב-[N], אינדקס הקטע (מבוסס-0):
 {{segments_he}}
+
+קישורי התנ"ך של ספריא לדף זה (העתק מכאן את ה-verseRef הקנוני באנגלית כשהקטע מצטט או רומז לפסוק):
+{{tanakh_links}}
 
 זהה הפניות לתנ"ך. החזר JSON לפי הסכמה (instances ריק אם אין).`;
 
@@ -1021,10 +1031,10 @@ export const CODE_MARKS: MarkDefinition[] = [
       output_schema: PESUKIM_OUTPUT_SCHEMA,
       thinking_off: true,
     },
-    dependencies: ['gemara'],
+    dependencies: ['gemara', 'tanakh-links'],
     passes: ['reanchor-pesukim', 'anchor-verbatim'],
     status: 'promoted',
-    def_hash: 'pesukim-llm-v4',
+    def_hash: 'pesukim-llm-v5',
     cache_version: '5',
     source: 'code',
     updated_at: NOW,
@@ -5521,7 +5531,16 @@ const PESUKIM_TANACH_CONTEXT_USER_TEMPLATE = `Pasuk citation:
 Focal pasuk — Hebrew verbatim text (quote from THIS when citing the verse):
 {{pasuk_he}}
 
-Write the Tanach-context summary per the schema. The mark_input contains verseRef (e.g. 'Deuteronomy 6:7'), the Hebrew excerpt as it appears in the gemara, and citationStyle. Use the verseRef as authoritative; the excerpt is just the snippet the gemara quoted.`;
+Plain English translation:
+{{pasuk_en}}
+
+Neighboring verses in Tanach (for immediate setting):
+{{pasuk_neighbors}}
+
+Classical Tanach commentaries on this verse (Rashi, Ibn Ezra, Radak, Metzudat David, Sforno, Or HaChaim — may be empty):
+{{pasuk_commentaries}}
+
+Write the Tanach-context summary per the schema. The mark_input contains verseRef (e.g. 'Deuteronomy 6:7'), the Hebrew excerpt as it appears in the gemara, and citationStyle. Use the verseRef as authoritative; ground your summary in the verse text, neighboring verses, and classical commentaries above.`;
 
 // Shared leaf user template for the daf-local pesukim leaves (why-here,
 // mechanism). One template feeds every
@@ -5533,6 +5552,15 @@ Pasuk citation:
 
 Focal pasuk — Hebrew verbatim text (quote from THIS when citing the verse):
 {{pasuk_he}}
+
+Plain English meaning in Tanach (check for any peshat vs. drash shift):
+{{pasuk_en}}
+
+Neighboring verses in Tanach (may be empty):
+{{pasuk_neighbors}}
+
+Torah Temimah on this verse (classical map of how the Talmud derives laws from this verse — may be empty):
+{{torah_temimah}}
 
 Hebrew source of the daf (the citation appears within this):
 {{gemara_he}}
@@ -5585,7 +5613,8 @@ The midot you should identify when applicable (the מידות שהתורה נד�
 
 Rules:
 - Daf-LOCAL: about how the gemara uses THIS pasuk on THIS daf.
-- ONLY name a method when the gemara genuinely invokes one. Plain proof citations should say so explicitly and not force a method name.
+- CHECK PESHAT VS. DRASH. Compare the verse's plain Tanach meaning (given above) against how the gemara reads it. When the gemara lifts a clause out of context, reverses a negation (e.g. reading 'אחרי רבים להטות' as a positive mandate to follow the majority even though the full verse warns against following a majority for evil), or reads a word against its plain sense, EXPLAIN that peshat-vs-drash shift explicitly — never call a selective or counter-peshat reading "plain proof" or "plain word-order proof".
+- ONLY name a formal midah when the gemara genuinely invokes one. For a simple illustrative or devotional quote with no derivation (e.g. an example of a bedtime verse), write ONE short sentence instead of padding.
 - Concrete. NO puff. NO "this teaches us", NO "we see that".
 
 ${TANACH_NAMING_STYLE}`;
@@ -5636,8 +5665,9 @@ Output STRICT JSON only:
 }
 
 HARD RULES:
-- 3-4 sentences. Hard ceiling — do NOT pad.
+- 2-4 sentences (keep simple illustrative quotes to 2-3 sentences; hard ceiling 4 — do NOT pad).
 - About THIS citation only. Don't summarize the whole daf.
+- WATCH FOR PESHAT VS. DRASH TENSIONS. If the gemara's reading departs from or flips the verse's plain Tanach meaning (for example, slicing a positive rule out of a warning clause), name that contrast explicitly instead of smoothing it over as a straightforward proof.
 - The synthesis is the NARRATIVE THREAD connecting the four section cards the user sees below — not a verbatim restatement of them. If the only thing you can say is what those cards already say, write fewer sentences.
 - Ground every claim in the four section inputs + the pasuk text. Don't invent.
 - Quote Hebrew verbatim when the precise wording carries the proof. The {{pasuk_he}} field has the focal pasuk; quote from THAT.
@@ -5828,6 +5858,15 @@ const PESUKIM_LEAF_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 הפסוק המוקד — לשון עברית מילה במילה (צטט מכאן בעת ציטוט הפסוק):
 {{pasuk_he}}
 
+משמעות פשט הפסוק בתנ"ך (בדוק אם יש פער בין הפשט לדרש):
+{{pasuk_en}}
+
+פסוקים סמוכים בתנ"ך (ייתכן ריק):
+{{pasuk_neighbors}}
+
+תורה תמימה על פסוק זה (ייתכן ריק):
+{{torah_temimah}}
+
 מקור עברי של הדף (הציטוט מופיע בתוכו):
 {{gemara_he}}
 
@@ -5860,7 +5899,16 @@ const PESUKIM_TANACH_CONTEXT_USER_TEMPLATE_HE = `ציטוט הפסוק:
 הפסוק המוקד — לשון עברית מילה במילה (צטט מכאן בעת ציטוט הפסוק):
 {{pasuk_he}}
 
-כתוב את סיכום הקשר התנ"ך לפי הסכימה. ה-mark_input מכיל verseRef (למשל 'Deuteronomy 6:7'), את הציטוט העברי כפי שהוא מופיע בגמרא, ואת citationStyle. השתמש ב-verseRef כמוסמך; הציטוט הוא רק הקטע שהגמרא ציטטה.`;
+תרגום פשוט של הפסוק:
+{{pasuk_en}}
+
+פסוקים סמוכים בתנ"ך (להקשר מיידי):
+{{pasuk_neighbors}}
+
+מפרשי התנ"ך הקלאסיים על פסוק זה (רש"י, אבן עזרא, רד"ק, מצודת דוד, ספורנו, אור החיים — ייתכן ריק):
+{{pasuk_commentaries}}
+
+כתוב את סיכום הקשר התנ"ך לפי הסכימה. ה-mark_input מכיל verseRef (למשל 'Deuteronomy 6:7'), את הציטוט העברי כפי שהוא מופיע בגמרא, ואת citationStyle. השתמש ב-verseRef כמוסמך ובסס את הסיכום בלשון הפסוק, בפסוקים הסמוכים ובמפרשים שלעיל.`;
 
 const PESUKIM_WHY_HERE_SYSTEM_PROMPT_HE = `אתה חברותא. בהינתן ציטוט פסוק אחד בדף — מראה מקום + הציטוט העברי כפי שהוא מופיע בגמרא + הגמרא הסובבת — אמור במילים פשוטות את השאלה או הבעיה המקומית בדף הזה שמביאה את הגמרא לפנות לפסוק הזה.
 
@@ -5904,7 +5952,8 @@ const PESUKIM_MECHANISM_SYSTEM_PROMPT_HE = `אתה חברותא. בהינתן צ
 
 כללים:
 - מקומי-לדף: על אופן השימוש של הגמרא בפסוק הזה בדף הזה.
-- נקוב במידה רק כשהגמרא באמת מפעילה אחת. ציטוטי ראיה פשוטה — אמור זאת במפורש ואל תכפה שם מידה.
+- בדוק פשט מול דרש: השווה את פשט הפסוק בתנ"ך (לעיל) לאופן שבו הגמרא קוראת אותו. כשהגמרא חותכת חלק מפסוק מתוך הקשרו, הופכת לשון שלילה להוראה חיובית (כמו "אחרי רבים להטות" מתוך "לא תהיה אחרי רבים לרעת"), או דורשת מילה שלא כפשוטה — ציין את המעבר הזה במפורש ואל תקרא לו "ראיה פשוטה".
+- נקוב במידה פורמלית רק כשהגמרא באמת מפעילה אחת. בציטוט דוגמה פשוט ללא דרשה, כתוב משפט קצר אחד בלי למלא.
 - קונקרטי. ללא מליצה. ללא "מכאן אנו למדים", ללא "אנו רואים ש".
 
 ${HEBREW_NATIVE_TANACH_STYLE}`;
@@ -5951,8 +6000,9 @@ const PESUKIM_SYNTHESIS_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא 
 }
 
 כללים נוקשים:
-- 3-4 משפטים. תקרה קשיחה — אל תמלא.
+- 2-4 משפטים (בציטוט דוגמה פשוט הסתפק ב-2-3 משפטים; תקרה קשיחה 4 — אל תמלא).
 - על הציטוט הזה בלבד. אל תסכם את כל הדף.
+- שים לב למתח בין פשט לדרש: אם קריאת הגמרא סוטה מפשט הפסוק בתנ"ך או הופכת אותו (למשל גזירת כלל חיובי מפסוק אזהרה), נקוב בניגוד הזה במפורש במקום להציג זאת כראיה פשוטה.
 - ה-synthesis הוא חוט הסיפור המחבר את ארבעת הכרטיסים שהמשתמש רואה מתחת — לא חזרה מילולית עליהם. אם כל מה שתוכל לומר הוא מה שאותם כרטיסים כבר אומרים, כתוב פחות משפטים.
 - בסס כל טענה בארבעת הקלטים + לשון הפסוק. אל תמציא.
 - צטט עברית מילה במילה כשהדיוק נושא את הראיה. שדה {{pasuk_he}} מכיל את הפסוק המוקד; צטט ממנו.

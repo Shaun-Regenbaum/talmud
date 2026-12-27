@@ -42,8 +42,10 @@ import { keyForBridge } from './cache-keys';
 import { collectContext } from './context-providers';
 import { kvGetJSONAs } from './kv-json';
 import { dafBridgeShape } from './kv-shapes';
+import { formatTanakhLinksForPrompt } from './pasuk';
 import { placeRevachWithAi } from './revach-ai-place';
 import {
+  getDafTanakhLinksCached,
   getHalachaRefsCached,
   getMishnaBundleCached,
   getParallelCandidatesCached,
@@ -504,6 +506,14 @@ export function buildSourceResolvers<Curated>(
       } else {
         out.vars.sa_commentaries = '';
       }
+    },
+    'tanakh-links': async ({ ctx, out, tractate, page }) => {
+      // Canonical Tanakh verses Sefaria links to this daf's lines, used to
+      // ground the `pesukim` mark so explicit citations are not missed and
+      // verseRef strings stay canonical.
+      const links = await getDafTanakhLinksCached(ctx.env.CACHE, tractate, page);
+      out.vars.tanakh_links = formatTanakhLinksForPrompt(links);
+      recordSource(out, 'tanakh-links', out.vars.tanakh_links);
     },
     'parallel-sources': async ({ ctx, out, tractate, page, markInput }) => {
       // The passages Sefaria links to THIS story's lines (or within two lines):

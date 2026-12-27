@@ -272,6 +272,7 @@ export type MarkDependency =
   | 'commentaries'
   | 'context'
   | 'halacha-refs'
+  | 'tanakh-links'
   | 'yerushalmi-text'
   | { mark: string };
 

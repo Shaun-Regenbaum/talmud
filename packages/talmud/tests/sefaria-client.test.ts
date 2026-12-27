@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import {
   flattenPieces,
   flattenTalmudCommentaryPieces,
+  isCanonicalTanakhRef,
   isEinMishpatLinkType,
   pickV3Version,
   rishonLabel,
@@ -536,6 +537,74 @@ describe('fetchCodeSources — Ein Mishpat flagging', () => {
     ]);
     const textCalls = requestedUrls.filter((u) => u.includes('/api/texts/'));
     expect(textCalls.length).toBe(5);
+    for (const u of textCalls) expect(u).toContain('context=0');
+  });
+
+  it('isCanonicalTanakhRef keeps canonical verses and rejects modern books mis-tagged as Tanakh', () => {
+    expect(isCanonicalTanakhRef('Exodus 23:2')).toBe(true);
+    expect(isCanonicalTanakhRef('I Samuel 17:4-7')).toBe(true);
+    expect(isCanonicalTanakhRef('Song of Songs 2:1')).toBe(true);
+    expect(
+      isCanonicalTanakhRef(
+        'Lessons in Leadership; Hebrew Edition, Vayeshev; The Power of Praise 29',
+      ),
+    ).toBe(false);
+    expect(isCanonicalTanakhRef('Exode 25:8')).toBe(false);
+  });
+
+  it('fetchDafTanakhLinks filters to canonical Tanakh verses and converts anchor refs to 0-based segments', async () => {
+    fetchSpy.mockImplementation(async () =>
+      jsonResponse({
+        links: [
+          { category: 'Tanakh', ref: 'Exodus 23:2', anchorRef: 'Bava Metzia 59b:5' },
+          {
+            category: 'Tanakh',
+            ref: 'Lessons in Leadership; Hebrew Edition, Vayeshev; The Power of Praise 29',
+            anchorRef: 'Bava Metzia 59b:1',
+          },
+          {
+            category: 'Commentary',
+            ref: 'Rashi on Bava Metzia 59b:5:1',
+            anchorRef: 'Bava Metzia 59b:5',
+          },
+        ],
+      }),
+    );
+
+    const links = await sefariaAPI.fetchDafTanakhLinks('Bava Metzia', '59b');
+    expect(links).toEqual([{ ref: 'Exodus 23:2', segStart: 4, segEnd: 4 }]);
+  });
+
+  it('fetchPasukCommentaries loads Rashi and Torah Temimah with context=0', async () => {
+    const urls: string[] = [];
+    fetchSpy.mockImplementation(async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      urls.push(url);
+      if (url.includes('/api/related/')) {
+        return jsonResponse({
+          links: [
+            {
+              category: 'Commentary',
+              index_title: 'Rashi on Exodus',
+              ref: 'Rashi on Exodus 23:2:1',
+            },
+            {
+              category: 'Quoting Commentary',
+              index_title: 'Torah Temimah on Torah',
+              ref: 'Torah Temimah on Torah, Exodus 23:2:1',
+            },
+          ],
+        });
+      }
+      return jsonResponse({ ref: 'r', he: '<b>פירוש</b>', text: 'comment' });
+    });
+
+    const bundle = await sefariaAPI.fetchPasukCommentaries('Exodus 23:2');
+    expect(Object.keys(bundle.commentaries)).toEqual(['Rashi']);
+    expect(bundle.commentaries.Rashi?.hebrew).toBe('פירוש');
+    expect(bundle.torahTemimah?.hebrew).toBe('פירוש');
+    const textCalls = urls.filter((u) => u.includes('/api/texts/'));
+    expect(textCalls).toHaveLength(2);
     for (const u of textCalls) expect(u).toContain('context=0');
   });
 });
