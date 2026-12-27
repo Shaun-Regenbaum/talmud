@@ -295,6 +295,54 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         responses: { '200': { description: '{ q, translation }' } },
       },
     },
+    '/api/translate-detail': {
+      get: {
+        summary:
+          'Translate a Hebrew word, phrase, clause, or verse (≤500 chars) with shoresh, morpheme, grammar, and word-by-word breakdown.',
+        description:
+          'Returns { q, lang, breakdown, cached? }. For a single word, breakdown has kind="word" with validated root, rootMeaning, lemma, grammar, parts[], and loanword origin when applicable. For multi-word selections, kind="phrase" with contextual translation and words[].' +
+          AI,
+        parameters: [
+          {
+            name: 'q',
+            in: 'query',
+            required: true,
+            schema: { type: 'string' },
+            description: 'The Hebrew word, phrase, clause, or verse.',
+          },
+          {
+            name: 'ctx',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Surrounding verse text (≤600 chars) to disambiguate.',
+          },
+          {
+            name: 'book',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Optional book name (with chapter & verse) for Sefaria verse grounding.',
+          },
+          {
+            name: 'chapter',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Optional chapter number.',
+          },
+          {
+            name: 'verse',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Optional verse number.',
+          },
+          lang,
+        ],
+        responses: { '200': { description: '{ q, lang, breakdown }' } },
+      },
+    },
     '/api/commentary/{book}/{chapter}/{verse}': {
       get: {
         summary: 'The Rishonim on one verse, verbatim (Hebrew + English), from Sefaria.',

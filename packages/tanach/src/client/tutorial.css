@@ -18,6 +18,7 @@ html.tour-note-open .ui-drawer {
 html[data-tour-step="word"] .vnum {
   pointer-events: none;
 }
-html[data-tour-step="verse"] .rw {
+html[data-tour-step="verse"] .rw,
+html[data-tour-step="verse"] .tw {
   pointer-events: none;
 }
