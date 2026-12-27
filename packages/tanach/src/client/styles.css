@@ -26,6 +26,29 @@ body {
   max-width: none;
   padding: 0;
 }
+/* Reserve the drawer's width on desktop so opening Commentary, Parsha, or
+   Geography pushes the chapter left instead of covering the right column.
+   .ui-drawer is fixed on physical right: 0 in both LTR and RTL. */
+@media (min-width: 701px) {
+  .app.view-scroll.has-drawer {
+    margin-right: min(420px, 92vw);
+  }
+}
+@media (max-width: 1660px) and (min-width: 701px) {
+  .app.view-scroll.has-drawer .scroll-band {
+    column-count: 1;
+    max-width: 620px;
+    column-rule: none;
+  }
+  .app.view-scroll.has-drawer .ui-pill-row {
+    max-width: 620px;
+  }
+}
+@media (max-width: 700px) {
+  .app.view-scroll.has-drawer .scroll-main {
+    padding-bottom: 68dvh;
+  }
+}
 
 .status {
   color: var(--muted);
@@ -547,6 +570,17 @@ body {
 /* The commentary drawer SHELL is now @corpus/ui's <Drawer> (.ui-drawer);
    below are only the drawer's BODY content classes (commentary entries,
    synthesis, passages) that tanach still owns. */
+.verse-source-tabs {
+  padding: 12px 0 8px;
+}
+.verse-source-tabs .ui-segmented {
+  display: flex;
+  width: 100%;
+}
+.verse-source-tabs .ui-segmented button {
+  flex: 1 1 auto;
+  text-align: center;
+}
 .comm-text {
   margin: 0 0 6px;
   font-size: 15px;
