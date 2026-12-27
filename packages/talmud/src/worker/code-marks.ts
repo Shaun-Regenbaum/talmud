@@ -251,7 +251,10 @@ Output STRICT JSON only:
 }
 
 Rules:
-- 1-5 topics per daf. Skip purely aggadic or exegetical sections that have no halachic ruling.
+- 0-5 topics per daf. Use the "Codifiers linked to this daf (Ein Mishpat)" list below as your primary guide to which lines settle a real law.
+- If the daf is purely aggadic, ethical (mussar), or folklore and has NO Mishneh Torah, Tur, or Shulchan Aruch links, return {"instances": []}. Never turn protective folklore, theological teachings, or stories into halacha cards.
+- Align "startSegIdx" / "endSegIdx" to cover the linked Ein Mishpat segment(s) for each topic so downstream codification matches the right code.
+- Do NOT split two passages that share the same Shulchan Aruch siman:seif or settle the same rule into duplicate topics; merge them into one topic covering the relevant lines.
 - "excerpt" MUST be Hebrew/Aramaic verbatim from the source.
 - "startSegIdx" / "endSegIdx" must be valid 0-based indices from the [N] markers in the numbered source. For a one-segment topic, start === end.
 - Use Sefaria-style English transliteration with the (term) auto-hebraize convention: "the time for evening Shema (kriat shema)", "an act of designation (yi'ud)".
@@ -262,7 +265,10 @@ const HALACHA_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 Hebrew/Aramaic source — each line begins with [N], the 0-based segment index. USE these indices for startSegIdx / endSegIdx:
 {{segments_he}}
 
-Identify halachic topics. Return JSON per the schema.`;
+Codifiers linked to this daf (Ein Mishpat / Sefaria):
+{{halacha_refs_summary}}
+
+Identify practical halachic topics (return empty instances on purely aggadic pages with no codifier links). Return JSON per the schema.`;
 
 const HALACHA_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בהלכה. בהינתן מקור עברי/ארמי של עמוד ממוקד המחולק לקטעים ממוספרים ותרגומו לאנגלית (באותו מספור), זהה את הנושאים ההלכתיים המעשיים העיקריים הנידונים בדף.
 
@@ -284,7 +290,10 @@ const HALACHA_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בהלכה
 }
 
 כללים:
-- 1-5 נושאים לדף. דלג על חלקים אגדיים או דרשניים גרידא שאין בהם פסק הלכה.
+- 0-5 נושאים לדף. היעזר ברשימת "הפוסקים הקשורים לדף זה (עין משפט)" להלן כעוגן העיקרי לזיהוי השורות שבהן נפסקת הלכה למעשה.
+- אם הדף הוא אגדה, מוסר, או סיפורים בלבד ואין לו קישורי משנה תורה, טור או שולחן ערוך — החזר {"instances": []}. אל תהפוך דברי מוסר או הגנה רוחנית לכרטיס הלכה.
+- כוון את "startSegIdx" / "endSegIdx" כך שיכללו את קטעי עין משפט של הנושא כדי שהפסיקה תיצמד למראה המקום הנכון.
+- אל תפצל שני קטעים הנפסקים באותו סימן וסעיף בשולחן ערוך לשני נושאים כפולים; אחד אותם לנושא אחד.
 - "excerpt" חייב להיות עברית/ארמית מילה-במילה מן המקור.
 - "startSegIdx" / "endSegIdx" חייבים להיות אינדקסים תקפים מבוססי-0 מסימוני ה-[N] שבמקור הממוספר. לנושא בן קטע אחד, start שווה ל-end.
 - "topic" ו-"summary" נכתבים בעברית. מונח הלכתי/ארמי קבוע — השאר אותו בכתב עברי כפי שהוא (למשל "רוב בשר", "בית דין", "בני נח").`;
@@ -294,7 +303,10 @@ const HALACHA_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 מקור עברי/ארמי — כל שורה מתחילה ב-[N], אינדקס הקטע (מבוסס-0). השתמש באינדקסים אלה עבור startSegIdx / endSegIdx:
 {{segments_he}}
 
-זהה נושאים הלכתיים. החזר JSON לפי הסכמה.`;
+הפוסקים הקשורים לדף זה (עין משפט / ספריא):
+{{halacha_refs_summary}}
+
+זהה נושאים הלכתיים מעשיים (החזר instances ריק בדף אגדי ללא קישורי פוסקים). החזר JSON לפי הסכמה.`;
 
 // ---------------------------------------------------------------------------
 // Chart mark (experimental) — comparison tables for dense, multi-opinion
@@ -914,9 +926,9 @@ export const CODE_MARKS: MarkDefinition[] = [
       output_schema: HALACHA_OUTPUT_SCHEMA,
       thinking_off: true,
     },
-    dependencies: ['gemara'],
+    dependencies: ['gemara', 'halacha-refs'],
     status: 'promoted',
-    def_hash: 'halacha-llm-v2',
+    def_hash: 'halacha-llm-v3',
     cache_version: '3',
     source: 'code',
     updated_at: NOW,
@@ -5009,7 +5021,7 @@ Output STRICT JSON only — fill ONLY the fields for the chosen shape, leave the
 }
 
 Rules:
-- BASE IT ON THE CODES. You are given the codes linked to this topic's lines, with their exact text. State the practice the way the Shulchan Aruch text says it (with the Rema's gloss where one is listed and differs). With no Shulchan Aruch, use the Rambam's text. Put the ref you relied on in "basis".
+- BASE IT ON THE CODES. You are given the codes linked to this topic's lines and the Shulchan Aruch commentaries (Mishnah Berurah, Biur Halacha, Kaf HaChayim, Arukh HaShulchan, Taz, Shach, etc.) on those seifim. State the practice the way the Shulchan Aruch text says it (with the Rema's gloss and settled later-posek clarifications where listed and relevant to practice today). With no Shulchan Aruch, use the Rambam's text. Put the ref you relied on in "basis".
 - Do not add rules, times, or conditions the listed texts do not state. If no listed code covers this topic, answer from the gemara's conclusion, keep it modest, and leave "basis" empty.
 - Choose exactly ONE shape and fill only its fields. Do NOT invent a בדיעבד fallback to fill best-fallback — if there's no real after-the-fact distinction, use "statement".
 - "note" is ONE short plain sentence: an exception or condition that changes what a person does (who is exempt, when the rule does not apply). It is NOT the reason for the rule, a history, or a restatement. "" if none.
@@ -5018,8 +5030,9 @@ Rules:
 
 ${HEBREW_GLOSS_STYLE}`;
 
-// Practical reads the same topic-scoped codes as codification, so the "what to
-// do" line comes from the Shulchan Aruch / Rambam text rather than memory.
+// Practical reads the same topic-scoped codes as codification, plus the
+// Shulchan Aruch commentaries on those seifim, so "what to do" reflects both
+// the codes and settled later psak rather than memory.
 const HALACHA_PRACTICAL_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
 
 Halacha topic identified on this daf:
@@ -5027,6 +5040,9 @@ Halacha topic identified on this daf:
 
 Codes linked to THIS topic's lines of the daf — real Sefaria refs with their exact text:
 {{halacha_refs}}
+
+Shulchan Aruch commentaries on the linked seifim (Mishnah Berurah, Biur Halacha, Beur HaGra, Taz, Shach, Kaf HaChayim, Arukh HaShulchan, etc.):
+{{sa_commentaries}}
 
 Hebrew/Aramaic source for the daf:
 {{gemara_he}}
@@ -5047,6 +5063,9 @@ Codification trail (Mishneh Torah / Tur / Shulchan Aruch / Rema on this topic):
 Codes linked to THIS topic's lines of the daf — real Sefaria refs with their exact text (a Shulchan Aruch seif lists the Rema's printed glosses as REMA lines):
 {{halacha_refs}}
 
+Shulchan Aruch commentaries on the linked seifim (Mishnah Berurah, Biur Halacha, Beur HaGra, Magen Avraham, Taz, Shach, Kaf HaChayim, Arukh HaShulchan, etc.):
+{{sa_commentaries}}
+
 Study-aid context for this daf (may include poskim notes — Gra, Pri Chodosh, Chazon Ish, Igros Moshe, etc.; may be empty):
 {{context}}
 
@@ -5055,7 +5074,7 @@ Hebrew/Aramaic source for the daf (for grounding):
 
 Produce the dispute object per the schema.`;
 
-const HALACHA_DISPUTE_SYSTEM_PROMPT = `You are a scholar of halacha. Given ONE halachic topic, its codification trail, and any study-aid poskim context, decide whether there is a LIVE dispute that actually changes what a person does — and if so, capture it.
+const HALACHA_DISPUTE_SYSTEM_PROMPT = `You are a scholar of halacha. Given ONE halachic topic, its codification trail, the linked Shulchan Aruch commentaries (Mishnah Berurah, Biur Halacha, Beur HaGra, Taz, Shach, Kaf HaChayim, Arukh HaShulchan), and any study-aid poskim context, decide whether there is a LIVE dispute that actually changes what a person does — and if so, capture it.
 
 Output STRICT JSON only:
 
@@ -5064,20 +5083,23 @@ Output STRICT JSON only:
   "axis": "mechaber-rema" | "ashkenaz-sefarad" | "rishonim" | "acharonim" | "poskim" | "none",
   "label": "Short phrase naming the split (e.g. 'Mechaber vs Rema on kitniyot'). Empty when present=false.",
   "positions": [
-    { "voice": "Mechaber" | "Rema" | "Rambam" | "Gra" | "Chazon Ish" | "Igros Moshe" | "...named source...",
+    { "voice": "Mechaber" | "Rema" | "Rambam" | "Mishnah Berurah" | "Beur HaGra" | "Kaf HaChayim" | "Taz" | "Shach" | "Chazon Ish" | "Igros Moshe" | "...named source...",
       "side": "a" | "b" | "neutral",
       "stance": "1 sentence: what this voice holds on THIS topic.",
       "ref": "its citation if known (e.g. 'OC 453:1'), else empty." }
   ],
   "sephardi":  "What Sephardim do, plain (e.g. 'Eat kitniyot on Pesach'). Empty if the split is not along community lines.",
   "ashkenazi": "What Ashkenazim do, plain. Empty if not community-based.",
-  "settled":   "The bottom line: where it lands, or 'Both customs are followed' when neither dominates."
+  "settled":   "The bottom line when present=true: where practice lands, or 'Both customs are followed'. MUST be empty string '' when present=false."
 }
 
 Rules:
-- present=false is the COMMON case. Most topics are settled. Set present=false (and leave the other fields empty/[]) unless there is a real dispute that changes practice. DO NOT fabricate a dispute to fill the field.
-- GROUND it in the inputs. A Mechaber/Rema split needs a REMA line under a listed Shulchan Aruch seif that differs from the Mechaber's words there; with no such line there is no Mechaber/Rema dispute. Use the study-aid context's poskim notes for Acharonim positions — do not invent voices or refs not supported by the inputs.
-- A position's "ref" is copied from the listed codes when it is a Rambam / Tur / Shulchan Aruch ref; otherwise it comes from the study-aid context, or is empty.
+- present=false is common when a ruling is settled. When present=false, leave label, sephardi, ashkenazi, and settled as empty strings "" and positions as [] — do NOT write a summary paragraph in "settled".
+- DO catch real practical splits present in the inputs:
+  (1) If a REMA line under a listed Shulchan Aruch seif disagrees with, restricts, or changes practice from the Mechaber on THIS topic, set present=true (axis "mechaber-rema" or "ashkenaz-sefarad").
+  (2) If the Shulchan Aruch commentaries (Mishnah Berurah, Biur Halacha, Beur HaGra, Magen Avraham, Taz, Shach, Kaf HaChayim, Arukh HaShulchan) or study-aid context show a real dispute that changes what people do today (for example, sunset vs nightfall for lighting, or Sephardi vs Ashkenazi custom), set present=true and cite those voices.
+- GROUND every voice and ref in the inputs — never invent positions not supported by the listed codes, Shulchan Aruch commentaries, or study-aid context.
+- A position's "ref" is copied from the listed codes or Shulchan Aruch commentaries, or comes from the study-aid context, or is empty.
 - "side": put the two opposing camps on "a" vs "b" consistently (e.g. Mechaber=a, Rema=b); a citing or background voice is "neutral".
 - "sephardi"/"ashkenazi" are the practical consequence — fill them only when the split is genuinely along community lines (Mechaber/Rema, Ashkenaz/Sefarad); otherwise leave empty and rely on "settled".
 - NO puff.
@@ -5192,7 +5214,7 @@ const HALACHA_PRACTICAL_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא 
 }
 
 כללים:
-- בסס על הפוסקים. ניתנו לך הפוסקים הקשורים לשורות של הנושא, עם לשונם המדויקת. נסח את ההנהגה כפי שלשון השולחן ערוך אומרת (עם הגהת הרמ"א כשהיא מופיעה וחולקת). בלי שולחן ערוך — לפי לשון הרמב"ם. כתוב ב-"basis" את מראה המקום שעליו נשענת.
+- בסס על הפוסקים. ניתנו לך הפוסקים הקשורים לשורות של הנושא ונושאי הכלים על השולחן ערוך (משנה ברורה, ביאור הלכה, כף החיים, ערוך השולחן, ט"ז, ש"ך וכו'). נסח את ההנהגה כפי שלשון השולחן ערוך אומרת (עם הגהת הרמ"א והכרעות נושאי הכלים כשהן משנות את המעשה כיום). בלי שולחן ערוך — לפי לשון הרמב"ם. כתוב ב-"basis" את מראה המקום שעליו נשענת.
 - אל תוסיף דינים, זמנים או תנאים שאינם בלשונות שברשימה. אם אף פוסק ברשימה אינו עוסק בנושא, ענה לפי מסקנת הגמרא, בזהירות, והשאר "basis" ריק.
 - בחר צורה אחת בלבד ומלא רק את שדותיה. אל תמציא בדיעבד כדי למלא best-fallback — אם אין הבחנה אמיתית, השתמש ב-"statement".
 - "note" הוא משפט יחיד קצר: חריג או תנאי שמשנה את מה שאדם עושה (מי פטור, מתי הדין אינו חל). הוא אינו טעם הדין, היסטוריה או חזרה. "" כשאין.
@@ -5207,6 +5229,9 @@ const HALACHA_PRACTICAL_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}
 
 הפוסקים הקשורים לשורות של הנושא הזה בדף — מראי מקום אמיתיים מספריא עם לשונם המדויקת:
 {{halacha_refs}}
+
+נושאי הכלים על השולחן ערוך בסעיפים אלה (משנה ברורה, ביאור הלכה, ביאור הגר"א, ט"ז, ש"ך, כף החיים, ערוך השולחן וכו'):
+{{sa_commentaries}}
 
 מקור עברי/ארמי לדף:
 {{gemara_he}}
@@ -5227,6 +5252,9 @@ const HALACHA_DISPUTE_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 הפוסקים הקשורים לשורות של הנושא הזה בדף — מראי מקום אמיתיים מספריא עם לשונם המדויקת (בסעיף של השולחן ערוך, הגהות הרמ"א המודפסות מופיעות כשורות REMA):
 {{halacha_refs}}
 
+נושאי הכלים על השולחן ערוך בסעיפים אלה (משנה ברורה, ביאור הלכה, ביאור הגר"א, מגן אברהם, ט"ז, ש"ך, כף החיים, ערוך השולחן וכו'):
+{{sa_commentaries}}
+
 הקשר מעזרי לימוד לדף זה (עשוי לכלול הערות פוסקים — גר"א, פרי חדש, חזון איש, אגרות משה וכו'; עשוי להיות ריק):
 {{context}}
 
@@ -5235,7 +5263,7 @@ const HALACHA_DISPUTE_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 הפק את אובייקט המחלוקת לפי הסכימה.`;
 
-const HALACHA_DISPUTE_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בהלכה. בהינתן נושא הלכתי, שלשלת הפסיקה שלו, וכל הקשר פוסקים מעזרי לימוד, הכרע האם יש מחלוקת חיה המשנה את ההלכה למעשה — ואם כן, תפוס אותה.
+const HALACHA_DISPUTE_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא בהלכה. בהינתן נושא הלכתי, שלשלת הפסיקה שלו, נושאי הכלים על השולחן ערוך, וכל הקשר פוסקים מעזרי לימוד, הכרע האם יש מחלוקת חיה המשנה את ההלכה למעשה — ואם כן, תפוס אותה.
 
 החזר JSON תקין בלבד:
 
@@ -5244,20 +5272,21 @@ const HALACHA_DISPUTE_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא ב
   "axis": "mechaber-rema" | "ashkenaz-sefarad" | "rishonim" | "acharonim" | "poskim" | "none",
   "label": "ביטוי קצר הנוקב במחלוקת (למשל 'מחבר מול רמ"א בקטניות'). ריק כש-present=false.",
   "positions": [
-    { "voice": "מחבר / רמ"א / רמב"ם / גר"א / חזון איש / אגרות משה / ...שם מקור...",
+    { "voice": "מחבר / רמ"א / רמב"ם / משנה ברורה / ביאור הגר"א / כף החיים / ט"ז / ש"ך / חזון איש / אגרות משה / ...שם מקור...",
       "side": "a" | "b" | "neutral",
       "stance": "משפט אחד: מה קול זה מחזיק בנושא הזה.",
       "ref": "מראה המקום אם ידוע (למשל 'או"ח תנג:א'), אחרת ריק." }
   ],
   "sephardi":  "מה הספרדים עושים, בפשטות. ריק אם הפיצול אינו לפי עדות.",
   "ashkenazi": "מה האשכנזים עושים, בפשטות. ריק אם אינו לפי עדות.",
-  "settled":   "השורה התחתונה: היכן זה נוחת, או 'שני המנהגים נוהגים' כשאף צד אינו מכריע."
+  "settled":   "השורה התחתונה כש-present=true: היכן זה נוחת, או 'שני המנהגים נוהגים'. חייב להיות מחרוזת ריקה '' כש-present=false."
 }
 
 כללים:
-- present=false הוא המקרה הנפוץ. רוב הנושאים מיושבים. קבע present=false (והשאר את השאר ריק/[]) אלא אם יש מחלוקת אמיתית המשנה את ההלכה למעשה. אל תמציא מחלוקת.
-- בסס על הקלט. מחלוקת מחבר/רמ"א דורשת שורת REMA תחת סעיף של השולחן ערוך שברשימה, השונה מדברי המחבר שם; בלי שורה כזו אין מחלוקת מחבר/רמ"א. השתמש בהערות הפוסקים שבהקשר לעמדות האחרונים — אל תמציא קולות או מראי מקום שאינם נתמכים בקלט.
-- "ref" של עמדה מועתק מרשימת הפוסקים כשהוא מראה מקום ברמב"ם / טור / שולחן ערוך; אחרת מן ההקשר, או ריק.
+- כש-present=false, השאר את label, sephardi, ashkenazi ו-settled כמחרוזות ריקות "" ואת positions כ-[] — אל תכתוב פסקת סיכום ב-settled.
+- זהה מחלוקות מעשיות אמיתיות שמופיעות בקלט: (1) אם שורת REMA תחת סעיף שולחן ערוך חולקת, מסייגת או משנה את המעשה לעומת המחבר, קבע present=true; (2) אם נושאי הכלים על השולחן ערוך (משנה ברורה, ביאור הלכה, ביאור הגר"א, מגן אברהם, ט"ז, ש"ך, כף החיים, ערוך השולחן) או ההקשר מראים מחלוקת מעשית חיה, קבע present=true וציין אותם.
+- בסס כל קול ומראה מקום בקלט — אל תמציא עמדות שאינן נתמכות בפוסקים, בנושאי הכלים או בהקשר.
+- "ref" של עמדה מועתק מרשימת הפוסקים או מנושאי הכלים, או מן ההקשר, או ריק.
 - "side": שים את שני המחנות החולקים על "a" מול "b" באופן עקבי (למשל מחבר=a, רמ"א=b); קול מצטט או רקע הוא "neutral".
 - "sephardi"/"ashkenazi" — מלא רק כשהפיצול הוא באמת לפי עדות; אחרת השאר ריק והסתמך על "settled".
 - ללא מליצה.

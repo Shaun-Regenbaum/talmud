@@ -875,35 +875,55 @@ class SefariaAPI {
     const related = await this.getRelated(saRef).catch(() => null);
     if (!related) return {};
 
-    // Known SA-commentary books. Sefaria index_titles may include siman
-    // suffixes (e.g. "Mishnah Berurah, Siman 1"), so we match by prefix.
-    const SA_COMMENTARY_BOOKS = [
-      'Mishnah Berurah',
-      'Biur Halakhah',
-      "Sha'ar HaTziyun",
-      'Beit Yosef',
-      'Magen Avraham',
-      'Turei Zahav',
-      'Siftei Kohen',
-      "Ba'er Heitev",
-      'Arukh HaShulchan',
-      'Kaf HaChaim',
-      'Chayei Adam',
-      'Chochmat Adam',
-      'Kitzur Shulchan Arukh',
-      'Pri Megadim',
-      'Mishbetzot Zahav',
-      'Eshel Avraham',
-    ] as const;
+    // Known SA-commentary books across OC, YD, EH, and CM, mapped from Sefaria
+    // index_title prefixes to canonical display labels. Sefaria spells several
+    // titles differently from common transliteration (e.g. "Biur Halacha",
+    // "Kaf HaChayim", "Ba'er Hetev"), so aliases normalize to one key.
+    const SA_COMMENTARY_BOOKS: ReadonlyArray<readonly [prefix: string, label: string]> = [
+      ['Mishnah Berurah', 'Mishnah Berurah'],
+      ['Biur Halacha', 'Biur Halacha'],
+      ['Biur Halakhah', 'Biur Halacha'],
+      ["Sha'ar HaTziyun", "Sha'ar HaTziyun"],
+      ['Beur HaGra', 'Beur HaGra'],
+      ['Magen Avraham', 'Magen Avraham'],
+      ['Turei Zahav', 'Taz'],
+      ['Taz', 'Taz'],
+      ['Siftei Kohen', 'Shach'],
+      ['Shach', 'Shach'],
+      ['Kaf HaChayim', 'Kaf HaChayim'],
+      ['Kaf HaChaim', 'Kaf HaChayim'],
+      ['Arukh HaShulchan', 'Arukh HaShulchan'],
+      ["Ba'er Hetev", "Ba'er Hetev"],
+      ["Ba'er Heitev", "Ba'er Hetev"],
+      ["Sha'arei Teshuvah", "Sha'arei Teshuvah"],
+      ['Pithei Teshuva', 'Pithei Teshuva'],
+      ['Beit Shmuel', 'Beit Shmuel'],
+      ['Chelkat Mechokek', 'Chelkat Mechokek'],
+      ['Meirat Einayim', 'Sema'],
+      ['Sema', 'Sema'],
+      ['Ketzot HaChoshen', 'Ketzot HaChoshen'],
+      ['Netivot HaMishpat', 'Netivot HaMishpat'],
+      ['Beit Yosef', 'Beit Yosef'],
+      ['Chayei Adam', 'Chayei Adam'],
+      ['Chochmat Adam', 'Chochmat Adam'],
+      ['Kitzur Shulchan Arukh', 'Kitzur Shulchan Arukh'],
+      ['Pri Megadim', 'Pri Megadim'],
+      ['Mishbetzot Zahav', 'Mishbetzot Zahav'],
+      ['Eshel Avraham', 'Eshel Avraham'],
+    ];
 
     const byBook = new Map<string, string[]>();
     for (const link of related.links) {
       const title = link.index_title || '';
-      for (const book of SA_COMMENTARY_BOOKS) {
-        if (title === book || title.startsWith(`${book},`) || title.startsWith(`${book} on`)) {
-          const refs = byBook.get(book) ?? [];
+      for (const [prefix, label] of SA_COMMENTARY_BOOKS) {
+        if (
+          title === prefix ||
+          title.startsWith(`${prefix},`) ||
+          title.startsWith(`${prefix} on`)
+        ) {
+          const refs = byBook.get(label) ?? [];
           if (!refs.includes(link.ref)) refs.push(link.ref);
-          byBook.set(book, refs);
+          byBook.set(label, refs);
           break;
         }
       }
@@ -913,7 +933,10 @@ class SefariaAPI {
     await Promise.all(
       Array.from(byBook.entries()).map(async ([book, refs]) => {
         const capped = refs.slice(0, maxPerBook);
-        const texts = await Promise.all(capped.map((r) => this.getText(r).catch(() => null)));
+        // context=0 returns just the cited seif-katan instead of the whole siman.
+        const texts = await Promise.all(
+          capped.map((r) => this.getText(r, { context: 0 }).catch(() => null)),
+        );
         const hebrewParts: string[] = [];
         const englishParts: string[] = [];
         const refParts: string[] = [];

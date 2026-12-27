@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
+    title: 'Halacha notes read Shulchan Aruch commentaries and skip aggadic pages',
+    body: 'New and re-warmed Halacha notes now check Mishnah Berurah, Biur Halacha, Beur HaGra, Taz, Shach, Kaf HaChayim, and Arukh HaShulchan when stating practical rulings and live disputes. Halacha extraction also follows Ein Mishpat links so aggadic pages no longer get empty halacha cards.',
+  },
+  {
+    date: '2026-12-27',
     title:
       'Tanach keeps the chapter visible beside open notes and lets phones switch verse sources',
     body: 'Opening Parsha, Geography, or Commentary on tanach.dev now shifts the chapter to the left instead of covering the right column of Hebrew text. The verse panel now has tabs to switch between Commentary, In the Talmud, and Midrash on any screen size, Inspect moved into More, and margin icons for verses that wrap across columns no longer float below the text.',

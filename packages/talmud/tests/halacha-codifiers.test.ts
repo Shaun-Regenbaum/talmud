@@ -8,7 +8,9 @@ import {
   classifyShasSource,
   cleanCodeText,
   codesForLines,
+  formatDafCodesForMarkPrompt,
   formatGroundedRefsForPrompt,
+  formatSaCommentariesForPrompt,
   hasCodification,
   lineRangeOf,
   parseBavliRef,
@@ -492,5 +494,62 @@ describe('parseBavliRef — derivation refs → in-app navigation', () => {
     expect(APP_SLUGS.has('Rosh Hashanah')).toBe(true);
     expect(APP_SLUGS.has('Beitzah')).toBe(true);
     expect(APP_SLUGS.has('Eruvin')).toBe(true);
+  });
+});
+
+describe('formatDafCodesForMarkPrompt', () => {
+  it('groups primary codifier refs by daf segment range for the halacha mark', () => {
+    const out = formatDafCodesForMarkPrompt(berakhot2a);
+    expect(out).toContain('Segment [0]: Mishneh Torah, Reading the Shema 1:9 [Ein Mishpat]');
+    expect(out).toContain('Segment [0-2]: Tur, Orach Chayim 235 [Ein Mishpat]');
+    expect(out).toContain('Segment [12]: Mishneh Torah, Heave Offerings 7:2 [Ein Mishpat]');
+  });
+
+  it('signals clearly when a daf has no primary codifiers (aggadic page)', () => {
+    expect(formatDafCodesForMarkPrompt({})).toBe(
+      '(no Mishneh Torah, Tur, or Shulchan Aruch ref is linked to this daf)',
+    );
+  });
+});
+
+describe('formatSaCommentariesForPrompt', () => {
+  it('orders major poskim first, strips HTML, and includes directly-linked secondary codifiers', () => {
+    const out = formatSaCommentariesForPrompt(
+      [
+        {
+          saRef: 'Shulchan Arukh, Orach Chayim 672:1',
+          commentaries: {
+            'Beur HaGra': {
+              ref: 'Beur HaGra on Shulchan Arukh, Orach Chayim 672:1',
+              hebrew: '<b>בזמן השקיעה</b>',
+              english: '',
+            },
+            'Mishnah Berurah': {
+              ref: 'Mishnah Berurah 672:1',
+              hebrew: 'מבאר את זמן ההדלקה<sup class="footnote-marker">1</sup>',
+              english: 'Explains the time for lighting',
+            },
+          },
+        },
+      ],
+      [
+        {
+          label: 'Arukh HaShulchan',
+          ref: 'Arukh HaShulchan, Orach Chayim 672:1',
+          hebrew: 'ויש נוהגין בצאת הכוכבים',
+          english: '',
+        },
+      ],
+    );
+    expect(out.indexOf('[Mishnah Berurah')).toBeLessThan(out.indexOf('[Arukh HaShulchan]'));
+    expect(out.indexOf('[Arukh HaShulchan]')).toBeLessThan(out.indexOf('[Beur HaGra'));
+    expect(out).not.toContain('<b>');
+    expect(out).not.toContain('footnote-marker');
+  });
+
+  it('returns a clear sentinel when no SA commentaries exist', () => {
+    expect(formatSaCommentariesForPrompt([])).toBe(
+      "(no Shulchan Aruch commentaries linked to this topic's lines)",
+    );
   });
 });

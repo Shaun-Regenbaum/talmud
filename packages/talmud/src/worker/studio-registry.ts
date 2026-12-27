@@ -222,7 +222,7 @@ function validateMarkDependencies(
   if (!Array.isArray(input)) return { ok: false, error: 'dependencies must be an array' };
   const out: MarkDependency[] = [];
   for (const e of input) {
-    if (e === 'gemara' || e === 'commentaries' || e === 'yerushalmi-text') {
+    if (e === 'gemara' || e === 'commentaries' || e === 'halacha-refs' || e === 'yerushalmi-text') {
       out.push(e);
       continue;
     }
@@ -232,7 +232,8 @@ function validateMarkDependencies(
     }
     return {
       ok: false,
-      error: 'each dep must be "gemara" | "commentaries" | "yerushalmi-text" | { mark: string }',
+      error:
+        'each dep must be "gemara" | "commentaries" | "halacha-refs" | "yerushalmi-text" | { mark: string }',
     };
   }
   return { ok: true, deps: out };
