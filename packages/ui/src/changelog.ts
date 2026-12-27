@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-27',
+    title: 'Generating notes for a new daf uses fewer AI calls',
+    body: 'Opening or preparing a fresh daf now builds its shared term list once instead of repeating it for each card, and reuses the shared page text across sections and verses on the same page.',
+  },
+  {
+    date: '2026-12-27',
     title: 'Cost charts and per-page estimates now use real billed spend',
     body: 'The daily spend chart, the cost-per-page chart and the estimate to finish Shas on the Usage page now read recorded provider charges instead of an older counter that dropped updates under heavy warming.',
   },

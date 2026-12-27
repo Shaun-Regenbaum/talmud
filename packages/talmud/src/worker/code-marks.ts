@@ -2489,19 +2489,23 @@ Rules:
 
 ${HEBREW_GLOSS_STYLE}`;
 
+// Prompt ordering rule (cache tiering): truly daf-constant blocks (gemara,
+// commentaries) come BEFORE section-scoped inputs (mishna slice, mark_input,
+// section study-aid context) so every section on a daf shares one cached
+// prefix.
 const ARGUMENT_BACKGROUND_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
-
-Section:
-{{mark_input}}
 
 Hebrew source of the daf:
 {{gemara_he}}
 
-Mishnayot this gemara is discussing (anchored from Sefaria — the section above is gemara built on these):
-{{mishna}}
-
 Rashi + Tosafot + other rishonim:
 {{commentaries}}
+
+Mishnayot this gemara is discussing (anchored from Sefaria — the section below is gemara built on these):
+{{mishna}}
+
+Section:
+{{mark_input}}
 
 Study-aid context grounded to THIS section (dafyomi.co.il outline/background/halacha + Sefaria Rishonim/halacha anchored to these segments):
 {{context}}
@@ -2531,22 +2535,11 @@ HARD RULES:
 
 ${HEBREW_GLOSS_STYLE}`;
 
+// Prompt ordering rule (cache tiering): truly daf-constant blocks
+// (commentaries, rabbi list, daf term glossary) come BEFORE section-scoped
+// inputs (mishna slice, mark_input, moves, voices, background) so all section
+// synthesis calls on one daf share a long cached prefix.
 const ARGUMENT_SYNTHESIS_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
-
-Section:
-{{mark_input}}
-
-Mishnayot this gemara is discussing (the section above is gemara built on these):
-{{mishna}}
-
-Moves in THIS section:
-{{anchors.argument-move}}
-
-Voice analysis:
-{{depends.argument.voices}}
-
-Background:
-{{depends.argument.background}}
 
 Rashi + Tosafot + other rishonim available for the daf (refer briefly if it sharpens the section's resolution):
 {{commentaries}}
@@ -2556,6 +2549,21 @@ Rabbis identified on the daf:
 
 Daf term glossary — for any of these terms that appears in your prose, write it Hebrew first with the English in parens, using the given Hebrew spelling exactly:
 {{depends.daf-background.concepts}}
+
+Mishnayot this gemara is discussing (the section below is gemara built on these):
+{{mishna}}
+
+Section:
+{{mark_input}}
+
+Moves in THIS section:
+{{anchors.argument-move}}
+
+Voice analysis:
+{{depends.argument.voices}}
+
+Background:
+{{depends.argument.background}}
 
 Compose ONE paragraph per the schema.`;
 
@@ -2640,19 +2648,20 @@ const ARGUMENT_BACKGROUND_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקי�
 
 ${HEBREW_NATIVE_STYLE}`;
 
+// Same cache-tiering order as the English template: daf-constant blocks first.
 const ARGUMENT_BACKGROUND_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
-
-המקטע:
-{{mark_input}}
 
 מקור עברי של הדף:
 {{gemara_he}}
 
-משניות שגמרא זו דנה בהן (מעוגנות מ-Sefaria — המקטע שלמעלה הוא גמרא הנבנית עליהן):
-{{mishna}}
-
 רש"י + תוספות + ראשונים נוספים:
 {{commentaries}}
+
+משניות שגמרא זו דנה בהן (מעוגנות מ-Sefaria — המקטע שלמטה הוא גמרא הנבנית עליהן):
+{{mishna}}
+
+המקטע:
+{{mark_input}}
 
 חומר עזר ללימוד המעוגן למקטע זה (dafyomi.co.il — נקודות/רקע/הלכה + ראשונים והלכה מ-Sefaria המעוגנים לסגמנטים אלו):
 {{context}}
@@ -2678,22 +2687,8 @@ const ARGUMENT_SYNTHESIS_SYSTEM_PROMPT_HE = `אתה תלמיד חכם הבקיא
 
 ${HEBREW_NATIVE_STYLE}`;
 
+// Same cache-tiering order as the English template: daf-constant blocks first.
 const ARGUMENT_SYNTHESIS_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
-
-המקטע:
-{{mark_input}}
-
-משניות שגמרא זו דנה בהן (המקטע שלמעלה הוא גמרא הנבנית עליהן):
-{{mishna}}
-
-ה-moves של מקטע זה:
-{{anchors.argument-move}}
-
-ניתוח קולות:
-{{depends.argument.voices}}
-
-רקע:
-{{depends.argument.background}}
 
 רש"י + תוספות + ראשונים נוספים הזמינים לדף (התייחס בקצרה אם זה מחדד את הכרעת המקטע):
 {{commentaries}}
@@ -2703,6 +2698,21 @@ const ARGUMENT_SYNTHESIS_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page
 
 מילון מונחי הדף — לכל מונח מהרשימה שמופיע בפרוזה, כתוב אותו בצורתו העברית הנתונה בדיוק:
 {{depends.daf-background.concepts}}
+
+משניות שגמרא זו דנה בהן (המקטע שלמטה הוא גמרא הנבנית עליהן):
+{{mishna}}
+
+המקטע:
+{{mark_input}}
+
+ה-moves של מקטע זה:
+{{anchors.argument-move}}
+
+ניתוח קולות:
+{{depends.argument.voices}}
+
+רקע:
+{{depends.argument.background}}
 
 חבר פסקה אחת לפי הסכימה.`;
 
@@ -5568,9 +5578,15 @@ Classical Tanach commentaries on this verse (Rashi, Ibn Ezra, Radak, Metzudat Da
 Write the Tanach-context summary per the schema. The mark_input contains verseRef (e.g. 'Deuteronomy 6:7'), the Hebrew excerpt as it appears in the gemara, and citationStyle. Use the verseRef as authoritative; ground your summary in the verse text, neighboring verses, and classical commentaries above.`;
 
 // Shared leaf user template for the daf-local pesukim leaves (why-here,
-// mechanism). One template feeds every
-// leaf that needs the gemara + commentaries for a single citation.
+// mechanism). Daf-constant blocks (gemara, commentaries) come BEFORE the
+// per-pasuk instance so all verse calls on a daf share one cached prefix.
 const PESUKIM_LEAF_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
+
+Hebrew source of the daf (the citation below appears within this):
+{{gemara_he}}
+
+Rashi + Tosafot + other rishonim available for the daf:
+{{commentaries}}
 
 Pasuk citation:
 {{mark_input}}
@@ -5586,12 +5602,6 @@ Neighboring verses in Tanach (may be empty):
 
 Torah Temimah on this verse (classical map of how the Talmud derives laws from this verse — may be empty):
 {{torah_temimah}}
-
-Hebrew source of the daf (the citation appears within this):
-{{gemara_he}}
-
-Rashi + Tosafot + other rishonim available for the daf:
-{{commentaries}}
 
 Produce the requested output per the schema.`;
 
@@ -5661,19 +5671,21 @@ Rules:
 
 ${TANACH_NAMING_STYLE}`;
 
+// Daf-constant blocks (gemara, rabbi list) come BEFORE the per-pasuk citation
+// so every verse on a daf shares one cached prefix.
 const PESUKIM_LANDING_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
-
-Pasuk citation:
-{{mark_input}}
-
-Focal pasuk — Hebrew verbatim text (quote from THIS when citing the verse):
-{{pasuk_he}}
 
 Hebrew source of the daf:
 {{gemara_he}}
 
 Rabbis identified on the daf:
 {{anchors.rabbi}}
+
+Pasuk citation:
+{{mark_input}}
+
+Focal pasuk — Hebrew verbatim text (quote from THIS when citing the verse):
+{{pasuk_he}}
 
 State the halacha or claim this citation establishes, per the schema.`;
 
@@ -5708,7 +5720,15 @@ FORBIDDEN PHRASES (rejected if present):
 
 ${TANACH_NAMING_STYLE}`;
 
+// Daf-constant blocks (gemara, rabbi list) come BEFORE per-pasuk inputs so
+// verse-heavy pages share one cached prefix across all synthesis calls.
 const PESUKIM_SYNTHESIS_USER_TEMPLATE = `Tractate: {{tractate}}, page {{page}}.
+
+Hebrew source of the daf:
+{{gemara_he}}
+
+Rabbis identified on the daf:
+{{anchors.rabbi}}
 
 Pasuk citation:
 {{mark_input}}
@@ -5730,12 +5750,6 @@ The exegetical mechanism:
 
 What the citation establishes:
 {{depends.pesukim.landing}}
-
-Hebrew source of the daf:
-{{gemara_he}}
-
-Rabbis identified on the daf:
-{{anchors.rabbi}}
 
 Weave these into ONE tight paragraph per the schema.`;
 
@@ -5877,6 +5891,12 @@ const HEBREW_NATIVE_TANACH_STYLE = `${HEBREW_NATIVE_STYLE}
 
 const PESUKIM_LEAF_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
+מקור עברי של הדף (הציטוט שלמטה מופיע בתוכו):
+{{gemara_he}}
+
+רש"י + תוספות + ראשונים נוספים הזמינים לדף:
+{{commentaries}}
+
 ציטוט הפסוק:
 {{mark_input}}
 
@@ -5891,12 +5911,6 @@ const PESUKIM_LEAF_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
 תורה תמימה על פסוק זה (ייתכן ריק):
 {{torah_temimah}}
-
-מקור עברי של הדף (הציטוט מופיע בתוכו):
-{{gemara_he}}
-
-רש"י + תוספות + ראשונים נוספים הזמינים לדף:
-{{commentaries}}
 
 הפק את הפלט המבוקש לפי הסכימה.`;
 
@@ -6002,17 +6016,17 @@ ${HEBREW_NATIVE_TANACH_STYLE}`;
 
 const PESUKIM_LANDING_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
-ציטוט הפסוק:
-{{mark_input}}
-
-הפסוק המוקד — לשון עברית מילה במילה (צטט מכאן בעת ציטוט הפסוק):
-{{pasuk_he}}
-
 מקור עברי של הדף:
 {{gemara_he}}
 
 חכמים שזוהו בדף:
 {{anchors.rabbi}}
+
+ציטוט הפסוק:
+{{mark_input}}
+
+הפסוק המוקד — לשון עברית מילה במילה (צטט מכאן בעת ציטוט הפסוק):
+{{pasuk_he}}
 
 נקוב בהלכה או בטענה שציטוט זה מבסס, לפי הסכימה.`;
 
@@ -6043,6 +6057,12 @@ ${HEBREW_NATIVE_TANACH_STYLE}`;
 
 const PESUKIM_SYNTHESIS_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}}.
 
+מקור עברי של הדף:
+{{gemara_he}}
+
+חכמים שזוהו בדף:
+{{anchors.rabbi}}
+
 ציטוט הפסוק:
 {{mark_input}}
 
@@ -6063,12 +6083,6 @@ const PESUKIM_SYNTHESIS_USER_TEMPLATE_HE = `מסכת: {{tractate}}, דף {{page}
 
 מה הציטוט מבסס:
 {{depends.pesukim.landing}}
-
-מקור עברי של הדף:
-{{gemara_he}}
-
-חכמים שזוהו בדף:
-{{anchors.rabbi}}
 
 שזור אותם לפסקה הדוקה אחת לפי הסכימה.`;
 
