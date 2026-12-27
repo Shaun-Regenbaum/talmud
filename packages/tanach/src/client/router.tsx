@@ -13,6 +13,7 @@ import { FEATURED_CHAPTER } from './tutorial.ts';
 
 const TanachCosts = lazy(() => import('./TanachCosts'));
 const UsagePage = lazy(() => import('./UsagePage'));
+const ArchaeologyPage = lazy(() => import('./ArchaeologyPage'));
 const ChangelogPage = lazy(() =>
   import('@corpus/ui/ChangelogPage').then((m) => ({ default: m.ChangelogPage })),
 );
@@ -126,5 +127,6 @@ export const Router = createRouter({
     { path: '/connect', component: ConnectPage },
     { path: '/changelog', component: ChangelogRoute },
     { path: '/tutorial', component: TutorialRoute },
+    { path: '/archaeology', component: ArchaeologyPage },
   ],
 });

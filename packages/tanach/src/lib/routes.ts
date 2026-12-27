@@ -22,7 +22,7 @@ import { chapterHref } from '@corpus/core/links/tanach';
 export { bookFromSlug, bookToSlug, chapterHref } from '@corpus/core/links/tanach';
 
 /** Pages with their own address, besides the reader. */
-export const PAGES = ['usage', 'align', 'connect', 'changelog', 'tutorial'] as const;
+export const PAGES = ['usage', 'align', 'connect', 'changelog', 'tutorial', 'archaeology'] as const;
 export type PageName = (typeof PAGES)[number];
 
 /**

@@ -1,6 +1,13 @@
 import type { ProducerKeyInfo } from '@corpus/core/store/key-schemes';
 import { describe, expect, it } from 'vitest';
-import { ARCHAEOLOGY_CATALOG, archaeologyForChapter, hasArchaeology } from '../src/lib/archaeology';
+import {
+  ARCHAEOLOGY_CATALOG,
+  ARCHAEOLOGY_ERAS,
+  archaeologyForChapter,
+  archaeologyStats,
+  archaeologyVersesFor,
+  hasArchaeology,
+} from '../src/lib/archaeology';
 import { isBook } from '../src/lib/books';
 import app from '../src/worker/index';
 import { chapterRuns } from '../src/worker/inspect';
@@ -12,16 +19,26 @@ import {
 } from '../src/worker/run-ports';
 
 describe('archaeology catalog', () => {
-  it('uses unique IDs, valid Sefaria book names, positive chapters, and https URLs', () => {
+  it('uses unique IDs, valid Sefaria book names, positive chapters, coordinates, and https URLs', () => {
     const ids = new Set<string>();
     for (const find of ARCHAEOLOGY_CATALOG) {
       expect(ids.has(find.id)).toBe(false);
       ids.add(find.id);
+      expect(ARCHAEOLOGY_ERAS).toContain(find.era);
+      expect(Number.isFinite(find.lat) && find.lat >= 20 && find.lat <= 45).toBe(true);
+      expect(Number.isFinite(find.lng) && find.lng >= 25 && find.lng <= 60).toBe(true);
       expect(find.nameEn.trim().length).toBeGreaterThan(0);
       expect(find.nameHe.trim().length).toBeGreaterThan(0);
       expect(find.factEn.trim().length).toBeGreaterThan(20);
       expect(find.factHe.trim().length).toBeGreaterThan(10);
       expect(find.url.startsWith('https://')).toBe(true);
+      if (find.imageUrl) {
+        expect(find.imageUrl.startsWith('https://')).toBe(true);
+      }
+      if (find.quote) {
+        expect(find.quote.en.trim().length).toBeGreaterThan(10);
+        expect(find.quote.he.trim().length).toBeGreaterThan(5);
+      }
       expect(find.chapters.length).toBeGreaterThan(0);
       for (const ref of find.chapters) {
         expect(isBook(ref.book)).toBe(true);
@@ -31,6 +48,20 @@ describe('archaeology catalog', () => {
         }
       }
     }
+    const stats = archaeologyStats();
+    expect(stats.finds).toBeGreaterThanOrEqual(70);
+    expect(stats.books).toBeGreaterThanOrEqual(30);
+    expect(stats.chapters).toBeGreaterThanOrEqual(180);
+  });
+
+  it('returns exact verse highlights for finds tied to specific verses', () => {
+    const prism = archaeologyForChapter('II Kings', 18).find((f) => f.id === 'sennacherib-prism');
+    expect(prism).toBeDefined();
+    expect(archaeologyVersesFor(prism!, 'II Kings', 18)).toEqual([13, 14, 15, 16, 17]);
+
+    const ketef = archaeologyForChapter('Numbers', 6).find((f) => f.id === 'ketef-hinnom');
+    expect(ketef).toBeDefined();
+    expect(archaeologyVersesFor(ketef!, 'Numbers', 6)).toEqual([24, 25, 26]);
   });
 
   it('matches known chapters and stays empty on uncataloged chapters', () => {
