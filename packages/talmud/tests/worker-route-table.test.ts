@@ -65,6 +65,7 @@ const EXPECTED_ROUTES = [
   'GET /api/spine/:tractate/:page',
   'GET /api/derivation/:tractate/:page',
   'GET /api/halacha-text/:tractate/:page',
+  'GET /api/sa-commentary',
   'GET /api/links/:tractate/:page',
   'GET /api/dependents/:id',
   'GET /api/spine-coverage/:tractate',

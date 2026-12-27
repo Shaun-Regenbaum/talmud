@@ -71,7 +71,9 @@ All of these are described in `mcp-openapi.ts`; `search` finds them. A few that 
 | --- | --- |
 | `GET /api/daf-view/:t/:p` | Every cached note for a daf, one call |
 | `GET /api/daf/:t/:p` | The segmented text: Gemara, Rashi, Tosafot, Hebrew and English |
-| `GET /api/pesukim/:t/:p` | Every verse the daf quotes, with explanations |
+| `GET /api/pesukim/:t/:p` | Every verse the daf quotes, with explanations (`?commentaries=1` adds Tanach commentaries + Torah Temimah) |
+| `GET /api/halacha-text/:t/:p` | Rambam, Tur, and Shulchan Aruch texts cited from the daf (`?commentaries=1` adds SA commentaries) |
+| `GET /api/sa-commentary?ref=...` | Classical commentaries on one Shulchan Aruch ref (Mishnah Berurah, Taz, Shach, etc.) |
 | `GET /api/links/:t/:p` | The daf's link graph: what it cites, continues, resolves, parallels |
 | `GET /api/spine-coverage/:tractate` | Which producers have a cached note on each daf of a tractate |
 | `GET /api/sages-index`, `GET /api/rabbi/:slug` | The sage registry and one sage's entry |

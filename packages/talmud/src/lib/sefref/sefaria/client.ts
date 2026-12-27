@@ -307,6 +307,14 @@ const ACHARONIM: ReadonlyMap<string, string> = new Map([
   ['Ben Yehoyada', 'Ben Yehoyada'],
   ['Chidushei Chatam Sofer', 'Chatam Sofer'],
   ['Chiddushei Rabbi Akiva Eiger', 'Rabbi Akiva Eiger'],
+  ['Tzelach', 'Tzelach'],
+  ['Chokhmat Shlomo', 'Chokhmat Shlomo'],
+  ['Maharam Schiff', 'Maharam Schiff'],
+  ["Haggahot Ya'avetz", "Haggahot Ya'avetz"],
+  ['Petach Einayim', 'Petach Einayim'],
+  ['Marit HaAyin', 'Marit HaAyin'],
+  ['Yam shel Shelomoh', 'Yam shel Shelomoh'],
+  ['Chiddushei HaRim', 'Chiddushei HaRim'],
 ]);
 
 /** Map a Sefaria commentary index_title (e.g. "Rashba on Eruvin", "Rif Eruvin",
@@ -996,13 +1004,28 @@ class SefariaAPI {
       ["Ba'er Hetev", "Ba'er Hetev"],
       ["Ba'er Heitev", "Ba'er Hetev"],
       ["Sha'arei Teshuvah", "Sha'arei Teshuvah"],
-      ['Pithei Teshuva', 'Pithei Teshuva'],
+      ['Pitchei Teshuva', 'Pitchei Teshuva'],
+      ['Pithei Teshuva', 'Pitchei Teshuva'],
       ['Beit Shmuel', 'Beit Shmuel'],
       ['Chelkat Mechokek', 'Chelkat Mechokek'],
+      ["Me'irat Einayim", 'Sema'],
       ['Meirat Einayim', 'Sema'],
       ['Sema', 'Sema'],
       ['Ketzot HaChoshen', 'Ketzot HaChoshen'],
       ['Netivot HaMishpat', 'Netivot HaMishpat'],
+      ['Eliyah Rabbah', 'Eliyah Rabbah'],
+      ['Rabbi Akiva Eiger', 'Rabbi Akiva Eiger'],
+      ['Kereti', 'Kereti'],
+      ['Peleti', 'Peleti'],
+      ['Urim VeTumim', 'Urim VeTumim'],
+      ['Beit Meir', 'Beit Meir'],
+      ['Chokhmat Shlomo', 'Chokhmat Shlomo'],
+      ["Be'er HaGolah", "Be'er HaGolah"],
+      ['Levushei Serad', 'Levushei Serad'],
+      ['Yad Avraham', 'Yad Avraham'],
+      ['Yad Ephraim', 'Yad Ephraim'],
+      ['Ateret Zekenim', 'Ateret Zekenim'],
+      ['Kessef HaKodashim', 'Kessef HaKodashim'],
       ['Beit Yosef', 'Beit Yosef'],
       ['Chayei Adam', 'Chayei Adam'],
       ['Chochmat Adam', 'Chochmat Adam'],
@@ -1186,8 +1209,10 @@ class SefariaAPI {
   }
 
   /**
-   * Classical Tanach commentaries (Rashi, Ibn Ezra, Radak, Sforno, Metzudat
-   * David, Or HaChaim, Ramban) plus Torah Temimah linked to a single verse.
+   * Classical Tanach commentaries (Rashi, Ramban, Ibn Ezra, Rashbam, Radak,
+   * Sforno, Metzudat David, Metzudat Zion, Malbim, Or HaChaim, Haamek Davar,
+   * Kli Yakar, Chizkuni, Daat Zkenim, Ralbag, Rav Hirsch, Shadal, Gur Aryeh)
+   * plus Torah Temimah (Torah, Psalms, and Megillot) linked to a single verse.
    * Cached globally per verse ref.
    */
   async fetchPasukCommentaries(verseRef: string): Promise<PasukCommentaryBundle> {
@@ -1196,19 +1221,33 @@ class SefariaAPI {
 
     const TANACH_COMMENTARY_PREFIXES: ReadonlyArray<readonly [prefix: string, label: string]> = [
       ['Rashi on ', 'Rashi'],
-      ['Ibn Ezra on ', 'Ibn Ezra'],
-      ['Radak on ', 'Radak'],
-      ['Metzudat David on ', 'Metzudat David'],
-      ['Sforno on ', 'Sforno'],
-      ['Or HaChaim on ', 'Or HaChaim'],
       ['Ramban on ', 'Ramban'],
+      ['Ibn Ezra on ', 'Ibn Ezra'],
+      ['Rashbam on ', 'Rashbam'],
+      ['Radak on ', 'Radak'],
+      ['Sforno on ', 'Sforno'],
+      ['Metzudat David on ', 'Metzudat David'],
+      ['Metzudat Zion on ', 'Metzudat Zion'],
+      ['Malbim on ', 'Malbim'],
+      ['Malbim Beur Hamilot on ', 'Malbim'],
+      ['Or HaChaim on ', 'Or HaChaim'],
+      ['Haamek Davar on ', 'Haamek Davar'],
+      ['Kli Yakar on ', 'Kli Yakar'],
+      ['Chizkuni,', 'Chizkuni'],
+      ['Chizkuni on ', 'Chizkuni'],
+      ['Daat Zkenim on ', 'Daat Zkenim'],
+      ['Ralbag on ', 'Ralbag'],
+      ['Ralbag ', 'Ralbag'],
+      ['Rav Hirsch on ', 'Rav Hirsch'],
+      ['Shadal on ', 'Shadal'],
+      ['Gur Aryeh on ', 'Gur Aryeh'],
     ];
 
     const byBook = new Map<string, string[]>();
     const torahTemimahRefs: string[] = [];
     for (const l of related.links) {
       const title = l.index_title ?? '';
-      if (title.startsWith('Torah Temimah on Torah')) {
+      if (title.startsWith('Torah Temimah')) {
         if (torahTemimahRefs.length < 3 && !torahTemimahRefs.includes(l.ref)) {
           torahTemimahRefs.push(l.ref);
         }

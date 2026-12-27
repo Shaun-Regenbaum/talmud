@@ -129,12 +129,23 @@ const COMMENTARIES_TOTAL_CAP = 2_800;
 const TORAH_TEMIMAH_CAP = 1_500;
 const TANACH_COMMENTARY_ORDER = [
   'Rashi',
-  'Ibn Ezra',
-  'Radak',
-  'Metzudat David',
-  'Sforno',
   'Ramban',
+  'Ibn Ezra',
+  'Rashbam',
+  'Radak',
+  'Sforno',
+  'Metzudat David',
+  'Malbim',
   'Or HaChaim',
+  'Haamek Davar',
+  'Kli Yakar',
+  'Metzudat Zion',
+  'Chizkuni',
+  'Daat Zkenim',
+  'Ralbag',
+  'Rav Hirsch',
+  'Shadal',
+  'Gur Aryeh',
 ] as const;
 
 function capText(s: string | undefined, max: number): string {
