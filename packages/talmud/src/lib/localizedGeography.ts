@@ -11,7 +11,7 @@
  */
 import { respell } from '@corpus/core/text/prose';
 
-type MapLang = 'fr' | 'es';
+type MapLang = 'fr' | 'es' | 'ru' | 'it';
 const HAS_HEBREW = /[֐-׿]/;
 
 export function localizedGeographyModel<T>(model: T, lang: MapLang): T {

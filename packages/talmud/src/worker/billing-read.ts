@@ -41,6 +41,13 @@ export interface SpendSummary {
     billedCalls?: number;
     billedNanos: number;
   }>;
+  /** Calls and spend grouped by content language. */
+  byLang?: Array<{
+    lang: string;
+    attempts: number;
+    billedCalls?: number;
+    billedNanos: number;
+  }>;
   /** Each day's calls and spend, oldest first. */
   byDay: Array<{ day: string; attempts: number; billedNanos: number; pages?: number }>;
   /** Days in the range not counted yet. Present only when a very long range
@@ -105,6 +112,7 @@ export function summaryFromDays(
     billedNanos: 0,
   };
   const producers = new Map<string, SpendSummary['byProducer'][number]>();
+  const langs = new Map<string, NonNullable<SpendSummary['byLang']>[number]>();
   const byDay: SpendSummary['byDay'] = [];
   for (const d of [...days].sort((a, b) => a.day.localeCompare(b.day))) {
     const day: SpendSummary['byDay'][number] = {
@@ -133,11 +141,29 @@ export function summaryFromDays(
       }
       producers.set(p.producer, row);
     }
+    for (const l of d.langs ?? []) {
+      const row = langs.get(l.lang) ?? { lang: l.lang, attempts: 0, billedNanos: 0 };
+      row.attempts += l.attempts;
+      row.billedNanos += l.billedNanos;
+      if (typeof l.billedCalls === 'number') {
+        row.billedCalls = (row.billedCalls ?? 0) + l.billedCalls;
+      }
+      langs.set(l.lang, row);
+    }
     if (d.firstAt && (!totals.firstRecordedAt || d.firstAt < totals.firstRecordedAt))
       totals.firstRecordedAt = d.firstAt;
     byDay.push(day);
   }
-  return { app, from, through, totals, byProducer: [...producers.values()], byDay };
+  const byLang = langs.size > 0 ? [...langs.values()] : undefined;
+  return {
+    app,
+    from,
+    through,
+    totals,
+    byProducer: [...producers.values()],
+    ...(byLang ? { byLang } : {}),
+    byDay,
+  };
 }
 
 /** Replaced in tests, so they need not wait. */

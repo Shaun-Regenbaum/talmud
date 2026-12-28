@@ -191,7 +191,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['he', 'fr', 'es'] },
+            schema: { type: 'string', enum: ['he', 'fr', 'es', 'ru', 'it'] },
             description: 'Language of the notes. Defaults to English.',
           },
           {
@@ -348,7 +348,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['en', 'he', 'fr', 'es'] },
+            schema: { type: 'string', enum: ['en', 'he', 'fr', 'es', 'ru', 'it'] },
             description: 'Language of the cached marks to read (default en).',
           },
         ],
@@ -406,7 +406,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
                   },
                   lang: {
                     type: 'string',
-                    enum: ['en', 'he', 'fr', 'es'],
+                    enum: ['en', 'he', 'fr', 'es', 'ru', 'it'],
                     description: 'Output language (default en).',
                   },
                 },
@@ -664,7 +664,7 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['he', 'fr', 'es'] },
+            schema: { type: 'string', enum: ['he', 'fr', 'es', 'ru', 'it'] },
             description: 'Language of the card text. Defaults to English.',
           },
           {
@@ -957,6 +957,18 @@ export const TALMUD_OPENAPI: Record<string, unknown> = {
           '200': {
             description:
               'Aggregate counts by reader, layout, previous action, feature and outcome. Each row includes count and slow (three seconds or more).',
+          },
+        },
+      },
+    },
+    '/api/usage/study-langs': {
+      get: {
+        summary:
+          'Reader page opens and study actions grouped by language for the current UTC day and six preceding days.',
+        responses: {
+          '200': {
+            description:
+              'Aggregate counts by reader app, language, and layout (opens and actions).',
           },
         },
       },

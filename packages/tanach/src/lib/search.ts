@@ -10,6 +10,7 @@
  *  - Prefix matches for live autocomplete suggestions as the user types.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { BOOKS, bookTitle } from './books.ts';
 
 export interface ParshaJump {
@@ -322,7 +323,9 @@ function resolveBookName(raw: string): string | null {
       stripDiacritics(b.name) === norm ||
       stripDiacritics(b.he) === norm ||
       stripDiacritics(b.fr) === norm ||
-      stripDiacritics(b.es) === norm
+      stripDiacritics(b.es) === norm ||
+      stripDiacritics(b.ru) === norm ||
+      stripDiacritics(b.it) === norm
     ) {
       return b.name;
     }
@@ -334,7 +337,9 @@ function resolveBookName(raw: string): string | null {
         stripDiacritics(b.name).startsWith(norm) ||
         stripDiacritics(b.he).startsWith(norm) ||
         stripDiacritics(b.fr).startsWith(norm) ||
-        stripDiacritics(b.es).startsWith(norm),
+        stripDiacritics(b.es).startsWith(norm) ||
+        stripDiacritics(b.ru).startsWith(norm) ||
+        stripDiacritics(b.it).startsWith(norm),
     );
     if (hits.length === 1) return hits[0].name;
   }
@@ -374,10 +379,7 @@ export function parseDirectRef(query: string): JumpSuggestion | null {
 }
 
 /** Return instant client-side jump suggestions (direct ref, matching parshiyot, matching books). */
-export function instantSuggestions(
-  query: string,
-  lang: 'en' | 'he' | 'fr' | 'es',
-): JumpSuggestion[] {
+export function instantSuggestions(query: string, lang: ContentLang): JumpSuggestion[] {
   const trimmed = query.trim();
   if (!trimmed) return [];
   const norm = stripDiacritics(trimmed);
@@ -411,7 +413,7 @@ export function instantSuggestions(
   // Book matches (only when no direct ref already matched)
   if (!direct && norm.length >= 2) {
     for (const b of BOOKS) {
-      const names = [b.name, b.he, b.fr, b.es].map(stripDiacritics);
+      const names = [b.name, b.he, b.fr, b.es, b.ru, b.it].map(stripDiacritics);
       if (names.some((n) => n.includes(norm))) {
         out.push({
           kind: 'book',

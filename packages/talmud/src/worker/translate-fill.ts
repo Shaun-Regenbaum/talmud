@@ -61,7 +61,7 @@ const PROTECTED_KEYS = new Set([
   'place',
 ]);
 
-export type FillLang = 'fr' | 'he' | 'es';
+export type FillLang = 'fr' | 'he' | 'es' | 'ru' | 'it';
 
 /** One English note on a daf: its cache key and what produced it. */
 export interface NoteRef {
@@ -417,15 +417,17 @@ export interface TickKV {
   put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
 }
 
-// Start the expanded walk at the first daf so earlier pages get Spanish too.
-export const FILL_CURSOR_KEY = 'translate-fill:v2:cursor';
+// Start the expanded walk at the first daf so earlier pages get Russian and Italian too.
+export const FILL_CURSOR_KEY = 'translate-fill:v3:cursor';
 const LOCK_KEY = 'translate-fill:v1:lock';
 export const fillSpendKey = (day: string) => `translate-fill:v1:spend:${day}`;
 
-/** Pure: the next position after finishing `cur`. French, Hebrew, then Spanish. */
+/** Pure: the next position after finishing `cur`. French, Hebrew, Spanish, Russian, then Italian. */
 export function nextCursor(cur: FillCursor): FillCursor {
   if (cur.lang === 'fr') return { idx: cur.idx, lang: 'he', startAt: 0 };
   if (cur.lang === 'he') return { idx: cur.idx, lang: 'es', startAt: 0 };
+  if (cur.lang === 'es') return { idx: cur.idx, lang: 'ru', startAt: 0 };
+  if (cur.lang === 'ru') return { idx: cur.idx, lang: 'it', startAt: 0 };
   return { idx: cur.idx + 1, lang: 'fr', startAt: 0 };
 }
 

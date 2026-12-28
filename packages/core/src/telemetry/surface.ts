@@ -36,6 +36,7 @@
 
 import type { Context, MiddlewareHandler } from 'hono';
 import { matchedRoutes } from 'hono/route';
+import { isContentLang } from '../cache/lang';
 import { type McpCall, type McpEvent, OTHER_ROUTE, VIA_HEADER, VIA_MCP } from '../mcp/code-mode';
 
 export type Surface = 'app' | 'mcp' | 'api';
@@ -259,6 +260,8 @@ export interface HitRecord {
   site?: string;
   /** The owner of the caller's network; '' when unknown or not kept. */
   network?: string;
+  /** Requested language when carried in `?lang=` or `x-lang`; '' otherwise. */
+  lang?: string;
 }
 
 export function hitDataPoint(r: HitRecord): AnalyticsEngineDataPoint {
@@ -275,6 +278,7 @@ export function hitDataPoint(r: HitRecord): AnalyticsEngineDataPoint {
       r.app ?? '',
       r.site ?? '',
       r.network ?? '',
+      r.lang ?? '',
     ],
     doubles: [r.ms, 1],
   };
@@ -385,6 +389,13 @@ export function surfaceMiddleware<B extends object>(
       const outside = surface === 'api';
       const browser = uaFamily(ua) === 'browser';
       const ownHost = new URL(c.req.url).hostname;
+      const queryLang = c.req.query('lang');
+      const headerLang = h.get('x-lang');
+      const lang = isContentLang(queryLang)
+        ? queryLang
+        : isContentLang(headerLang)
+          ? headerLang
+          : '';
       sink.writeDataPoint(
         hitDataPoint({
           surface,
@@ -397,6 +408,7 @@ export function surfaceMiddleware<B extends object>(
           app: declaredApp(h),
           site: outside && browser ? callingSite(h, ownHost) : '',
           network: outside && !browser ? networkOwner((c.req.raw as { cf?: unknown }).cf) : '',
+          lang,
         }),
       );
     } catch {

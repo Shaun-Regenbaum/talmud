@@ -1518,6 +1518,17 @@ export const ES: Record<string, string> = {
   'usage.chart.measured': 'medido',
   'usage.chart.est': 'est.',
   'usage.byProducer.title': 'Gasto por proceso',
+  'usage.byLang.title': 'Gasto por idioma',
+  'usage.byLang.sub30': '{count} idiomas · últimos 30 días',
+  'usage.col.language': 'Idioma',
+  'usage.studyLangs.title': 'Idiomas usados',
+  'usage.studyLangs.sub':
+    'Páginas abiertas y acciones de estudio por idioma (últimos 7 días), y peticiones por idioma (30 días)',
+  'usage.studyLangs.opens': 'Páginas abiertas',
+  'usage.studyLangs.actions': 'Acciones de estudio',
+  'usage.studyLangs.apiHits': 'Peticiones (30 d)',
+  'usage.studyLangs.empty':
+    'Los datos por idioma aparecerán aquí a medida que los lectores usen el sitio.',
   'usage.byProducer.sub30': '{count} procesos · últimos 30 días',
   'usage.byProducer.other': 'otro',
   'usage.cost.detail.title': 'Detalles de facturación y previsiones',

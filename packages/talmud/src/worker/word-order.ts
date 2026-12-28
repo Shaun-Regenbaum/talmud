@@ -36,13 +36,20 @@ const LOOKUP_KEYS = new Set([
 
 /** Only sentences are touched. A few words on their own are a label, and a label
  *  may be matched somewhere this list does not know about. */
-const isSentence = (text: string): boolean => (text.match(/\p{Script=Latin}+/gu) ?? []).length >= 8;
+const isSentence = (text: string): boolean =>
+  (text.match(/[\p{Script=Latin}\p{Script=Cyrillic}]+/gu) ?? []).length >= 8;
 
 /** Below this the answer is a guess, and the mention stays as written. In 120
  *  answers checked by hand, those from 0.5 up were about 95 in 100 right. */
 const SURE = 0.5;
 
-const LANGUAGE_NAME: Record<ProseLang, string> = { en: 'English', fr: 'French', es: 'Spanish' };
+const LANGUAGE_NAME: Record<ProseLang, string> = {
+  en: 'English',
+  fr: 'French',
+  es: 'Spanish',
+  ru: 'Russian',
+  it: 'Italian',
+};
 
 /** One question per mention: which words does this Hebrew belong to? */
 export function orderQuestions(

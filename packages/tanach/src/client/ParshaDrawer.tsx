@@ -42,7 +42,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
   const textFor = (language: ContentLang, en: string, he: string) =>
     proseIn(language, en, he, props.study.terms ?? []);
   const langSuffix = () =>
-    props.lang === 'fr' || props.lang === 'es' ? `&lang=${props.lang}` : '';
+    props.lang !== 'en' && props.lang !== 'he' ? `&lang=${props.lang}` : '';
   const [selected, setSelected] = createSignal<number | null>(null);
   const [threadRequest, setThreadRequest] = createSignal<{ index: number } | null>(null);
   const [copied, setCopied] = createSignal(false);

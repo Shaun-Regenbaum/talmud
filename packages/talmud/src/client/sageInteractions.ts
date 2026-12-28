@@ -63,8 +63,10 @@ export const KINDS: ReadonlyArray<{
   en: string;
   he: string;
   es: string;
-  mine?: { en: string; he: string; es: string };
-  theirs?: { en: string; he: string; es: string };
+  ru: string;
+  it: string;
+  mine?: { en: string; he: string; es: string; ru: string; it: string };
+  theirs?: { en: string; he: string; es: string; ru: string; it: string };
 }> = [
   {
     kind: 'intellectual',
@@ -72,6 +74,8 @@ export const KINDS: ReadonlyArray<{
     en: 'compared teachings',
     he: 'השוואת דעות',
     es: 'enseñanzas comparadas',
+    ru: 'сопоставление мнений',
+    it: 'insegnamenti confrontati',
   },
   {
     kind: 'direct',
@@ -79,6 +83,8 @@ export const KINDS: ReadonlyArray<{
     en: 'direct interactions',
     he: 'מפגשים ושיחות ישירות',
     es: 'interacciones directas',
+    ru: 'прямое общение',
+    it: 'interazioni dirette',
   },
   {
     kind: 'response',
@@ -86,17 +92,49 @@ export const KINDS: ReadonlyArray<{
     en: 'responses to teachings',
     he: 'תגובות לדברים',
     es: 'respuestas a enseñanzas',
+    ru: 'ответы на мнения',
+    it: 'risposte agli insegnamenti',
   },
-  { kind: 'action', color: 'var(--ink-blue)', en: 'actions', he: 'מעשים', es: 'acciones' },
-  { kind: 'disputes', color: 'var(--ink-brick)', en: 'argue', he: 'חולקים', es: 'debaten' },
+  {
+    kind: 'action',
+    color: 'var(--ink-blue)',
+    en: 'actions',
+    he: 'מעשים',
+    es: 'acciones',
+    ru: 'поступки',
+    it: 'azioni',
+  },
+  {
+    kind: 'disputes',
+    color: 'var(--ink-brick)',
+    en: 'argue',
+    he: 'חולקים',
+    es: 'debaten',
+    ru: 'спорят',
+    it: 'discutono',
+  },
   {
     kind: 'addresses',
     color: 'var(--ink-blue)',
     en: 'speak to each other',
     he: 'מדברים זה עם זה',
     es: 'se hablan',
-    mine: { en: '{s} speaks to him', he: '{s} אומר לו', es: '{s} le habla' },
-    theirs: { en: 'he speaks to {s}', he: 'הוא אומר ל{s}', es: 'habla con {s}' },
+    ru: 'беседуют',
+    it: 'si parlano',
+    mine: {
+      en: '{s} speaks to him',
+      he: '{s} אומר לו',
+      es: '{s} le habla',
+      ru: '{s} говорит ему',
+      it: '{s} gli parla',
+    },
+    theirs: {
+      en: 'he speaks to {s}',
+      he: 'הוא אומר ל{s}',
+      es: 'habla con {s}',
+      ru: 'он говорит {s}',
+      it: 'parla a {s}',
+    },
   },
   {
     kind: 'asks',
@@ -104,8 +142,22 @@ export const KINDS: ReadonlyArray<{
     en: 'ask each other',
     he: 'שואלים זה את זה',
     es: 'se hacen preguntas',
-    mine: { en: '{s} asks him', he: '{s} שואל אותו', es: '{s} le pregunta' },
-    theirs: { en: 'he asks {s}', he: 'הוא שואל את {s}', es: 'pregunta a {s}' },
+    ru: 'задают вопросы',
+    it: 'si fanno domande',
+    mine: {
+      en: '{s} asks him',
+      he: '{s} שואל אותו',
+      es: '{s} le pregunta',
+      ru: '{s} спрашивает его',
+      it: '{s} gli chiede',
+    },
+    theirs: {
+      en: 'he asks {s}',
+      he: 'הוא שואל את {s}',
+      es: 'pregunta a {s}',
+      ru: 'он спрашивает {s}',
+      it: 'chiede a {s}',
+    },
   },
   {
     kind: 'before',
@@ -113,8 +165,22 @@ export const KINDS: ReadonlyArray<{
     en: 'sit before each other',
     he: 'יושבים זה לפני זה',
     es: 'se sientan uno ante el otro',
-    mine: { en: '{s} sits before him', he: '{s} יושב לפניו', es: '{s} se sienta ante él' },
-    theirs: { en: 'he sits before {s}', he: 'הוא יושב לפני {s}', es: 'se sienta ante {s}' },
+    ru: 'сидят друг перед другом',
+    it: 'siedono l’uno davanti all’altro',
+    mine: {
+      en: '{s} sits before him',
+      he: '{s} יושב לפניו',
+      es: '{s} se sienta ante él',
+      ru: '{s} сидит перед ним',
+      it: '{s} siede davanti a lui',
+    },
+    theirs: {
+      en: 'he sits before {s}',
+      he: 'הוא יושב לפני {s}',
+      es: 'se sienta ante {s}',
+      ru: 'он сидит перед {s}',
+      it: 'siede davanti a {s}',
+    },
   },
   {
     kind: 'cites',
@@ -122,15 +188,21 @@ export const KINDS: ReadonlyArray<{
     en: 'pass on teachings',
     he: 'אומרים בשם',
     es: 'transmiten enseñanzas',
+    ru: 'передают учения',
+    it: 'trasmettono insegnamenti',
     mine: {
       en: '{s} passes on his teaching',
       he: '{s} אומר בשמו',
       es: '{s} transmite su enseñanza',
+      ru: '{s} передаёт его учение',
+      it: '{s} trasmette il suo insegnamento',
     },
     theirs: {
       en: "he passes on {s}'s teaching",
       he: 'הוא אומר בשם {s}',
       es: 'transmite la enseñanza de {s}',
+      ru: 'он передаёт учение {s}',
+      it: 'trasmette l’insegnamento di {s}',
     },
   },
   {
@@ -139,15 +211,21 @@ export const KINDS: ReadonlyArray<{
     en: 'explain teachings',
     he: 'מפרשים דברים',
     es: 'explican enseñanzas',
+    ru: 'объясняют учения',
+    it: 'spiegano insegnamenti',
     mine: {
       en: '{s} explains his teaching',
       he: '{s} מפרש את דבריו',
       es: '{s} explica su enseñanza',
+      ru: '{s} объясняет его слова',
+      it: '{s} spiega il suo insegnamento',
     },
     theirs: {
       en: "he explains {s}'s teaching",
       he: 'הוא מפרש את דברי {s}',
       es: 'explica la enseñanza de {s}',
+      ru: 'он объясняет слова {s}',
+      it: 'spiega l’insegnamento di {s}',
     },
   },
   {
@@ -156,8 +234,22 @@ export const KINDS: ReadonlyArray<{
     en: 'rule alike',
     he: 'פוסקים כמותו',
     es: 'dictan la misma norma',
-    mine: { en: '{s} rules like him', he: '{s} פוסק כמותו', es: '{s} dicta la misma norma' },
-    theirs: { en: 'he rules like {s}', he: 'הוא פוסק כמו {s}', es: 'dicta la misma norma que {s}' },
+    ru: 'выносят одинаковое решение',
+    it: 'stabiliscono la stessa norma',
+    mine: {
+      en: '{s} rules like him',
+      he: '{s} פוסק כמותו',
+      es: '{s} dicta la misma norma',
+      ru: '{s} решает как он',
+      it: '{s} decide come lui',
+    },
+    theirs: {
+      en: 'he rules like {s}',
+      he: 'הוא פוסק כמו {s}',
+      es: 'dicta la misma norma que {s}',
+      ru: 'он решает как {s}',
+      it: 'decide come {s}',
+    },
   },
   {
     kind: 'teacher',
@@ -165,6 +257,8 @@ export const KINDS: ReadonlyArray<{
     en: 'teacher and student, in the text',
     he: 'רב ותלמיד, בטקסט',
     es: 'maestro y discípulo en el texto',
+    ru: 'учитель и ученик в тексте',
+    it: 'maestro e allievo nel testo',
   },
   {
     kind: 'kin',
@@ -172,6 +266,8 @@ export const KINDS: ReadonlyArray<{
     en: 'family, in the text',
     he: 'קרובי משפחה, בטקסט',
     es: 'familiares en el texto',
+    ru: 'родственники в тексте',
+    it: 'familiari nel testo',
   },
   {
     kind: 'together',
@@ -179,6 +275,8 @@ export const KINDS: ReadonlyArray<{
     en: 'named together',
     he: 'נזכרים יחד',
     es: 'nombrados juntos',
+    ru: 'упоминаются вместе',
+    it: 'nominati insieme',
   },
   {
     kind: 'juxtaposed',
@@ -186,6 +284,8 @@ export const KINDS: ReadonlyArray<{
     en: 'side by side',
     he: 'זה לצד זה',
     es: 'aparecen uno junto al otro',
+    ru: 'рядом друг с другом',
+    it: 'accanto l’uno all’altro',
   },
   {
     kind: 'alternative',
@@ -193,8 +293,14 @@ export const KINDS: ReadonlyArray<{
     en: 'one teaching, credited to either',
     he: 'ואיתימא',
     es: 'una enseñanza atribuida a uno u otro',
+    ru: 'одно мнение, приписываемое обоим',
+    it: 'un insegnamento attribuito a entrambi',
   },
 ];
+
+export function kindLabel(k: (typeof KINDS)[number], lang: ContentLang): string {
+  return lang === 'fr' ? k.en : k[lang];
+}
 
 export interface KindLine {
   kind: InteractionKind;

@@ -1,9 +1,9 @@
-import type { ContentLang } from '@corpus/core/cache/lang';
+import { CONTENT_LANGS, type ContentLang } from '@corpus/core/cache/lang';
 import { Button } from '@corpus/ui/Button';
 import { DetailSection } from '@corpus/ui/MetricSummary';
 import { FilterChip, StatCard as SharedStatCard, StatusMessage } from '@corpus/ui/Study';
 import './debug-controls.css';
-import type { StudyApp, StudyCount } from '@corpus/core/telemetry/study';
+import type { StudyApp, StudyCount, StudyLangCount } from '@corpus/core/telemetry/study';
 import type { UsageSummary as GenerationSummary, UsageEntry } from '@corpus/core/telemetry/types';
 import { ChartCard, type LinePoint, LineChart as SharedLineChart } from '@corpus/ui/Charts';
 import { createResource } from '@corpus/ui/resource';
@@ -17,7 +17,12 @@ import { routeNameKey } from '../lib/routeNames';
 import { pageHref } from '../lib/routes';
 import { estimateShasCost, mergeLedgerCostBuckets, type ProducerCost } from '../lib/shasCost';
 import type { CallerGroup } from '../worker/caller-labels';
-import type { AppSurfaceUsage, McpRunRow, SurfaceUsage } from '../worker/surface-analytics';
+import type {
+  AppSurfaceUsage,
+  McpRunRow,
+  SurfaceLangRow,
+  SurfaceUsage,
+} from '../worker/surface-analytics';
 import { LedgerFacts, type LedgerSummary } from './BillingLedger';
 import { type Column, DataTable, HitChip, Meter, RankedBars, type RankedItem } from './DataTable';
 import { useDashboardRequest } from './dashboardRequest';
@@ -210,6 +215,7 @@ interface MarkRow {
   cache_version: string;
   count: number;
   heCount: number;
+  langCounts?: Partial<Record<ContentLang, number>>;
   percent: number;
   versions: Record<string, number>;
   staleCount: number;
@@ -226,6 +232,7 @@ interface EnrichmentRow {
   cache_version: string;
   count: number;
   heCount: number;
+  langCounts?: Partial<Record<ContentLang, number>>;
   versions: Record<string, number>;
   staleCount: number;
 }
@@ -675,10 +682,24 @@ function ProgressBar(props: { percent: number }): JSX.Element {
   );
 }
 
-// Current-version count for a mark/enrichment in language L (`:he` suffix =
-// Hebrew bucket of the `versions` map).
-function langCount(versions: Record<string, number>, cv: string, he: boolean): number {
-  return versions[he ? `${cv}:he` : cv] ?? 0;
+// Current-version count for a mark/enrichment in language L (`:he`, `:fr`, …
+// suffix in the `versions` map).
+function langCount(versions: Record<string, number>, cv: string, l: ContentLang): number {
+  return versions[l === 'en' ? cv : `${cv}:${l}`] ?? 0;
+}
+
+const LANG_META: Record<ContentLang, { short: string; name: string; color: string }> = {
+  en: { short: 'EN', name: 'English', color: '#4b7bec' },
+  he: { short: 'HE', name: 'עברית', color: '#1d4ed8' },
+  fr: { short: 'FR', name: 'Français', color: '#0f766e' },
+  es: { short: 'ES', name: 'Español', color: '#b45309' },
+  ru: { short: 'RU', name: 'Русский', color: '#6d28d9' },
+  it: { short: 'IT', name: 'Italiano', color: '#4c6b48' },
+};
+
+function langDisplayName(code: string): string {
+  const m = LANG_META[code as ContentLang];
+  return m ? `${m.name} (${m.short})` : code.toUpperCase();
 }
 
 // ---- Content-In: the daf's source material, by piece ---------------------
@@ -860,6 +881,7 @@ function CoverageBar(props: {
   count: number;
   percent: number;
   he?: boolean;
+  color?: string;
 }): JSX.Element {
   const complete = () => props.percent >= 100;
   return (
@@ -867,7 +889,7 @@ function CoverageBar(props: {
       <span
         style={{
           'font-size': '0.66rem',
-          color: props.he ? '#1d4ed8' : 'var(--muted)',
+          color: props.color ?? (props.he ? '#1d4ed8' : 'var(--muted)'),
           width: '1.3rem',
           'flex-shrink': 0,
         }}
@@ -914,7 +936,14 @@ function MarkTreeRow(props: {
   const [open, setOpen] = createSignal(false);
   const m = () => props.mark;
   const percent = () => (props.total > 0 ? (m().count / props.total) * 100 : 0);
-  const hePercent = () => (props.total > 0 ? (m().heCount / props.total) * 100 : 0);
+  const extraMarkLangs = createMemo(() =>
+    CONTENT_LANGS.filter((l) => l !== 'en')
+      .map((l) => ({
+        lang: l,
+        count: m().langCounts?.[l] ?? langCount(m().versions, m().cache_version, l),
+      }))
+      .filter((x) => x.count > 0),
+  );
   // This mark's enrichments (local + global), local first then global, each
   // alpha by label.
   const enr = () =>
@@ -923,6 +952,17 @@ function MarkTreeRow(props: {
       .sort((a, b) =>
         a.scope === b.scope ? a.label.localeCompare(b.label) : a.scope === 'local' ? -1 : 1,
       );
+  const enrLangs = createMemo<ContentLang[]>(() => {
+    const list = enr();
+    const out: ContentLang[] = ['en', 'he'];
+    for (const l of CONTENT_LANGS) {
+      if (l === 'en' || l === 'he') continue;
+      if (list.some((e) => (e.langCounts?.[l] ?? langCount(e.versions, e.cache_version, l)) > 0)) {
+        out.push(l);
+      }
+    }
+    return out;
+  });
   const deps = () => m().dependsOn ?? [];
   const srcDeps = () => m().dependsOnSources ?? [];
   const num = {
@@ -957,9 +997,16 @@ function MarkTreeRow(props: {
         </td>
         <td style={{ padding: '0.3rem 0.5rem', width: '52%' }}>
           <CoverageBar label="EN" count={m().count} percent={percent()} />
-          <Show when={m().heCount > 0}>
-            <CoverageBar label="HE" count={m().heCount} percent={hePercent()} he />
-          </Show>
+          <For each={extraMarkLangs()}>
+            {(item) => (
+              <CoverageBar
+                label={LANG_META[item.lang].short}
+                count={item.count}
+                percent={props.total > 0 ? (item.count / props.total) * 100 : 0}
+                color={LANG_META[item.lang].color}
+              />
+            )}
+          </For>
         </td>
       </tr>
       <Show when={open()}>
@@ -1000,8 +1047,11 @@ function MarkTreeRow(props: {
                     }}
                   >
                     <th style={thStyle}>{t('usage.col.enrichment')}</th>
-                    <th style={{ ...thStyle, 'text-align': 'right' }}>EN</th>
-                    <th style={{ ...thStyle, 'text-align': 'right' }}>HE</th>
+                    <For each={enrLangs()}>
+                      {(l) => (
+                        <th style={{ ...thStyle, 'text-align': 'right' }}>{LANG_META[l].short}</th>
+                      )}
+                    </For>
                     <th style={{ ...thStyle, 'text-align': 'right' }}>{t('usage.col.stale')}</th>
                   </tr>
                 </thead>
@@ -1015,14 +1065,27 @@ function MarkTreeRow(props: {
                             <GlobeBadge />
                           </Show>
                         </td>
-                        <td style={{ ...num }}>
-                          {fmtInt(langCount(e.versions, e.cache_version, false))}
-                        </td>
-                        <td style={{ ...num, color: e.heCount > 0 ? '#1d4ed8' : 'var(--muted)' }}>
-                          {e.heCount > 0
-                            ? fmtInt(langCount(e.versions, e.cache_version, true))
-                            : '—'}
-                        </td>
+                        <For each={enrLangs()}>
+                          {(l) => {
+                            const n = () =>
+                              e.langCounts?.[l] ?? langCount(e.versions, e.cache_version, l);
+                            return (
+                              <td
+                                style={{
+                                  ...num,
+                                  color:
+                                    l === 'en'
+                                      ? undefined
+                                      : n() > 0
+                                        ? LANG_META[l].color
+                                        : 'var(--muted)',
+                                }}
+                              >
+                                {l === 'en' || n() > 0 ? fmtInt(n()) : '—'}
+                              </td>
+                            );
+                          }}
+                        </For>
                         <td style={{ ...num, color: e.staleCount ? '#b58100' : 'var(--muted)' }}>
                           {e.staleCount ? fmtInt(e.staleCount) : '—'}
                         </td>
@@ -1575,6 +1638,217 @@ const PRODUCER_PALETTE = [
   '#6b7280',
 ];
 
+function ByLangSpendSection(props: {
+  rows: NonNullable<LedgerSummary['byLang']>;
+  id?: string;
+}): JSX.Element {
+  type Row = { code: string; name: string; calls: number; cost: number; color: string };
+  const rows = createMemo<Row[]>(() =>
+    props.rows
+      .map((r) => ({
+        code: r.lang,
+        name: langDisplayName(r.lang),
+        calls: r.attempts,
+        cost: r.billedNanos / 1e9,
+        color: LANG_META[r.lang as ContentLang]?.color ?? '#64748b',
+      }))
+      .filter((r) => r.cost > 0 || r.calls > 0)
+      .sort((x, y) => y.cost - x.cost || y.calls - x.calls),
+  );
+  const total = () => rows().reduce((sum, r) => sum + r.cost, 0);
+  const maxCost = () => Math.max(...rows().map((r) => r.cost), 1e-9);
+  const cols: Column<Row>[] = [
+    {
+      key: 'lang',
+      header: t('usage.col.language'),
+      sortValue: (r) => r.name,
+      cell: (r) => (
+        <span style={{ display: 'inline-flex', 'align-items': 'center', gap: '0.45rem' }}>
+          <span
+            style={{
+              width: '8px',
+              height: '8px',
+              'border-radius': '2px',
+              background: r.color,
+              display: 'inline-block',
+            }}
+          />
+          {r.name}
+        </span>
+      ),
+    },
+    {
+      key: 'calls',
+      header: t('usage.col.calls'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.calls,
+      cell: (r) => fmtInt(r.calls),
+    },
+    {
+      key: 'cost',
+      header: t('usage.col.cost'),
+      align: 'right',
+      width: '11rem',
+      sortValue: (r) => r.cost,
+      cell: (r) => <Meter value={r.cost} max={maxCost()} text={fmtUsd(r.cost)} />,
+    },
+  ];
+
+  return (
+    <Collapsible
+      id={props.id ?? 'byLang'}
+      title={t('usage.byLang.title')}
+      sub={t('usage.byLang.sub30', { count: fmtInt(rows().length) })}
+    >
+      <Show
+        when={rows().length > 0}
+        fallback={
+          <p style={{ color: 'var(--muted)', 'font-size': '0.82rem' }}>{t('usage.byDaf.empty')}</p>
+        }
+      >
+        <Show when={total() > 0}>
+          <div
+            style={{
+              display: 'flex',
+              height: '20px',
+              'border-radius': '5px',
+              overflow: 'hidden',
+              background: 'var(--line)',
+              'margin-bottom': '0.5rem',
+            }}
+          >
+            <For each={rows()}>
+              {(r) => {
+                const pct = () => (r.cost / Math.max(total(), 1e-9)) * 100;
+                return (
+                  <Show when={pct() > 0}>
+                    <div
+                      title={`${r.name}: ${fmtUsd(r.cost)} (${pct().toFixed(1)}%)`}
+                      style={{ width: `${pct()}%`, background: r.color }}
+                    />
+                  </Show>
+                );
+              }}
+            </For>
+          </div>
+        </Show>
+        <DataTable columns={cols} rows={rows()} initialSort={{ key: 'cost', dir: 'desc' }} />
+      </Show>
+    </Collapsible>
+  );
+}
+
+function LanguagesUsedSection(props: {
+  site: StudyApp;
+  studyLangs: StudyLangCount[] | null | undefined;
+  surfaceLangs: SurfaceLangRow[] | undefined;
+}): JSX.Element {
+  type Row = {
+    code: string;
+    name: string;
+    color: string;
+    opens: number;
+    actions: number;
+    apiHits: number;
+  };
+  const rows = createMemo<Row[]>(() => {
+    const map = new Map<string, Row>();
+    const ensure = (code: string): Row => {
+      let r = map.get(code);
+      if (!r) {
+        r = {
+          code,
+          name: langDisplayName(code),
+          color: LANG_META[code as ContentLang]?.color ?? '#64748b',
+          opens: 0,
+          actions: 0,
+          apiHits: 0,
+        };
+        map.set(code, r);
+      }
+      return r;
+    };
+    for (const row of props.studyLangs ?? []) {
+      if (row.app !== props.site) continue;
+      const target = ensure(row.lang);
+      target.opens += row.opens;
+      target.actions += row.actions;
+    }
+    for (const row of props.surfaceLangs ?? []) {
+      const target = ensure(row.lang);
+      target.apiHits += row.total;
+    }
+    return [...map.values()]
+      .filter((r) => r.opens > 0 || r.actions > 0 || r.apiHits > 0)
+      .sort((a, b) => b.actions - a.actions || b.opens - a.opens || b.apiHits - a.apiHits);
+  });
+  const maxActions = () => Math.max(...rows().map((r) => r.actions), 1);
+  const cols: Column<Row>[] = [
+    {
+      key: 'lang',
+      header: t('usage.col.language'),
+      sortValue: (r) => r.name,
+      cell: (r) => (
+        <span style={{ display: 'inline-flex', 'align-items': 'center', gap: '0.45rem' }}>
+          <span
+            style={{
+              width: '8px',
+              height: '8px',
+              'border-radius': '2px',
+              background: r.color,
+              display: 'inline-block',
+            }}
+          />
+          {r.name}
+        </span>
+      ),
+    },
+    {
+      key: 'opens',
+      header: t('usage.studyLangs.opens'),
+      align: 'right',
+      sortValue: (r) => r.opens,
+      cell: (r) => fmtInt(r.opens),
+    },
+    {
+      key: 'actions',
+      header: t('usage.studyLangs.actions'),
+      align: 'right',
+      width: '10rem',
+      sortValue: (r) => r.actions,
+      cell: (r) => <Meter value={r.actions} max={maxActions()} text={fmtInt(r.actions)} />,
+    },
+    {
+      key: 'apiHits',
+      header: t('usage.studyLangs.apiHits'),
+      align: 'right',
+      muted: true,
+      sortValue: (r) => r.apiHits,
+      cell: (r) => (r.apiHits > 0 ? fmtInt(r.apiHits) : '—'),
+    },
+  ];
+
+  return (
+    <section style={{ 'margin-top': '1.25rem' }}>
+      <SectionHeading title={t('usage.studyLangs.title')} />
+      <p style={{ color: 'var(--muted)', 'font-size': '0.82rem', margin: '0 0 0.6rem' }}>
+        {t('usage.studyLangs.sub')}
+      </p>
+      <Show
+        when={rows().length > 0}
+        fallback={
+          <p style={{ color: 'var(--muted)', 'font-size': '0.84rem' }}>
+            {t('usage.studyLangs.empty')}
+          </p>
+        }
+      >
+        <DataTable columns={cols} rows={rows()} initialSort={{ key: 'actions', dir: 'desc' }} />
+      </Show>
+    </section>
+  );
+}
+
 // Spend by producer over the same 30 days as the headline, so the rows add up
 // to it: a stacked share bar (top producers + an "other" remainder) over the
 // full table. Both sites use it.
@@ -1937,9 +2211,16 @@ function CostSection(props: {
         </ChartCard>
       </div>
 
-      {/* Per-producer breakdown (collapsed) */}
+      {/* Per-producer and per-language breakdowns (collapsed) */}
       <Show when={props.ledger.value()}>
-        {(ledger) => <ByProducerSection rows={ledger().byProducer} />}
+        {(ledger) => (
+          <>
+            <ByProducerSection rows={ledger().byProducer} />
+            <Show when={(ledger().byLang?.length ?? 0) > 0}>
+              <ByLangSpendSection id="talmud.byLang" rows={ledger().byLang!} />
+            </Show>
+          </>
+        )}
       </Show>
 
       {/* Per-daf table is rendered by ByDafCostTable (below CostSection). */}
@@ -3085,7 +3366,7 @@ function ErrorsSection(props: {
       mono: true,
       muted: true,
       sortValue: (f) => f.enrichmentId,
-      cell: (f) => `${f.enrichmentId}${f.lang === 'he' ? ' · he' : ''}`,
+      cell: (f) => `${f.enrichmentId}${f.lang !== 'en' ? ` · ${f.lang}` : ''}`,
     },
     {
       key: 'daf',
@@ -3929,7 +4210,14 @@ function TanachCostSection(props: {
       </div>
 
       <Show when={props.ledger.value()}>
-        {(ledger) => <ByProducerSection id="tanach.byProducer" rows={ledger().byProducer} />}
+        {(ledger) => (
+          <>
+            <ByProducerSection id="tanach.byProducer" rows={ledger().byProducer} />
+            <Show when={(ledger().byLang?.length ?? 0) > 0}>
+              <ByLangSpendSection id="tanach.byLang" rows={ledger().byLang!} />
+            </Show>
+          </>
+        )}
       </Show>
 
       <Collapsible
@@ -4014,6 +4302,10 @@ export function UsagePage(props: {
     () => (ownCounts() ? '/api/usage/study?own=1' : '/api/usage/study'),
     null,
   );
+  const studyLangs = sectionResource<StudyLangCount[]>(
+    () => (ownCounts() ? '/api/usage/study-langs?own=1' : '/api/usage/study-langs'),
+    null,
+  );
   const surfaces = sectionResource<SurfaceUsage>('/api/usage/surfaces', 'usage.snap.surfaces');
   const telemetry = sectionResource<TelemetrySection>(
     () => (site() === 'tanach' ? '/api/usage/telemetry?site=tanach' : '/api/usage/telemetry'),
@@ -4030,7 +4322,11 @@ export function UsagePage(props: {
     traffic: () => {
       activity.refetch();
     },
-    study: study.refetch,
+    study: () => {
+      study.refetch();
+      studyLangs.refetch();
+      surfaces.refetch();
+    },
     api: surfaces.refetch,
     cost: () => {
       ledger.refetch();
@@ -4146,13 +4442,20 @@ export function UsagePage(props: {
         </Show>
         <SectionShell section={study}>
           {(rows) => (
-            <StudyUsage
-              lang={lang()}
-              rows={rows()}
-              reader={props.reader}
-              site={site()}
-              openMcp={() => selectTab('api')}
-            />
+            <>
+              <StudyUsage
+                lang={lang()}
+                rows={rows()}
+                reader={props.reader}
+                site={site()}
+                openMcp={() => selectTab('api')}
+              />
+              <LanguagesUsedSection
+                site={site()}
+                studyLangs={studyLangs.value()}
+                surfaceLangs={surfaces.value()?.apps[site()]?.byLang}
+              />
+            </>
           )}
         </SectionShell>
       </Show>

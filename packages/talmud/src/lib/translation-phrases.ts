@@ -16,6 +16,8 @@ const phrases = new Map<string, PhraseGloss>([
         he: 'מה פירוש הפסוק?',
         fr: 'Que signifie ce verset ?',
         es: '¿Qué significa este versículo?',
+        ru: 'Что означает этот стих?',
+        it: 'Che cosa significa questo versetto?',
       },
       autoExpand: true,
     },
@@ -29,6 +31,8 @@ const phrases = new Map<string, PhraseGloss>([
         he: 'מה הטעם?',
         fr: 'Quelle en est la raison ?',
         es: '¿Cuál es la razón?',
+        ru: 'В чём причина?',
+        it: 'Qual è la ragione?',
       },
       autoExpand: true,
     },
@@ -42,6 +46,8 @@ const phrases = new Map<string, PhraseGloss>([
         he: 'שנו חכמים',
         fr: 'Les Sages ont enseigné',
         es: 'Nuestros sabios enseñaron',
+        ru: 'Учили наши мудрецы',
+        it: 'I nostri maestri hanno insegnato',
       },
       autoExpand: true,
     },
@@ -50,7 +56,14 @@ const phrases = new Map<string, PhraseGloss>([
   [
     'שמע מינה',
     {
-      gloss: { en: 'learn from this', he: 'למד מכאן', fr: 'On en déduit', es: 'De aquí se deduce' },
+      gloss: {
+        en: 'learn from this',
+        he: 'למד מכאן',
+        fr: 'On en déduit',
+        es: 'De aquí se deduce',
+        ru: 'Отсюда следует',
+        it: 'Da qui si deduce',
+      },
       autoExpand: true,
     },
   ],
@@ -58,14 +71,31 @@ const phrases = new Map<string, PhraseGloss>([
   [
     'תא שמע',
     {
-      gloss: { en: 'come and hear', he: 'בוא ושמע', fr: 'Viens écouter', es: 'Ven y escucha' },
+      gloss: {
+        en: 'come and hear',
+        he: 'בוא ושמע',
+        fr: 'Viens écouter',
+        es: 'Ven y escucha',
+        ru: 'Приди и послушай',
+        it: 'Vieni e ascolta',
+      },
       autoExpand: false,
     },
   ],
   // Berakhot 2b:8
   [
     'בני אדם',
-    { gloss: { en: 'people', he: 'אנשים', fr: 'les gens', es: 'personas' }, autoExpand: false },
+    {
+      gloss: {
+        en: 'people',
+        he: 'אנשים',
+        fr: 'les gens',
+        es: 'personas',
+        ru: 'люди',
+        it: 'persone',
+      },
+      autoExpand: false,
+    },
   ],
 ]);
 

@@ -1,3 +1,5 @@
+import { type ContentLang, isContentLang } from '../cache/lang';
+
 /** Only these categories may leave the reader. Never include a reference or user text. */
 export const detailFeatures = [
   'detail-argument',
@@ -94,14 +96,19 @@ export interface StudyEvent {
   layout: 'mobile' | 'desktop';
   outcome: Outcome | 'started';
   slow: boolean;
+  /** Optional reader language (omitted by older cached clients). */
+  lang?: ContentLang;
 }
 
 export function validStudyEvent(app: StudyApp, raw: unknown): raw is StudyEvent {
   if (!raw || typeof raw !== 'object') return false;
   const e = raw as Partial<StudyEvent>;
+  const keys = Object.keys(e);
+  const hasLang = 'lang' in e;
+  if (keys.length !== (hasLang ? 6 : 5)) return false;
+  if (hasLang && !isContentLang(e.lang)) return false;
   const features: readonly string[] = readerFeatures[app];
   return (
-    Object.keys(e).length === 5 &&
     (features.includes(e.feature ?? '') ||
       ((journeySteps[app] as readonly string[]).includes(e.feature ?? '') &&
         e.previous === 'entry' &&
@@ -122,4 +129,12 @@ export interface StudyCount {
   outcome: StudyEvent['outcome'] | 'timeout';
   count: number;
   slow: number;
+}
+
+export interface StudyLangCount {
+  app: StudyApp;
+  lang: ContentLang;
+  layout: StudyEvent['layout'];
+  opens: number;
+  actions: number;
 }

@@ -20,7 +20,8 @@ export default function UsagePage(props: Partial<RouteSectionProps>) {
         if (path === '/api/usage/tanach-cost') return fetch('/api/usage', init);
         // Tanach answers the study counts itself. On staging the page may ask
         // for staging's own with `?own=1`, so match the path, not the address.
-        const own = path.split('?')[0] === '/api/usage/study';
+        const pathOnly = path.split('?')[0];
+        const own = pathOnly === '/api/usage/study' || pathOnly === '/api/usage/study-langs';
         return fetch(own ? path : `/usage/data${path}`, init);
       }}
     >

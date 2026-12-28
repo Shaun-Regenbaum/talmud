@@ -41,6 +41,10 @@ export interface TranslationPopupProps {
   clause?: string | null;
   /** Optional full verse containing the word or selection. */
   verse?: string | null;
+  /** Sefaria verse translation in the active language, when available. */
+  sefariaVerseText?: string | null;
+  /** Sefaria edition title for `sefariaVerseText`. */
+  sefariaVerseVersion?: string | null;
   book: string;
   chapter: number;
   verseNum?: number;
@@ -392,7 +396,32 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
             const showList = () => !collapsible() || wordsExpanded();
             return (
               <>
-                <div class="xlate-gloss xlate-gloss-phrase">{p().translation}</div>
+                <div class="xlate-gloss xlate-gloss-phrase">
+                  {scope() === 'verse' && !drillWord() && props.sefariaVerseText
+                    ? props.sefariaVerseText
+                        .replace(/<[^>]+>/g, '')
+                        .replace(/&nbsp;/g, ' ')
+                        .replace(/&amp;/g, '&')
+                        .replace(/&quot;/g, '"')
+                        .replace(/&#39;|&apos;/g, "'")
+                        .replace(/&mdash;/g, '—')
+                        .replace(/&ndash;/g, '–')
+                        .replace(/&rsquo;/g, '’')
+                        .replace(/&lsquo;/g, '‘')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                    : p().translation}
+                </div>
+                <Show
+                  when={
+                    scope() === 'verse' &&
+                    !drillWord() &&
+                    props.sefariaVerseText &&
+                    props.sefariaVerseVersion
+                  }
+                >
+                  <div class="xlate-source-note">{props.sefariaVerseVersion}</div>
+                </Show>
                 <Show when={p().words.length > 0}>
                   <Show when={collapsible()}>
                     <button

@@ -60,18 +60,24 @@ const [uiLang, setLangSignal] = createSignal<UiLang>(initialLang());
  * English or Hebrew, so these are fetched only when someone picks the
  * language. Until a file arrives, t() shows the English text.
  */
-type PackLang = 'es' | 'fr';
+type PackLang = 'es' | 'fr' | 'ru' | 'it';
 const [packs, setPacks] = createSignal<Partial<Record<PackLang, Record<string, string>>>>({});
 const packLoads = new Map<PackLang, Promise<void>>();
 
 /** Fetch a language's interface text, once. Settles when it is ready, or
  *  when it failed (English stays, and the next call tries again). */
 export function loadLangPack(l: UiLang): Promise<void> {
-  if (l !== 'es' && l !== 'fr') return Promise.resolve();
+  if (l !== 'es' && l !== 'fr' && l !== 'ru' && l !== 'it') return Promise.resolve();
   let load = packLoads.get(l);
   if (!load) {
     const pack =
-      l === 'es' ? import('./i18n-es').then((m) => m.ES) : import('./i18n-fr').then((m) => m.FR);
+      l === 'es'
+        ? import('./i18n-es').then((m) => m.ES)
+        : l === 'fr'
+          ? import('./i18n-fr').then((m) => m.FR)
+          : l === 'ru'
+            ? import('./i18n-ru').then((m) => m.RU)
+            : import('./i18n-it').then((m) => m.IT);
     load = pack.then(
       (text) => {
         setPacks((cur) => ({ ...cur, [l]: text }));
@@ -2913,6 +2919,24 @@ const CATALOG = {
   'usage.chart.measured': { en: 'measured', he: 'נמדד' },
   'usage.chart.est': { en: 'est.', he: 'משוער' },
   'usage.byProducer.title': { en: 'Spend by producer', he: 'הוצאה לפי מפיק' },
+  'usage.byLang.title': { en: 'Spend by language', he: 'הוצאה לפי שפה' },
+  'usage.byLang.sub30': {
+    en: '{count} languages · last 30 days',
+    he: '{count} שפות · 30 הימים האחרונים',
+  },
+  'usage.col.language': { en: 'Language', he: 'שפה' },
+  'usage.studyLangs.title': { en: 'Languages used', he: 'שפות בשימוש' },
+  'usage.studyLangs.sub': {
+    en: 'Page opens and study actions by language (last 7 days), plus explicit language requests (30 days)',
+    he: 'פתיחות דפים ופעולות לימוד לפי שפה (7 ימים אחרונים), ובקשות לפי שפה (30 ימים)',
+  },
+  'usage.studyLangs.opens': { en: 'Page opens', he: 'פתיחות דף' },
+  'usage.studyLangs.actions': { en: 'Study actions', he: 'פעולות לימוד' },
+  'usage.studyLangs.apiHits': { en: 'Requests (30d)', he: 'בקשות (30 ימים)' },
+  'usage.studyLangs.empty': {
+    en: 'Language counts will appear here as readers use the site.',
+    he: 'ספירות לפי שפה יופיעו כאן ככל שקוראים ישתמשו באתר.',
+  },
   'usage.byProducer.sub30': {
     en: '{count} producers · last 30 days',
     he: '{count} מפיקים · 30 הימים האחרונים',
@@ -3770,7 +3794,8 @@ export type CatalogKey = keyof typeof CATALOG;
 export function t(key: string, params?: Record<string, string | number>): string {
   const entry = (CATALOG as Record<string, Entry>)[key];
   const ui = uiLang();
-  const translations = ui === 'es' || ui === 'fr' ? packs()[ui] : undefined;
+  const translations =
+    ui === 'es' || ui === 'fr' || ui === 'ru' || ui === 'it' ? packs()[ui] : undefined;
   let s = entry ? (translations?.[key] ?? (ui === 'he' ? entry.he : entry.en)) : key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {

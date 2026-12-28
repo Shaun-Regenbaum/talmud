@@ -90,8 +90,23 @@ describe('data points', () => {
       '',
       '',
       '',
+      '',
     ]);
     expect(p.doubles).toEqual([42, 1]);
+  });
+
+  it('hit rows keep a valid content language in blob11', () => {
+    const p = hitDataPoint({
+      surface: 'app',
+      route: '/api/daf-view/:tractate/:page',
+      method: 'GET',
+      status: 200,
+      ms: 12,
+      ua: 'browser',
+      client: 'xyz',
+      lang: 'ru',
+    });
+    expect(p.blobs?.[10]).toBe('ru');
   });
   it('an execute row keeps which routes its code asked for', () => {
     const p = mcpDataPoint(

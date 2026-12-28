@@ -119,10 +119,10 @@ type TanachAddress = ArtifactAddress & {
 };
 
 /** Storage language for Tanach's bilingual producers: English and Hebrew share
- *  the original bilingual cache key (no suffix), while French and Spanish each
- *  get their own `:fr` / `:es` namespace so existing entries never cold-miss. */
+ *  the original bilingual cache key (no suffix), while each additional language
+ *  gets its own `:fr` / `:es` / `:ru` / `:it` namespace so existing entries never cold-miss. */
 export function storageLang(lang: ContentLang): ContentLang {
-  return lang === 'fr' || lang === 'es' ? lang : 'en';
+  return lang === 'en' || lang === 'he' ? 'en' : lang;
 }
 
 const langSuffix = (a: TanachAddress): string => langKeySeg(storageLang(a.lang ?? 'en'));
@@ -822,9 +822,16 @@ function renderTanachTemplate(tpl: string, vars: Record<string, unknown>): strin
   });
 }
 
+const BILINGUAL_LANG_NAMES: Partial<Record<ContentLang, string>> = {
+  fr: 'French',
+  es: 'Spanish',
+  ru: 'Russian',
+  it: 'Italian',
+};
+
 function bilingualLangNote(lang: ContentLang): string {
-  if (lang !== 'fr' && lang !== 'es') return '';
-  const name = lang === 'fr' ? 'French' : 'Spanish';
+  const name = BILINGUAL_LANG_NAMES[lang];
+  if (!name) return '';
   return (
     `\n\nTANACH BILINGUAL FIELDS (overrides any conflicting wording above): ` +
     `This is a bilingual Tanach JSON response. Keep every JSON key name exact. ` +

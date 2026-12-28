@@ -6,6 +6,7 @@ import { billingSummary, reconcileBilling } from '@corpus/core/telemetry/billing
 import {
   recordStudyRequest,
   recordStudyTool,
+  studyLangReportResponse,
   studyReportResponse,
 } from '@corpus/core/telemetry/study-store';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
@@ -66,6 +67,7 @@ import {
 import {
   asVerses,
   bookChapterLengths,
+  fetchChapterTranslation,
   fetchPassages,
   fetchVerseCommentaries,
   sefaria,
@@ -145,6 +147,18 @@ app.get('/api/usage/study', async (c) => {
   if (c.env.APP_ENV !== 'staging' || c.req.query('own') === '1')
     return studyReportResponse(c.env.BILLING_DB);
   const live = await fetch('https://tanach.dev/api/usage/study', {
+    headers: { accept: 'application/json' },
+  });
+  return new Response(live.body, {
+    status: live.status,
+    headers: { 'content-type': live.headers.get('content-type') ?? 'application/json' },
+  });
+});
+
+app.get('/api/usage/study-langs', async (c) => {
+  if (c.env.APP_ENV !== 'staging' || c.req.query('own') === '1')
+    return studyLangReportResponse(c.env.BILLING_DB);
+  const live = await fetch('https://tanach.dev/api/usage/study-langs', {
     headers: { accept: 'application/json' },
   });
   return new Response(live.body, {
@@ -299,16 +313,28 @@ app.get('/api/chapter/:book/:chapter', async (c) => {
   }
 
   const chapterNum = Number(chapter);
+  const lang = parseLang(c.req.query('lang'));
   const ref = `${book} ${chapterNum}`;
   const cacheKey = `chapter:v1:${book}:${chapterNum}`;
+
+  type BaseChapterPayload = {
+    book: string;
+    chapter: number;
+    ref: string;
+    heRef: string;
+    verses: Array<{ n: number; he: string; en: string; translation?: string }>;
+    next: string | null;
+    prev: string | null;
+  };
+
+  let basePayload: BaseChapterPayload | null = null;
   if (c.env.CACHE) {
     const cached = await c.env.CACHE.get(cacheKey);
     if (cached) {
       try {
-        const parsed = JSON.parse(cached) as { verses?: unknown };
+        const parsed = JSON.parse(cached) as BaseChapterPayload;
         if (Array.isArray(parsed?.verses) && parsed.verses.length > 0) {
-          c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-          return c.json(parsed);
+          basePayload = parsed;
         }
       } catch {
         // Corrupt cached JSON falls through to a fresh Sefaria fetch.
@@ -316,43 +342,76 @@ app.get('/api/chapter/:book/:chapter', async (c) => {
     }
   }
 
-  let data: Awaited<ReturnType<typeof sefaria.getText>>;
-  try {
-    data = await sefaria.getText(ref);
-  } catch (e) {
-    return c.json({ error: `Sefaria fetch failed: ${(e as Error).message}` }, 502);
-  }
-  if (data.error) {
-    return c.json({ error: data.error }, 404);
+  if (!basePayload) {
+    let data: Awaited<ReturnType<typeof sefaria.getText>>;
+    try {
+      data = await sefaria.getText(ref);
+    } catch (e) {
+      return c.json({ error: `Sefaria fetch failed: ${(e as Error).message}` }, 502);
+    }
+    if (data.error) {
+      return c.json({ error: data.error }, 404);
+    }
+
+    const he = asVerses(data.he);
+    const en = asVerses(data.text);
+    const count = Math.max(he.length, en.length);
+    const verses = Array.from({ length: count }, (_, i) => ({
+      n: i + 1,
+      he: he[i] ?? '',
+      en: en[i] ?? '',
+    }));
+
+    basePayload = {
+      book,
+      chapter: chapterNum,
+      ref: data.ref ?? ref,
+      heRef: data.heRef ?? '',
+      verses,
+      next: data.next ?? null,
+      prev: data.prev ?? null,
+    };
+    if (c.env.CACHE && verses.length > 0) {
+      c.executionCtx.waitUntil(
+        c.env.CACHE.put(cacheKey, JSON.stringify(basePayload), {
+          expirationTtl: 30 * 24 * 3600,
+        }).then(() => undefined),
+      );
+    }
   }
 
-  const he = asVerses(data.he);
-  const en = asVerses(data.text);
-  const count = Math.max(he.length, en.length);
-  const verses = Array.from({ length: count }, (_, i) => ({
-    n: i + 1,
-    he: he[i] ?? '',
-    en: en[i] ?? '',
-  }));
-
-  const payload = {
-    book,
-    chapter: chapterNum,
-    ref: data.ref ?? ref,
-    heRef: data.heRef ?? '',
-    verses,
-    next: data.next ?? null,
-    prev: data.prev ?? null,
-  };
-  if (c.env.CACHE && verses.length > 0) {
-    c.executionCtx.waitUntil(
-      c.env.CACHE.put(cacheKey, JSON.stringify(payload), {
-        expirationTtl: 30 * 24 * 3600,
-      }).then(() => undefined),
+  if (lang !== 'en' && lang !== 'he') {
+    const tr = await fetchChapterTranslation(
+      c.env.CACHE,
+      book,
+      chapterNum,
+      lang,
+      basePayload.verses.length,
+      (p) => c.executionCtx.waitUntil(p.then(() => undefined)),
     );
+    c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+    if (tr) {
+      return c.json({
+        ...basePayload,
+        verses: basePayload.verses.map((v, i) => {
+          const text = tr.verses[i]?.trim();
+          return text ? { ...v, translation: text } : v;
+        }),
+        translationLang: lang,
+        translationVersion: tr.versionTitle,
+        translationFallback: false,
+      });
+    }
+    return c.json({
+      ...basePayload,
+      translationLang: 'en' as const,
+      translationVersion: null,
+      translationFallback: true,
+    });
   }
+
   c.header('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
-  return c.json(payload);
+  return c.json(basePayload);
 });
 
 /** Join a Sefaria he/text payload (nested per-verse arrays) into one continuous

@@ -47,7 +47,7 @@ const lang = {
   name: 'lang',
   in: 'query',
   required: false,
-  schema: { type: 'string', enum: ['en', 'he', 'fr', 'es'] },
+  schema: { type: 'string', enum: ['en', 'he', 'fr', 'es', 'ru', 'it'] },
   description: 'Output language (default: en).',
 } as const;
 
@@ -454,6 +454,18 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         },
       },
     },
+    '/api/usage/study-langs': {
+      get: {
+        summary:
+          'Reader page opens and study actions grouped by language for the current UTC day and six preceding days.',
+        responses: {
+          '200': {
+            description:
+              'Aggregate counts by reader app, language, and layout (opens and actions).',
+          },
+        },
+      },
+    },
     '/api/usage': {
       get: {
         summary: 'Self-tracked LLM usage: totals, per-producer, recent calls.',
@@ -491,7 +503,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
             name: 'lang',
             in: 'query',
             required: false,
-            schema: { type: 'string', enum: ['en', 'he', 'fr', 'es'] },
+            schema: { type: 'string', enum: ['en', 'he', 'fr', 'es', 'ru', 'it'] },
           },
         ],
         responses: {

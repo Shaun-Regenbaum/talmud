@@ -33,6 +33,8 @@ const TARGET_LABEL: Record<ContentLang, string> = {
   he: 'clear modern Hebrew (עברית מודרנית)',
   fr: 'clear, natural French',
   es: 'clear, natural Spanish',
+  ru: 'clear, natural Russian',
+  it: 'clear, natural Italian',
 };
 
 function singleWordSystem(lang: ContentLang): string {

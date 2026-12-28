@@ -530,7 +530,7 @@ function hebrewSpellingSkeleton(word: string): string {
 const MIN_SKELETON_MATCH_LEN = 3;
 
 const HEBREW_RUN_CHAR = /[\u0590-\u05FF\uFB1D-\uFB4F'"‘’“” -]/;
-const HAS_LATIN_OR_DIGIT = /[A-Za-z0-9]/;
+const HAS_LATIN_OR_DIGIT = /[A-Za-z0-9\u0400-\u04FF]/;
 
 /** Whether a Hebrew parenthesis adds nothing to the Hebrew before it: every word
  *  is already there, exactly or in its fuller or shorter spelling ("a טרפה

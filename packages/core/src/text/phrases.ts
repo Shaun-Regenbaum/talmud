@@ -21,7 +21,8 @@ export function heKey(s: string): string {
 }
 
 /** Hebrew letters and no Latin letters or digits. */
-export const isHebrewOnly = (s: string): boolean => HE_LETTER.test(s) && !/[A-Za-z0-9]/.test(s);
+export const isHebrewOnly = (s: string): boolean =>
+  HE_LETTER.test(s) && !/[A-Za-z0-9\u0400-\u04FF]/.test(s);
 
 export interface Word {
   start: number;

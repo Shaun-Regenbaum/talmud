@@ -12,6 +12,8 @@ const LEGACY_HOSTS = new Set(['tanach.shaunregenbaum.com']);
 const LANGUAGE_HOSTS = new Map([
   ['francais.tanach.dev', 'fr'],
   ['espanol.tanach.dev', 'es'],
+  ['russkiy.tanach.dev', 'ru'],
+  ['italiano.tanach.dev', 'it'],
 ]);
 
 /** The URL to redirect to, or null to serve the request here. */

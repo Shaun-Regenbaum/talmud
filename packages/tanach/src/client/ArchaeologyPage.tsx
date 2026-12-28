@@ -17,7 +17,7 @@ import {
 import { bookTitle } from '../lib/books.ts';
 import { proseIn } from '../lib/prose.ts';
 import { chapterHref } from '../lib/routes.ts';
-import { type MessageKey, t } from './i18n.ts';
+import { type MessageKey, t, UI_LANGS } from './i18n.ts';
 
 const KINDS: readonly ArchaeologyKind[] = ['direct', 'manuscript', 'background'];
 
@@ -135,7 +135,7 @@ export default function ArchaeologyPage(props: RouteSectionProps): JSX.Element {
           <a class="arch-back" href={backHref()}>
             {t('backReader', lang())}
           </a>
-          <LangToggle lang={lang()} languages={['en', 'fr', 'es', 'he']} onChange={setLang} />
+          <LangToggle lang={lang()} languages={UI_LANGS} onChange={setLang} />
         </div>
         <h1>{t('archPageTitle', lang())}</h1>
         <p class="arch-page-intro">{introText()}</p>

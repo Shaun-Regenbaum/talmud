@@ -38,6 +38,18 @@ const labels = {
     reader: 'Volver a la lectura',
     nav: 'Lectores',
   },
+  ru: {
+    title: 'Что изменилось',
+    intro: 'Общая история обновлений Талмуда и Танаха.',
+    reader: 'Назад к чтению',
+    nav: 'Сайты',
+  },
+  it: {
+    title: 'Novità',
+    intro: 'Una cronologia comune degli aggiornamenti di Talmud e Tanakh.',
+    reader: 'Torna alla lettura',
+    nav: 'Siti',
+  },
 };
 
 export function ChangelogPage(props: {
@@ -52,7 +64,11 @@ export function ChangelogPage(props: {
         ? labels.fr
         : props.lang === 'es'
           ? labels.es
-          : labels.en;
+          : props.lang === 'ru'
+            ? labels.ru
+            : props.lang === 'it'
+              ? labels.it
+              : labels.en;
   return (
     <main class="reader-changelog" dir="ltr">
       <header class="reader-changelog-header">

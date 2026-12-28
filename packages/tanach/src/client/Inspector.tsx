@@ -57,7 +57,7 @@ export function Inspector(props: {
   const [runs, { refetch }] = createResource(
     () => ({ book: props.book, chapter: props.chapter, lang: props.lang ?? 'en' }),
     async (k) => {
-      const qs = k.lang === 'fr' || k.lang === 'es' ? `?lang=${k.lang}` : '';
+      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?lang=${k.lang}` : '';
       const res = await fetch(`/api/chapter-runs/${encodeURIComponent(k.book)}/${k.chapter}${qs}`);
       return res.ok ? ((await res.json()) as ChapterRuns) : null;
     },

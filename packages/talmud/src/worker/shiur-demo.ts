@@ -1,5 +1,5 @@
 /// <reference path="./shiur-demo-env.d.ts" />
-import type { ContentLang } from '@corpus/core/cache/lang';
+import { type ContentLang, parseLang } from '@corpus/core/cache/lang';
 import { keyForTranslate } from './cache-keys';
 import { savedRun, savedView } from './shiur-demo-cache';
 import { lookupGloss } from './word-glosses';
@@ -14,7 +14,7 @@ export function allowedDemoRead(path: string) {
   return !!match && pages.has(match[2]);
 }
 function language(value: string | null | undefined): ContentLang {
-  return ['en', 'he', 'fr', 'es'].includes(value || '') ? (value as ContentLang) : 'en';
+  return parseLang(value);
 }
 async function limitedBody(request: Request, limit: number): Promise<string | null> {
   const reader = request.body?.getReader();
