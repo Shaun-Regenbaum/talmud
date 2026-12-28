@@ -35,6 +35,11 @@
   border-color: var(--accent);
   color: #fff;
 }
+.geomap-chip.geomap-chip-find.on {
+  background: var(--ink-ochre);
+  border-color: var(--ink-ochre);
+  color: #fff;
+}
 
 .geomap-svg {
   direction: ltr;
@@ -120,6 +125,64 @@
   stroke: var(--accent-strong);
   stroke-width: 3;
 }
+/* Archaeological find diamonds & find-to-story arcs */
+.geomap-diamond {
+  fill: var(--ink-ochre);
+  stroke: #ffffff;
+  stroke-width: 1.6;
+}
+.geomap-diamond.open {
+  fill: #f7f0e4;
+  stroke: var(--ink-ochre);
+  stroke-width: 2;
+}
+.geomap-site.selected .geomap-diamond {
+  fill: color-mix(in srgb, var(--ink-ochre) 80%, #1a1a1a);
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+.geomap-site:focus-visible .geomap-diamond {
+  stroke: var(--fg);
+  stroke-width: 2.5;
+}
+.geomap-site.interactive:hover .geomap-diamond {
+  stroke: var(--fg);
+}
+.geomap-find-halo {
+  fill: none;
+  stroke: var(--ink-ochre);
+  stroke-width: 2;
+  opacity: 0.9;
+}
+.geomap-arc {
+  fill: none;
+  stroke: var(--ink-ochre);
+  stroke-width: 1.3;
+  stroke-dasharray: 4 4;
+  opacity: 0.38;
+  pointer-events: none;
+}
+.geomap-arc.active {
+  stroke: color-mix(in srgb, var(--ink-ochre) 82%, #1a1a1a);
+  stroke-width: 2.2;
+  stroke-dasharray: 6 4;
+  opacity: 0.95;
+}
+.geomap-arc-arrow {
+  fill: color-mix(in srgb, var(--ink-ochre) 82%, #1a1a1a);
+}
+.geomap-arc-pill rect {
+  fill: var(--surface);
+  stroke: var(--ink-ochre);
+  stroke-width: 1;
+}
+.geomap-arc-pill text {
+  font-family: var(--font-ui);
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: color-mix(in srgb, var(--ink-ochre) 82%, #1a1a1a);
+  pointer-events: none;
+}
 .geomap-label {
   font-family: var(--font-ui);
   font-size: 11px;
@@ -129,6 +192,10 @@
   stroke-width: 2.6;
   stroke-linejoin: round;
   pointer-events: none;
+}
+.geomap-label.geomap-label-find {
+  fill: color-mix(in srgb, var(--ink-ochre) 82%, #1a1a1a);
+  font-weight: 600;
 }
 
 /* trajectory drill-down: the base markers dim, a numbered path draws on top */
