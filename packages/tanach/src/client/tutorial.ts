@@ -42,7 +42,7 @@ export function tourDemoSection(): HTMLElement | null {
  *  the real button. The coach fills them in from the live interface, so the
  *  tour cannot fall out of step with a renamed button. */
 export const TOUR_LABEL_KEYS = {
-  geography: 'geography',
+  geography: 'placesAndFinds',
   parsha: 'parsha',
   more: 'more',
   help: 'tour.help',

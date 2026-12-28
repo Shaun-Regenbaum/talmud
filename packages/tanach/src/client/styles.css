@@ -1813,3 +1813,284 @@ body {
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
+
+/* ── Combined Places & Finds drawer ────────────────────────────────────── */
+.paf-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.paf-map-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paf-frame-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.paf-frame-switch {
+  min-height: 28px;
+}
+
+.paf-frame-row .ui-segmented.paf-frame-switch button {
+  padding: 2px 10px;
+  font-size: 11.5px;
+}
+
+.paf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font: 11px / 1.3 var(--font-ui);
+  color: var(--muted);
+}
+
+.paf-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.paf-leg-circle {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--accent);
+}
+
+.paf-leg-diamond {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--ink-ochre);
+  border: 1px solid #ffffff;
+  box-shadow: 0 0 0 0.5px var(--ink-ochre);
+  border-radius: 1px;
+}
+
+.paf-leg-diamond-open {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: #f7f0e4;
+  border: 1.6px solid var(--ink-ochre);
+  border-radius: 1px;
+}
+
+.paf-leg-dash {
+  width: 15px;
+  height: 0;
+  border-top: 2px dashed var(--ink-ochre);
+}
+
+.paf-detail {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paf-detail-find {
+  border-inline-start: 3px solid var(--ink-ochre);
+}
+
+.paf-detail-place {
+  border-inline-start: 3px solid var(--accent);
+}
+
+.paf-detail-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.paf-rel-badge {
+  font: 600 10.5px / 1.2 var(--font-ui);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.paf-rel-remote {
+  background: #f7f0e4;
+  color: color-mix(in srgb, var(--ink-ochre) 82%, #1a1a1a);
+}
+
+.paf-rel-onsite {
+  background: #eaf1ec;
+  color: var(--ink-teal);
+}
+
+.paf-rel-unlisted {
+  background: #f1ede6;
+  color: var(--ink-umber);
+}
+
+.paf-rel-place {
+  background: var(--surface-sunk);
+  color: var(--accent);
+}
+
+.paf-detail-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--fg);
+}
+
+.ui-drawer[dir="rtl"] .paf-detail-title {
+  font-family: var(--font-hebrew);
+  font-size: 19px;
+}
+
+.paf-detail-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font: 12px / 1.4 var(--font-ui);
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 9px;
+}
+
+.paf-where-label {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.paf-where-arrow {
+  color: var(--ink-ochre);
+  font-weight: 700;
+}
+
+.paf-where-dist {
+  color: var(--muted);
+}
+
+.paf-detail-date {
+  font: 500 12px / 1.3 var(--font-ui);
+  color: var(--muted);
+}
+
+.paf-place-he {
+  font-family: var(--font-hebrew);
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.paf-linked-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.paf-linked-head {
+  font: 600 11px / 1.3 var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--ink-ochre) 82%, #1a1a1a);
+}
+
+.paf-linked-empty {
+  font: 12px / 1.4 var(--font-ui);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.paf-mini-find {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: start;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.paf-mini-find:hover {
+  border-color: var(--ink-ochre);
+  background: #f7f0e4;
+}
+
+.paf-mini-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.paf-mini-copy strong {
+  font: 600 12.5px / 1.3 var(--font-ui);
+}
+
+.paf-mini-copy span {
+  font: 11px / 1.3 var(--font-ui);
+  color: var(--muted);
+}
+
+.paf-mini-mark {
+  color: var(--ink-ochre);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.paf-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.paf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.paf-find-card:hover {
+  border-color: var(--ink-ochre);
+}
+
+.paf-find-card.active {
+  background: #f7f0e4;
+  border-color: var(--ink-ochre);
+}
+
+.paf-find-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: #f7f0e4;
+  color: color-mix(in srgb, var(--ink-ochre) 82%, #1a1a1a);
+  font: 600 10.5px / 1.2 var(--font-ui);
+}

@@ -5,7 +5,6 @@ import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
 import { BidiText } from '@corpus/ui/BidiText';
 import { Button } from '@corpus/ui/Button';
 import { Drawer } from '@corpus/ui/Drawer';
-import { fitBbox, GeoMap } from '@corpus/ui/GeoMap';
 import { paintRangeOverlay, resetOverlay } from '@corpus/ui/highlightOverlay';
 import { LangToggle } from '@corpus/ui/LangToggle';
 import { clusterByLine, MarginPod } from '@corpus/ui/MarginPod';
@@ -41,13 +40,7 @@ import {
   Switch,
   untrack,
 } from 'solid-js';
-import {
-  ARCHAEOLOGY_CATALOG,
-  type ArchaeologyKind,
-  archaeologyForChapter,
-  archaeologyVersesFor,
-  hasArchaeology,
-} from '../lib/archaeology.ts';
+import { archaeologyForChapter, hasArchaeology } from '../lib/archaeology.ts';
 import {
   BOOKS,
   bookByName,
@@ -112,6 +105,7 @@ import { MikraotGedolot } from './MikraotGedolot.tsx';
 import { goTo } from './navigate.ts';
 import { ParallelsDrawer } from './ParallelsDrawer.tsx';
 import { ParshaDrawer } from './ParshaDrawer.tsx';
+import { PlacesAndFindsDrawer } from './PlacesAndFindsDrawer.tsx';
 import { RelatedWord } from './RelatedWord.tsx';
 import { SearchModal } from './SearchModal.tsx';
 import { type AnchorRect, TranslationPopup } from './TranslationPopup.tsx';
@@ -459,7 +453,7 @@ interface SectionNote {
   he: string;
 }
 /** A reader-level pill opened from the row above the text. */
-type PerekPill = 'chapter' | 'parsha' | 'geography' | 'archaeology' | 'parallels';
+type PerekPill = 'chapter' | 'parsha' | 'geography' | 'parallels';
 interface PerekOverviewResp {
   book: string;
   chapter: number;
@@ -500,22 +494,21 @@ interface PerekGeography {
   places: GeoPlace[];
 }
 /** Reader pills for the current book and chapter: Parsha only appears on the
- *  five books of Torah, and Archaeology only appears when the chapter has
- *  curated historical finds. */
+ *  five books of Torah. Geography and Archaeology share one map-first drawer
+ *  ("Places & Finds" when the chapter has cataloged finds). */
 function pillsForBook(book: string, chapter: number): PerekPill[] {
   const pills: PerekPill[] =
     bookByName(book)?.section === 'Torah'
       ? ['chapter', 'parsha', 'geography']
       : ['chapter', 'geography'];
-  if (hasArchaeology(book, chapter)) pills.push('archaeology');
   if (hasParallels(book, chapter)) pills.push('parallels');
   return pills;
 }
 
-function archaeologyKindLabel(kind: ArchaeologyKind, lang: Loc['lang']): string {
-  if (kind === 'direct') return t('archKindDirect', lang);
-  if (kind === 'manuscript') return t('archKindManuscript', lang);
-  return t('archKindBackground', lang);
+function pillLabel(pill: PerekPill, book: string, chapter: number, lang: Loc['lang']): string {
+  if (pill === 'chapter') return t('chapterPill', lang);
+  if (pill === 'geography' && hasArchaeology(book, chapter)) return t('placesAndFinds', lang);
+  return t(pill, lang);
 }
 
 interface CommentaryEntry {
@@ -1544,7 +1537,7 @@ export function App(props: AppProps = {}): JSX.Element {
   );
   const [archaeology, { refetch: retryArchaeology }] = createResource(
     () => {
-      if (perekPill() !== 'archaeology' || !hasArchaeology(loc().book, loc().chapter))
+      if (perekPill() !== 'geography' || !hasArchaeology(loc().book, loc().chapter))
         return undefined;
       const k = chapterKey();
       return k ? { ...k, lang: contentLang() } : undefined;
@@ -1567,8 +1560,6 @@ export function App(props: AppProps = {}): JSX.Element {
           return resourceOutcome(parshaStudy);
         case 'geography':
           return resourceOutcome(geography);
-        case 'archaeology':
-          return resourceOutcome(archaeology);
         case 'parallels':
           return 'ready';
       }
@@ -2033,7 +2024,7 @@ export function App(props: AppProps = {}): JSX.Element {
                     onClick={() => openPill(id)}
                     tour={`pill-${id}`}
                   >
-                    {t(id === 'chapter' ? 'chapterPill' : id, loc().lang)}
+                    {pillLabel(id, loc().book, loc().chapter, loc().lang)}
                   </Pill>
                 )}
               </For>
@@ -2415,7 +2406,7 @@ export function App(props: AppProps = {}): JSX.Element {
                   ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}`
                   : `${bookTitle(loc().book, loc().lang)} ${loc().chapter}`
             }
-            label={t(pill === 'chapter' ? 'chapterPill' : pill, loc().lang)}
+            label={pillLabel(pill, loc().book, loc().chapter, loc().lang)}
             onClose={() => setPerekPill(null)}
           >
             <Show when={pill === 'chapter'}>
@@ -2606,210 +2597,6 @@ export function App(props: AppProps = {}): JSX.Element {
                 </StatusMessage>
               </Show>
             </Show>
-            <Show when={pill === 'archaeology'}>
-              <Show when={archaeology.loading}>
-                <StatusMessage>{t('loadingArchaeology', loc().lang)}</StatusMessage>
-              </Show>
-              <Show when={currentArchaeology()}>
-                {(arch) => (
-                  <Show when={arch().summaryEn || arch().summaryHe}>
-                    <StudyOverview
-                      reference={
-                        loc().lang === 'he'
-                          ? `${bookTitle(loc().book, 'he')} ${hebrewNumeral(loc().chapter)}`
-                          : `${bookTitle(loc().book, loc().lang)} ${loc().chapter}`
-                      }
-                      title={t('archaeology', loc().lang)}
-                    >
-                      <For
-                        each={proseIn(loc().lang, arch().summaryEn, arch().summaryHe)
-                          .split(/\n\s*\n/)
-                          .filter(Boolean)}
-                      >
-                        {(para) => (
-                          <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                            <BidiText text={para} />
-                          </p>
-                        )}
-                      </For>
-                    </StudyOverview>
-                  </Show>
-                )}
-              </Show>
-              <Show when={!archaeology.loading && (archaeology.error || archaeology() === null)}>
-                <StatusMessage
-                  tone="error"
-                  onRetry={() => void retryArchaeology()}
-                  retryLabel={t('retry', loc().lang)}
-                >
-                  {pillError('archaeology note')}
-                </StatusMessage>
-              </Show>
-
-              <div class="parsha-section">
-                <SectionHeading title={t('archFindsHeading', loc().lang)} />
-                <div class="arch-list">
-                  <For each={chapterFinds()}>
-                    {(find) => {
-                      const conn = () =>
-                        currentArchaeology()?.connections.find((c) => c.findId === find.id);
-                      const verses = () => archaeologyVersesFor(find, loc().book, loc().chapter);
-                      const verseSummary = () => {
-                        const vs = [...verses()].sort((a, b) => a - b);
-                        if (!vs.length) return '';
-                        const runs: string[] = [];
-                        let start = vs[0];
-                        let prev = vs[0];
-                        for (let i = 1; i < vs.length; i++) {
-                          if (vs[i] === prev + 1) {
-                            prev = vs[i];
-                          } else {
-                            runs.push(start === prev ? `${start}` : `${start}–${prev}`);
-                            start = prev = vs[i];
-                          }
-                        }
-                        runs.push(start === prev ? `${start}` : `${start}–${prev}`);
-                        return `${loc().chapter}:${runs.join(', ')}`;
-                      };
-                      const isHighlighted = () => selectedPlaceId() === `arch:${find.id}`;
-                      const toggleVerses = () => {
-                        if (isHighlighted()) {
-                          clearPlace();
-                          return;
-                        }
-                        setSelectedPlaceId(`arch:${find.id}`);
-                        highlightPlace(verses());
-                      };
-                      return (
-                        <SourceCard
-                          title={proseIn(loc().lang, find.nameEn, find.nameHe)}
-                          reference={
-                            <span class={['arch-kind', `arch-kind-${find.kind}`]}>
-                              {archaeologyKindLabel(find.kind, loc().lang)}
-                            </span>
-                          }
-                          actions={
-                            <div class="arch-actions">
-                              <Show when={verses().length > 0}>
-                                <button
-                                  type="button"
-                                  class={['arch-verse-btn', { active: isHighlighted() }]}
-                                  onClick={toggleVerses}
-                                >
-                                  {t('archHighlightVerses', loc().lang).replace(
-                                    '{verses}',
-                                    verseSummary(),
-                                  )}
-                                </button>
-                              </Show>
-                              <a
-                                class="arch-link"
-                                href={find.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {t('archReference', loc().lang)} &#8599;
-                              </a>
-                            </div>
-                          }
-                        >
-                          <Show when={find.imageUrl}>
-                            {(src) => (
-                              <div class="arch-drawer-media">
-                                <img
-                                  class="arch-photo"
-                                  src={src()}
-                                  alt={proseIn(loc().lang, find.nameEn, find.nameHe)}
-                                  loading="lazy"
-                                  referrerpolicy="no-referrer"
-                                  onError={(e) => {
-                                    e.currentTarget.parentElement?.remove();
-                                  }}
-                                />
-                              </div>
-                            )}
-                          </Show>
-                          <div class="arch-meta" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                            <span>{proseIn(loc().lang, find.dateEn, find.dateHe)}</span>
-                            <span> · </span>
-                            <span>{proseIn(loc().lang, find.whereEn, find.whereHe)}</span>
-                          </div>
-                          <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                            <BidiText text={proseIn(loc().lang, find.factEn, find.factHe)} />
-                          </p>
-                          <Show when={find.quote}>
-                            {(q) => (
-                              <blockquote
-                                class="arch-quote"
-                                dir={loc().lang === 'he' ? 'rtl' : 'ltr'}
-                              >
-                                <Show when={q().original}>
-                                  {(orig) => (
-                                    <p class="arch-quote-orig" dir="rtl" lang="he">
-                                      {orig()}
-                                    </p>
-                                  )}
-                                </Show>
-                                <p class="arch-quote-text">
-                                  <BidiText text={proseIn(loc().lang, q().en, q().he)} />
-                                </p>
-                                <cite class="arch-quote-src">
-                                  {proseIn(loc().lang, q().sourceEn, q().sourceHe)}
-                                </cite>
-                              </blockquote>
-                            )}
-                          </Show>
-                          <Show when={conn()}>
-                            {(c) => (
-                              <div
-                                class="arch-connection"
-                                dir={loc().lang === 'he' ? 'rtl' : 'ltr'}
-                              >
-                                <p class="ui-prose">
-                                  <BidiText text={proseIn(loc().lang, c().en, c().he)} />
-                                </p>
-                              </div>
-                            )}
-                          </Show>
-                        </SourceCard>
-                      );
-                    }}
-                  </For>
-                </div>
-              </div>
-
-              <Show
-                when={
-                  currentArchaeology() &&
-                  (currentArchaeology()?.limitsEn || currentArchaeology()?.limitsHe)
-                }
-              >
-                <SourceCard title={t('archLimitsHeading', loc().lang)}>
-                  <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                    <BidiText
-                      text={proseIn(
-                        loc().lang,
-                        currentArchaeology()?.limitsEn ?? '',
-                        currentArchaeology()?.limitsHe ?? '',
-                      )}
-                    />
-                  </p>
-                </SourceCard>
-              </Show>
-
-              <div class="arch-explore-foot">
-                <a
-                  class="arch-link"
-                  href={`${pageHref('archaeology')}${loc().lang === 'en' ? '' : `?lang=${loc().lang}`}`}
-                >
-                  {t('archExploreAll', loc().lang).replace(
-                    '{n}',
-                    String(ARCHAEOLOGY_CATALOG.length),
-                  )}{' '}
-                  &#8594;
-                </a>
-              </div>
-            </Show>
             <Show when={pill === 'parallels'}>
               <ParallelsDrawer
                 parallels={chapterParallels()}
@@ -2821,47 +2608,28 @@ export function App(props: AppProps = {}): JSX.Element {
               />
             </Show>
             <Show when={pill === 'geography'}>
-              <Show when={geography.loading}>
-                <StatusMessage>{t('loadingMap', loc().lang)}</StatusMessage>
-              </Show>
-              <Show when={currentGeography()}>
-                {(g) => (
-                  <Show
-                    when={g().places.length}
-                    fallback={<StatusMessage>{t('noPlaces', loc().lang)}</StatusMessage>}
-                  >
-                    <GeoMap
-                      bbox={fitBbox(g().places)}
-                      points={g().places.map((p) => ({
-                        id: p.en,
-                        name: p.en,
-                        nameHe: p.he,
-                        lat: p.lat,
-                        lng: p.lng,
-                      }))}
-                      lang={loc().lang}
-                      height={460}
-                      expandable
-                      selected={selectedPlaceId()}
-                      onSelect={(pt) => {
-                        const place = g().places.find((p) => p.en === pt.id);
-                        if (!place) return;
-                        setSelectedPlaceId(pt.id);
-                        highlightPlace(place.verses);
-                      }}
-                    />
-                  </Show>
+              <PlacesAndFindsDrawer
+                book={loc().book}
+                chapter={loc().chapter}
+                lang={loc().lang}
+                places={currentGeography()?.places ?? []}
+                placesLoading={geography.loading}
+                placesError={Boolean(
+                  geography.error || (!geography.loading && geography() === null),
                 )}
-              </Show>
-              <Show when={!geography.loading && (geography.error || geography() === null)}>
-                <StatusMessage
-                  tone="error"
-                  onRetry={() => void retryGeography()}
-                  retryLabel={t('retry', loc().lang)}
-                >
-                  {t('unavailable', loc().lang)}
-                </StatusMessage>
-              </Show>
+                onRetryPlaces={() => void retryGeography()}
+                finds={chapterFinds()}
+                archaeologyNote={currentArchaeology()}
+                archaeologyLoading={archaeology.loading}
+                archaeologyError={Boolean(archaeology.error)}
+                archaeologyErrorText={pillError('archaeology note')}
+                onRetryArchaeology={() => void retryArchaeology()}
+                selectedId={selectedPlaceId()}
+                onSelect={(id, verses) => {
+                  setSelectedPlaceId(id);
+                  highlightPlace(verses);
+                }}
+              />
             </Show>
           </Drawer>
         )}

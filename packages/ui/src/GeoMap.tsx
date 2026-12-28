@@ -13,7 +13,15 @@
  */
 
 import { type JSX, Portal } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  onSettled,
+  Show,
+} from 'solid-js';
 import { BASEMAP } from './geo/basemap.ts';
 import { type LabelCandidate, placeLabels } from './geo/labels.ts';
 
@@ -35,6 +43,22 @@ export interface GeoPoint {
   star?: boolean;
   /** Per-point marker fill (e.g. a generation colour). Overrides the default. */
   color?: string;
+  /** Marker geometry (default 'circle'). Diamonds denote archaeological finds. */
+  shape?: 'circle' | 'diamond' | 'diamond-open';
+  /** Point category for independent layer toggling (default 'site'). */
+  kind?: 'site' | 'find';
+  /** Highlighted as the linked target of a selected remote find. */
+  linked?: boolean;
+}
+export interface GeoArc {
+  id?: string;
+  fromLat: number;
+  fromLng: number;
+  toLat: number;
+  toLng: number;
+  active?: boolean;
+  /** Optional short label shown at the midpoint of an active arc (e.g. "~850 km"). */
+  label?: string;
 }
 export interface GeoRoute {
   name?: string;
@@ -48,7 +72,15 @@ export interface GeoRegion {
   lat: number;
   lng: number;
 }
-export type GeoLayer = 'water' | 'rivers' | 'regions' | 'routes' | 'sites' | 'labels';
+export type GeoLayer =
+  | 'water'
+  | 'rivers'
+  | 'regions'
+  | 'routes'
+  | 'sites'
+  | 'finds'
+  | 'arcs'
+  | 'labels';
 
 /** An ordered stop on a numbered drill-down path (e.g. a sage's life route). */
 export interface GeoTrajectoryStop {
@@ -64,6 +96,7 @@ export interface GeoTrajectoryStop {
 export interface GeoMapProps {
   bbox: GeoBBox;
   points: GeoPoint[];
+  arcs?: GeoArc[];
   routes?: GeoRoute[];
   regions?: GeoRegion[];
   lang?: 'en' | 'he' | 'fr' | 'es' | 'ru' | 'it';
@@ -73,6 +106,8 @@ export interface GeoMapProps {
   layers?: Partial<Record<GeoLayer, boolean>>;
   /** Show the built-in layer-toggle chip bar (default true). */
   layerToggle?: boolean;
+  /** Optional custom labels for the layer chips. */
+  layerLabels?: Partial<Record<GeoLayer, string>>;
   onSelect?: (p: GeoPoint) => void;
   /** id of the currently-selected point. */
   selected?: string;
@@ -134,6 +169,8 @@ const LAYER_LABELS: Record<GeoLayer, string> = {
   regions: 'Regions',
   routes: 'Routes',
   sites: 'Sites',
+  finds: 'Finds',
+  arcs: 'Links',
   labels: 'Labels',
 };
 const DEFAULT_LAYERS: Record<GeoLayer, boolean> = {
@@ -142,8 +179,44 @@ const DEFAULT_LAYERS: Record<GeoLayer, boolean> = {
   regions: true,
   routes: true,
   sites: true,
+  finds: true,
+  arcs: true,
   labels: true,
 };
+
+function curvedArcPath(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  bend = 0.2,
+): { d: string; mid: [number, number] } {
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.hypot(dx, dy) || 1;
+  const nx = dy / dist;
+  const ny = -dx / dist;
+  // Bend gently northward (upward in SVG y-) so Levant-to-Assyria arcs curve cleanly.
+  const sign = ny < 0 ? 1 : -1;
+  const lift = Math.min(dist * bend, 52);
+  const cx = mx + nx * lift * sign;
+  const cy = my + ny * lift * sign;
+  return {
+    d: `M${x1.toFixed(1)},${y1.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+    mid: [0.25 * x1 + 0.5 * cx + 0.25 * x2, 0.25 * y1 + 0.5 * cy + 0.25 * y2],
+  };
+}
+
+function diamondPoints(cx: number, cy: number, radius: number): string {
+  return [
+    `${cx.toFixed(1)},${(cy - radius).toFixed(1)}`,
+    `${(cx + radius).toFixed(1)},${cy.toFixed(1)}`,
+    `${cx.toFixed(1)},${(cy + radius).toFixed(1)}`,
+    `${(cx - radius).toFixed(1)},${cy.toFixed(1)}`,
+  ].join(' ');
+}
 
 function projection(bbox: GeoBBox, height: number) {
   const meanLat = ((bbox.latMin + bbox.latMax) / 2) * (Math.PI / 180);
@@ -298,18 +371,37 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
   // points/regions kept in-frame (the SVG clips, but skipping off-view labels
   // avoids stray text in the margins).
   const inView = (lng: number, lat: number) => {
-    const b = props.bbox;
+    const b = activeBbox();
     return lng >= b.lonMin && lng <= b.lonMax && lat >= b.latMin && lat <= b.latMax;
   };
+  const hasSites = createMemo(() => props.points.some((p) => p.kind !== 'find'));
+  const hasFinds = createMemo(() => props.points.some((p) => p.kind === 'find'));
+  const hasArcs = createMemo(() => (props.arcs?.length ?? 0) > 0);
+  const visibleLayerChips = createMemo<GeoLayer[]>(() =>
+    (Object.keys(LAYER_LABELS) as GeoLayer[]).filter((l) => {
+      if (l === 'sites') return hasSites() || !hasFinds();
+      if (l === 'finds') return hasFinds();
+      if (l === 'arcs') return hasArcs();
+      if (l === 'routes') return !hasFinds() || (props.routes?.length ?? 0) > 0;
+      if (l === 'regions') return !hasFinds() || (props.regions?.length ?? 0) > 0;
+      return true;
+    }),
+  );
   // Project points, then DE-OVERLAP co-located ones (many points at the same
-  // place — e.g. several sages in one city): spiral the group around its centre
-  // with a sunflower/golden-angle pattern so each marker is distinct. Index 0
-  // of a group stays at the centre (the labelled "anchor", e.g. the city dot);
-  // the rest fan out. Single points are untouched.
+  // place — e.g. several sages in one city, or a place + an on-site find):
+  // spiral the group around its centre with a sunflower/golden-angle pattern
+  // so each marker is distinct. Index 0 of a group stays at the centre (the
+  // labelled "anchor", e.g. the city dot); the rest fan out. Single points
+  // are untouched.
   const GOLDEN = 2.39996323; // golden angle (radians)
   const SPIRAL_STEP = 9; // px between successive ring radii (room for bigger dots)
   const sites = createMemo(() => {
-    const visible = props.points.filter((p) => inView(p.lng, p.lat));
+    const showSites = layers().sites;
+    const showFinds = layers().finds;
+    const visible = props.points.filter((p) => {
+      if (!inView(p.lng, p.lat)) return false;
+      return p.kind === 'find' ? showFinds : showSites;
+    });
     const groups = new Map<string, number>(); // location key -> running index
     return visible.map((p) => {
       const [x, y] = proj().project(p.lng, p.lat);
@@ -320,6 +412,23 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
       const r = SPIRAL_STEP * Math.sqrt(i);
       const a = i * GOLDEN;
       return { p, xy: [x + r * Math.cos(a), y + r * Math.sin(a)] as [number, number] };
+    });
+  });
+  const arcs = createMemo(() => {
+    if (!layers().arcs || !layers().finds) return [];
+    // Use spiralled coordinates when a point exists at the findspot so the arc
+    // starts cleanly from its diamond marker.
+    const byId = new Map<string, [number, number]>();
+    for (const s of sites()) {
+      if (s.p.id) byId.set(s.p.id, s.xy);
+    }
+    return (props.arcs ?? []).map((arc, idx) => {
+      const from =
+        (arc.id ? byId.get(arc.id) : undefined) ?? proj().project(arc.fromLng, arc.fromLat);
+      const to = proj().project(arc.toLng, arc.toLat);
+      const bend = 0.16 + (idx % 3) * 0.05;
+      const geom = curvedArcPath(from[0], from[1], to[0], to[1], bend);
+      return { arc, d: geom.d, mid: geom.mid };
     });
   });
   const regions = createMemo(() =>
@@ -406,8 +515,8 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
         text: labelFor(s.p),
         anchorX: g.x,
         anchor: g.anchor,
-        // A starred or selected point keeps its label whatever else crowds it.
-        priority: !!s.p.star || (!!props.selected && props.selected === s.p.id),
+        // A starred, linked, or selected point keeps its label whatever else crowds it.
+        priority: !!s.p.star || !!s.p.linked || (!!props.selected && props.selected === s.p.id),
       };
     });
     const placed = placeLabels(candidates, {
@@ -425,18 +534,26 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
     return new Map(placed.map((p) => [p.index, { x: p.x, y: p.y }]));
   });
 
+  const arrowId = `geomap-arrow-${createUniqueId()}`;
+
   return (
     <div class={['geomap', { 'geomap-he': he() }]}>
       <Show when={props.layerToggle ?? true}>
         <div class="geomap-layers">
-          <For each={Object.keys(LAYER_LABELS) as GeoLayer[]}>
+          <For each={visibleLayerChips()}>
             {(l) => (
               <button
                 type="button"
-                class={['geomap-chip', { on: layers()[l] }]}
+                class={[
+                  'geomap-chip',
+                  {
+                    on: layers()[l],
+                    'geomap-chip-find': l === 'finds' || l === 'arcs',
+                  },
+                ]}
                 onClick={() => toggle(l)}
               >
-                {LAYER_LABELS[l]}
+                {props.layerLabels?.[l] ?? LAYER_LABELS[l]}
               </button>
             )}
           </For>
@@ -459,6 +576,21 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
           onPointerLeave={endDrag}
           onClick={onMapClick}
         >
+          <Show when={hasArcs()}>
+            <defs>
+              <marker
+                id={arrowId}
+                viewBox="0 0 10 10"
+                refX="7"
+                refY="5"
+                markerWidth="5.5"
+                markerHeight="5.5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="geomap-arc-arrow" />
+              </marker>
+            </defs>
+          </Show>
           <Show when={!layers().water}>
             <rect x="0" y="0" width={proj().W} height={proj().H} class="geomap-drybg" />
           </Show>
@@ -481,7 +613,46 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
           <Show when={layers().routes}>
             <For each={routes()}>{(d) => <path class="geomap-route" d={d} />}</For>
           </Show>
-          <Show when={layers().sites}>
+          <Show when={arcs().length > 0}>
+            <g class={{ 'geomap-dim': trajActive() }}>
+              <For each={arcs()}>
+                {(a) => (
+                  <>
+                    <path
+                      class={['geomap-arc', { active: !!a.arc.active }]}
+                      d={a.d}
+                      marker-end={a.arc.active ? `url(#${arrowId})` : undefined}
+                    />
+                    <Show when={a.arc.active && a.arc.label}>
+                      {(lbl) => {
+                        const w = lbl().length * 6.2 + 12;
+                        return (
+                          <g class="geomap-arc-pill">
+                            <rect
+                              x={a.mid[0] - w / 2}
+                              y={a.mid[1] - 9}
+                              width={w}
+                              height={16}
+                              rx={8}
+                            />
+                            <text
+                              x={a.mid[0]}
+                              y={a.mid[1] + 2.5}
+                              text-anchor="middle"
+                              direction={he() ? 'rtl' : 'ltr'}
+                            >
+                              {lbl()}
+                            </text>
+                          </g>
+                        );
+                      }}
+                    </Show>
+                  </>
+                )}
+              </For>
+            </g>
+          </Show>
+          <Show when={layers().sites || layers().finds}>
             {/* base markers dim while a trajectory drill-down is active */}
             <g class={{ 'geomap-dim': trajActive() }}>
               <For each={sites()}>
@@ -489,13 +660,19 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
                   const g = labelGeom(s.xy[0]);
                   const interactive = !!props.onSelect;
                   const spot = () => labelPlacement().get(i());
+                  const isSelected = () => !!props.selected && props.selected === s.p.id;
+                  const isDiamond = () => s.p.shape === 'diamond' || s.p.shape === 'diamond-open';
+                  const isOpenDiamond = () => s.p.shape === 'diamond-open';
+                  const diamondR = () => (isSelected() || s.p.star ? 7.2 : 6.2);
                   return (
                     // biome-ignore lint/a11y/noStaticElementInteractions: an SVG <g> marker can't be a real <button>; role + tabindex + keydown below make it a proper, keyboard-operable button
                     <g
                       class={[
                         'geomap-site',
                         {
-                          selected: !!props.selected && props.selected === s.p.id,
+                          selected: isSelected(),
+                          linked: !!s.p.linked,
+                          find: s.p.kind === 'find',
                           interactive,
                         },
                       ]}
@@ -516,27 +693,45 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
                       {/* a generous transparent hit-area so the small dot is
                           easy to click/tap (the visible marker stays compact) */}
                       <Show when={interactive}>
-                        <circle class="geomap-hit" cx={s.xy[0]} cy={s.xy[1]} r={11} />
+                        <circle class="geomap-hit" cx={s.xy[0]} cy={s.xy[1]} r={12} />
                       </Show>
-                      <Show when={!!props.selected && props.selected === s.p.id}>
-                        <circle
-                          class="geomap-halo"
-                          cx={s.xy[0]}
-                          cy={s.xy[1]}
-                          r={s.p.star ? 9.5 : 8.5}
+                      <Show
+                        when={isDiamond()}
+                        fallback={
+                          <>
+                            <Show when={isSelected() || s.p.linked}>
+                              <circle
+                                class="geomap-halo"
+                                cx={s.xy[0]}
+                                cy={s.xy[1]}
+                                r={s.p.star || s.p.linked ? 9.5 : 8.5}
+                              />
+                            </Show>
+                            <circle
+                              class={['geomap-dot', { star: !!s.p.star || !!s.p.linked }]}
+                              style={
+                                s.p.color
+                                  ? { '--dot-fill': s.p.color, '--dot-stroke': '#ffffff' }
+                                  : undefined
+                              }
+                              cx={s.xy[0]}
+                              cy={s.xy[1]}
+                              r={s.p.star || s.p.linked ? 6.5 : 5.5}
+                            />
+                          </>
+                        }
+                      >
+                        <Show when={isSelected() || s.p.linked}>
+                          <polygon
+                            class="geomap-find-halo"
+                            points={diamondPoints(s.xy[0], s.xy[1], diamondR() + 3.6)}
+                          />
+                        </Show>
+                        <polygon
+                          class={['geomap-diamond', { open: isOpenDiamond(), star: !!s.p.star }]}
+                          points={diamondPoints(s.xy[0], s.xy[1], diamondR())}
                         />
                       </Show>
-                      <circle
-                        class={['geomap-dot', { star: !!s.p.star }]}
-                        style={
-                          s.p.color
-                            ? { '--dot-fill': s.p.color, '--dot-stroke': '#ffffff' }
-                            : undefined
-                        }
-                        cx={s.xy[0]}
-                        cy={s.xy[1]}
-                        r={s.p.star ? 6.5 : 5.5}
-                      />
                       {/* Every marker names itself on hover, so a label the
                           placement pass had to drop is still reachable. */}
                       <Show when={labelFor(s.p)}>
@@ -545,7 +740,7 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
                       <Show when={spot()}>
                         {(at) => (
                           <text
-                            class="geomap-label"
+                            class={['geomap-label', { 'geomap-label-find': s.p.kind === 'find' }]}
                             x={at().x}
                             y={at().y}
                             text-anchor={g.anchor}
@@ -669,11 +864,13 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
               <GeoMap
                 bbox={props.bbox}
                 points={props.points}
+                arcs={props.arcs}
                 routes={props.routes}
                 regions={props.regions}
                 lang={props.lang}
                 layers={props.layers}
                 layerToggle={true}
+                layerLabels={props.layerLabels}
                 onSelect={props.onSelect}
                 selected={props.selected}
                 trajectory={props.trajectory}

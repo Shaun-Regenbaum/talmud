@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-28',
+    title: 'Geography and Archaeology combined on one Tanach map',
+    body: 'On tanach.dev, Geography and Archaeology now open in one Places & Finds drawer. Biblical places appear as crimson dots and real archaeological finds appear as ochre diamonds at the sites where they were dug up, with dashed lines linking distant finds (such as Sennacherib’s prism in Nineveh) to the cities they describe in the chapter, plus a Full map / Land of Israel switch and click-to-highlight verses.',
+  },
+  {
+    date: '2026-12-28',
     title:
       'Read Talmud and Tanach in Russian and Italian, with a cleaner language picker and language analytics',
     body: 'Both talmud.dev and tanach.dev now support Russian and Italian alongside English, Hebrew, French, and Spanish, with Sefaria chapter translations loaded when available on Tanach. The language switch keeps English and Hebrew one click away and tucks additional languages into a compact menu that shows your active language when selected. Analytics now breaks down AI spend, cache coverage, and reader usage by language.',

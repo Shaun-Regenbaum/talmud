@@ -104,6 +104,8 @@ export default function ArchaeologyPage(props: RouteSectionProps): JSX.Element {
         nameHe: shortMapLabel(find.nameHe),
         lat: find.lat,
         lng: find.lng,
+        kind: 'find' as const,
+        shape: 'diamond' as const,
         star: find.kind === 'direct',
       })),
   );

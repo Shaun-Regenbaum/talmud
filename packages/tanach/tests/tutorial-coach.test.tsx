@@ -205,7 +205,7 @@ describe('the Tanach guided tour', () => {
     press(en('tour.next'));
     press(en('tour.showMe'));
     press(en('tour.next'));
-    expect(card().textContent).toContain(en('geography'));
+    expect(card().textContent).toContain(en('placesAndFinds'));
     expect(card().textContent).not.toMatch(/[{}]/);
   });
 
