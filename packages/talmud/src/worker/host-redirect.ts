@@ -13,6 +13,8 @@ const LEGACY_HOSTS = new Set(['talmud.shaunregenbaum.com']);
 const LANGUAGE_HOSTS = new Map([
   ['francais.talmud.dev', 'fr'],
   ['espanol.talmud.dev', 'es'],
+  ['russkiy.talmud.dev', 'ru'],
+  ['italiano.talmud.dev', 'it'],
 ]);
 
 /** The URL to redirect to, or null to serve the request here. */

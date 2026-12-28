@@ -151,10 +151,72 @@ const ES: ProseLanguage = {
   labels: { 'שולחן ערוך': 'Shulján Aruj' },
 };
 
+const RU: ProseLanguage = {
+  spellings: [
+    spell('Gemara|Gemarah', 'Гемара'),
+    spell('Mishna|Mishnah', 'Мишна'),
+    spell('Rashi', 'Раши'),
+    spell('Tosafot|Tosafos|Tosfot|Tosefot', 'Тосафот'),
+    spell('(?:Shulchan|Shulḥan|Shulhan) (?:Aruch|Arukh)', 'Шулхан Арух'),
+  ],
+  fold: (w) => foldBase(w).replace(/([а-я])\1/g, '$1'),
+  titles: words('раби рав рабан рабейну рабби мар р rabi rebi raban rabenu rav mar r'),
+  smallWords: words(
+    'и в во на с со к ко о об от из за по у для при про до без под над перед через между или но а да ни же ли бы не то это этот эта эти тот та те его её их наш ваш мой твой свой как что чтобы который',
+  ),
+  article: /^(?:$)/,
+  to: 'до',
+  labels: {
+    'רש״י': 'Раши',
+    תוספות: 'Тосафот',
+    'שולחן ערוך': 'Шулхан Арух',
+    'משנה תורה': 'Мишне Тора',
+    'אורח חיים': 'Орах Хаим',
+    'יורה דעה': 'Йоре Деа',
+    'אבן העזר': 'Эвен ха-Эзер',
+    'חושן משפט': 'Хошен Мишпат',
+    ברייתא: 'барайта',
+  },
+};
+
+const IT: ProseLanguage = {
+  spellings: [
+    spell('Gemara|Gemarah', 'Ghemarà'),
+    spell('Mishna|Mishnah', 'Mishnà'),
+    [/(?<!\bMishneh )(?<![\p{L}\p{M}])Torah(?![\p{L}\p{M}])/gu, 'Torà'],
+    spell('halacha|halakha|halakhah|halachah', 'halakhà'),
+    spell('Halacha|Halakha|Halakhah|Halachah', 'Halakhà'),
+    spell('sugya|sugia', 'sughià'),
+    spell('baraita|beraita|barayta', 'baraità'),
+    spell('(?:Shulchan|Shulḥan|Shulhan) (?:Aruch|Arukh)', 'Shulchan Arukh'),
+  ],
+  fold: (w) => foldBase(w).replace(/gh/g, 'g'),
+  titles: words('rabi rebi raban rabenu rav mar r'),
+  smallWords: words(
+    'il lo la i gli le un uno una di del dello della dei degli delle a al allo alla ai agli alle da dal dallo dalla dai dagli dalle in nel nello nella nei negli nelle con su sul sullo sulla sui sugli sulle per tra fra e ed o ma né che questo questa questi queste quel quello quella quei quegli quelle suo sua suoi sue loro prima dopo',
+  ),
+  article: /^(?:(?:il|lo|la|i|gli|le|un|uno|una)\s+|l['’]\s*)/i,
+  elision: /^(?:l|d|un|dell|all|dall|nell|sull)['’](?=\p{L})/iu,
+  to: 'a',
+  labels: {
+    'רש״י': 'Rashi',
+    תוספות: 'Tosafot',
+    'שולחן ערוך': 'Shulchan Arukh',
+    'משנה תורה': 'Mishneh Torah',
+    'אורח חיים': 'Orach Chayim',
+    'יורה דעה': 'Yoreh Deah',
+    'אבן העזר': 'Even HaEzer',
+    'חושן משפט': 'Choshen Mishpat',
+    ברייתא: 'baraità',
+  },
+};
+
 export const PROSE_LANGUAGES: Readonly<Record<ProseLang, ProseLanguage>> = {
   en: EN,
   fr: FR,
   es: ES,
+  ru: RU,
+  it: IT,
 };
 
 /** One spelling per name and term, and nothing else: for a bare label such as

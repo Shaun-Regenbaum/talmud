@@ -118,7 +118,7 @@ export function AlignPage(props: Partial<RouteSectionProps> = {}): JSX.Element {
   const [runs, { refetch: retryRuns }] = createResource(
     () => ({ b: book(), c: chapter(), lang: uiLang() }),
     (r) => {
-      const qs = r.lang === 'fr' || r.lang === 'es' ? `?lang=${r.lang}` : '';
+      const qs = r.lang !== 'en' && r.lang !== 'he' ? `?lang=${r.lang}` : '';
       return fetch(`/api/chapter-runs/${encodeURIComponent(r.b)}/${r.c}${qs}`)
         .then((res) => (res.ok ? (res.json() as Promise<ChapterRuns>) : null))
         .catch(() => null);

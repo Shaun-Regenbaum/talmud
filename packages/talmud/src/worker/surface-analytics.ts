@@ -112,11 +112,21 @@ export interface ApiCallersUsage {
   overLimit: OverLimitRow[];
 }
 
+export interface SurfaceLangRow {
+  lang: string;
+  app: number;
+  mcp: number;
+  api: number;
+  total: number;
+}
+
 export interface AppSurfaceUsage {
   ok: boolean;
   api?: ApiCallersUsage;
   error?: string;
   byDay: SurfaceDayRow[];
+  /** Requests grouped by requested language (`?lang=` or `x-lang`). Absent on older cached payloads. */
+  byLang?: SurfaceLangRow[];
   hits: Record<Surface, Window3>;
   mcp: {
     calls: Window3;
@@ -229,6 +239,9 @@ export const SQL = {
   mcpErrors: (ds: string) =>
     `SELECT timestamp, blob2 AS method, double3 AS status, blob3 AS tool, blob4 AS outcome, blob8 AS error ` +
     `FROM ${ds} WHERE index1 = 'mcp' AND blob4 NOT IN ('ok', 'version-probe') AND timestamp > NOW() - INTERVAL '7' DAY ORDER BY timestamp DESC LIMIT 20`,
+  hitsByLang: (ds: string, days: number) =>
+    `SELECT blob11 AS lang, blob2 AS surface, SUM(_sample_interval) AS hits ` +
+    `FROM ${ds} WHERE index1 = 'hit' AND blob11 != '' AND timestamp > NOW() - INTERVAL '${days}' DAY GROUP BY lang, surface ORDER BY hits DESC LIMIT 100`,
 };
 
 // ---------------------------------------------------------------------------
@@ -411,6 +424,21 @@ export function aggregateOverLimit(rows: Row[]): OverLimitRow[] {
   }));
 }
 
+export function aggregateHitsByLang(rows: Row[]): SurfaceLangRow[] {
+  const map = new Map<string, SurfaceLangRow>();
+  for (const r of rows) {
+    const lang = str(r.lang);
+    if (!lang) continue;
+    const row = map.get(lang) ?? { lang, app: 0, mcp: 0, api: 0, total: 0 };
+    const s = str(r.surface) as Surface;
+    const h = num(r.hits);
+    if (s === 'app' || s === 'mcp' || s === 'api') row[s] += h;
+    row.total += h;
+    map.set(lang, row);
+  }
+  return [...map.values()].sort((a, b) => b.total - a.total);
+}
+
 export function assembleApp(
   q: {
     hits: Row[];
@@ -420,10 +448,12 @@ export function assembleApp(
     routes: Row[];
     errors: Row[];
     runs?: Row[];
+    langs?: Row[];
   },
   now: number = Date.now(),
 ): AppSurfaceUsage {
   const byDay = aggregateHitsByDay(q.hits);
+  const byLang = aggregateHitsByLang(q.langs ?? []);
   const { byDay: mcpByDay, connects } = aggregateMcpByDay(q.mcp);
   const series = (pick: (d: SurfaceDayRow) => number) =>
     byDay.map((d) => ({ date: d.date, value: pick(d) }));
@@ -432,6 +462,7 @@ export function assembleApp(
   return {
     ok: true,
     byDay,
+    ...(byLang.length > 0 ? { byLang } : {}),
     hits: {
       app: windowSums(
         series((d) => d.app),
@@ -530,6 +561,7 @@ async function fetchApp(
       callerRows,
       reportedRows,
       limitRows,
+      langRows,
       assistants,
     ] = await Promise.all([
       runSql(account, token, SQL.hitsByDay(ds, days)),
@@ -542,9 +574,10 @@ async function fetchApp(
       runSql(account, token, SQL.apiCallers(ds, days)),
       runSql(account, token, SQL.reported(ds, days)),
       runSql(account, token, SQL.overLimit(ds, days)),
+      runSql(account, token, SQL.hitsByLang(ds, days)).catch(() => [] as Row[]),
       assistantHashMap(),
     ]);
-    const usage = assembleApp({ hits, mcp, tools, clients, routes, errors, runs });
+    const usage = assembleApp({ hits, mcp, tools, clients, routes, errors, runs, langs: langRows });
     const callers = callerRows.map((r) => ({
       app: str(r.app),
       ua: str(r.ua),

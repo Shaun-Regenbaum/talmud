@@ -20,7 +20,9 @@ routes = [
   { pattern = "www.tanach.dev", custom_domain = true },
   # Language shortcuts open the main reader in the requested language.
   { pattern = "francais.tanach.dev", custom_domain = true },
-  { pattern = "espanol.tanach.dev", custom_domain = true }
+  { pattern = "espanol.tanach.dev", custom_domain = true },
+  { pattern = "russkiy.tanach.dev", custom_domain = true },
+  { pattern = "italiano.tanach.dev", custom_domain = true }
 ]
 # These custom domains are the only public addresses, as on talmud. Listing
 # routes already turns the workers.dev address off; this says so on purpose.

@@ -1544,6 +1544,17 @@ export const FR: Record<string, string> = {
   'usage.chart.measured': 'mesuré',
   'usage.chart.est': 'est.',
   'usage.byProducer.title': 'Dépenses par producteur',
+  'usage.byLang.title': 'Dépenses par langue',
+  'usage.byLang.sub30': '{count} langues · 30 derniers jours',
+  'usage.col.language': 'Langue',
+  'usage.studyLangs.title': 'Langues utilisées',
+  'usage.studyLangs.sub':
+    'Pages ouvertes et actions d’étude par langue (7 derniers jours), et requêtes par langue (30 jours)',
+  'usage.studyLangs.opens': 'Pages ouvertes',
+  'usage.studyLangs.actions': 'Actions d’étude',
+  'usage.studyLangs.apiHits': 'Requêtes (30 j)',
+  'usage.studyLangs.empty':
+    'Les chiffres par langue apparaîtront ici à mesure que les lecteurs utilisent le site.',
   'usage.byProducer.sub30': '{count} producteurs · 30 derniers jours',
   'usage.byProducer.other': 'autres',
   'usage.cost.detail.title': 'Détails de facturation et projection',

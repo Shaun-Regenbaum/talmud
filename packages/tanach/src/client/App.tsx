@@ -221,6 +221,7 @@ interface Verse {
   n: number;
   he: string;
   en: string;
+  translation?: string;
 }
 interface Chapter {
   book: string;
@@ -230,6 +231,9 @@ interface Chapter {
   verses: Verse[];
   next: string | null;
   prev: string | null;
+  translationLang?: ContentLang;
+  translationVersion?: string | null;
+  translationFallback?: boolean;
   error?: string;
 }
 
@@ -402,8 +406,13 @@ function readerHref(l: Loc): string {
   return `${chapterHref(l.book, l.chapter)}${query ? `?${query}` : ''}`;
 }
 
-async function fetchChapter(loc: { book: string; chapter: number }): Promise<Chapter> {
-  const res = await fetch(`/api/chapter/${encodeURIComponent(loc.book)}/${loc.chapter}`);
+async function fetchChapter(loc: {
+  book: string;
+  chapter: number;
+  lang: ContentLang;
+}): Promise<Chapter> {
+  const qs = loc.lang !== 'en' && loc.lang !== 'he' ? `?lang=${loc.lang}` : '';
+  const res = await fetch(`/api/chapter/${encodeURIComponent(loc.book)}/${loc.chapter}${qs}`);
   const data = (await res.json()) as Chapter;
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data;
@@ -538,7 +547,7 @@ async function fetchEvents(loc: {
   lang: ContentLang;
 }): Promise<EventSection[]> {
   try {
-    const qs = loc.lang === 'fr' || loc.lang === 'es' ? `?lang=${loc.lang}` : '';
+    const qs = loc.lang !== 'en' && loc.lang !== 'he' ? `?lang=${loc.lang}` : '';
     const res = await fetch(`/api/events/${encodeURIComponent(loc.book)}/${loc.chapter}${qs}`);
     const data = (await res.json()) as { sections?: EventSection[] };
     return res.ok && Array.isArray(data.sections) ? data.sections : [];
@@ -667,12 +676,12 @@ export function App(props: AppProps = {}): JSX.Element {
     },
   );
   // Content language for bilingual endpoints: English and Hebrew share the same
-  // bilingual payload, while French and Spanish fetch their own localized notes.
+  // bilingual payload, while other languages fetch their own localized notes.
   const contentLang = createMemo<ContentLang>(() => {
     const l = loc().lang;
-    return l === 'fr' || l === 'es' ? l : 'en';
+    return l === 'en' || l === 'he' ? 'en' : l;
   });
-  const eventsKey = createMemo(
+  const chapterFetchKey = createMemo(
     () => {
       const k = chapterKey();
       return k ? { ...k, lang: contentLang() } : false;
@@ -683,7 +692,8 @@ export function App(props: AppProps = {}): JSX.Element {
         (!!a && !!b && a.book === b.book && a.chapter === b.chapter && a.lang === b.lang),
     },
   );
-  const [data, { refetch: retryText }] = createResource(chapterKey, (key) =>
+  const eventsKey = chapterFetchKey;
+  const [data, { refetch: retryText }] = createResource(chapterFetchKey, (key) =>
     fetchChapter(key).catch(() => null),
   );
   let nextTarget: number | undefined;
@@ -991,7 +1001,7 @@ export function App(props: AppProps = {}): JSX.Element {
     },
     async (sel) => {
       const l = loc();
-      const qs = sel.lang === 'fr' || sel.lang === 'es' ? `&lang=${sel.lang}` : '';
+      const qs = sel.lang !== 'en' && sel.lang !== 'he' ? `&lang=${sel.lang}` : '';
       const url = `/api/note/${encodeURIComponent(l.book)}/${l.chapter}/${sel.start}?end=${sel.end}&label=${encodeURIComponent(sel.label)}${qs}`;
       const res = await fetch(url);
       if (res.ok) {
@@ -1274,7 +1284,7 @@ export function App(props: AppProps = {}): JSX.Element {
         : null;
     },
     async (k) => {
-      const qs = k.lang === 'fr' || k.lang === 'es' ? `?lang=${k.lang}` : '';
+      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?lang=${k.lang}` : '';
       const res = await fetch(
         `/api/synthesis/${encodeURIComponent(k.book)}/${k.chapter}/${k.verse}${qs}`,
       );
@@ -1335,7 +1345,7 @@ export function App(props: AppProps = {}): JSX.Element {
         : null;
     },
     async (k) => {
-      const qs = k.lang === 'fr' || k.lang === 'es' ? `?lang=${k.lang}` : '';
+      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?lang=${k.lang}` : '';
       const res = await fetch(
         `/api/source-question/${k.kind}/${encodeURIComponent(k.book)}/${k.chapter}/${k.verse}${qs}`,
       );
@@ -1497,7 +1507,7 @@ export function App(props: AppProps = {}): JSX.Element {
       return k ? { ...k, lang: contentLang() } : undefined;
     },
     (k) => {
-      const qs = k.lang === 'fr' || k.lang === 'es' ? `?lang=${k.lang}` : '';
+      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?lang=${k.lang}` : '';
       return fetchPill<PerekOverviewResp>(
         `/api/overview/${encodeURIComponent(k.book)}/${k.chapter}${qs}`,
       );
@@ -1510,7 +1520,7 @@ export function App(props: AppProps = {}): JSX.Element {
       return k ? { ...k, lang: contentLang() } : undefined;
     },
     (k) => {
-      const qs = k.lang === 'fr' || k.lang === 'es' ? `?lang=${k.lang}` : '';
+      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?lang=${k.lang}` : '';
       return fetchPill<PerekTidbitResp>(
         `/api/tidbit/${encodeURIComponent(k.book)}/${k.chapter}${qs}`,
       );
@@ -1522,7 +1532,7 @@ export function App(props: AppProps = {}): JSX.Element {
         ? { ref: parsha()!.ref, lang: contentLang() }
         : undefined,
     ({ ref, lang }) => {
-      const qs = lang === 'fr' || lang === 'es' ? `&lang=${lang}` : '';
+      const qs = lang !== 'en' && lang !== 'he' ? `&lang=${lang}` : '';
       return fetchPill<ParshaStudy>(
         `/api/parsha-study?${parshaQuery(inIsrael() ? 'israel' : 'diaspora', ref)}${qs}`,
       );
@@ -1540,7 +1550,7 @@ export function App(props: AppProps = {}): JSX.Element {
       return k ? { ...k, lang: contentLang() } : undefined;
     },
     (k) => {
-      const qs = k.lang === 'fr' || k.lang === 'es' ? `?lang=${k.lang}` : '';
+      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?lang=${k.lang}` : '';
       return fetchPill<PerekArchaeologyResp>(
         `/api/archaeology/${encodeURIComponent(k.book)}/${k.chapter}${qs}`,
       );
@@ -2150,21 +2160,38 @@ export function App(props: AppProps = {}): JSX.Element {
 
       {/* Word, clause, and verse translation with shoresh + grammar breakdown */}
       <Show when={wordSel()}>
-        {(w) => (
-          <TranslationPopup
-            he={w().he}
-            ctx={w().ctx}
-            clause={w().clause}
-            verse={w().verse}
-            book={loc().book}
-            chapter={loc().chapter}
-            verseNum={w().verseNum}
-            lang={loc().lang}
-            anchor={w().anchor}
-            onClose={() => setWordSel(null)}
-            onOutcome={setXlateOutcome}
-          />
-        )}
+        {(w) => {
+          const sefariaVerse = () => {
+            const ch = data();
+            const vn = w().verseNum;
+            if (!ch || !vn) return null;
+            const verse = ch.verses.find((v) => v.n === vn);
+            if (!verse) return null;
+            const l = loc().lang;
+            if (l === 'en' && verse.en) return { text: verse.en, version: 'Sefaria' };
+            if (l !== 'he' && ch.translationLang === l && verse.translation) {
+              return { text: verse.translation, version: ch.translationVersion ?? 'Sefaria' };
+            }
+            return null;
+          };
+          return (
+            <TranslationPopup
+              he={w().he}
+              ctx={w().ctx}
+              clause={w().clause}
+              verse={w().verse}
+              sefariaVerseText={sefariaVerse()?.text ?? null}
+              sefariaVerseVersion={sefariaVerse()?.version ?? null}
+              book={loc().book}
+              chapter={loc().chapter}
+              verseNum={w().verseNum}
+              lang={loc().lang}
+              anchor={w().anchor}
+              onClose={() => setWordSel(null)}
+              onOutcome={setXlateOutcome}
+            />
+          );
+        }}
       </Show>
 
       {/* Word lens card: a checked note on the word (if any), then how rare it is */}

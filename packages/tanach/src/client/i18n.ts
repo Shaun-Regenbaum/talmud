@@ -2,6 +2,8 @@ import { CONTENT_LANGS, type ContentLang } from '@corpus/core/cache/lang';
 import type { RootFact } from '../lib/wordLens';
 import { ES } from './i18n-es';
 import { FR } from './i18n-fr';
+import { IT } from './i18n-it';
+import { RU } from './i18n-ru';
 
 /** The buttons the language switch shows, in order: the left-to-right languages
  *  first (EN, FR, ES), then Hebrew, the only right-to-left one. */
@@ -376,6 +378,8 @@ export const MESSAGE_KEYS = Object.keys(messages) as MessageKey[];
 export function t(key: MessageKey, lang: ContentLang): string {
   if (lang === 'fr') return FR[key] ?? messages[key].en;
   if (lang === 'es') return ES[key] ?? messages[key].en;
+  if (lang === 'ru') return RU[key] ?? messages[key].en;
+  if (lang === 'it') return IT[key] ?? messages[key].en;
   return messages[key][lang];
 }
 

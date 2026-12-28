@@ -24,6 +24,13 @@ export interface LedgerSummary {
     billedCalls?: number;
     billedNanos: number;
   }>;
+  /** Calls and spend grouped by content language. Absent on an older answer. */
+  byLang?: Array<{
+    lang: string;
+    attempts: number;
+    billedCalls?: number;
+    billedNanos: number;
+  }>;
   /** Each day's calls and spend, oldest first. Absent on an older answer. */
   byDay?: Array<{ day: string; attempts: number; billedNanos: number; pages?: number }>;
 }

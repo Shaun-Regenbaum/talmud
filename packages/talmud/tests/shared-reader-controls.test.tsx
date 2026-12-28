@@ -59,10 +59,38 @@ describe('shared reader controls', () => {
     );
   });
 
-  it('shows the left-to-right languages first and Hebrew last', () => {
-    const view = render(() => <LangToggle lang="en" languages={UI_LANGS} onChange={() => {}} />);
-    const labels = view.getAllByRole('button').map((button) => button.textContent);
-    expect(labels).toEqual(['EN', 'FR', 'ES', 'עב']);
+  it('keeps EN and עב one click away and reveals extra languages in an expanding menu', () => {
+    const [lang, setLang] = createSignal<(typeof UI_LANGS)[number]>('en');
+    const view = render(() => <LangToggle lang={lang()} languages={UI_LANGS} onChange={setLang} />);
+    const initialButtons = view.getAllByRole('button');
+    expect(initialButtons.map((b) => b.textContent)).toEqual(['EN', 'עב', '']);
+    const more = view.getByRole('button', { name: 'More languages' });
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(more);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    const items = view.getAllByRole('menuitemradio');
+    expect(items.map((el) => el.textContent)).toEqual([
+      'FRFrançais',
+      'ESEspañol',
+      'RUРусский',
+      'ITItaliano',
+    ]);
+
+    fireEvent.click(view.getByRole('menuitemradio', { name: /Русский/ }));
+    expect(lang()).toBe('ru');
+    expect(view.queryByRole('menu')).toBeNull();
+    // The third slot now displays the active extra language while EN and עב stay one click away.
+    const activeMore = view.getByRole('button', { name: /Русский/ });
+    expect(activeMore.textContent).toBe('RU');
+    expect(activeMore.classList.contains('active')).toBe(true);
+
+    // Escape closes the menu and returns focus to the trigger.
+    fireEvent.click(activeMore);
+    expect(view.getByRole('menu')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(view.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(activeMore);
   });
 
   it('disables unavailable navigation without disabling the other direction', () => {

@@ -6,47 +6,103 @@ import { LangToggle } from './LangToggle';
 import { FilterChip, StatCard } from './Study';
 
 const messages = {
-  title: ['Usage', 'שימוש', 'Utilisation', 'Uso'],
-  back: ['Back', 'חזרה', 'Retour', 'Volver'],
-  cost: ['Recorded cost', 'עלות מתועדת', 'Coût enregistré', 'Coste registrado'],
-  calls: ['Calls', 'קריאות', 'Appels', 'Llamadas'],
-  tokensIn: ['Tokens in', 'טוקנים נכנסים', 'Jetons en entrée', 'Tókenes de entrada'],
-  tokensOut: ['Tokens out', 'טוקנים יוצאים', 'Jetons en sortie', 'Tókenes de salida'],
+  title: ['Usage', 'שימוש', 'Utilisation', 'Uso', 'Использование', 'Utilizzo'],
+  back: ['Back', 'חזרה', 'Retour', 'Volver', 'Назад', 'Indietro'],
+  cost: [
+    'Recorded cost',
+    'עלות מתועדת',
+    'Coût enregistré',
+    'Coste registrado',
+    'Учтённые расходы',
+    'Costo registrato',
+  ],
+  calls: ['Calls', 'קריאות', 'Appels', 'Llamadas', 'Запросы', 'Chiamate'],
+  tokensIn: [
+    'Tokens in',
+    'טוקנים נכנסים',
+    'Jetons en entrée',
+    'Tókenes de entrada',
+    'Входящие токены',
+    'Token in ingresso',
+  ],
+  tokensOut: [
+    'Tokens out',
+    'טוקנים יוצאים',
+    'Jetons en sortie',
+    'Tókenes de salida',
+    'Исходящие токены',
+    'Token in uscita',
+  ],
   tokenPair: [
     'Tokens in/out',
     'טוקנים נכנסים/יוצאים',
     'Jetons reçus/envoyés',
     'Tókenes de entrada/salida',
+    'Токены вход/выход',
+    'Token ingresso/uscita',
   ],
   costPair: [
     'Estimated input / output cost',
     'אומדן עלות קלט / פלט',
     'Coût estimé en entrée / sortie',
     'Coste estimado de entrada / salida',
+    'Оценка стоимости вход / выход',
+    'Costo stimato ingresso / uscita',
   ],
-  perCall: ['Cost per call', 'עלות לקריאה', 'Coût par appel', 'Coste por llamada'],
-  producer: ['By producer', 'לפי תהליך', 'Par traitement', 'Por proceso'],
-  model: ['By model', 'לפי מודל', 'Par modèle', 'Por modelo'],
-  page: ['By chapter', 'לפי פרק', 'Par chapitre', 'Por capítulo'],
-  recent: ['Recent', 'אחרונים', 'Appels récents', 'Recientes'],
-  name: ['Name', 'שם', 'Nom', 'Nombre'],
-  when: ['When', 'מתי', 'Date', 'Cuándo'],
-  reference: ['Reference', 'מראה מקום', 'Référence', 'Referencia'],
-  process: ['Producer', 'תהליך', 'Traitement', 'Proceso'],
-  modelName: ['Model', 'מודל', 'Modèle', 'Modelo'],
+  perCall: [
+    'Cost per call',
+    'עלות לקריאה',
+    'Coût par appel',
+    'Coste por llamada',
+    'Стоимость за запрос',
+    'Costo per chiamata',
+  ],
+  producer: [
+    'By producer',
+    'לפי תהליך',
+    'Par traitement',
+    'Por proceso',
+    'По процессу',
+    'Per processo',
+  ],
+  model: ['By model', 'לפי מודל', 'Par modèle', 'Por modelo', 'По модели', 'Per modello'],
+  page: ['By chapter', 'לפי פרק', 'Par chapitre', 'Por capítulo', 'По главе', 'Per capitolo'],
+  recent: ['Recent', 'אחרונים', 'Appels récents', 'Recientes', 'Недавние', 'Recenti'],
+  name: ['Name', 'שם', 'Nom', 'Nombre', 'Название', 'Nome'],
+  when: ['When', 'מתי', 'Date', 'Cuándo', 'Когда', 'Quando'],
+  reference: ['Reference', 'מראה מקום', 'Référence', 'Referencia', 'Ссылка', 'Riferimento'],
+  process: ['Producer', 'תהליך', 'Traitement', 'Proceso', 'Процесс', 'Processo'],
+  modelName: ['Model', 'מודל', 'Modèle', 'Modelo', 'Модель', 'Modello'],
   empty: [
     'Nothing recorded yet.',
     'עדיין לא נרשמו נתונים.',
     'Aucune donnée enregistrée.',
     'Todavía no hay registros.',
+    'Записей пока нет.',
+    'Nessun dato registrato.',
   ],
-  showLess: ['Show less', 'הצגת פחות', 'Afficher moins', 'Mostrar menos'],
-  showMore: ['Show more', 'הצגת עוד', 'Afficher plus', 'Mostrar más'],
+  showLess: [
+    'Show less',
+    'הצגת פחות',
+    'Afficher moins',
+    'Mostrar menos',
+    'Показать меньше',
+    'Mostra meno',
+  ],
+  showMore: [
+    'Show more',
+    'הצגת עוד',
+    'Afficher plus',
+    'Mostrar más',
+    'Показать больше',
+    'Mostra altro',
+  ],
 } as const;
-type Lang = 'en' | 'he' | 'fr' | 'es';
-const USAGE_LANGS: readonly Lang[] = ['en', 'fr', 'es', 'he'];
+type Lang = 'en' | 'he' | 'fr' | 'es' | 'ru' | 'it';
+const USAGE_LANGS: readonly Lang[] = ['en', 'he', 'fr', 'es', 'ru', 'it'];
+const LANG_INDEX: Record<Lang, number> = { en: 0, he: 1, fr: 2, es: 3, ru: 4, it: 5 };
 function t(key: keyof typeof messages, lang: Lang): string {
-  return messages[key][lang === 'he' ? 1 : lang === 'fr' ? 2 : lang === 'es' ? 3 : 0];
+  return messages[key][LANG_INDEX[lang] ?? 0];
 }
 const usd = (n: number) => `$${(n ?? 0).toFixed(4)}`;
 const model = (name: string) => name.replace(/^openrouter\//, '');

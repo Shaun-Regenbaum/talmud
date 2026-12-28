@@ -19,7 +19,9 @@ routes = [
   { pattern = "www.talmud.dev", custom_domain = true },
   # Language shortcuts open the main reader in the requested language.
   { pattern = "francais.talmud.dev", custom_domain = true },
-  { pattern = "espanol.talmud.dev", custom_domain = true }
+  { pattern = "espanol.talmud.dev", custom_domain = true },
+  { pattern = "russkiy.talmud.dev", custom_domain = true },
+  { pattern = "italiano.talmud.dev", custom_domain = true }
 ]
 # NOTE: keep this above the first [table]: a key after [[analytics_engine_datasets]]
 # belongs to that table, and wrangler would never see these domains.

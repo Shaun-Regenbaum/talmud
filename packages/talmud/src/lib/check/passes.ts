@@ -369,12 +369,20 @@ function floorFallbackInstance(g: YerushalmiFloorGroup, lang?: ContentLang): Ran
     ? `שני התלמודים דנים ב${topic || 'קטע זה'}.`
     : lang === 'es'
       ? 'Ambos Talmudes tratan este pasaje.'
-      : `Both Talmuds treat ${topic || 'this passage'}.`;
+      : lang === 'ru'
+        ? 'Оба Талмуда разбирают этот отрывок.'
+        : lang === 'it'
+          ? 'Entrambi i Talmud trattano questo passo.'
+          : `Both Talmuds treat ${topic || 'this passage'}.`;
   const differences = he
     ? `טקסט־הבסיס כאן (משנה/ברייתא) משותף מילה־במילה עם הירושלמי${ref ? ` (${ref})` : ''}. ניתוח הבדלים מפורט טרם נכתב לקטע זה — ראו בירושלמי.`
     : lang === 'es'
       ? `El texto de la Mishná o baraita en este pasaje coincide palabra por palabra con el Yerushalmi${ref ? ` (${ref})` : ''}. Aún no hay una comparación detallada. Consulta el pasaje del Yerushalmi.`
-      : `This span shares its base text (mishnah/baraita) verbatim with the Yerushalmi${ref ? ` (${ref})` : ''}. A point-by-point contrast hasn't been written for it yet — see the Yerushalmi directly.`;
+      : lang === 'ru'
+        ? `Основной текст этого отрывка (Мишна или барайта) дословно совпадает с Иерусалимским Талмудом${ref ? ` (${ref})` : ''}. Подробное сравнение ещё не написано — обратитесь напрямую к Иерусалимскому Талмуду.`
+        : lang === 'it'
+          ? `Il testo di base di questo passo (Mishnà o baraità) coincide parola per parola con lo Yerushalmi${ref ? ` (${ref})` : ''}. Un confronto dettagliato non è ancora stato scritto: consulta direttamente lo Yerushalmi.`
+          : `This span shares its base text (mishnah/baraita) verbatim with the Yerushalmi${ref ? ` (${ref})` : ''}. A point-by-point contrast hasn't been written for it yet — see the Yerushalmi directly.`;
   return {
     startSegIdx: g.startSegIdx,
     endSegIdx: g.endSegIdx,

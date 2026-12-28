@@ -58,6 +58,7 @@ const NAMES: Record<string, string> = {
   '/api/usage/health': 'siteNumbers',
   '/api/usage/surfaces': 'siteNumbers',
   '/api/usage/study': 'siteNumbers',
+  '/api/usage/study-langs': 'siteNumbers',
   '/api/usage/tanach-cost': 'siteNumbers',
   '/api/usage/daf/:/:': 'siteNumbers',
   '/api/admin/cache-stats': 'siteNumbers',

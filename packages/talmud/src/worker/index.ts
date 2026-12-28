@@ -64,6 +64,7 @@ import { rateLimitMiddleware } from '@corpus/core/telemetry/rate-limit';
 import {
   recordStudyRequest,
   recordStudyTool,
+  studyLangReportResponse,
   studyReportResponse,
 } from '@corpus/core/telemetry/study-store';
 import { recordMcpEvent, surfaceMiddleware } from '@corpus/core/telemetry/surface';
@@ -522,6 +523,11 @@ app.get('/api/usage/study', (c) =>
   c.env.APP_ENV === 'staging' && c.req.query('own') !== '1'
     ? readFromProduction(c.req.url)
     : studyReportResponse(c.env.BILLING_DB),
+);
+app.get('/api/usage/study-langs', (c) =>
+  c.env.APP_ENV === 'staging' && c.req.query('own') !== '1'
+    ? readFromProduction(c.req.url)
+    : studyLangReportResponse(c.env.BILLING_DB),
 );
 
 // Surface telemetry: which way each /api request came in (a browser on the
@@ -2950,7 +2956,7 @@ app.get('/api/daf-view/:tractate/:page', async (c) => {
   // suspiciously large one is logged at WARN (`[mem] daf-view-large`) for a
   // trivial filter. Pure observability — no behaviour change.
   const pieceCount = Object.keys(pieces).length;
-  const outPieces = lang === 'fr' || lang === 'es' ? localizeGeography(pieces, lang) : pieces;
+  const outPieces = lang !== 'en' && lang !== 'he' ? localizeGeography(pieces, lang) : pieces;
   const payload = JSON.stringify({
     tractate,
     page,

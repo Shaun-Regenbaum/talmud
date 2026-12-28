@@ -40,11 +40,32 @@ export interface ReadingColumn {
 }
 
 export const PARSHA_KIND_LABEL: Record<ReadingKind, Record<ContentLang, string>> = {
-  narrative: { en: 'Narrative', he: 'סיפור', fr: 'Récit', es: 'Relato' },
-  law: { en: 'Halachah', he: 'הלכה', fr: 'Halakha', es: 'Halajá' },
-  discourse: { en: 'Discourse', he: 'נאום ורעיון', fr: 'Discours', es: 'Discurso' },
-  poetry: { en: 'Poetry', he: 'שירה', fr: 'Poésie', es: 'Poesía' },
-  records: { en: 'Records', he: 'רשימות', fr: 'Listes', es: 'Registros' },
+  narrative: {
+    en: 'Narrative',
+    he: 'סיפור',
+    fr: 'Récit',
+    es: 'Relato',
+    ru: 'Повествование',
+    it: 'Racconto',
+  },
+  law: { en: 'Halachah', he: 'הלכה', fr: 'Halakha', es: 'Halajá', ru: 'Галаха', it: 'Halakhà' },
+  discourse: {
+    en: 'Discourse',
+    he: 'נאום ורעיון',
+    fr: 'Discours',
+    es: 'Discurso',
+    ru: 'Речь и наставление',
+    it: 'Discorso',
+  },
+  poetry: { en: 'Poetry', he: 'שירה', fr: 'Poésie', es: 'Poesía', ru: 'Поэзия', it: 'Poesia' },
+  records: {
+    en: 'Records',
+    he: 'רשימות',
+    fr: 'Listes',
+    es: 'Registros',
+    ru: 'Списки и родословные',
+    it: 'Elenchi',
+  },
 };
 
 const ALIYAH_LABEL: Record<ContentLang, string> = {
@@ -52,6 +73,8 @@ const ALIYAH_LABEL: Record<ContentLang, string> = {
   he: 'עלייה',
   fr: 'Aliya',
   es: 'Aliá',
+  ru: 'Алия',
+  it: 'Aliyà',
 };
 
 /** Display order for the legend — the reading kinds as the Torah tends to run

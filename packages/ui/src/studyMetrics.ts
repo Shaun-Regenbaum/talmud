@@ -1,3 +1,4 @@
+import { type ContentLang, isContentLang } from '@corpus/core/cache/lang';
 import type { Feature, Outcome, StudyEvent } from '@corpus/core/telemetry/study';
 import { createEffect, onCleanup } from 'solid-js';
 import type { Resource } from './resource';
@@ -8,11 +9,18 @@ let disabled = false;
 let previous: StudyEvent['previous'] = 'entry';
 const pending = new Set<() => void>();
 let listening = false;
+function currentLang(): ContentLang | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const raw = document.documentElement?.lang;
+  return isContentLang(raw) ? raw : undefined;
+}
 function send(event: StudyEvent) {
+  const lang = event.lang ?? currentLang();
+  const payload: StudyEvent = lang ? { ...event, lang } : event;
   void fetch('/api/study-event', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(event),
+    body: JSON.stringify(payload),
     keepalive: true,
     credentials: 'omit',
     referrerPolicy: 'no-referrer',

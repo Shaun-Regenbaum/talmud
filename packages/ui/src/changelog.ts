@@ -20,6 +20,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-28',
+    title:
+      'Read Talmud and Tanach in Russian and Italian, with a cleaner language picker and language analytics',
+    body: 'Both talmud.dev and tanach.dev now support Russian and Italian alongside English, Hebrew, French, and Spanish, with Sefaria chapter translations loaded when available on Tanach. The language switch keeps English and Hebrew one click away and tucks additional languages into a compact menu that shows your active language when selected. Analytics now breaks down AI spend, cache coverage, and reader usage by language.',
+  },
+  {
     date: '2026-12-27',
     title: 'More classical commentaries across Halacha, verses, and the API',
     body: 'Added classical Acharonim (Tzelach, Chokhmat Shlomo, Maharam Schiff, Haggahot Ya’avetz, Petach Einayim, Marit HaAyin, Yam shel Shelomoh, Chiddushei HaRim), more Shulchan Aruch commentaries (fixing Pitchei Teshuva and Sema spellings and adding Eliyah Rabbah, Rabbi Akiva Eiger, Kereti, Peleti, Urim VeTumim, and Be’er HaGolah), and more Tanach verse commentaries (including Rashbam, Malbim, Haamek Davar, Kli Yakar, and Torah Temimah across Psalms and Megillot). API and MCP callers can now read these raw commentaries via GET /api/sa-commentary and ?commentaries=1 on /api/halacha-text, /api/pasuk, and /api/pesukim.',

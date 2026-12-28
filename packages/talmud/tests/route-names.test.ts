@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { TANACH_OPENAPI } from '../../tanach/src/worker/mcp-openapi';
 import { ES } from '../src/client/i18n-es';
 import { FR } from '../src/client/i18n-fr';
+import { IT } from '../src/client/i18n-it';
+import { RU } from '../src/client/i18n-ru';
 import { routeNameKey } from '../src/lib/routeNames';
 import { TALMUD_OPENAPI } from '../src/worker/mcp-openapi';
 
@@ -34,7 +36,7 @@ describe('plain names for API routes', () => {
     expect(every.filter((path) => !routeNameKey(path))).toEqual([]);
   });
 
-  it('has each name in all four languages', () => {
+  it('has each name in all six languages', () => {
     const keys = [...new Set([...every, 'other'].map((path) => routeNameKey(path) as string))];
     expect(keys.length).toBeGreaterThan(30);
     const catalog = readFileSync(new URL('../src/client/i18n.ts', import.meta.url), 'utf8');
@@ -46,6 +48,8 @@ describe('plain names for API routes', () => {
       expect(entry, key).toBeTruthy();
       expect(FR[key], key).toBeTruthy();
       expect(ES[key], key).toBeTruthy();
+      expect(RU[key], key).toBeTruthy();
+      expect(IT[key], key).toBeTruthy();
     }
   });
 });

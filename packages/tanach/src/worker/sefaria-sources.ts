@@ -6,10 +6,133 @@
  * producer pipeline can import them without a circular dependency on the app.
  */
 
+import type { ContentLang } from '@corpus/core/cache/lang';
 import { flattenPieces, pickV3Version, SefariaClient } from '@corpus/core/sefaria/client';
 import { COMMENTATORS } from '../lib/commentators.ts';
 
 export const sefaria = new SefariaClient();
+
+type TranslationLang = Exclude<ContentLang, 'en' | 'he'>;
+
+const SEFARIA_LANG_PARAM: Record<TranslationLang, string> = {
+  fr: 'french',
+  es: 'spanish',
+  ru: 'russian',
+  it: 'italian',
+};
+
+export interface SefariaV3VersionCandidate {
+  language?: string;
+  actualLanguage?: string;
+  versionTitle?: string;
+  status?: string;
+  text: unknown;
+}
+
+export interface ChapterTranslation {
+  verses: string[];
+  versionTitle: string;
+}
+
+/** Pick the best complete chapter translation from Sefaria v3 versions[] for
+ *  `lang`. Rejects test entries and sparse partial texts (e.g. a 2-verse
+ *  commentary stub on a 31-verse chapter), preferring the most complete
+ *  coverage and then locked scholarly editions. */
+export function pickChapterTranslation(
+  versions: readonly SefariaV3VersionCandidate[] | undefined,
+  lang: TranslationLang,
+  expectedCount: number,
+): ChapterTranslation | null {
+  if (!Array.isArray(versions) || versions.length === 0) return null;
+  const minVerses = Math.max(1, Math.ceil(expectedCount * 0.5));
+  const candidates: Array<{
+    verses: string[];
+    versionTitle: string;
+    filled: number;
+    locked: boolean;
+  }> = [];
+  for (const v of versions) {
+    const tag = (v.actualLanguage ?? v.language ?? '').toLowerCase();
+    if (tag !== lang) continue;
+    const title = (v.versionTitle ?? '').trim();
+    if (/^test\b/i.test(title)) continue;
+    const verses = asVerses(v.text as string | string[] | undefined);
+    const filled = verses.filter((s) => s.trim().length > 0).length;
+    if (filled < minVerses) continue;
+    candidates.push({
+      verses,
+      versionTitle: title,
+      filled,
+      locked: (v.status ?? '').toLowerCase() === 'locked',
+    });
+  }
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => {
+    if (b.filled !== a.filled) return b.filled - a.filled;
+    return Number(b.locked) - Number(a.locked);
+  });
+  return { verses: candidates[0].verses, versionTitle: candidates[0].versionTitle };
+}
+
+/** Fetch Sefaria's translation of a chapter in `lang` (`fr` | `es` | `ru` | `it`),
+ *  cached in KV separately from the base Hebrew+English chapter entry. Returns
+ *  null when Sefaria has no adequate translation for this chapter. */
+export async function fetchChapterTranslation(
+  cache: KVNamespace | undefined,
+  book: string,
+  chapter: number,
+  lang: TranslationLang,
+  expectedCount: number,
+  waitUntil?: (promise: Promise<unknown>) => void,
+): Promise<ChapterTranslation | null> {
+  const cacheKey = `chapter-tr:v1:${lang}:${book}:${chapter}`;
+  if (cache) {
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached) as
+          | { found: true; versionTitle: string; verses: string[] }
+          | { found: false };
+        if (parsed && typeof parsed === 'object' && 'found' in parsed) {
+          return parsed.found ? { verses: parsed.verses, versionTitle: parsed.versionTitle } : null;
+        }
+      } catch {
+        // Corrupt cache entry falls through to Sefaria.
+      }
+    }
+  }
+
+  const ref = `${book} ${chapter}`;
+  const sefariaLang = SEFARIA_LANG_PARAM[lang];
+  const url = `https://www.sefaria.org/api/v3/texts/${encodeURIComponent(ref)}?version=${sefariaLang}|all`;
+  let picked: ChapterTranslation | null = null;
+  let cacheNegative = false;
+  try {
+    const res = await fetch(url);
+    if (res.ok) {
+      const body = (await res.json()) as { versions?: SefariaV3VersionCandidate[] };
+      picked = pickChapterTranslation(body.versions, lang, expectedCount);
+      cacheNegative = picked === null;
+    } else if (res.status === 404) {
+      cacheNegative = true;
+    } else {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  if (cache && (picked || cacheNegative)) {
+    const record = picked
+      ? { found: true as const, versionTitle: picked.versionTitle, verses: picked.verses }
+      : { found: false as const };
+    const ttl = picked ? 30 * 24 * 3600 : 7 * 24 * 3600;
+    const write = cache.put(cacheKey, JSON.stringify(record), { expirationTtl: ttl });
+    if (waitUntil) waitUntil(write);
+    else await write;
+  }
+  return picked;
+}
 
 /**
  * Verse counts per chapter for a book, 1-indexed by chapter — Sefaria's shape

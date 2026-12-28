@@ -510,6 +510,11 @@ body {
 }
 
 /* word, clause, and verse translation + shoresh breakdown popup */
+.xlate-source-note {
+  margin-top: 2px;
+  font: 500 11px / 1.35 var(--font-ui);
+  color: var(--muted);
+}
 .xlate-pop {
   position: fixed;
   transform: translateX(-50%);

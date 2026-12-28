@@ -4,7 +4,7 @@ import { createMemo, createSignal, For, Show } from 'solid-js';
 import { pageHref } from '../lib/routes';
 import { TRACTATE_OPTIONS } from '../lib/sefref/tractates';
 import { lang, t } from './i18n';
-import { fetchSageInteractions, KINDS, sefariaUrl } from './sageInteractions';
+import { fetchSageInteractions, KINDS, kindLabel, sefariaUrl } from './sageInteractions';
 
 const BAVLI = new Set(TRACTATE_OPTIONS.map((o) => o.value));
 function plainText(html: string): string {
@@ -113,8 +113,7 @@ export function SagePair(props: {
                     setSelected('');
                   }}
                 >
-                  <strong>{partner()!.kinds[k.kind]}</strong>{' '}
-                  {lang() === 'he' ? k.he : lang() === 'es' ? k.es : k.en}
+                  <strong>{partner()!.kinds[k.kind]}</strong> {kindLabel(k, lang())}
                 </button>
               )}
             </For>

@@ -217,7 +217,7 @@ export async function billingSummary(db: D1Database, app: string, from: string, 
   const until = new Date(new Date(`${through}T00:00:00Z`).getTime() + 86_400_000).toISOString();
   const start = `${from}T00:00:00.000Z`;
   const filter = [app, start, until];
-  const [totals, groups] = await db.batch([
+  const [totals, groups, langGroups] = await db.batch([
     db
       .prepare(`SELECT COUNT(*) AS attempts,
       SUM(CASE WHEN a.gateway_hit = 0 AND a.charge_id IS NULL THEN 1 ELSE 0 END) AS unresolved,
@@ -234,11 +234,26 @@ export async function billingSummary(db: D1Database, app: string, from: string, 
       FROM billing_attempts a LEFT JOIN billing_charges c ON c.attempt_id = a.id
       WHERE a.app = ? AND a.started_at >= ? AND a.started_at < ? GROUP BY COALESCE(a.producer, a.kind, 'unattributed')`)
       .bind(...filter),
+    db
+      .prepare(`SELECT COALESCE(a.lang, 'en') AS lang,
+      COUNT(DISTINCT a.id) AS attempts,
+      SUM(CASE WHEN c.billed_nanos IS NOT NULL THEN 1 ELSE 0 END) AS billedCalls,
+      COALESCE(SUM(c.billed_nanos), 0) AS billedNanos
+      FROM billing_attempts a LEFT JOIN billing_charges c ON c.attempt_id = a.id
+      WHERE a.app = ? AND a.started_at >= ? AND a.started_at < ? GROUP BY COALESCE(a.lang, 'en')`)
+      .bind(...filter),
   ]);
-  return { app, from, through, totals: totals.results[0], byProducer: groups.results };
+  return {
+    app,
+    from,
+    through,
+    totals: totals.results[0],
+    byProducer: groups.results,
+    byLang: langGroups.results,
+  };
 }
 
-/** One UTC day of an app's calls to the model, by producer. */
+/** One UTC day of an app's calls to the model, by producer and language. */
 export interface BillingDay {
   day: string;
   /** When the day's first call started, or null for a day with none. */
@@ -256,6 +271,13 @@ export interface BillingDay {
     failed: number;
     billedNanos: number;
   }>;
+  /** Calls and spend grouped by language. Absent on older cached days. */
+  langs?: Array<{
+    lang: string;
+    attempts: number;
+    billedCalls?: number;
+    billedNanos: number;
+  }>;
 }
 
 /** Count one UTC day. A charge is counted on the day its call started, so a
@@ -270,8 +292,14 @@ export interface BillingDay {
 export async function billingDay(db: D1Database, app: string, day: string): Promise<BillingDay> {
   const start = `${day}T00:00:00.000Z`;
   const until = new Date(Date.parse(start) + 86_400_000).toISOString();
+  type DayQueryRow = BillingDay['producers'][number] & {
+    lang?: string | null;
+    firstAt: string | null;
+    dayPages?: number | null;
+  };
   const { results } = await db
     .prepare(`SELECT COALESCE(a.producer, a.kind, 'unattributed') AS producer,
+      COALESCE(a.lang, 'en') AS lang,
       COUNT(DISTINCT a.id) AS attempts,
       SUM(CASE WHEN c.billed_nanos IS NOT NULL THEN 1 ELSE 0 END) AS billedCalls,
       SUM(CASE WHEN a.gateway_hit = 0 AND a.charge_id IS NULL THEN 1 ELSE 0 END) AS unresolved,
@@ -285,17 +313,48 @@ export async function billingDay(db: D1Database, app: string, day: string): Prom
          AND a2.work IS NOT NULL AND a2.unit IS NOT NULL) AS dayPages
       FROM billing_attempts a LEFT JOIN billing_charges c ON c.attempt_id = a.id
       WHERE a.app = ? AND a.started_at >= ? AND a.started_at < ?
-      GROUP BY COALESCE(a.producer, a.kind, 'unattributed')`)
+      GROUP BY COALESCE(a.producer, a.kind, 'unattributed'), COALESCE(a.lang, 'en')`)
     .bind(app, start, until, app, start, until)
-    .all<BillingDay['producers'][number] & { firstAt: string | null; dayPages?: number | null }>();
+    .all<DayQueryRow>();
   let firstAt: string | null = null;
   let pages: number | undefined;
-  const producers = results.map(({ firstAt: at, dayPages, ...row }) => {
+  const byProducer = new Map<string, BillingDay['producers'][number]>();
+  const byLang = new Map<string, NonNullable<BillingDay['langs']>[number]>();
+  for (const { firstAt: at, dayPages, lang, ...row } of results) {
     if (at && (!firstAt || at < firstAt)) firstAt = at;
     if (typeof dayPages === 'number') pages = dayPages;
-    return row;
-  });
-  return pages !== undefined ? { day, firstAt, pages, producers } : { day, firstAt, producers };
+    const prev = byProducer.get(row.producer);
+    if (!prev) {
+      byProducer.set(row.producer, { ...row });
+    } else {
+      prev.attempts += row.attempts;
+      prev.unresolved += row.unresolved;
+      prev.gatewayHits += row.gatewayHits;
+      prev.failed += row.failed;
+      prev.billedNanos += row.billedNanos;
+      if (typeof row.billedCalls === 'number') {
+        prev.billedCalls = (prev.billedCalls ?? 0) + row.billedCalls;
+      }
+    }
+    if (typeof lang === 'string' && lang.length > 0) {
+      const entry = byLang.get(lang) ?? { lang, attempts: 0, billedNanos: 0 };
+      entry.attempts += row.attempts;
+      entry.billedNanos += row.billedNanos;
+      if (typeof row.billedCalls === 'number') {
+        entry.billedCalls = (entry.billedCalls ?? 0) + row.billedCalls;
+      }
+      byLang.set(lang, entry);
+    }
+  }
+  const producers = [...byProducer.values()];
+  const langs = byLang.size > 0 ? [...byLang.values()] : undefined;
+  return {
+    day,
+    firstAt,
+    ...(pages !== undefined ? { pages } : {}),
+    producers,
+    ...(langs ? { langs } : {}),
+  };
 }
 
 /** One finished call to the model, as the ledger recorded it. */

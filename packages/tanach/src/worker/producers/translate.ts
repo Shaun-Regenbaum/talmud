@@ -47,7 +47,7 @@ function translateSystemFor(lang: ContentLang): string {
       'context. No explanation, no transliteration, no notes.',
     ].join('\n');
   }
-  const target = lang === 'fr' ? 'French' : 'Spanish';
+  const target = { fr: 'French', es: 'Spanish', ru: 'Russian', it: 'Italian' }[lang];
   return TRANSLATE_SYSTEM.replace(/English/g, target);
 }
 

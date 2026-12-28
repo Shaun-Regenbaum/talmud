@@ -13,6 +13,9 @@ describe('study event vocabulary', () => {
           slow: false,
         };
         expect(validStudyEvent(app, event)).toBe(true);
+        expect(validStudyEvent(app, { ...event, lang: 'ru' })).toBe(true);
+        expect(validStudyEvent(app, { ...event, lang: 'it' })).toBe(true);
+        expect(validStudyEvent(app, { ...event, lang: 'xx' })).toBe(false);
         expect(validStudyEvent(app, { ...event, url: '' })).toBe(false);
         expect(validStudyEvent(app, { ...event, previous: 123 })).toBe(false);
         expect(validStudyEvent(app, { ...event, feature: 'execute' })).toBe(false);

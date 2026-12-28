@@ -248,4 +248,24 @@ describe('recentRuns', () => {
     expect(q).toContain(`LIMIT ${RUNS_LISTED}`);
     expect(q).toContain('blob9 AS calls');
   });
+
+  it('aggregates hits by language across surfaces', () => {
+    const a = assembleApp({
+      hits: [],
+      mcp: [],
+      tools: [],
+      clients: [],
+      routes: [],
+      errors: [],
+      langs: [
+        { lang: 'ru', surface: 'app', hits: 14 },
+        { lang: 'ru', surface: 'api', hits: 3 },
+        { lang: 'it', surface: 'app', hits: 8 },
+      ],
+    });
+    expect(a.byLang).toEqual([
+      { lang: 'ru', app: 14, mcp: 0, api: 3, total: 17 },
+      { lang: 'it', app: 8, mcp: 0, api: 0, total: 8 },
+    ]);
+  });
 });

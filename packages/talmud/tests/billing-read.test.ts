@@ -447,4 +447,32 @@ describe('GET /api/billing', () => {
     expect(((await res.json()) as { totals: { attempts: number } }).totals.attempts).toBe(7);
     expect(kept.size).toBe(1);
   });
+
+  it('aggregates spend and attempts by language across days', () => {
+    const summary = summaryFromDays('talmud', '2026-03-01', '2026-03-02', [
+      {
+        day: '2026-03-01',
+        firstAt: '2026-03-01T01:00:00Z',
+        producers: [],
+        langs: [
+          { lang: 'en', attempts: 10, billedCalls: 8, billedNanos: 5_000_000 },
+          { lang: 'ru', attempts: 4, billedCalls: 4, billedNanos: 2_000_000 },
+        ],
+      },
+      {
+        day: '2026-03-02',
+        firstAt: '2026-03-02T01:00:00Z',
+        producers: [],
+        langs: [
+          { lang: 'ru', attempts: 6, billedCalls: 5, billedNanos: 3_000_000 },
+          { lang: 'it', attempts: 2, billedCalls: 2, billedNanos: 1_000_000 },
+        ],
+      },
+    ]);
+    expect(summary.byLang?.sort((a, b) => a.lang.localeCompare(b.lang))).toEqual([
+      { lang: 'en', attempts: 10, billedCalls: 8, billedNanos: 5_000_000 },
+      { lang: 'it', attempts: 2, billedCalls: 2, billedNanos: 1_000_000 },
+      { lang: 'ru', attempts: 10, billedCalls: 9, billedNanos: 5_000_000 },
+    ]);
+  });
 });

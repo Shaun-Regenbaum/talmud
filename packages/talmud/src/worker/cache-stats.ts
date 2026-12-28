@@ -1,4 +1,4 @@
-import { parseLang } from '@corpus/core/cache/lang';
+import { CONTENT_LANGS, type ContentLang, parseLang } from '@corpus/core/cache/lang';
 /**
  * Aggregate cache-fullness numbers for the registry-driven pipeline plus
  * rabbi-bio coverage derived from the bundled rabbi-places.json.
@@ -139,6 +139,8 @@ export interface MarkCacheRow {
   cache_version: string;
   count: number; // entries at the CURRENT cache_version (English)
   heCount: number; // entries at the CURRENT cache_version, Hebrew (:he)
+  /** Entries at the CURRENT cache_version for every language that has any. */
+  langCounts?: Partial<Record<ContentLang, number>>;
   percent: number;
   versions: Record<string, number>; // count per cache version present in KV (`:he` suffix = Hebrew)
   staleCount: number; // entries at superseded (non-current) versions
@@ -159,6 +161,8 @@ export interface EnrichmentCacheRow {
   cache_version: string;
   count: number; // entries at the CURRENT cache_version (English)
   heCount: number; // entries at the CURRENT cache_version, Hebrew (:he)
+  /** Entries at the CURRENT cache_version for every language that has any. */
+  langCounts?: Partial<Record<ContentLang, number>>;
   /** Local scope only: distinct dapim cached at the current version (EN). The
    *  exact warmed-amud denominator for the shas-cost projection. */
   coverageDapim?: number;
@@ -776,6 +780,18 @@ export async function computeCacheStats(cache: KVNamespace): Promise<CacheStats>
   for (const m of markDefs) for (const dep of m.dependencies) addDep(m.id, dep);
   for (const e of enrichDefs) for (const dep of e.dependencies) addDep(e.target_mark, dep);
 
+  const langCountsOf = (
+    versions: Record<string, number>,
+    cv: string,
+  ): Partial<Record<ContentLang, number>> => {
+    const out: Partial<Record<ContentLang, number>> = {};
+    for (const l of CONTENT_LANGS) {
+      const n = l === 'en' ? (versions[cv] ?? 0) : (versions[`${cv}:${l}`] ?? 0);
+      if (n > 0) out[l] = n;
+    }
+    return out;
+  };
+
   const marks: MarkCacheRow[] = markDefs.map((m, i) => {
     const versions = markVersions[i].counts;
     const count = versions[m.cache_version] ?? 0;
@@ -787,6 +803,7 @@ export async function computeCacheStats(cache: KVNamespace): Promise<CacheStats>
       cache_version: m.cache_version,
       count,
       heCount,
+      langCounts: langCountsOf(versions, m.cache_version),
       percent: pct(count, total),
       versions,
       staleCount: staleSum(versions, m.cache_version),
@@ -813,6 +830,7 @@ export async function computeCacheStats(cache: KVNamespace): Promise<CacheStats>
       cache_version: e.cache_version,
       count,
       heCount,
+      langCounts: langCountsOf(versions, e.cache_version),
       coverageDapim,
       versions,
       staleCount: staleSum(versions, e.cache_version),

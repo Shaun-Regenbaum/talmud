@@ -100,8 +100,8 @@ export interface FormatOptions {
 /** Saved prose to the text a reader sees. */
 export function formatProse(text: string, options: FormatOptions): string {
   const { lang } = options;
-  // Text with no Latin letters is Hebrew, whichever language was asked for.
-  if (!text || lang === 'he' || !/[A-Za-z]/.test(text)) return text;
+  // Text with no Latin or Cyrillic letters is Hebrew, whichever language was asked for.
+  if (!text || lang === 'he' || !/[A-Za-z\u0400-\u04FF]/.test(text)) return text;
   // First mentions start again in each paragraph.
   if (/\n\s*\n/.test(text)) {
     return text

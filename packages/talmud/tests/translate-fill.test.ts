@@ -252,7 +252,7 @@ describe('translateFillTick', () => {
     };
   };
 
-  it('walks French, Hebrew and Spanish for each amud and saves its place', async () => {
+  it('walks French, Hebrew, Spanish, Russian and Italian for each amud and saves its place', async () => {
     expect(nextCursor({ idx: 4, lang: 'fr', startAt: 9 })).toEqual({
       idx: 4,
       lang: 'he',
@@ -264,6 +264,16 @@ describe('translateFillTick', () => {
       startAt: 0,
     });
     expect(nextCursor({ idx: 4, lang: 'es', startAt: 0 })).toEqual({
+      idx: 4,
+      lang: 'ru',
+      startAt: 0,
+    });
+    expect(nextCursor({ idx: 4, lang: 'ru', startAt: 0 })).toEqual({
+      idx: 4,
+      lang: 'it',
+      startAt: 0,
+    });
+    expect(nextCursor({ idx: 4, lang: 'it', startAt: 0 })).toEqual({
       idx: 5,
       lang: 'fr',
       startAt: 0,
@@ -280,9 +290,11 @@ describe('translateFillTick', () => {
       { nightCapUsd: 10, now: new Date('2026-12-02T05:00:00Z') },
     );
     expect(s.ran).toBe(true);
-    expect(JSON.parse(kv.m.get('translate-fill:v2:cursor') ?? '{}')).toMatchObject({ idx: 2 });
+    expect(JSON.parse(kv.m.get('translate-fill:v3:cursor') ?? '{}')).toMatchObject({ idx: 2 });
     expect(store.has('enrich:a.synthesis:1:fr:x:berakhot:2a')).toBe(true);
     expect(store.has('enrich:a.synthesis:1:es:x:berakhot:2a')).toBe(true);
+    expect(store.has('enrich:a.synthesis:1:ru:x:berakhot:2a')).toBe(true);
+    expect(store.has('enrich:a.synthesis:1:it:x:berakhot:2a')).toBe(true);
     expect(store.has('enrich:a.synthesis:1:he:x:berakhot:2a')).toBe(true);
   });
 
