@@ -89,7 +89,16 @@ function useFor(v) {
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/** Never let the key into a log line, whatever an error message echoes back. */
+const safe = (text) => String(text).split(key).join('[key]');
+
 async function photoAsDataUrl(url) {
+  // Photos come from Wikimedia and nowhere else. This also keeps a stray
+  // file: address in the catalog from sending a local file to the model.
+  const parsed = new URL(url);
+  if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('wikimedia.org')) {
+    throw new Error(`not a Wikimedia photo: ${parsed.protocol}//${parsed.hostname}`);
+  }
   // Wikimedia answers 429 when photos are asked for too fast. Wait and ask again.
   let res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (photo check)' } });
   for (let tries = 0; res.status === 429 && tries < 3; tries++) {
@@ -135,6 +144,18 @@ async function check(find) {
   const body = await res.json();
   const raw = String(body.choices?.[0]?.message?.content ?? '');
   const answer = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+  // Checked here, before anything is kept: a half answer must not replace a
+  // good verdict or reach the saved file.
+  const ok =
+    answer &&
+    typeof answer.shows === 'string' &&
+    answer.shows.trim() &&
+    typeof answer.why === 'string' &&
+    answer.why.trim() &&
+    ['the-find', 'related', 'not-it'].includes(answer.match) &&
+    typeof answer.helps === 'boolean' &&
+    typeof answer.readsSmall === 'boolean';
+  if (!ok) throw new Error('the model left out part of its answer');
   return { answer, cost: body.usage?.cost ?? 0 };
 }
 
@@ -163,7 +184,7 @@ for (const find of ARCHAEOLOGY_CATALOG) {
       `${useFor(answer).padEnd(6)} ${answer.match.padEnd(8)} ${find.id}: ${answer.shows}`,
     );
   } catch (err) {
-    console.error(`FAILED ${find.id}: ${err.message}`);
+    console.error(`FAILED ${find.id}: ${safe(err.message)}`);
   }
   await sleep(6000);
 }
@@ -206,8 +227,10 @@ if (dry) {
   try {
     execFileSync('pnpm', ['exec', 'biome', 'format', '--write', OUT], { stdio: 'ignore' });
   } catch {
-    console.log(
-      'Could not format the file. Run: pnpm exec biome format --write src/lib/findPhotos.ts',
+    // Unformatted, the file fails the lint check. Say so and do not pass.
+    console.error(
+      'Saved, but could not format the file. Run: pnpm exec biome format --write src/lib/findPhotos.ts',
     );
+    process.exitCode = 1;
   }
 }
