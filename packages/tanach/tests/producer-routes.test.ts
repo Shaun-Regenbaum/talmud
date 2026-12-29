@@ -159,6 +159,50 @@ describe('legacy-shape cache entries keep serving (no LLM, no network, no rewrit
   });
 });
 
+describe('chapter titles — read from saved overviews, never written', () => {
+  const overview = (titleEn: string, titleHe: string) =>
+    JSON.stringify({ book: 'Jonah', chapter: 1, titleEn, titleHe, en: 'x', he: 'x' });
+
+  it('lists the chapters asked for, stops at the end of the book, and leaves gaps empty', async () => {
+    const kv = mockKV({
+      'shape:v1:Jonah': JSON.stringify([16, 11, 10, 11]),
+      'overview:v1:Jonah:1': overview('Jonah Flees', 'יונה בורח'),
+      'overview:v1:Jonah:4': overview('The Gourd', 'הקיקיון'),
+      'overview:v1:Jonah:4:fr': overview('Le ricin', ''),
+    });
+    const { status, body } = await getJson('/api/chapter-titles/Jonah?from=1&to=7', kv);
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      book: 'Jonah',
+      chapters: [
+        { chapter: 1, titleEn: 'Jonah Flees', titleHe: 'יונה בורח' },
+        { chapter: 2, titleEn: null, titleHe: null },
+        { chapter: 3, titleEn: null, titleHe: null },
+        { chapter: 4, titleEn: 'The Gourd', titleHe: 'הקיקיון' },
+      ],
+    });
+    const french = await getJson('/api/chapter-titles/Jonah?from=4&to=4&lang=fr', kv);
+    expect(french.body).toMatchObject({ chapters: [{ chapter: 4, titleEn: 'Le ricin' }] });
+    expect(runLLMMock).not.toHaveBeenCalled();
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+  });
+
+  it('shows only chapters it can prove exist when the length of the book is unknown', async () => {
+    const kv = mockKV({ 'overview:v1:Jonah:2': overview('The Prayer', 'התפילה') });
+    const { body } = await getJson('/api/chapter-titles/Jonah?from=1&to=7', kv);
+    expect(body).toMatchObject({ chapters: [{ chapter: 2 }] });
+  });
+
+  it('gives at most twenty, and refuses a range that makes no sense', async () => {
+    const kv = mockKV({ 'shape:v1:Psalms': JSON.stringify(Array(150).fill(10)) });
+    const { body } = await getJson('/api/chapter-titles/Psalms?from=1&to=150', kv);
+    expect((body as { chapters: unknown[] }).chapters).toHaveLength(20);
+    for (const bad of ['Psalms?from=0', 'Psalms?from=5&to=2', 'Psalms?from=x', 'Nowhere?from=1']) {
+      expect((await getJson(`/api/chapter-titles/${bad}`, kv)).status).toBe(400);
+    }
+  });
+});
+
 describe('fresh runs — legacy response shape + legacy prompts + envelope writes', () => {
   it('events: normalizes output, responds in the legacy shape, stores an envelope', async () => {
     const kv = mockKV();

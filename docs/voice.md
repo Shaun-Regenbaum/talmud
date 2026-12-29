@@ -95,6 +95,6 @@ One trap on the other side. Told firmly to "answer the question" and never to sa
 
 These were made as the cautious default while Shaun had not answered. If he wants either back, change the catalog wording and the rule together.
 
-## Not decided yet
+## Pagan texts beside the Torah stay, in the right tone
 
-- **Pagan texts beside the Torah.** The Babylonian creation and flood stories are listed for Genesis 1 and 6 to 9. They are framed as a contrast with the Torah ("In Babylon the world begins with a war among gods. Here one God speaks."). Shaun's call whether they stay.
+The Babylonian creation and flood stories are listed for Genesis 1 and 6 to 9. Shaun decided on 2026-12-29 that they stay, as long as the tone is right. The right tone is a contrast that serves the Torah: "In Babylon the world begins with a war among gods. Here one God speaks." Never write that the Torah drew on them, and never weigh one account against the other.

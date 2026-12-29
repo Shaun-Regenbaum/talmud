@@ -34,6 +34,7 @@ import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { archaeologyForChapter } from '../lib/archaeology.ts';
 import { isBook } from '../lib/books.ts';
+import { LINE_MAX } from '../lib/chapterLine.ts';
 import { type Dvar, type DvarResponse, isDvarKind, teacherOf } from '../lib/dvar.ts';
 import { locatePlaces, type NamedPlace } from '../lib/geography.ts';
 import {
@@ -67,6 +68,7 @@ import {
   runDvar,
   runTanachEnrichment,
   runTanachEvents,
+  savedChapterTitle,
   TanachSourceError,
   wholeExplanation,
 } from './run-ports.ts';
@@ -551,6 +553,34 @@ app.get('/api/overview/:book/:chapter', async (c) => {
     en: String(p?.en ?? '').trim(),
     he: String(p?.he ?? '').trim(),
   });
+});
+
+// The chapters around the one being read, with their titles, for the line in the
+// Chapter panel. The titles come from overviews that are already saved. One that
+// is not saved comes back null, and nothing is written for it here.
+app.get('/api/chapter-titles/:book', async (c) => {
+  const book = c.req.param('book');
+  if (!isBook(book)) return c.json({ error: `Unknown book: ${book}` }, 400);
+  const from = Number(c.req.query('from') ?? 1);
+  const to = Number(c.req.query('to') ?? from + LINE_MAX - 1);
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from) {
+    return c.json({ error: 'from and to must be chapter numbers, in order' }, 400);
+  }
+  const lang = parseLang(c.req.query('lang'));
+  const lengths = await bookChapterLengths(c.env.CACHE, book, (p) => c.executionCtx.waitUntil(p));
+  const last = Math.min(to, from + LINE_MAX - 1, lengths?.length ?? to);
+  const numbers = Array.from({ length: Math.max(0, last - from + 1) }, (_, i) => from + i);
+  const rows = await Promise.all(
+    numbers.map(async (chapter) => {
+      const saved = await savedChapterTitle(c.env, book, chapter, lang);
+      return { chapter, titleEn: saved?.titleEn || null, titleHe: saved?.titleHe || null };
+    }),
+  );
+  // If the book's length could not be read, a title is the only proof that a
+  // chapter exists.
+  const chapters = lengths ? rows : rows.filter((row) => row.titleEn || row.titleHe);
+  c.header('Cache-Control', 'public, max-age=600');
+  return c.json({ book, chapters });
 });
 
 // Perek geography (whole-chapter enrichment): the places a chapter names or is

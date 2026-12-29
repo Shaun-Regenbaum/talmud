@@ -166,6 +166,34 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         responses: { '200': { description: '{ titleEn, titleHe, en, he }' } },
       },
     },
+    '/api/chapter-titles/{book}': {
+      get: {
+        summary: 'Titles of a run of chapters in one book, up to 20 at a time (EN + HE).',
+        description:
+          'Returns { book, chapters: [{ chapter, titleEn, titleHe }] }. Titles come from saved ' +
+          'overviews and nothing is generated: a chapter without one has null titles. Ask for ' +
+          '/api/overview to have it written.',
+        parameters: [
+          book,
+          {
+            name: 'from',
+            in: 'query',
+            required: false,
+            description: 'First chapter. Default 1.',
+            schema: { type: 'integer', minimum: 1 },
+          },
+          {
+            name: 'to',
+            in: 'query',
+            required: false,
+            description: 'Last chapter. Stops at the end of the book.',
+            schema: { type: 'integer', minimum: 1 },
+          },
+          lang,
+        ],
+        responses: { '200': { description: '{ book, chapters[] }' } },
+      },
+    },
     '/api/geography/{book}/{chapter}': {
       get: {
         summary: 'Places the chapter names or is set in, with coordinates.',
