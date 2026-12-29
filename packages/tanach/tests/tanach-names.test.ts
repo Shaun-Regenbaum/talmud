@@ -89,7 +89,7 @@ describe('ordinary words that look like a name', () => {
     ['ru', 'Дан закон народу.', '"is given", not Dan'],
     ['ru', 'Дана ему сила.', '"is given", not Dan'],
     ['fr', 'Il a dit cela.', 'nothing to mark'],
-  ] as const)('%s: %s (%s)', (lang, note) => {
+  ] as const)('%s: %s (%s)', (lang, note, _why) => {
     expect(noteText(note, lang)).toBe(note);
   });
 
