@@ -15,7 +15,7 @@ import {
   archaeologyStats,
 } from '../lib/archaeology.ts';
 import { bookTitle } from '../lib/books.ts';
-import { proseIn } from '../lib/prose.ts';
+import { noteIn, proseIn } from '../lib/prose.ts';
 import { chapterHref } from '../lib/routes.ts';
 import { type MessageKey, t, UI_LANGS } from './i18n.ts';
 
@@ -238,7 +238,7 @@ export default function ArchaeologyPage(props: RouteSectionProps): JSX.Element {
                     <span>{proseIn(lang(), find.whereEn, find.whereHe)}</span>
                   </div>
                   <p class="ui-prose">
-                    <BidiText text={proseIn(lang(), find.factEn, find.factHe)} />
+                    <BidiText text={noteIn(lang(), find.factEn, find.factHe)} />
                   </p>
                   <Show when={find.quote}>
                     {(q) => (

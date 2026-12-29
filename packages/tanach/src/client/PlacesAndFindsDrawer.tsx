@@ -29,7 +29,7 @@ import {
   type LinkedFind,
   linkFindsToPlaces,
 } from '../lib/placesAndFinds.ts';
-import { proseIn } from '../lib/prose.ts';
+import { noteIn, proseIn } from '../lib/prose.ts';
 import { pageHref } from '../lib/routes.ts';
 import { t } from './i18n.ts';
 
@@ -415,7 +415,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                   )}
                 </Show>
                 <p class="ui-prose">
-                  <BidiText text={proseIn(props.lang, f().factEn, f().factHe)} />
+                  <BidiText text={noteIn(props.lang, f().factEn, f().factHe)} />
                 </p>
                 <Show when={f().quote}>
                   {(q) => (
@@ -440,7 +440,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                   {(c) => (
                     <div class="arch-connection">
                       <p class="ui-prose">
-                        <BidiText text={proseIn(props.lang, c().en, c().he)} />
+                        <BidiText text={noteIn(props.lang, c().en, c().he)} />
                       </p>
                     </div>
                   )}
@@ -669,7 +669,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                   title={t('geoFindsSummary', props.lang)}
                 >
                   <For
-                    each={proseIn(props.lang, arch().summaryEn, arch().summaryHe)
+                    each={noteIn(props.lang, arch().summaryEn, arch().summaryHe)
                       .split(/\n\s*\n/)
                       .filter(Boolean)}
                   >

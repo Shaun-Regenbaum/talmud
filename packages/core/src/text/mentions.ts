@@ -32,6 +32,10 @@ export interface ProseItem {
   transliteration?: boolean;
   /** An ordinary word ("blessing"): matches only right beside its own Hebrew. */
   requireGloss?: boolean;
+  /** Read in one direction only: these words get this Hebrew, but this Hebrew
+   *  standing in the text is not taken for them. A name's letters are often an
+   *  ordinary word too: אדם is Adam, and אָדֹם is "red". */
+  localOnly?: boolean;
 }
 
 /** An item as indexed, with every spelling given for it. */
@@ -69,7 +73,7 @@ export function indexItems(items: readonly ProseItem[], language: ProseLanguage)
       if (item.transliteration) prior.requireGloss = false;
     } else local.set(key, item);
     const hk = heKey(hebrew);
-    if (!he.has(hk)) he.set(hk, item);
+    if (!item.localOnly && !he.has(hk)) he.set(hk, item);
     longest = Math.max(longest, words.length, hk.split(' ').length);
   }
   return { local, he, longest };
@@ -202,6 +206,15 @@ export function hebrewFirst(
       const item = find(indexes, key, 'local');
       if (!item) continue;
       const written = text.slice(at, end);
+      if (item.localOnly) {
+        // Its exact letters: the fold that joins two spellings of a sage's name
+        // also joins Авраам to Аврам, who are two names here.
+        if (!item.spellings.some((entry) => letters(written) === letters(entry))) continue;
+        // A book and its place ("Isaiah 6:1", "Shabbat 119b") is a reference,
+        // and "Nile-fed" is one word.
+        if (/^\s+\d/.test(text.slice(end)) || /^-\p{L}/u.test(text.slice(end))) continue;
+        if (/\p{L}-$/u.test(text.slice(0, at))) continue;
+      }
       if (item.kind === 'name') {
         if (!item.transliteration) {
           if (!/^\p{Lu}/u.test(written)) continue;
@@ -221,21 +234,25 @@ export function hebrewFirst(
       }
       const quote = closesQuote(text, end) ? text[end] : undefined;
       const poss =
-        !quote && item.kind === 'name'
+        !quote && (item.kind === 'name' || item.localOnly)
           ? text.slice(end).match(/^['’]s?(?![\p{L}])/u)?.[0]
           : undefined;
       end += (quote ?? poss ?? '').length;
       const paren = text.slice(end).match(/^\s*\(([^()]*)\)/);
       const ownParen = !!paren && isHebrewOnly(paren[1]) && heKey(paren[1]) === heKey(item.he);
+      // "Yaakov (Jacob)": the same name twice. The parenthesis is its label.
+      const twice =
+        paren && item.localOnly ? find(indexes, keyOf(paren[1], language), 'local') : undefined;
+      const relabel = !!twice && heKey(twice.he) === heKey(item.he);
       if (item.requireGloss && !ownParen) continue;
-      if (paren && ownParen) end += paren[0].length;
+      if (paren && (ownParen || relabel)) end += paren[0].length;
       mentions.push({
         start: at,
         end,
         length: last.end - at,
         script: 'local',
         item: { ...item, he: canonical(item.he)?.he ?? item.he },
-        written,
+        written: relabel ? paren?.[1].trim() : written,
         poss,
         quote,
       });

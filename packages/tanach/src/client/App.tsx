@@ -63,7 +63,7 @@ import {
 } from '../lib/parsha.ts';
 import { parshaForChapter } from '../lib/parshiyot.ts';
 import { groupPassages } from '../lib/passages.ts';
-import { proseIn, proseText } from '../lib/prose';
+import { noteIn, noteText, proseIn, proseText } from '../lib/prose';
 import { alignHref, changelogHref, chapterHref, pageHref } from '../lib/routes.ts';
 import {
   availableKinds,
@@ -205,7 +205,7 @@ function WordSources(props: {
                 {src.ref}
               </div>
               <div class="lens-src-says" dir="ltr" lang="en">
-                <BidiText text={proseText(src.says, 'en')} />
+                <BidiText text={noteText(src.says, 'en')} />
               </div>
               <div class="lens-src-quote" dir="rtl">
                 {src.quote}
@@ -2368,7 +2368,7 @@ export function App(props: AppProps = {}): JSX.Element {
                   <Show when={!note.error && note()}>
                     {(n) => (
                       <p class="note-pop-body" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                        <BidiText text={proseIn(loc().lang, n().en, n().he)} />
+                        <BidiText text={noteIn(loc().lang, n().en, n().he)} />
                       </p>
                     )}
                   </Show>
@@ -2479,7 +2479,7 @@ export function App(props: AppProps = {}): JSX.Element {
                       <BidiText text={proseText(n().headline, 'en')} />
                     </div>
                     <p class="lens-body">
-                      <BidiText text={proseText(n().body, 'en')} />
+                      <BidiText text={noteText(n().body, 'en')} />
                     </p>
                     <WordSources
                       sources={n().sources}
@@ -2587,12 +2587,12 @@ export function App(props: AppProps = {}): JSX.Element {
                 {(detail) => (
                   <div class="lens-note" dir="ltr" lang="en">
                     <p class="lens-body">
-                      <BidiText text={proseText(detail().summary, 'en')} />
+                      <BidiText text={noteText(detail().summary, 'en')} />
                     </p>
                     <Show when={detail().dispute}>
                       {(dispute) => (
                         <p class="lens-body">
-                          <BidiText text={proseText(dispute(), 'en')} />
+                          <BidiText text={noteText(dispute(), 'en')} />
                         </p>
                       )}
                     </Show>
@@ -2706,7 +2706,7 @@ export function App(props: AppProps = {}): JSX.Element {
                       </div>
                     </dl>
                     <p class="ui-prose timeline-note" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                      <BidiText text={proseIn(loc().lang, tl().noteEn, tl().noteHe)} />
+                      <BidiText text={noteIn(loc().lang, tl().noteEn, tl().noteHe)} />
                     </p>
                   </SourceCard>
                 )}
@@ -2725,7 +2725,7 @@ export function App(props: AppProps = {}): JSX.Element {
                     title={proseIn(loc().lang, ov().titleEn, ov().titleHe)}
                   >
                     <For
-                      each={proseIn(loc().lang, ov().en, ov().he)
+                      each={noteIn(loc().lang, ov().en, ov().he)
                         .split(/\n\s*\n/)
                         .filter(Boolean)}
                     >
@@ -2780,7 +2780,7 @@ export function App(props: AppProps = {}): JSX.Element {
                           </h5>
                         </Show>
                         <For
-                          each={proseIn(loc().lang, tb().en, tb().he)
+                          each={noteIn(loc().lang, tb().en, tb().he)
                             .split(/\n\s*\n/)
                             .filter(Boolean)}
                         >
@@ -2942,7 +2942,7 @@ export function App(props: AppProps = {}): JSX.Element {
                   <Show when={!synthesis.error && synthesis()}>
                     {(sy) => (
                       <p class="comm-synth-text" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                        <BidiText text={proseIn(loc().lang, sy().en, sy().he)} />
+                        <BidiText text={noteIn(loc().lang, sy().en, sy().he)} />
                       </p>
                     )}
                   </Show>
@@ -3025,7 +3025,7 @@ export function App(props: AppProps = {}): JSX.Element {
                           >
                             {(paragraph) => (
                               <p class="comm-synth-text" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                                <BidiText text={proseText(paragraph, loc().lang)} />
+                                <BidiText text={noteText(paragraph, loc().lang)} />
                               </p>
                             )}
                           </For>
