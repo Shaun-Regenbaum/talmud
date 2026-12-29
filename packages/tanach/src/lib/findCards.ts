@@ -17,6 +17,7 @@
 
 import type { ContentLang } from '@corpus/core/cache/lang';
 import type { ArchaeologyFind } from './archaeology.ts';
+import { FIND_PHOTOS } from './findPhotos.ts';
 
 export interface FindCard {
   titleEn: string;
@@ -491,6 +492,100 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
   ),
 };
 
+/**
+ * What kind of thing a find is, for the icon shown when it has no helpful
+ * photo: something written on stone or clay, a scroll or papyrus, a place that
+ * was dug, or a small object.
+ */
+export type FindForm = 'text' | 'scroll' | 'site' | 'object';
+
+const FIND_FORMS: Readonly<Record<string, FindForm>> = {
+  // site
+  'etemenanki-ziggurat': 'site',
+  'pi-ramesses-delta': 'site',
+  'tel-hazor': 'site',
+  'timna-copper-mines': 'site',
+  'mount-ebal-altar': 'site',
+  'ashkelon-philistine': 'site',
+  'tel-shiloh': 'site',
+  'khirbet-qeiyafa': 'site',
+  'tell-es-safi-gath': 'site',
+  'tel-megiddo': 'site',
+  'tel-dan-high-place': 'site',
+  'arad-sanctuary': 'site',
+  'tel-beersheba-altar': 'site',
+  'siloam-inscription': 'site',
+  'tel-lachish-ramp': 'site',
+  'ramat-rahel': 'site',
+  'ishtar-gate-babylon': 'site',
+  'susa-palace': 'site',
+  // scroll
+  'great-isaiah-scroll': 'scroll',
+  '4qpaleoexod-m': 'scroll',
+  '4qdeut-q': 'scroll',
+  '4qsam-a-nahash': 'scroll',
+  'pesher-habakkuk': 'scroll',
+  'nahal-hever-minor-prophets': 'scroll',
+  '11qps-a-psalms': 'scroll',
+  'en-gedi-scroll': 'scroll',
+  'ketef-hinnom': 'scroll',
+  'elephantine-papyri': 'scroll',
+  'papyrus-brooklyn': 'scroll',
+  'egyptian-love-poetry': 'scroll',
+  'instruction-of-amenemope': 'scroll',
+  // object
+  'samaria-ivories': 'object',
+  'hezekiah-bulla': 'object',
+  'lmlk-seals': 'object',
+  'city-of-david-bullae': 'object',
+  'yehud-coinage': 'object',
+  'beni-hasan-tomb': 'object',
+  // text
+  'ebla-tablets': 'text',
+  'lament-for-ur': 'text',
+  'mari-letters': 'text',
+  'code-of-hammurabi': 'text',
+  'gilgamesh-flood': 'text',
+  'hittite-laws': 'text',
+  'nuzi-tablets': 'text',
+  'amarna-letters': 'text',
+  'ugaritic-poetry': 'text',
+  'merneptah-stele': 'text',
+  'enuma-elish': 'text',
+  'ludlul-bel-nemeqi': 'text',
+  'izbet-sartah': 'text',
+  'gezer-calendar': 'text',
+  'shoshenq-karnak': 'text',
+  'kurkh-monolith': 'text',
+  'mesha-stele': 'text',
+  'tel-dan-stele': 'text',
+  'black-obelisk-jehu': 'text',
+  'deir-alla-balaam': 'text',
+  'kuntillet-ajrud': 'text',
+  'samaria-ostraca': 'text',
+  'sargon-samaria': 'text',
+  'khirbet-el-qom': 'text',
+  'royal-steward-inscription': 'text',
+  'sennacherib-prism': 'text',
+  'esarhaddon-treaty': 'text',
+  'ekron-inscription': 'text',
+  'mesad-hashavyahu': 'text',
+  'nebuchadnezzar-chronicle': 'text',
+  'nebo-sarsekim-tablet': 'text',
+  'babylonian-chronicles': 'text',
+  'lachish-letters': 'text',
+  'al-yahudu-tablets': 'text',
+  'nabonidus-cylinder': 'text',
+  'cyrus-cylinder': 'text',
+  'behistun-inscription': 'text',
+  'persepolis-fortification': 'text',
+  'famine-stela': 'text',
+};
+
+export function findForm(find: ArchaeologyFind): FindForm {
+  return FIND_FORMS[find.id] ?? (find.kind === 'manuscript' ? 'scroll' : 'text');
+}
+
 /** The short title and line for a find, in the reader's language. Falls back
  *  to the catalog's formal name if a find was added without a card. */
 export function findCard(
@@ -522,4 +617,28 @@ export function findThumb(find: ArchaeologyFind, width: 120 | 250 | 500 = 120): 
   return original
     ? `${original[1]}/thumb/${original[2]}/${original[3]}/${width}px-${original[3]}`
     : url;
+}
+
+/** The verdict on a find's photo, if the photo it was given for is still the
+ *  find's photo. A changed photo has not been looked at. */
+function photoVerdict(find: ArchaeologyFind) {
+  const verdict = FIND_PHOTOS[find.id];
+  return verdict && verdict.photo === find.imageUrl ? verdict : null;
+}
+
+/**
+ * The small photo for a find in a list, or null when the list should show the
+ * find's icon. A photo is shown only if a model that looked at it found that it
+ * shows the find and still reads at this size (scripts/check-find-photos.mjs).
+ * A photo nobody has checked is not shown.
+ */
+export function findListPhoto(find: ArchaeologyFind): string | null {
+  return photoVerdict(find)?.use === 'list' ? findThumb(find, 120) : null;
+}
+
+/** The photo for an opened find, or null. Shown when it helps at full size,
+ *  even if it is too fine to read as a thumbnail. */
+export function findDetailPhoto(find: ArchaeologyFind): string | null {
+  const use = photoVerdict(find)?.use;
+  return use === 'list' || use === 'detail' ? findThumb(find, 500) : null;
 }

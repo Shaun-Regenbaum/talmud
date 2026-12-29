@@ -15,6 +15,7 @@ import {
   archaeologyStats,
 } from '../lib/archaeology.ts';
 import { bookTitle } from '../lib/books.ts';
+import { findDetailPhoto } from '../lib/findCards.ts';
 import { noteIn, proseIn } from '../lib/prose.ts';
 import { chapterHref } from '../lib/routes.ts';
 import { type MessageKey, t, UI_LANGS } from './i18n.ts';
@@ -209,7 +210,9 @@ export default function ArchaeologyPage(props: RouteSectionProps): JSX.Element {
                 id={`arch-find-${find.id}`}
                 class={['arch-card', { 'is-selected': selectedId() === find.id }]}
               >
-                <Show when={find.imageUrl}>
+                {/* Only a photo that was looked at and found to show the find
+                    (lib/findPhotos.ts). The wrong picture is worse than none. */}
+                <Show when={findDetailPhoto(find)}>
                   {(src) => (
                     <div class="arch-card-media">
                       <img

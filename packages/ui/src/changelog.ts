@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title:
+      'Photos of finds on Tanach are checked, and an icon stands in where a photo does not help',
+    body: 'On tanach.dev, every photo in Places & Finds has now been looked at to see whether it really shows the find. Eight did not: a map of Israel stood for a fort, a modern town for a potsherd. Those, and finds with no photo, now show a small icon for the kind of thing it is: a quill for an inscription, a scroll, a city wall for a dig, a lamp for a small object. Nine more photos only make sense at full size, so they appear when you open the find.',
+  },
+  {
+    date: '2026-12-29',
     title: 'A simpler Places & Finds panel, with a photo and a plain title for each find',
     body: 'On tanach.dev, the Places & Finds panel is simpler. The row of map buttons is gone (they are still in the full-screen map). Each find in the list now has a small photo, a short plain title such as "Hezekiah\'s seal", and one line saying what it is. An opened find shows its photo and what it means for the chapter, without the labels and boxes that were there before.',
   },
