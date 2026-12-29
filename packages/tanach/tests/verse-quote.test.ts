@@ -58,6 +58,32 @@ describe('does a source quote the verse', () => {
     ).toBeNull();
   });
 
+  it('does not mistake one word for another that only shares its consonants', () => {
+    // Yoma 60b has "לא כלה"; Exodus 2:3 has "ולא יכלה". Not the same words.
+    const yoma = 'וְהָא לֹא כִּלָּה אֶת הַדָּם';
+    expect(whereVerseIsQuoted({ he: yoma, en: '' }, EXODUS_2_3, 'Exodus 2:3')).toBeNull();
+    // Sifrei quotes the word "דבר"; Ecclesiastes 1:1 has "דברי".
+    const kohelet = 'דִּבְרֵי קֹהֶלֶת בֶּן־דָּוִד מֶלֶךְ בִּירוּשָׁלָ͏ִם׃';
+    const sifrei = '״דָּבָר״ אֵין דָּבָר בְּכׇל מָקוֹם אֶלָּא לְשׁוֹן קָשֶׁה';
+    expect(whereVerseIsQuoted({ he: sifrei, en: '' }, kohelet, 'Ecclesiastes 1:1')).toBeNull();
+  });
+
+  it('finds a quotation made only of common words when four come together', () => {
+    const verse = 'וַיְדַבֵּר יְהֹוָה אֶל־מֹשֶׁה לֵּאמֹר׃';
+    const source = 'מַאי דִּכְתִיב וַיְדַבֵּר ה׳ אֶל מֹשֶׁה לֵּאמֹר, אָמַר לוֹ';
+    expect(whereVerseIsQuoted({ he: source, en: '' }, verse, 'Numbers 1:1')).not.toBeNull();
+  });
+
+  it('finds the reference even after a longer one that starts the same', () => {
+    expect(
+      whereVerseIsQuoted(
+        { he: 'נדר', en: 'see (Exodus 2:30), and it is stated (Exodus 2:3) as well' },
+        EXODUS_2_3,
+        'Exodus 2:3',
+      ),
+    ).not.toBeNull();
+  });
+
   it('does not count words every verse shares', () => {
     const other = 'וַיֹּאמֶר אֵלָיו אֶת כׇּל בְּנֵי יִשְׂרָאֵל';
     expect(whereVerseIsQuoted({ he: other, en: '' }, EXODUS_1_13, 'Exodus 1:13')).toBeNull();

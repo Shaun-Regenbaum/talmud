@@ -512,8 +512,8 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
           lang,
         ],
         responses: {
-          '200': { description: '{ en, he }' },
-          '404': { description: 'No source text available' },
+          '200': { description: '{ en, he, answerEn, answerHe }' },
+          '404': { description: 'No source text available, or no source quotes this verse.' },
         },
       },
     },

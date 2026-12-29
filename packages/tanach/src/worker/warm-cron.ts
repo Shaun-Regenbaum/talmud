@@ -80,6 +80,10 @@ const VERSE_CHAPTERS_PER_TICK = 6;
 /** Ticks to wait on a chapter whose list of sources will not load before
  *  walking past it. Its notes are then written when a reader opens them. */
 const VERSE_CHAPTER_TRIES = 3;
+/** Ticks to wait on notes that keep failing for a passing reason (a source
+ *  that will not load) before walking past them. An hour. Does not apply when
+ *  AI itself is paused: then the walk simply waits. */
+const VERSE_NOTE_TRIES = 6;
 /** Where the walk over every verse's notes has reached. */
 const VERSE_CURSOR_KEY = 'tanach-verse-notes-warm:v1';
 
@@ -426,7 +430,7 @@ async function warmVerseNote(
   book: string,
   chapter: number,
   note: VerseNote,
-): Promise<'new' | 'saved' | WarmOutcome> {
+): Promise<'new' | 'saved' | 'ai-paused' | WarmOutcome> {
   try {
     const rc: TanachRunCtx = { env, ctx, ref: `${book} ${chapter}:${note.verse}` };
     const artifact = await runTanachEnrichment(rc, note.producer, book, String(chapter), {
@@ -437,6 +441,7 @@ async function warmVerseNote(
   } catch (err) {
     // A verse whose sources Sefaria no longer lists has nothing to write.
     if (err instanceof TanachSourceError && err.status === 404) return 'saved';
+    if (classifyAiUnavailable(err)) return 'ai-paused';
     const outcome = classifyWarmError(err);
     console.error(
       `[tanach-warm] ${book} ${chapter}:${note.verse} ${note.producer} ${outcome}:`,
@@ -469,7 +474,16 @@ async function warmCorpusVerseNotes(env: TanachEnv, ctx: ExecutionContext): Prom
   ) {
     const book = VERSE_WARM_ORDER[cursor.bookIndex];
     const lengths = await bookChapterLengths(env.CACHE, book, (p) => ctx.waitUntil(p));
-    if (!lengths || lengths.length === 0) break;
+    if (!lengths || lengths.length === 0) {
+      // The book's chapter list would not load. Wait a few ticks, then go on
+      // to the next book, so one book cannot stop the walk for good.
+      const tries = (cursor.tries ?? 0) + 1;
+      cursor =
+        tries >= VERSE_CHAPTER_TRIES
+          ? { bookIndex: cursor.bookIndex + 1, chapter: 1, done: 0 }
+          : { ...cursor, tries };
+      break;
+    }
     if (cursor.chapter > lengths.length) {
       cursor = { bookIndex: cursor.bookIndex + 1, chapter: 1, done: 0 };
       continue;
@@ -497,12 +511,28 @@ async function warmCorpusVerseNotes(env: TanachEnv, ctx: ExecutionContext): Prom
       cursor = { bookIndex: cursor.bookIndex, chapter: cursor.chapter + 1, done: 0 };
       continue;
     }
-    const group = plan.slice(cursor.done, cursor.done + PARALLEL);
+    // Never more at once than are left to write this tick.
+    const room = Math.min(PARALLEL, VERSE_NOTES_PER_TICK - written);
+    const group = plan.slice(cursor.done, cursor.done + room);
     const results = await Promise.all(
       group.map((note) => warmVerseNote(env, ctx, book, cursor.chapter, note)),
     );
-    if (results.includes('transient')) {
+    if (results.includes('ai-paused')) {
       paused = true;
+      break;
+    }
+    if (results.includes('transient')) {
+      // A source would not load. Try again next tick, and after an hour of
+      // that walk past these notes: they are written when a reader opens them.
+      const tries = (cursor.tries ?? 0) + 1;
+      cursor =
+        tries >= VERSE_NOTE_TRIES
+          ? {
+              bookIndex: cursor.bookIndex,
+              chapter: cursor.chapter,
+              done: cursor.done + group.length,
+            }
+          : { ...cursor, tries };
       break;
     }
     written += results.filter((r) => r === 'new').length;

@@ -311,7 +311,8 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
             points={mapPoints()}
             arcs={mapArcs()}
             lang={props.lang}
-            height={hasFinds() ? 270 : 420}
+            // Finds have a list below them. Without any, the map is the main thing.
+            aspect={hasFinds() ? 1.4 : 1.1}
             expandable
             layerLabels={layerLabels()}
             selected={props.selectedId}
@@ -560,7 +561,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
         </Show>
 
         <Show when={hasFinds() && tab() === 'finds'}>
-          <div class="paf-list">
+          <div class="paf-list panel-list">
             <For each={linkedFinds()}>
               {(item) => {
                 const isActive = () => props.selectedId === `find:${item.find.id}`;
@@ -581,7 +582,8 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                         : item.aboutPlace.en;
                     return `${whereShort} ${isRtl() ? '←' : '→'} ${target}`;
                   }
-                  return `${relationLabel(item.relation)} · ${whereShort}`;
+                  // How it relates to the chapter is in its own card, once opened.
+                  return whereShort;
                 };
                 return (
                   <ChoiceCard
@@ -617,7 +619,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
             </StatusMessage>
           </Show>
           <Show when={props.places.length > 0}>
-            <div class="paf-list">
+            <div class="paf-list panel-list">
               <For each={props.places}>
                 {(place) => {
                   const isActive = () => props.selectedId === place.en;

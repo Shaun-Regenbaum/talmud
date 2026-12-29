@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-29',
+    title: 'Places & Finds maps are the right size on Tanach',
+    body: 'On tanach.dev, some Places & Finds maps were stretched very tall, with huge names and dots, such as the one for Exodus 1. Every map now keeps a steady shape and size, in the side panel, in the larger pop-up and on the Archaeology page. The list of finds is short rows, and the map filters are smaller.',
+  },
+  {
+    date: '2026-12-29',
     title: 'A quieter side panel on Tanach',
     body: 'On tanach.dev, the side panel no longer has big buttons and boxes in it. The haftarah is one line for each custom, and buttons like Copy and Read the whole essay are small links. Lists of passages are plain rows, so more fits on the screen.',
   },

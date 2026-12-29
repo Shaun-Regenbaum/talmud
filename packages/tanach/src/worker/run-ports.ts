@@ -1058,30 +1058,41 @@ export function sourceForWriting(ref: string, he: string, en: string, at = 0): s
     : `${ref}\nOriginal: ${original}`;
 }
 
+/** How long "no source quotes this verse" is remembered, so a reader opening
+ *  the verse does not make the same dozen requests to Sefaria every time. */
+const NO_QUOTE_TTL_SECONDS = 30 * 24 * 60 * 60;
+
 function questionSources(kind: 'gemara' | 'midrash'): SourceResolver<TanachRunCtx> {
   return async ({ ctx: rc, out, tractate: book, page: chapter, markInput }) => {
     const verse = verseOf(markInput);
+    const ref = `${book} ${chapter}:${verse}`;
+    const noQuoteKey = `no-quote:v1:${kind}:${book}:${chapter}:${verse}`;
+    if (await rc.env.CACHE.get(noQuoteKey)) {
+      throw new TanachSourceError(404, 'No source quotes this verse');
+    }
     const key = `${kind}:v1:${book}:${chapter}:${verse}`;
     const cached = await rc.env.CACHE.get(key);
     const source = cached
       ? JSON.parse(cached)
-      : await fetchPassages(
-          `${book} ${chapter}:${verse}`,
-          kind === 'gemara' ? 'Talmud' : 'Midrash',
-          12,
-          kind === 'gemara',
-        );
-    const passages = primaryPassages(source.passages as SourcePassage[])
-      .filter((p) => p.he || p.en)
-      .slice(0, 6);
+      : await fetchPassages(ref, kind === 'gemara' ? 'Talmud' : 'Midrash', 12, kind === 'gemara');
+    // Every listed passage is checked, and the first six that quote the verse
+    // are written from. Checking only the first six left a verse with no note
+    // when its quotation was in the seventh.
+    const passages = primaryPassages(source.passages as SourcePassage[]).filter(
+      (p) => p.he || p.en,
+    );
     if (!passages.length) throw new TanachSourceError(404, 'No source text available');
-    const ref = `${book} ${chapter}:${verse}`;
     // The verse in Hebrew, to check each passage against. Without it nothing
-    // can be checked, so every passage is kept as before.
+    // can be checked, and an unchecked passage is how a note comes to invent a
+    // link, so there is no note this time. A 404 and not a 502: some lists of
+    // sources name a verse the chapter does not have (Exodus 2:31), and a
+    // "try again" answer for those would hold up the walk that writes notes
+    // ahead. Nothing is saved, so a real hiccup is tried again on the next open.
     const verseHe = await sefaria
       .getText(ref, { context: 0 })
       .then((t) => verseFromSefariaText(t.he, verse))
       .catch(() => '');
+    if (!verseHe) throw new TanachSourceError(404, 'Verse text unavailable');
     const texts = await Promise.all(
       passages.map(async (p) => {
         let he = p.he;
@@ -1095,30 +1106,55 @@ function questionSources(kind: 'gemara' | 'midrash'): SourceResolver<TanachRunCt
           // on "Rabbi Shmuel bar Nachmani said:" with the saying itself in the
           // next one, sometimes over the page. Bring the next one along.
           if (endsMidStatement(he)) {
-            for (const next of nextSegmentRefs(p.ref)) {
-              const more = await bothLanguages(next).catch(() => null);
-              if (!more?.he) continue;
+            const more = await continuationOf(p.ref);
+            if (more) {
               he = `${he} ${more.he}`;
               if (en && more.en) en = `${en} ${more.en}`;
-              label = `${p.ref} and ${next}`;
-              break;
+              label = `${p.ref} and ${more.ref}`;
             }
           }
         } catch {
           /* The saved text still provides attributable evidence. */
         }
-        if (!verseHe) return sourceForWriting(label, he, en);
         // A passage has to show the verse's own words to be written from
         // (see lib/verseQuote.ts). A long one is cut around them.
         const at = whereVerseIsQuoted({ he, en }, verseHe, ref);
         return at === null ? null : sourceForWriting(label, he, en, at);
       }),
     );
-    const quoting = texts.filter((text): text is string => text !== null);
-    if (!quoting.length) throw new TanachSourceError(404, 'No source quotes this verse');
+    const quoting = texts.filter((text): text is string => text !== null).slice(0, 6);
+    if (!quoting.length) {
+      await rc.env.CACHE.put(noQuoteKey, '1', { expirationTtl: NO_QUOTE_TTL_SECONDS });
+      throw new TanachSourceError(404, 'No source quotes this verse');
+    }
     out.vars.question_sources = quoting.join('\n\n');
     recordSource(out, `${kind}-question-sources`, out.vars.question_sources);
   };
+}
+
+/**
+ * The text a Talmud segment goes on into: the next segment on the same side,
+ * or the first on the next side when the same side has no more. Null when
+ * there is none, and also when a request merely failed: taking the next page
+ * because the right segment did not load would bring in unrelated text.
+ */
+async function continuationOf(
+  ref: string,
+): Promise<{ ref: string; he: string; en: string } | null> {
+  for (const next of nextSegmentRefs(ref)) {
+    try {
+      const more = await bothLanguages(next);
+      if (more.he) return { ref: next, ...more };
+      // Loaded and empty: this side has no such segment. Try the next side.
+    } catch (err) {
+      // Sefaria answers "Bad Request" or "Not Found" for a segment past the
+      // end of a side. Anything else is a failure, not an absence.
+      if (!/bad request|not found/i.test(err instanceof Error ? err.message : String(err))) {
+        return null;
+      }
+    }
+  }
+  return null;
 }
 
 const talmudVerseContextResolver: SourceResolver<TanachRunCtx> = async ({

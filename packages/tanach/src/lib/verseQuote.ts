@@ -36,8 +36,11 @@ export function bareHebrew(text: string): string {
  * here. Used only to compare, never shown.
  */
 function skeleton(word: string): string {
-  const bare = word.replace(/[וי]/g, '');
-  return bare.length >= 2 ? bare : word;
+  // Only letters INSIDE a word. A first vav is "and" and a first yod belongs to
+  // the word ("ולא יכלה" must not become "לא כלה"), and a last yod or vav is
+  // an ending ("דברי" is not "דבר").
+  if (word.length <= 2) return word;
+  return word[0] + word.slice(1, -1).replace(/[וי]/g, '') + word[word.length - 1];
 }
 
 const skeletons = (text: string): string =>
@@ -50,22 +53,37 @@ const COMMON = new Set(
   ),
 );
 
-/** Pairs of neighbouring words in the verse that are worth looking for. */
-function tellingPairs(verse: string): string[] {
+/**
+ * Runs of the verse's words that are worth looking for: any two neighbouring
+ * words where one is not a common word, and any four in a row even if all are
+ * common ("וידבר ה אל משה לאמר" has no uncommon word, and is still a
+ * quotation when four of its words turn up together).
+ */
+function tellingRuns(verse: string): string[] {
   const words = bareHebrew(verse).split(' ').filter(Boolean);
-  const pairs: string[] = [];
+  const telling = (w: string) => w.length >= 3 && !COMMON.has(w);
+  const runs: string[] = [];
   for (let i = 0; i + 1 < words.length; i++) {
-    const [a, b] = [words[i], words[i + 1]];
-    const telling = (w: string) => w.length >= 3 && !COMMON.has(w);
-    if (telling(a) || telling(b)) pairs.push(`${skeleton(a)} ${skeleton(b)}`);
+    if (telling(words[i]) || telling(words[i + 1])) {
+      runs.push(`${skeleton(words[i])} ${skeleton(words[i + 1])}`);
+    }
   }
-  return pairs;
+  for (let i = 0; i + 4 <= words.length; i++) {
+    runs.push(
+      words
+        .slice(i, i + 4)
+        .map(skeleton)
+        .join(' '),
+    );
+  }
+  return runs;
 }
 
 /**
  * Where a source quotes the verse, as a fraction of the way through the source
  * (0 to 1), or null if it does not. Three ways to count as quoting it:
- *  - two neighbouring words of the verse appear together in the source;
+ *  - two neighbouring words of the verse appear together in the source (one
+ *    of them an uncommon word), or any four in a row;
  *  - one word of the verse of four letters or more appears inside quotation
  *    marks, which is how a single word is brought to be expounded ("בפרך");
  *  - the English translation gives the verse's reference, as Sefaria's
@@ -79,8 +97,8 @@ export function whereVerseIsQuoted(
   const plain = skeletons(source.he);
   if (plain) {
     const padded = ` ${plain} `;
-    for (const pair of tellingPairs(verseHe)) {
-      const at = padded.indexOf(` ${pair} `);
+    for (const run of tellingRuns(verseHe)) {
+      const at = padded.indexOf(` ${run} `);
       if (at >= 0) return at / padded.length;
     }
     const quoted = [...source.he.matchAll(/[״"“]([^״"”]{2,40})[״"”]/g)];
@@ -88,7 +106,8 @@ export function whereVerseIsQuoted(
       bareHebrew(verseHe)
         .split(' ')
         .filter((w) => w.length >= 4 && !COMMON.has(w))
-        .map(skeleton),
+        .map(skeleton)
+        .filter((w) => w.length >= 4),
     );
     for (const hit of quoted) {
       const words = bareHebrew(hit[1]).split(' ').filter(Boolean).map(skeleton);
@@ -97,12 +116,10 @@ export function whereVerseIsQuoted(
       }
     }
   }
-  const inEnglish = source.en.indexOf(ref);
-  // "Exodus 2:3" must not match inside "Exodus 2:30".
-  if (inEnglish >= 0 && !/\d/.test(source.en[inEnglish + ref.length] ?? '')) {
-    return inEnglish / Math.max(1, source.en.length);
-  }
-  return null;
+  // "Exodus 2:3" must not match inside "Exodus 2:30", wherever that comes.
+  const exact = new RegExp(`${ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`);
+  const inEnglish = exact.exec(source.en);
+  return inEnglish ? inEnglish.index / Math.max(1, source.en.length) : null;
 }
 
 /** At most `max` characters of a text around a point given as a fraction of
