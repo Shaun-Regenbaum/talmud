@@ -37,7 +37,11 @@ import { warmVerseWords } from './translate-detail.ts';
 // v11: dropped unused midrash-synthesis (40% of spend, no longer shown in UI)
 // and stopped counting transient AI pauses toward MAX_FAILURES so stuck
 // gaveUp lists clear cleanly. Already-cached entries cost nothing to skip.
-const CURSOR_KEY = 'tanach-warm-cursor:v12';
+// v13: the archaeology notes and the two "why this verse" notes were rewritten
+// under new cache keys (archaeology:v2, gemara-question:v3, midrash-question:v3).
+// This week's done-set lists them as finished, so the cron would have skipped
+// their replacements until the parsha changed.
+const CURSOR_KEY = 'tanach-warm-cursor:v13';
 const CORPUS_CURSOR_KEY = 'tanach-corpus-warm:v1';
 /** Which of this week's verses have every word prepared. */
 const WORDS_CURSOR_KEY = 'tanach-words-warm:v1';

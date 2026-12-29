@@ -69,7 +69,7 @@ import {
 } from '../lib/parsha.ts';
 import { type Parsha, parshaBySection, parshaRange } from '../lib/parshiyot.ts';
 import { misquotes } from '../lib/quoteCheck.ts';
-import { keepInVoice, type VoiceKept } from '../lib/voice.ts';
+import { dropInputTalk, keepInVoice, type VoiceKept } from '../lib/voice.ts';
 import {
   type BilingualVerse,
   bilingualVerses,
@@ -209,13 +209,18 @@ const KEY_TEMPLATES: Record<string, KeyTemplate> = {
     key: (a: TanachAddress) =>
       `synthesis:v1:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
   },
+  // v3: every v2 note for a verse other than the first of its chapter was
+  // written with the WRONG verse text (see verseTextResolver), so it often says
+  // "the sources do not cite this verse" about sources that do. The v2 prompt
+  // also told the model to report what its inputs lacked. None of it may be
+  // served again.
   'gemara-question': {
     key: (a: TanachAddress) =>
-      `gemara-question:v2:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
+      `gemara-question:v3:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
   },
   'midrash-question': {
     key: (a: TanachAddress) =>
-      `midrash-question:v2:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
+      `midrash-question:v3:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
   },
   // This legacy producer intentionally uses the shorter midrash-synth prefix.
   'midrash-synthesis': {
@@ -413,6 +418,43 @@ const archaeologyCatalogResolver: SourceResolver<TanachRunCtx> = async ({
   out.vars.archaeology_find_ids = JSON.stringify(finds.map((find) => find.id));
   recordSource(out, 'archaeology-catalog', catalogText);
 };
+
+/**
+ * Make a generated "why this verse" note safe to save and to serve: drop any
+ * sentence that describes the note's own inputs ("the supplied excerpt", "the
+ * saved verse card"; see NO_INPUT_TALK in src/lib/voice.ts). If that leaves one
+ * language with nothing, the note has nothing to say and both sides are blank,
+ * which the reader shows as no card at all.
+ */
+export function readerFacingExplanation(
+  parsed: unknown,
+  dropped?: VoiceKept['dropped'],
+): { en: string; he: string } {
+  const obj = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
+  const clean = (value: unknown): string => {
+    const kept = dropInputTalk(String(value ?? '').trim());
+    dropped?.push(...kept.dropped);
+    return kept.text;
+  };
+  const en = clean(obj.en);
+  const he = clean(obj.he);
+  return en && he ? { en, he } : { en: '', he: '' };
+}
+
+/**
+ * The "why this verse" note as it should be saved.
+ *
+ * An answer that ARRIVED in one language only is a broken generation. It is
+ * returned untouched, so the save check rejects it and the verse is asked for
+ * again. Cleaning it first would blank both sides and save it for good as
+ * "nothing to say". Everything else is cleaned by readerFacingExplanation.
+ */
+export function explanationToSave(parsed: unknown, dropped?: VoiceKept['dropped']): unknown {
+  const raw = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
+  const has = (value: unknown): boolean => typeof value === 'string' && !!value.trim();
+  if (has(raw.en) !== has(raw.he)) return parsed;
+  return readerFacingExplanation(parsed, dropped);
+}
 
 /** Words that appear in many finds' names and so identify none of them. */
 const COMMON_FIND_WORDS = new Set([
@@ -818,6 +860,24 @@ const sectionVersesResolver: SourceResolver<TanachRunCtx> = async ({
   recordSource(out, 'section-verses', out.vars.verses_text as string);
 };
 
+/**
+ * One verse out of a Sefaria text answer.
+ *
+ * Asked for "Exodus 2:25", Sefaria's texts API sends back the WHOLE chapter
+ * unless told `context=0`. This code used to take the first element of that
+ * answer, so every per-verse note was written with the reference of the verse
+ * the reader opened and the words of verse 1 of its chapter. So: ask for the
+ * verse alone, and if a whole chapter still arrives, take the verse by number.
+ */
+export function verseFromSefariaText(
+  value: string | string[] | undefined,
+  verse: number | string,
+): string {
+  const verses = asVerses(value);
+  const picked = verses.length > 1 ? verses[Number(verse) - 1] : verses[0];
+  return (picked ?? '').replace(/<[^>]+>/g, '').trim();
+}
+
 /** The focal verse's text (best-effort — optional context, '' on failure). */
 const verseTextResolver: SourceResolver<TanachRunCtx> = async ({
   out,
@@ -828,8 +888,8 @@ const verseTextResolver: SourceResolver<TanachRunCtx> = async ({
   const verse = verseOf(markInput);
   let verseText = '';
   try {
-    const t = await sefaria.getText(`${book} ${chapter}:${verse}`);
-    verseText = (asVerses(t.text)[0] || asVerses(t.he)[0] || '').replace(/<[^>]+>/g, '').trim();
+    const t = await sefaria.getText(`${book} ${chapter}:${verse}`, { context: 0 });
+    verseText = verseFromSefariaText(t.text, verse) || verseFromSefariaText(t.he, verse);
   } catch {
     /* verse text is optional context */
   }
@@ -1340,6 +1400,15 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
       issues.push(...quoteIssues(normalized, a.inputs.vars.quotable));
       return { parsed: normalized, issues };
     }
+    if (a.def.id === 'gemara-question' || a.def.id === 'midrash-question') {
+      const dropped: VoiceKept['dropped'] = [];
+      const parsed = explanationToSave(a.parsed, dropped);
+      const issues = dropped.map((d) => ({
+        severity: 'soft',
+        message: `Removed a sentence about the note's own inputs (${d.rules.join(', ')}): ${d.sentence}`,
+      }));
+      return { parsed, issues };
+    }
     if (a.def.id === 'parsha-dvar') return checkDvar(a.parsed, a.inputs.vars);
     if (a.def.id === 'haftarah-note') {
       const parsed = (a.parsed ?? {}) as Record<string, unknown>;
@@ -1461,12 +1530,15 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
     enrichmentPostParse: (_rc, a) => {
       if (a.def.id === 'gemara-question' || a.def.id === 'midrash-question') {
         const result = a.parsed as { en?: unknown; he?: unknown } | null;
+        // Both sides empty is a real answer: nothing the sources say bears on
+        // this verse, and the reader is shown no card. It is saved like any
+        // other, so the verse is not paid for again on every visit. One side
+        // without the other is a broken generation and is not saved.
         if (
           a.parse_error ||
           typeof result?.en !== 'string' ||
           typeof result?.he !== 'string' ||
-          !result.en.trim() ||
-          !result.he.trim()
+          !result.en.trim() !== !result.he.trim()
         ) {
           throw new Error(`${a.def.id}: incomplete explanation (not caching)`);
         }

@@ -13,16 +13,28 @@ import { IT } from '../src/client/i18n-it';
 import { RU } from '../src/client/i18n-ru';
 import { ARCHAEOLOGY_CATALOG } from '../src/lib/archaeology';
 import {
+  dropInputTalk,
   findDoubtInstructions,
   findDoubtTopics,
+  findInputTalk,
   findVoiceBreaches,
   keepInVoice,
+  NO_INPUT_TALK,
   splitSentences,
   TANACH_VOICE,
 } from '../src/lib/voice';
 import { ARCHAEOLOGY_SCHEMA, ARCHAEOLOGY_SYSTEM } from '../src/worker/producers/archaeology';
 import { TANACH_PRODUCERS } from '../src/worker/producers/defs';
-import { groundArchaeologyNote } from '../src/worker/run-ports';
+import {
+  SOURCE_QUESTION_USER,
+  sourceQuestionSystem,
+} from '../src/worker/producers/source-question';
+import {
+  explanationToSave,
+  groundArchaeologyNote,
+  readerFacingExplanation,
+  verseFromSefariaText,
+} from '../src/worker/run-ports';
 
 /** Real sentences that were live on tanach.dev on 2026-12-29. */
 const WAS_LIVE = [
@@ -113,11 +125,13 @@ describe('the tanach.dev voice check', () => {
   });
 });
 
-/** A prompt may quote the banned wording in two places only: the voice rule
- *  itself, and an example that is labelled WRONG. Everything else is checked. */
+/** A prompt may quote the banned wording in two places only: the voice rules
+ *  themselves, and an example that is labelled WRONG. Everything else is
+ *  checked. */
 function instructionsOf(systemPrompt: string): string {
   return systemPrompt
     .replace(TANACH_VOICE, '')
+    .replace(NO_INPUT_TALK, '')
     .split('\n')
     .reduce<{ lines: string[]; inWrong: boolean }>(
       (acc, line) => {
@@ -235,5 +249,134 @@ describe('what the reader is shown stays in voice', () => {
       ],
     });
     expect(dropped).toHaveLength(3);
+  });
+});
+
+/** Real sentences from "why this verse" notes live on 2026-12-29. */
+const INPUT_TALK_WAS_LIVE = [
+  'The supplied excerpt from Sotah 11b:1 does not cite Exodus 1:13 at all.',
+  'Because the bounded excerpt contains no reference to Exodus 2:25 and no saved verse card supplies a connection, the available text does not establish why that verse would be attached to this passage.',
+  'The available text therefore does not establish a connection between that midrash and the famine verse.',
+  'The focal verse Genesis 42:3 is not directly cited in the excerpt.',
+  'The Sefer HaYashar excerpt and the Megillah card do not establish a reading of this verse.',
+  'No saved Talmud verse-card notes were supplied for this verse.',
+  'המקורות שסופקו אינם מצטטים את הפסוק.',
+  'הטקסט הזמין אינו מבסס קשר בין המדרש לפסוק.',
+  'כרטיס הפסוק השמור אינו מוסיף על כך.',
+  'אך הקטע המצורף אינו מראה זאת.',
+];
+
+const SOURCE_NOTE_IN_VOICE = [
+  'In Sotah 11a the Gemara asks why the verse says "the more they were oppressed, the more they increased" in the future tense, for something that had already happened.',
+  'Reish Lakish answers that the Holy Spirit is announcing it: the verse is a promise, not only a report.',
+  'Rabbi Elazar does not accept this reading and takes the word as "with a soft mouth".',
+  'בסוטה יא ע״א שואלת הגמרא מדוע נאמר "כן ירבה וכן יפרוץ" בלשון עתיד.',
+  'הגמרא אינה מקבלת את הפירוש הזה ומציעה קריאה אחרת.',
+  // Ordinary uses of words the rule watches.
+  'The land is bounded by the sea on the west, and the Midrash reads the border as a promise.',
+  'Rashi brings an excerpt from the Sifrei that reads the verse as a command.',
+  // "מסופק" here is "in doubt", the way the commentators use it.
+  'רד״ק כותב שהיה מסופק אם ימלוך שלמה, ולכן נשבע לו.',
+];
+
+describe('notes never describe their own inputs', () => {
+  it('flags the sentences that were live', () => {
+    for (const sentence of INPUT_TALK_WAS_LIVE) {
+      expect(findInputTalk(sentence), sentence).not.toEqual([]);
+    }
+  });
+
+  it('leaves real explanations alone, including a source that rejects a reading', () => {
+    for (const sentence of SOURCE_NOTE_IN_VOICE) {
+      expect(findInputTalk(sentence), sentence).toEqual([]);
+    }
+  });
+
+  it('removes only the sentence about the inputs', () => {
+    const kept = dropInputTalk(
+      'In Sotah 11a Reish Lakish reads the verse as a promise. ' +
+        'The other supplied excerpts do not address this verse.',
+    );
+    expect(kept.text).toBe('In Sotah 11a Reish Lakish reads the verse as a promise.');
+    expect(kept.dropped).toHaveLength(1);
+  });
+
+  it('a note left with one language has nothing to say and shows no card', () => {
+    expect(
+      readerFacingExplanation({
+        en: 'The supplied excerpt does not cite this verse.',
+        he: 'בסוטה יא ע״א הגמרא דורשת את הפסוק.',
+      }),
+    ).toEqual({ en: '', he: '' });
+    expect(
+      readerFacingExplanation({ en: 'Reish Lakish reads it as a promise.', he: 'ריש לקיש דורש.' }),
+    ).toEqual({
+      en: 'Reish Lakish reads it as a promise.',
+      he: 'ריש לקיש דורש.',
+    });
+    expect(readerFacingExplanation(null)).toEqual({ en: '', he: '' });
+  });
+
+  it('an answer that arrives in one language is not saved as "nothing to say"', () => {
+    // A broken generation. It is handed on untouched, so the save check
+    // rejects it and the verse is asked for again.
+    const broken = { en: 'Reish Lakish reads it as a promise.', he: '' };
+    expect(explanationToSave(broken)).toBe(broken);
+    // An answer with both sides is cleaned as usual.
+    expect(
+      explanationToSave({
+        en: 'Reish Lakish reads it as a promise. The supplied excerpt ends there.',
+        he: 'ריש לקיש דורש.',
+      }),
+    ).toEqual({ en: 'Reish Lakish reads it as a promise.', he: 'ריש לקיש דורש.' });
+    // Empty on both sides is a real answer and stays empty.
+    expect(explanationToSave({ en: '', he: '' })).toEqual({ en: '', he: '' });
+  });
+
+  it('the "why this verse" prompts carry the rule and no longer ask for what is missing', () => {
+    for (const kind of ['Talmud', 'Midrash'] as const) {
+      const system = sourceQuestionSystem(kind);
+      expect(system).toContain(NO_INPUT_TALK);
+      expect(findDoubtInstructions(instructionsOf(system)), kind).toEqual([]);
+      expect(findInputTalk(instructionsOf(system)), kind).toEqual([]);
+    }
+    // The model repeats the labels it is shown, so the request has none of
+    // the words either.
+    expect(findInputTalk(SOURCE_QUESTION_USER)).toEqual([]);
+  });
+
+  it('would have caught the instruction that caused this', () => {
+    const secondVersion =
+      'Distinguish an explicit question from an inferred concern. If the excerpt does not show why the verse is cited, say that the available text does not establish the connection.';
+    expect(findDoubtInstructions(secondVersion).map((b) => b.rule)).toContain(
+      'asks-to-report-absence',
+    );
+    expect(findInputTalk(secondVersion)).not.toEqual([]);
+  });
+});
+
+describe('the verse a per-verse note is written about', () => {
+  // Sefaria answers "Exodus 2:25" with the whole chapter unless asked for
+  // context=0. Taking its first element gave every note verse 1's words.
+  const chapter = ['A certain member of the house of Levi went…', 'The woman conceived…'];
+  chapter[24] = 'God looked upon the Israelites, and God took notice of them.';
+
+  it('takes the verse by number when a whole chapter comes back', () => {
+    expect(verseFromSefariaText(chapter, 25)).toBe(
+      'God looked upon the Israelites, and God took notice of them.',
+    );
+    expect(verseFromSefariaText(chapter, '1')).toBe('A certain member of the house of Levi went…');
+  });
+
+  it('takes a lone verse as it is, and strips markup', () => {
+    expect(verseFromSefariaText('God <b>looked</b> upon the Israelites.', 25)).toBe(
+      'God looked upon the Israelites.',
+    );
+    expect(verseFromSefariaText(['Only this verse.'], 25)).toBe('Only this verse.');
+  });
+
+  it('is empty, not wrong, when the verse is not there', () => {
+    expect(verseFromSefariaText(['one', 'two'], 9)).toBe('');
+    expect(verseFromSefariaText(undefined, 3)).toBe('');
   });
 });

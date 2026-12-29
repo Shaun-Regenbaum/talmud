@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title:
+      'Tanach "why this verse" notes now explain the right verse, and only say what the sources say',
+    body: 'On tanach.dev, the note that explains why the Gemara or a Midrash brings a verse was often written about the wrong verse: it was handed the first verse of the chapter instead of the one you opened. Many notes then said things like "the supplied sources do not cite this verse". That is fixed. The notes are rewritten to say what each source does with the verse, by name, and nothing about what is missing. Where the sources say nothing about a verse, no explanation box is shown.',
+  },
+  {
+    date: '2026-12-29',
     title: 'A Dvar Torah button, the haftarah, and a translation beside every verse on Tanach',
     body: 'On tanach.dev, every parsha now has a Dvar Torah button with three choices: one on the plain meaning, one Chassidic, and a modern essay by Rabbi Jonathan Sacks. The first two come from a real teaching you can open and read, with a one-minute version and a full one. The Parsha drawer shows the haftarah and why it goes with the parsha. The translation now sits beside the Hebrew in your language, and one tap hides it. Tapping a word offers the commentary, Talmud and Midrash on its verse, which phones had no clear way to reach, and most words in the weekly parsha now open right away.',
   },

@@ -58,7 +58,23 @@ describe('matching saved Talmud verse context', () => {
     );
     expect(requests).toEqual([saved.source]);
     expect(result[0].daf).toBe('Berakhot 2a');
-    expect(result[0].cards[0].ref).toBe('Genesis 1:5');
+    expect(result[0].notes[0].ref).toBe('Genesis 1:5');
+  });
+  it('leaves out a daf with nothing on this verse, and never says so', async () => {
+    // The model used to be told "no saved context for this verse" and passed
+    // that on to the reader. What is not there is not mentioned.
+    const text = await readTalmudVerseContext(
+      {
+        fetch: async (input) =>
+          String(input).includes('Shabbat')
+            ? new Response(null, { status: 404 })
+            : Response.json(saved.data),
+      },
+      'Genesis 49:10',
+      ['Berakhot 2a:1', 'Shabbat 31a:2'],
+    );
+    expect(JSON.parse(text)).toEqual([]);
+    expect(text).not.toMatch(/no saved|context|card/i);
   });
   it('rejects a failed or invalid link lookup instead of calling it empty', async () => {
     await expect(

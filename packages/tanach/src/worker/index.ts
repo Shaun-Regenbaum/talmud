@@ -61,6 +61,7 @@ import type { TanachEnv, TanachRunCtx } from './run-ports.ts';
 import {
   groundArchaeologyNote,
   haftarahInput,
+  readerFacingExplanation,
   runCheckedEnrichment,
   runDvar,
   runTanachEnrichment,
@@ -1309,22 +1310,17 @@ app.get('/api/source-question/:kind/:book/:chapter/:verse', async (c) => {
       { id: verse, verse },
       lang,
     );
-    const parsed = artifact.parsed as { en?: string; he?: string } | null;
     if (
       artifact.parse_error ||
-      typeof parsed?.en !== 'string' ||
-      typeof parsed?.he !== 'string' ||
-      !parsed.en.trim() ||
-      !parsed.he.trim()
+      typeof (artifact.parsed as { en?: unknown } | null)?.en !== 'string' ||
+      typeof (artifact.parsed as { he?: unknown } | null)?.he !== 'string'
     )
       return c.json({ error: 'Source explanation unavailable' }, 502);
-    return c.json({
-      book,
-      chapter: Number(chapter),
-      verse: Number(verse),
-      en: parsed.en,
-      he: parsed.he,
-    });
+    // Cleaned again on the way out, so a saved note can never show a sentence
+    // about its own inputs. Blank on both sides means the sources say nothing
+    // about this verse: the reader shows no explanation card.
+    const { en, he } = readerFacingExplanation(artifact.parsed);
+    return c.json({ book, chapter: Number(chapter), verse: Number(verse), en, he });
   } catch (error) {
     return runErrorResponse(c, error);
   }

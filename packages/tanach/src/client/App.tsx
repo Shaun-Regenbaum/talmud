@@ -1529,6 +1529,13 @@ export function App(props: AppProps = {}): JSX.Element {
       };
     },
   );
+  /** The sources say nothing about this verse. Show no explanation card at
+   *  all, rather than a card about what is missing. */
+  const nothingToExplain = (): boolean => {
+    if (sourceQuestion.loading || sourceQuestion.error) return false;
+    const note = sourceQuestion();
+    return !!note && !note.preview && !note.missing && !note.en.trim() && !note.he.trim();
+  };
   createEffect(chapterKey, () => {
     setSource(null);
   });
@@ -2978,51 +2985,56 @@ export function App(props: AppProps = {}): JSX.Element {
             </Show>
 
             <Show when={s().kind === 'gemara' || s().kind === 'midrash'}>
-              <SourceCard
-                title={t(s().kind === 'gemara' ? 'gemaraQuestion' : 'midrashQuestion', loc().lang)}
-              >
-                <Show when={sourceQuestion.loading}>
-                  <StatusMessage>{t('loadingExplanation', loc().lang)}</StatusMessage>
-                </Show>
-                <Show when={!sourceQuestion.loading && sourceQuestion.error}>
-                  <StatusMessage
-                    tone="error"
-                    onRetry={() => void retrySourceQuestion()}
-                    retryLabel={t('retry', loc().lang)}
-                  >
-                    {t('explanationUnavailable', loc().lang)}
-                  </StatusMessage>
-                </Show>
-                <Show when={!sourceQuestion.loading && !sourceQuestion.error && sourceQuestion()}>
-                  {(note) => (
-                    <Show
-                      when={!note().preview}
-                      fallback={
-                        <StatusMessage>{t('previewExplanation', loc().lang)}</StatusMessage>
-                      }
+              <Show when={!nothingToExplain()}>
+                <SourceCard
+                  title={t(
+                    s().kind === 'gemara' ? 'gemaraQuestion' : 'midrashQuestion',
+                    loc().lang,
+                  )}
+                >
+                  <Show when={sourceQuestion.loading}>
+                    <StatusMessage>{t('loadingExplanation', loc().lang)}</StatusMessage>
+                  </Show>
+                  <Show when={!sourceQuestion.loading && sourceQuestion.error}>
+                    <StatusMessage
+                      tone="error"
+                      onRetry={() => void retrySourceQuestion()}
+                      retryLabel={t('retry', loc().lang)}
                     >
+                      {t('explanationUnavailable', loc().lang)}
+                    </StatusMessage>
+                  </Show>
+                  <Show when={!sourceQuestion.loading && !sourceQuestion.error && sourceQuestion()}>
+                    {(note) => (
                       <Show
-                        when={!note().missing}
+                        when={!note().preview}
                         fallback={
-                          <StatusMessage>{t('noExplanationSources', loc().lang)}</StatusMessage>
+                          <StatusMessage>{t('previewExplanation', loc().lang)}</StatusMessage>
                         }
                       >
-                        <For
-                          each={(loc().lang === 'he' ? note().he : note().en)
-                            .split(/\n\s*\n/)
-                            .filter(Boolean)}
+                        <Show
+                          when={!note().missing}
+                          fallback={
+                            <StatusMessage>{t('noExplanationSources', loc().lang)}</StatusMessage>
+                          }
                         >
-                          {(paragraph) => (
-                            <p class="comm-synth-text" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                              <BidiText text={proseText(paragraph, loc().lang)} />
-                            </p>
-                          )}
-                        </For>
+                          <For
+                            each={(loc().lang === 'he' ? note().he : note().en)
+                              .split(/\n\s*\n/)
+                              .filter(Boolean)}
+                          >
+                            {(paragraph) => (
+                              <p class="comm-synth-text" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+                                <BidiText text={proseText(paragraph, loc().lang)} />
+                              </p>
+                            )}
+                          </For>
+                        </Show>
                       </Show>
-                    </Show>
-                  )}
-                </Show>
-              </SourceCard>
+                    )}
+                  </Show>
+                </SourceCard>
+              </Show>
               <SectionHeading title={t('sourcePassages', loc().lang)} />
             </Show>
             <Show when={s().kind === 'gemara'}>

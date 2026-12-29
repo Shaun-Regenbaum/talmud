@@ -516,7 +516,8 @@ export const TANACH_PRODUCERS: Record<TanachProducerId, Producer> = {
     cardinality: 'per-input',
     scope: 'local',
     key_shape: 'enrich',
-    cacheVersion: '2',
+    cacheVersion: '3',
+    passes: ['reader-facing'],
     source: 'code',
   },
   'midrash-question': {
@@ -544,7 +545,8 @@ export const TANACH_PRODUCERS: Record<TanachProducerId, Producer> = {
     cardinality: 'per-input',
     scope: 'local',
     key_shape: 'enrich',
-    cacheVersion: '2',
+    cacheVersion: '3',
+    passes: ['reader-facing'],
     source: 'code',
   },
   translate: {

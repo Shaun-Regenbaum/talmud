@@ -132,16 +132,14 @@ export async function readTalmudVerseContext(
       );
       url.searchParams.set('lang', 'en');
       const response = await service.fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (response.status === 404) return { daf, status: 'no saved context', cards: [] };
+      if (response.status === 404) return { daf, notes: [] };
       if (!response.ok) throw new Error(`Talmud context request failed (${response.status})`);
-      const cards = matchingCards(await response.json(), focal);
-      return {
-        daf,
-        url: url.toString(),
-        status: cards.length ? 'saved context' : 'no saved context for this verse',
-        cards,
-      };
+      return { daf, notes: matchingCards(await response.json(), focal) };
     }),
   );
-  return JSON.stringify(rows);
+  // Only the dafs that have something. A row saying "no saved context for this
+  // verse" taught the model to tell the reader exactly that ("no saved verse
+  // card supplies a connection"). What is not there is simply left out, and
+  // the words the model sees are plain: a daf and its notes.
+  return JSON.stringify(rows.filter((row) => row.notes.length > 0));
 }

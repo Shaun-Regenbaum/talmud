@@ -55,12 +55,35 @@ All of it is in `packages/tanach/src/lib/voice.ts`.
 
 The filter is a backstop, not the fix. On 29 December the new prompt was run on all 103 chapters three times. The model wrote no doubting sentences and the filter removed one sentence in about 4,400. The prompt does the work.
 
+## The same mistake in another form: notes that describe their inputs
+
+The same day, a scan of the other saved notes found a second case. The notes that explain why the Gemara or a Midrash brings a verse had this in their prompt:
+
+> If the excerpt does not show why the verse is cited, say that the available text does not establish the connection.
+
+Three notes in four then told the reader about "the supplied excerpt", "the saved verse card" or "the focal verse". A reader has never seen a prompt, so those words mean nothing to them. From Exodus 2:25:
+
+> Because the bounded excerpt contains no reference to Exodus 2:25 and no saved verse card supplies a connection, the available text does not establish why that verse would be attached to this passage.
+
+It was also false. A bug gave every per-verse note the first verse of its chapter in place of the verse the reader opened (Sefaria answers a request for one verse with the whole chapter unless asked for `context=0`, and the code took the first line). The model was comparing the sources with the wrong verse.
+
+The rule for any note built from sources:
+
+- Say what the sources do say. Leave out a source that turns out not to discuss the verse, and say nothing about it.
+- Never mention how the material arrived: no "supplied", "provided", "available text", "excerpt", "focal verse", "verse card", "saved notes". Name the source: "Sotah 11a".
+- If nothing bears on the verse, return an empty note. The reader then sees no card, which is better than a card about what is missing.
+- Watch the labels in the request too. The model repeats the words it is shown. The old request said "bounded excerpts" and "verse cards", and told the model which dafs had "no saved context".
+
+`NO_INPUT_TALK`, `findInputTalk` and `dropInputTalk` in `voice.ts` are the prompt text, the check and the filter for this. The test also fails any prompt that tells the model to "say that" something "does not" or "cannot".
+
 ## When you add a producer or a catalog entry
 
 - Writing about a place, a find, a date or the world around the text? Put `TANACH_VOICE` in the system prompt.
 - Do not add an output field whose job is to hold caveats, limits or open questions. A field asks to be filled.
 - Describe a find by what it is and what it shows. If its identification is disputed among archaeologists, give the excavator's identification and name the excavator.
 - Run the prompt on real chapters and read the output before you ship. The archaeology notes cost under two cents for the whole set, so run all of them.
+- Writing a note from sources (commentaries, Gemara, Midrash)? Put `NO_INPUT_TALK` in the system prompt, and let an empty answer mean "show nothing".
+- Check what the model was actually given, not only what it wrote. Saved notes keep their prompt under `resolved.user_prompt`. That is how the wrong-verse bug was found.
 - If the test flags a sentence that is fine, fix the rule in `voice.ts` and add the sentence to the `IN_VOICE` list in the test. Do not delete the check.
 
 ## Not decided yet
