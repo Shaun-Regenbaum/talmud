@@ -22,6 +22,7 @@ import {
   NO_INPUT_TALK,
   splitSentences,
   TANACH_VOICE,
+  writeTheName,
 } from '../src/lib/voice';
 import { ARCHAEOLOGY_SCHEMA, ARCHAEOLOGY_SYSTEM } from '../src/worker/producers/archaeology';
 import { TANACH_PRODUCERS } from '../src/worker/producers/defs';
@@ -35,6 +36,7 @@ import {
   readerFacingExplanation,
   verseFromSefariaText,
 } from '../src/worker/run-ports';
+import { isPrimarySource, primaryPassages } from '../src/worker/sefaria-sources';
 
 /** Real sentences that were live on tanach.dev on 2026-12-29. */
 const WAS_LIVE = [
@@ -378,5 +380,114 @@ describe('the verse a per-verse note is written about', () => {
   it('is empty, not wrong, when the verse is not there', () => {
     expect(verseFromSefariaText(['one', 'two'], 9)).toBe('');
     expect(verseFromSefariaText(undefined, 3)).toBe('');
+  });
+});
+
+describe('the Name, and scrolls beside the text we read', () => {
+  it('no catalog entry spells out the four-letter Name in English', () => {
+    for (const find of ARCHAEOLOGY_CATALOG) {
+      const english = [find.nameEn, find.factEn, find.quote?.en ?? '', find.quote?.sourceEn ?? ''];
+      for (const text of english) {
+        expect(text, `${find.id}: ${text}`).not.toMatch(/\b(?:YHWH|YHVH|Yahweh|Jehovah)\b/);
+      }
+    }
+  });
+
+  it('writes "the LORD" where a note spells the Name out', () => {
+    expect(writeTheName('Letter 18 mentions "the House of YHWH".')).toBe(
+      'Letter 18 mentions "the House of the LORD".',
+    );
+    expect(writeTheName('YHWH is named on the stele. The vessels of Yahweh were taken.')).toBe(
+      'The LORD is named on the stele. The vessels of the LORD were taken.',
+    );
+    expect(writeTheName('It blesses by the YHWH of Samaria.')).toBe(
+      'It blesses by the LORD of Samaria.',
+    );
+    expect(writeTheName('Hezekiah son of Ahaz, king of Judah.')).toBe(
+      'Hezekiah son of Ahaz, king of Judah.',
+    );
+    expect(writeTheName("YHWH's house stood there. It was YHWH's house.")).toBe(
+      "The LORD's house stood there. It was the LORD's house.",
+    );
+    expect(writeTheName('The YHWH of Teman is named too.')).toBe('The LORD of Teman is named too.');
+    expect(writeTheName('בית יהוה הא ישב')).toBe('בית יהוה הא ישב');
+  });
+
+  it('a note never shows the Name spelled out', () => {
+    const note = groundArchaeologyNote(
+      {
+        summaryEn: 'The fortress at Arad guarded the southern border.',
+        summaryHe: '',
+        connections: [
+          {
+            findId: 'arad-sanctuary',
+            en: 'A letter found there names "the House of YHWH".',
+            he: '',
+          },
+        ],
+      },
+      ['arad-sanctuary'],
+    );
+    expect(note.connections[0].en).toBe('A letter found there names "the House of the LORD".');
+  });
+
+  it('flags a scroll set against the text we read, and not a scroll shown for its age', () => {
+    const against = [
+      'The scroll preserves a handful of illuminating ancient variants.',
+      'In Psalm 145 it supplies the famous missing "nun" verse.',
+      'It preserves ancient textual readings at verses 8 and 43 that match the Septuagint.',
+      'The scroll shows early scribal expansions also found in the Samaritan Pentateuch.',
+      'Here the scroll has a longer reading than the Masoretic text.',
+      'המגילה משמרת כמה חילופי נוסח מאירים.',
+      'בתהלים קמ״ה היא משמרת את פסוק ה"נון" החסר.',
+    ];
+    for (const sentence of against) {
+      expect(findVoiceBreaches(sentence), sentence).not.toEqual([]);
+    }
+    const fine = [
+      'The scroll was copied about a thousand years before the oldest complete codices we have, and its text matches the Isaiah we read today very closely.',
+      'The En-Gedi scroll is letter for letter the text of Leviticus in a Torah scroll today.',
+      'The Name of God is written each time in the ancient Hebrew script.',
+      'The Mari archives are an earlier text from the same world.',
+      'The inscription names the king Ikausu, a variant of the name Achish in I Samuel.',
+      'The missing words of the seal are restored from a second copy.',
+      'A longer version of the town list survives at Karnak.',
+      'מגילת ישעיהו קרובה מאוד לספר ישעיהו כפי שאנו קוראים אותו היום.',
+    ];
+    for (const sentence of fine) {
+      expect(findVoiceBreaches(sentence), sentence).toEqual([]);
+    }
+  });
+});
+
+describe('the "In the Talmud" tab lists sources, not books about them', () => {
+  it('drops a modern introduction that Sefaria files under Talmud', () => {
+    expect(
+      isPrimarySource(
+        'Introductions to Tanaitic Literature, Introduction to Halakhic Midrashim, Mekhilta of Rabbi Ishmael 334',
+      ),
+    ).toBe(false);
+    expect(isPrimarySource('Introduction to the Babylonian Talmud 12')).toBe(false);
+  });
+
+  it('keeps the Bavli, the Yerushalmi and the minor tractates', () => {
+    for (const ref of [
+      'Sotah 11a:20',
+      'Jerusalem Talmud Taanit 1:1:14',
+      'Avot DeRabbi Natan 37:13',
+      'Tractate Soferim 12:9',
+      'Bereshit Rabbah 91:6',
+    ]) {
+      expect(isPrimarySource(ref), ref).toBe(true);
+    }
+  });
+
+  it('cleans a saved list', () => {
+    expect(
+      primaryPassages([
+        { ref: 'Introductions to Tanaitic Literature, Introduction to Halakhic Midrashim 334' },
+        { ref: 'Sotah 11a:20' },
+      ]),
+    ).toEqual([{ ref: 'Sotah 11a:20' }]);
   });
 });

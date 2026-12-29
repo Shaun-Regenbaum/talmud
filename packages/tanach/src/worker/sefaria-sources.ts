@@ -247,6 +247,24 @@ export interface SourcePassage {
 /** Distinct citing passages of one Sefaria category for a verse (Talmud /
  *  Midrash), capped, each with a fetched text snippet. `bavliFirst` floats the
  *  Bavli ahead of Yerushalmi / minor tractates. */
+/**
+ * Is this reference to a work of Torah itself, not to a modern book about one?
+ *
+ * Sefaria files some modern scholarly introductions under the same category as
+ * the texts they introduce. "Introductions to Tanaitic Literature" (an academic
+ * study of how the midrashim were composed) arrived in the reader's "In the
+ * Talmud" tab as if it were a page of Gemara. The tab shows sources.
+ */
+export function isPrimarySource(ref: string): boolean {
+  return !/^Introductions? to\b/i.test(ref.trim());
+}
+
+/** A saved list of sources with any modern introductions taken out. Saved lists
+ *  from before isPrimarySource still hold them. */
+export function primaryPassages<T extends { ref: string }>(passages: T[]): T[] {
+  return passages.filter((p) => isPrimarySource(p.ref));
+}
+
 export async function fetchPassages(
   ref: string,
   category: string,
@@ -261,7 +279,7 @@ export async function fetchPassages(
   for (const l of Array.isArray(links) ? links : []) {
     if (l.category !== category) continue;
     const sref = l.sourceRef || l.ref;
-    if (!sref || seen.has(sref)) continue;
+    if (!sref || seen.has(sref) || !isPrimarySource(sref)) continue;
     seen.add(sref);
     picked.push({ ref: sref, title: l.index_title ?? '' });
   }

@@ -1285,12 +1285,12 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Dhiban, Jordan · Louvre, Paris',
     whereHe: 'דיבון, ירדן · מוזיאון הלובר בפריז',
     factEn:
-      'Basalt victory stele of King Mesha of Moab telling his side of Moab’s revolt against Israel’s Omride dynasty—naming Omri, Israel, the tribe of Gad, and the vessels of YHWH (compare II Kings 3).',
+      'Basalt victory stele of King Mesha of Moab telling his side of Moab’s revolt against Israel’s Omride dynasty—naming Omri, Israel, the tribe of Gad, and the vessels of the LORD (compare II Kings 3).',
     factHe:
       'מצבת ניצחון מבזלת של מישע מלך מואב המספרת את גרסתו למרד בבית עמרי — ומזכירה במפורש את עמרי, ישראל, איש גד וכלי ה׳ (השוו למלכים ב׳ ג׳).',
     quote: {
       original: 'עמרי מלך ישראל ויענו את מאב ימן רבן',
-      en: 'Omri was king of Israel, and he oppressed Moab for many days… And I took from there the vessels of YHWH and dragged them before Chemosh.',
+      en: 'Omri was king of Israel, and he oppressed Moab for many days… And I took from there the vessels of the LORD and dragged them before Chemosh.',
       he: 'עמרי מלך ישראל ויענו את מואב ימים רבים… ואקח משם את כלי ה׳ ואסחבם לפני כמוש.',
       sourceEn: 'Mesha Stele, lines 4–5 & 17–18 (c. 840 BCE)',
       sourceHe: 'מצבת מישע, שורות 4–5 ו־17–18',
@@ -1442,7 +1442,7 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Northeastern Sinai · Israel Museum',
     whereHe: 'צפון־מזרח סיני · מוזיאון ישראל',
     factEn:
-      'Remote caravan waystation with ink-on-plaster blessings and pottery jars written in northern Israelite Hebrew that invoke "YHWH of Samaria and his Asherah"—vividly illustrating the popular syncretism that Elijah, Hosea, and Kings condemn.',
+      'Remote caravan waystation with ink-on-plaster blessings and pottery jars written in northern Israelite Hebrew that invoke "the LORD of Samaria and his Asherah"—vividly illustrating the popular syncretism that Elijah, Hosea, and Kings condemn.',
     factHe:
       'תחנת דרכים מדברית ובה כתובות עבריות מהמאה ה־8 לפנה״ס המברכות בשם "ה׳ שומרון ואשרתו" — הצצה נדירה לפולחן העממי המעורב שנגדו נלחמו הנביאים.',
     chapters: [
@@ -1530,19 +1530,19 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     sortYear: -750,
     lat: 31.281,
     lng: 35.125,
-    nameEn: 'Tel Arad Fortress Temple & Ostraca ("House of YHWH")',
+    nameEn: 'Tel Arad Fortress Temple & Ostraca ("House of the LORD")',
     nameHe: 'מקדש תל ערד וחרסי ערד ("בית ה׳")',
     dateEn: '10th–6th c. BCE',
     dateHe: 'המאות ה־10–6 לפנה״ס',
     whereEn: 'Tel Arad, Negev · Israel Museum',
     whereHe: 'תל ערד, הנגב · מוזיאון ישראל',
     factEn:
-      'Judean border citadel containing the only excavated Israelite temple (complete with courtyard altar and Holy of Holies) deliberately buried in the late 8th century BCE—plus over 100 Hebrew military ostraca, including Letter 18’s explicit mention of "the House of YHWH".',
+      'Judean border citadel containing an Israelite temple (complete with courtyard altar and Holy of Holies) that was deliberately buried in the late 8th century BCE—plus over 100 Hebrew military ostraca, including Letter 18’s explicit mention of "the House of the LORD".',
     factHe:
-      'מצודת גבול יהודאית ובה המקדש הישראלי היחיד שנחשף בחפירות, שנגנז במכוון בסוף המאה ה־8 לפנה״ס (ימי חזקיהו) — ולצדו למעלה מ־100 חרסים צבאיים, בהם מכתב 18 המזכיר במפורש את "בית ה׳".',
+      'מצודת גבול יהודאית ובה מקדש ישראלי, שנגנז במכוון בסוף המאה ה־8 לפנה״ס (ימי חזקיהו) — ולצדו למעלה מ־100 חרסים צבאיים, בהם מכתב 18 המזכיר במפורש את "בית ה׳".',
     quote: {
       original: 'בית יהוה הא ישב',
-      en: 'As for the matter about which you commanded me, all is well: he is staying in the House of YHWH.',
+      en: 'As for the matter about which you commanded me, all is well: he is staying in the House of the LORD.',
       he: 'ולעניין אשר ציוויתני — שלום; בבית ה׳ הוא יושב.',
       sourceEn: 'Arad Ostracon 18 (c. 600 BCE)',
       sourceHe: 'חרס ערד 18 (בערך 600 לפנה״ס)',
@@ -2186,7 +2186,7 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
       'שני קמעות כסף זעירים ממערת קבורה בירושלים ועליהם חרוטה בכתב עברי קדום ברכת כהנים מבמדבר ו׳:כ״ד–כ״ו — הטקסט המקראי הקדום ביותר שנתגלה אי־פעם.',
     quote: {
       original: 'יברך יהוה וישמרך · יאר יהוה פניו אליך וישם לך שלום',
-      en: 'May YHWH bless you and keep you; may YHWH make his face shine upon you and give you peace.',
+      en: 'May the LORD bless you and keep you; may the LORD make His face shine upon you and give you peace.',
       he: 'יברכך ה׳ וישמרך, יאר ה׳ פניו אליך וישם לך שלום.',
       sourceEn: 'Ketef Hinnom Amulet II (c. 600 BCE; Numbers 6:24–26)',
       sourceHe: 'לוחית הכסף מכתף הינום II (במדבר ו׳:כ״ד–כ״ו)',
@@ -2770,16 +2770,15 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Qumran Cave 1 · Shrine of the Book, Israel Museum',
     whereHe: 'מערה 1 בקומראן · היכל הספר, מוזיאון ישראל',
     factEn:
-      'A 7.3-meter parchment scroll preserving all 66 chapters of Isaiah a full millennium earlier than the medieval Masoretic codices—matching the received text closely while preserving a handful of illuminating ancient variants (such as "light" in Isaiah 53:11).',
+      'A 7.3-meter parchment scroll with all 66 chapters of Isaiah, copied about a thousand years before the oldest complete codices we have. Its text matches the book of Isaiah as we read it today very closely, chapter after chapter.',
     factHe:
-      'מגילת קלף באורך 7.3 מטרים המשמרת את כל 66 פרקי ישעיהו אלף שנה לפני כתבי היד המסורתיים מימי הביניים — בקרבה מדהימה לנוסח המקובל לצד כמה חילופי נוסח מאירים (כגון המילה "אור" בישעיהו נ״ג:י״א).',
+      'מגילת קלף באורך 7.3 מטרים ובה כל 66 פרקי ישעיהו, שהועתקה כאלף שנה לפני כתבי היד השלמים הקדומים ביותר שבידינו. נוסחה קרוב מאוד לספר ישעיהו כפי שאנו קוראים אותו היום, פרק אחר פרק.',
     chapters: [
       {
         book: 'Isaiah',
         chapters: [1, 6, 40, 53],
         verses: {
           '40': [3, 6, 8],
-          '53': [11],
         },
       },
     ],
@@ -2800,9 +2799,9 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Qumran Cave 4 · Israel Antiquities Authority',
     whereHe: 'מערה 4 בקומראן · רשות העתיקות',
     factEn:
-      'Large parchment scroll written entirely in ancient Paleo-Hebrew script preserving Exodus 6–37, showing both the endurance of First Temple script for Torah scrolls and early scribal expansions also found in the Samaritan Pentateuch.',
+      'Large parchment scroll of Exodus 6–37 written entirely in the ancient Hebrew script of First Temple times. It shows that the old script was still used for Torah scrolls centuries after the square script had become the usual one.',
     factHe:
-      'מגילת קלף גדולה הכתובה כולה בכתב עברי קדום (דעץ) ומשמרת חלקים נרחבים מספר שמות — עדות לשימוש הנמשך בכתב הקדום לצד מסורות עריכה קדומות.',
+      'מגילת קלף גדולה של ספר שמות (פרקים ו׳–ל״ז) הכתובה כולה בכתב העברי הקדום (דעץ) של ימי בית ראשון. היא מראה שהכתב הקדום עוד שימש לכתיבת ספרי תורה מאות שנים אחרי שהכתב המרובע נעשה הרגיל.',
     chapters: [
       {
         book: 'Exodus',
@@ -2829,15 +2828,15 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Qumran Cave 4 · Israel Antiquities Authority',
     whereHe: 'מערה 4 בקומראן · רשות העתיקות',
     factEn:
-      'Small liturgical Dead Sea Scroll containing only Deuteronomy 32 (Ha’azinu) laid out in poetic stichs, preserving ancient textual readings at verses 8 and 43 that match the Septuagint alongside the Masoretic tradition.',
+      'Small Dead Sea Scroll that most likely held the song of Ha’azinu by itself, for reciting. The end of the song survives (Deuteronomy 32:37–43), written out in short poetic lines.',
     factHe:
-      'מגילה קטנה ממערה 4 המכילה את שירת האזינו (דברים ל״ב) בלבד בעימוד שירי, ומשמרת חילופי נוסח עתיקים בפסוקים ח׳ ומ״ג הקרובים לתרגום השבעים.',
+      'מגילה קטנה ממערה 4 שהכילה כנראה את שירת האזינו בפני עצמה, לשם אמירתה. שרד בה סוף השירה (דברים ל״ב:ל״ז–מ״ג), כתוב שורות קצרות כדרך שירה.',
     chapters: [
       {
         book: 'Deuteronomy',
         chapters: [32],
         verses: {
-          '32': [8, 43],
+          '32': [37, 38, 39, 40, 41, 42, 43],
         },
       },
     ],
@@ -2852,21 +2851,21 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     sortYear: -50,
     lat: 31.741,
     lng: 35.459,
-    nameEn: 'Qumran Samuel Scroll (4QSamᵃ — The Nahash Paragraph)',
+    nameEn: 'Qumran Samuel Scroll (4QSamᵃ — Nahash the Ammonite)',
     nameHe: 'מגילת שמואל מקומראן (4QSamᵃ — פרשת נחש העמוני)',
     dateEn: 'c. 50–25 BCE',
     dateHe: 'בערך 50–25 לפנה״ס',
     whereEn: 'Qumran Cave 4 · Israel Antiquities Authority',
     whereHe: 'מערה 4 בקומראן · רשות העתיקות',
     factEn:
-      'Dead Sea Scroll of Samuel preserving an entire four-line opening paragraph before I Samuel 11:1—also known to Josephus—explaining how King Nahash of Ammon had gouged out the right eyes of Gad and Reuben before the survivors fled to Jabesh-Gilead.',
+      'A Samuel scroll from Qumran that tells, before the siege of Jabesh-Gilead, what Nahash king of Ammon had already done east of the Jordan: he had oppressed Gad and Reuben and put out right eyes, and seven thousand men had fled to Jabesh-Gilead. Josephus too tells that Nahash had been putting out the right eyes of those he subdued beyond the Jordan. It shows how the threat of I Samuel 11:2 was understood in Second Temple times.',
     factHe:
-      'מגילת שמואל ממערה 4 המשמרת פסקת פתיחה בת ארבע שורות לפני שמואל א׳ י״א:א (המוכרת גם אצל יוסף בן מתתיהו) המסבירה את רקע האיום של נחש העמוני לנקור את עין ימין של יושבי יבש גלעד.',
+      'מגילת שמואל מקומראן המספרת, לפני המצור על יבש גלעד, מה כבר עשה נחש מלך בני עמון בעבר הירדן: לחץ את בני גד ובני ראובן וניקר עין ימין, ושבעת אלפים איש נמלטו ליבש גלעד. גם יוסף בן מתתיהו מספר שנחש נהג לנקר את עין ימין של אלה שהכניע בעבר הירדן. מכאן כיצד הובן האיום שבשמואל א׳ י״א:ב בימי בית שני.',
     quote: {
       en: 'Nahash king of the Ammonites severely oppressed the Gadites and Reubenites, gouging out every right eye… and seven thousand men escaped to Jabesh-Gilead.',
       he: 'ונחש מלך בני עמון לחץ את בני גד ואת בני ראובן בחוזקה וניקר להם כל עין ימין… וימלטו שבעת אלפים איש ויבואו יבש גלעד.',
-      sourceEn: '4QSamᵃ col. 10 (before I Samuel 11:1)',
-      sourceHe: '4QSamᵃ עמודה 10 (לפני שמואל א׳ י״א:א)',
+      sourceEn: '4QSamᵃ col. 10',
+      sourceHe: '4QSamᵃ עמודה 10',
     },
     chapters: [
       {
@@ -2961,15 +2960,15 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Qumran Cave 11 · Shrine of the Book, Israel Museum',
     whereHe: 'מערה 11 בקומראן · היכל הספר, מוזיאון ישראל',
     factEn:
-      'Four-meter scroll preserving over 40 psalms (including Psalm 119, 121, 136, 145, and 150) with the Tetragrammaton in Paleo-Hebrew—and in Psalm 145, supplying the famous missing "nun" verse ("Faithful is the Lord in all His words") alongside a prose note crediting David with 4,050 compositions.',
+      'Four-meter scroll with more than 40 psalms, among them Psalms 119, 121, 136, 145, and 150. The Name of God is written each time in the ancient Hebrew script, set apart from the rest of the writing, and a note in the scroll credits David with 4,050 songs.',
     factHe:
-      'מגילה באורך 4 מטרים המשמרת למעלה מ־40 מזמורי תהלים (ושם ה׳ בכתב עברי קדום) — ובתהלים קמ״ה אף משמרת את פסוק ה"נון" החסר ("נאמן ה׳ בכל דבריו") לצד רשימה המייחסת לדוד 4,050 שירים.',
+      'מגילה באורך 4 מטרים ובה למעלה מ־40 מזמורי תהלים, בהם קי״ט, קכ״א, קל״ו, קמ״ה וק״נ. שם ה׳ נכתב בה בכל פעם בכתב העברי הקדום, מובדל משאר הכתב, ורשימה במגילה מייחסת לדוד 4,050 שירים.',
     chapters: [
       {
         book: 'Psalms',
         chapters: [119, 121, 136, 145, 150],
         verses: {
-          '145': [13, 14],
+          '145': [1],
         },
       },
     ],

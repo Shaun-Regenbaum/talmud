@@ -11,7 +11,7 @@
 
 import { flattenPieces, pickV3Version } from '@corpus/core/sefaria/client';
 import { COMMENTATORS } from '../lib/commentators.ts';
-import { sefaria } from './sefaria-sources.ts';
+import { isPrimarySource, sefaria } from './sefaria-sources.ts';
 
 export interface SrcIndexVerse {
   verse: number;
@@ -100,7 +100,9 @@ export async function computeSourcesIndex(
       const v = l.anchorVerse;
       if (!v) continue;
       const ref = l.sourceRef || l.ref;
-      if (!ref) continue;
+      // A modern introduction is not a source (see isPrimarySource). Counting
+      // one gave a verse a Talmud tab that opened with nothing in it.
+      if (!ref || !isPrimarySource(ref)) continue;
       if (l.category === 'Talmud') {
         const s = gemSeen.get(v) ?? new Set<string>();
         s.add(ref);

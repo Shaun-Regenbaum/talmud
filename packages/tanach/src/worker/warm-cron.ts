@@ -41,7 +41,8 @@ import { warmVerseWords } from './translate-detail.ts';
 // under new cache keys (archaeology:v2, gemara-question:v3, midrash-question:v3).
 // This week's done-set lists them as finished, so the cron would have skipped
 // their replacements until the parsha changed.
-const CURSOR_KEY = 'tanach-warm-cursor:v13';
+// v14: archaeology:v3 (the catalog was reworded), for the same reason as v13.
+const CURSOR_KEY = 'tanach-warm-cursor:v14';
 const CORPUS_CURSOR_KEY = 'tanach-corpus-warm:v1';
 /** Which of this week's verses have every word prepared. */
 const WORDS_CURSOR_KEY = 'tanach-words-warm:v1';

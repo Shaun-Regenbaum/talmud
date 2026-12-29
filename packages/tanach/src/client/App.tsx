@@ -1728,9 +1728,9 @@ export function App(props: AppProps = {}): JSX.Element {
       return k ? { ...k, lang: contentLang() } : undefined;
     },
     (k) => {
-      // `v=2` keeps a browser from showing its saved copy of a first-version
-      // note (those were written in a doubting voice and are retired).
-      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?v=2&lang=${k.lang}` : '?v=2';
+      // `v=` keeps a browser from showing its saved copy of a retired note
+      // (v1 was written in a doubting voice, v2 from the old catalog wording).
+      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?v=3&lang=${k.lang}` : '?v=3';
       return fetchPill<PerekArchaeologyResp>(
         `/api/archaeology/${encodeURIComponent(k.book)}/${k.chapter}${qs}`,
       );

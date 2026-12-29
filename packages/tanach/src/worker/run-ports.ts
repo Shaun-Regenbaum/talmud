@@ -69,7 +69,7 @@ import {
 } from '../lib/parsha.ts';
 import { type Parsha, parshaBySection, parshaRange } from '../lib/parshiyot.ts';
 import { misquotes } from '../lib/quoteCheck.ts';
-import { dropInputTalk, keepInVoice, type VoiceKept } from '../lib/voice.ts';
+import { dropInputTalk, keepInVoice, type VoiceKept, writeTheName } from '../lib/voice.ts';
 import {
   type BilingualVerse,
   bilingualVerses,
@@ -89,6 +89,7 @@ import {
   bookChapterLengths,
   fetchPassages,
   fetchVerseCommentaries,
+  primaryPassages,
   sefaria,
 } from './sefaria-sources.ts';
 import { linkedTalmudRefs, readTalmudVerseContext } from './talmud-verse-context.ts';
@@ -202,8 +203,11 @@ const KEY_TEMPLATES: Record<string, KeyTemplate> = {
   // v2: the v1 prompt asked for a closing paragraph on what archaeology does
   // not prove, and that doubting voice ran through the whole note. Nothing
   // written by it may be served again, so the key moves (src/lib/voice.ts).
+  // v3: eleven catalog entries were reworded (the Name is no longer spelled out
+  // in English; scrolls are no longer set against the text we read). Notes
+  // written from the old wording repeat it, so they are written again.
   archaeology: {
-    key: (a: TanachAddress) => `archaeology:v2:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
+    key: (a: TanachAddress) => `archaeology:v3:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
   },
   synthesis: {
     key: (a: TanachAddress) =>
@@ -521,7 +525,7 @@ export function groundArchaeologyNote(
 ): ChapterArchaeologyNote {
   const obj = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
   const inVoice = (value: unknown): string => {
-    const kept = keepInVoice(String(value ?? '').trim());
+    const kept = keepInVoice(writeTheName(String(value ?? '').trim()));
     dropped?.push(...kept.dropped);
     return kept.text;
   };
@@ -941,7 +945,7 @@ const midrashPassagesResolver: SourceResolver<TanachRunCtx> = async ({
   let passages: SourcePassage[];
   const cm = await rc.env.CACHE.get(`midrash:v1:${book}:${chapter}:${verse}`);
   if (cm) {
-    passages = JSON.parse(cm).passages as SourcePassage[];
+    passages = primaryPassages(JSON.parse(cm).passages as SourcePassage[]);
   } else {
     try {
       passages = (await fetchPassages(`${book} ${chapter}:${verse}`, 'Midrash', 14)).passages;
@@ -973,7 +977,9 @@ function questionSources(kind: 'gemara' | 'midrash'): SourceResolver<TanachRunCt
           12,
           kind === 'gemara',
         );
-    const passages = (source.passages as SourcePassage[]).filter((p) => p.he || p.en).slice(0, 6);
+    const passages = primaryPassages(source.passages as SourcePassage[])
+      .filter((p) => p.he || p.en)
+      .slice(0, 6);
     if (!passages.length) throw new TanachSourceError(404, 'No source text available');
     const texts = await Promise.all(
       passages.map(async (p) => {
@@ -1008,7 +1014,7 @@ const talmudVerseContextResolver: SourceResolver<TanachRunCtx> = async ({
   if (saved) {
     const payload = JSON.parse(saved) as { passages?: SourcePassage[] };
     if (!Array.isArray(payload.passages)) throw new Error('Invalid saved Talmud sources');
-    sourceRefs = payload.passages.map((p) => p.ref);
+    sourceRefs = primaryPassages(payload.passages).map((p) => p.ref);
   } else {
     sourceRefs = await linkedTalmudRefs(`${book} ${chapter}:${verse}`);
   }

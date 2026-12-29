@@ -89,7 +89,7 @@ const KEY_SHAPES: Record<string, ChapterShape | InstanceShape> = {
   overview: { kind: 'chapter', key: (b, c) => `overview:v1:${b}:${c}` },
   geography: { kind: 'chapter', key: (b, c) => `geography:v3:${b}:${c}` },
   tidbit: { kind: 'chapter', key: (b, c) => `tidbit:v2:${b}:${c}` },
-  archaeology: { kind: 'chapter', key: (b, c) => `archaeology:v2:${b}:${c}` },
+  archaeology: { kind: 'chapter', key: (b, c) => `archaeology:v3:${b}:${c}` },
   note: {
     kind: 'instance',
     prefix: (b, c) => `note:v1:${b}:${c}:`,
