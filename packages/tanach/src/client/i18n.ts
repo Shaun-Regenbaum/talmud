@@ -42,7 +42,6 @@ const messages = {
   haftarah: { en: 'Haftarah', he: 'הפטרה' },
   haftarahAshkenazi: { en: 'Ashkenazi', he: 'אשכנזים' },
   haftarahSephardi: { en: 'Sephardi', he: 'ספרדים' },
-  essayMore: { en: 'Read the whole essay', he: 'למאמר המלא' },
   essayLess: { en: 'Show less', he: 'הצגת פחות' },
   essayCredit: {
     en: 'From Covenant & Conversation by Rabbi Jonathan Sacks, shown as printed under',
