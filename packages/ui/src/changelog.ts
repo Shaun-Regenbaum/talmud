@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title: 'Tanach "why this verse" notes open with the answer, and are ready before you ask',
+    body: 'On tanach.dev, the note that explains why the Gemara or a Midrash brings a verse now opens with one sentence that answers the question, then explains. It is written with a translation beside the Aramaic, so hard lines are no longer misread, and a saying that was split across two pages is given whole. A note is only written from a source that really quotes the verse. And the notes are now prepared ahead of time for all of Tanach, starting with the Torah, so they open at once.',
+  },
+  {
+    date: '2026-12-29',
     title: 'Places & Finds maps are the right size on Tanach',
     body: 'On tanach.dev, some Places & Finds maps were stretched very tall, with huge names and dots, such as the one for Exodus 1. Every map now keeps a steady shape and size, in the side panel, in the larger pop-up and on the Archaeology page. The list of finds is short rows, and the map filters are smaller.',
   },

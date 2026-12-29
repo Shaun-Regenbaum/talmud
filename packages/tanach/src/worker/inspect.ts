@@ -104,14 +104,14 @@ const KEY_SHAPES: Record<string, ChapterShape | InstanceShape> = {
   },
   'gemara-question': {
     kind: 'instance',
-    prefix: (b, c) => `gemara-question:v3:${b}:${c}:`,
-    key: (b, c, raw) => `gemara-question:v3:${b}:${c}:${raw}`,
+    prefix: (b, c) => `gemara-question:v4:${b}:${c}:`,
+    key: (b, c, raw) => `gemara-question:v4:${b}:${c}:${raw}`,
     label: (raw) => `v${raw}`,
   },
   'midrash-question': {
     kind: 'instance',
-    prefix: (b, c) => `midrash-question:v3:${b}:${c}:`,
-    key: (b, c, raw) => `midrash-question:v3:${b}:${c}:${raw}`,
+    prefix: (b, c) => `midrash-question:v4:${b}:${c}:`,
+    key: (b, c, raw) => `midrash-question:v4:${b}:${c}:${raw}`,
     label: (raw) => `v${raw}`,
   },
   'midrash-synthesis': {

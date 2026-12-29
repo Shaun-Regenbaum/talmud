@@ -74,6 +74,8 @@ The rule for any note built from sources:
 - If nothing bears on the verse, return an empty note. The reader then sees no card, which is better than a card about what is missing.
 - Watch the labels in the request too. The model repeats the words it is shown. The old request said "bounded excerpts" and "verse cards", and told the model which dafs had "no saved context".
 
+One trap on the other side. Told firmly to "answer the question" and never to say what is missing, a small model invents. For Exodus 3:18 it was handed a passage about vows that does not bring the verse. It wrote that the verse was the passage's source, and misquoted the verse to fit. So a passage must show the verse's own words before it reaches the model (`src/lib/verseQuote.ts`), and a verse with no such passage gets no note and no card. Whenever a prompt forbids saying "this is not here", give the model nothing that is not there.
+
 `NO_INPUT_TALK`, `findInputTalk` and `dropInputTalk` in `voice.ts` are the prompt text, the check and the filter for this. The test also fails any prompt that tells the model to "say that" something "does not" or "cannot".
 
 ## When you add a producer or a catalog entry

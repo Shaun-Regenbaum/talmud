@@ -68,6 +68,7 @@ import {
   runTanachEnrichment,
   runTanachEvents,
   TanachSourceError,
+  wholeExplanation,
 } from './run-ports.ts';
 import {
   asVerses,
@@ -1354,8 +1355,17 @@ app.get('/api/source-question/:kind/:book/:chapter/:verse', async (c) => {
     // Cleaned again on the way out, so a saved note can never show a sentence
     // about its own inputs. Blank on both sides means the sources say nothing
     // about this verse: the reader shows no explanation card.
-    const { en, he } = readerFacingExplanation(artifact.parsed);
-    return c.json({ book, chapter: Number(chapter), verse: Number(verse), en, he });
+    const note = readerFacingExplanation(artifact.parsed);
+    // `en` and `he` are the whole note, answer first. The answer is also given
+    // by itself so the reader can set it apart as the lead line.
+    return c.json({
+      book,
+      chapter: Number(chapter),
+      verse: Number(verse),
+      ...wholeExplanation(note),
+      answerEn: note.answerEn,
+      answerHe: note.answerHe,
+    });
   } catch (error) {
     return runErrorResponse(c, error);
   }

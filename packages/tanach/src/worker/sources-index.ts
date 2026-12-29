@@ -88,12 +88,16 @@ export async function computeSourcesIndex(
   // best-effort: on failure the icons just don't show, the drawers still work.
   const gem = new Map<number, number>();
   const mid = new Map<number, number>();
+  let linksLoaded = true;
   try {
     const r = await fetch(
       `https://www.sefaria.org/api/links/${encodeURIComponent(`${book} ${chapter}`)}?with_text=0`,
     );
     type Link = { category?: string; anchorVerse?: number; sourceRef?: string; ref?: string };
     const links = (await r.json()) as Link[];
+    // An error answer is an object, not a list. Reading it as "no links" would
+    // look the same as a chapter that nothing cites.
+    if (!r.ok || !Array.isArray(links)) throw new Error(`Sefaria links: ${r.status}`);
     const gemSeen = new Map<number, Set<string>>();
     const midSeen = new Map<number, Set<string>>();
     for (const l of Array.isArray(links) ? links : []) {
@@ -121,6 +125,7 @@ export async function computeSourcesIndex(
     });
   } catch {
     /* links too heavy / unavailable — skip gemara+midrash counts */
+    linksLoaded = false;
   }
 
   const entries = [...acc.entries()].sort((a, b) => a[0] - b[0]);
@@ -142,6 +147,9 @@ export async function computeSourcesIndex(
       };
     });
   const payload: SrcIndex = { book, chapter: Number(chapter), verses };
-  await cache.put(indexKey(book, chapter), JSON.stringify(payload));
+  // Saved only when the links loaded. An index saved without them says the
+  // chapter has no Gemara and no Midrash, for good: no tabs for the reader and
+  // nothing for the note walk to write.
+  if (linksLoaded) await cache.put(indexKey(book, chapter), JSON.stringify(payload));
   return payload;
 }

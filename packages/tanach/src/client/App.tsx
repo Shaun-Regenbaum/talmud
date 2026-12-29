@@ -1526,6 +1526,9 @@ export function App(props: AppProps = {}): JSX.Element {
         preview: boolean;
         en: string;
         he: string;
+        /** The one-sentence answer, also the first paragraph of en / he. */
+        answerEn?: string;
+        answerHe?: string;
       };
     },
   );
@@ -1534,7 +1537,9 @@ export function App(props: AppProps = {}): JSX.Element {
   const nothingToExplain = (): boolean => {
     if (sourceQuestion.loading || sourceQuestion.error) return false;
     const note = sourceQuestion();
-    return !!note && !note.preview && !note.missing && !note.en.trim() && !note.he.trim();
+    if (!note || note.preview) return false;
+    // `missing` is the server's 404: no source that quotes this verse.
+    return note.missing || (!note.en.trim() && !note.he.trim());
   };
   createEffect(chapterKey, () => {
     setSource(null);
@@ -3023,11 +3028,26 @@ export function App(props: AppProps = {}): JSX.Element {
                               .split(/\n\s*\n/)
                               .filter(Boolean)}
                           >
-                            {(paragraph) => (
-                              <p class="comm-synth-text" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                                <BidiText text={noteText(paragraph, loc().lang)} />
-                              </p>
-                            )}
+                            {(paragraph) => {
+                              // The first paragraph is the one-sentence answer
+                              // to the card's heading: set it apart.
+                              const answer = () =>
+                                (loc().lang === 'he' ? note().answerHe : note().answerEn)?.trim();
+                              return (
+                                <p
+                                  class={[
+                                    'comm-synth-text',
+                                    {
+                                      'comm-synth-lead':
+                                        !!answer() && paragraph.trim() === answer(),
+                                    },
+                                  ]}
+                                  dir={loc().lang === 'he' ? 'rtl' : 'ltr'}
+                                >
+                                  <BidiText text={noteText(paragraph, loc().lang)} />
+                                </p>
+                              );
+                            }}
                           </For>
                         </Show>
                       </Show>
