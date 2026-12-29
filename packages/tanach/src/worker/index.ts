@@ -619,9 +619,11 @@ app.get('/api/tidbit/:book/:chapter', async (c) => {
   });
 });
 
-// Archaeology & Ancient Near Eastern context (whole-chapter enrichment):
-// strictly grounded in the curated catalog (`src/lib/archaeology.ts`). Chapters
-// without cataloged finds return 404 rather than inventing historical claims.
+// The Places & Finds note (whole-chapter enrichment): how the chapter's real
+// finds help a reader picture it. Strictly grounded in the curated catalog
+// (`src/lib/archaeology.ts`); chapters without cataloged finds return 404
+// rather than inventing historical claims. Written in the site's voice
+// (`src/lib/voice.ts`): context for the learner, never doubt about the text.
 app.get('/api/archaeology/:book/:chapter', async (c) => {
   const book = c.req.param('book');
   const chapter = c.req.param('chapter');

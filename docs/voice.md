@@ -1,0 +1,72 @@
+# How the sites talk about the text
+
+talmud.dev and tanach.dev are Torah study sites. The people using them are learning Torah. Everything a reader sees is written for that person.
+
+## The rule
+
+History, maps and archaeological finds are shown for one reason: they make the learning richer. A reader can see the city, read the seal, hear where an idiom comes from.
+
+They are never shown to test the text. So reader-facing text never:
+
+- says what a find or the historical record does not show, name, prove or confirm;
+- says something "cannot be confirmed", "is debated", "is uncertain" or "remains open";
+- reports that scholars disagree;
+- weighs whether an event happened;
+- discusses who wrote a book of Tanach, when it was written or how it was edited;
+- says Tanach borrowed from, drew on or answers another people's text.
+
+It also does not swing the other way and announce that a find "proves the Torah". The text does not need proving. Show the find and say what it helps the reader see.
+
+If a find has nothing interesting to add on a point, say nothing about that point.
+
+Use the tradition's words in text a reader sees: Tanach, the Torah, the Prophets. Not "the Hebrew Bible", "the Old Testament" or "the biblical author".
+
+## Right and wrong
+
+For the seal of King Hezekiah, on II Kings 18:
+
+Right: "Verse 1 names Hezekiah son of Ahaz, king of Judah. A clay seal impression the size of a fingernail, found just south of the Temple Mount, carries those same words in the Hebrew script of his day."
+
+Wrong: "The seal confirms that Hezekiah existed, but it does not mention his reforms, and the events of the chapter cannot be verified."
+
+For the Babylonian creation story, on Genesis 1:
+
+Right: "In Babylon the world begins with a war among gods. Here one God speaks, and light is."
+
+Wrong: "Scholars debate whether Genesis responds directly to this epic or simply shares a wider vocabulary of creation."
+
+## What happened
+
+The first archaeology notes on tanach.dev shipped on 27 December 2026. Their prompt told the model to write as "a careful historian" and to state "what archaeology does NOT prove or where scholars debate". The output had a required field for it, shown in a card titled "What remains open or debated".
+
+Two days later all 103 chapter notes ended with a paragraph like this one, from Deuteronomy 1:
+
+> No inscription or excavation names Moses, the wilderness itinerary, or the events at Kadesh-barnea, so the chapter's narrative cannot be confirmed or dated by external finds.
+
+About three sentences in ten across those notes were in that voice. Half the notes had it in the body too, above the closing paragraph. About twenty discussed who wrote a book or when. Shaun caught it on 29 December and it was replaced the same day.
+
+## What stops it from coming back
+
+All of it is in `packages/tanach/src/lib/voice.ts`.
+
+1. **The rule as prompt text.** `TANACH_VOICE` is a block of instructions. Any producer that writes about history, places or finds puts it in its system prompt. The archaeology producer does.
+2. **A test over everything a person writes.** `packages/tanach/tests/voice.test.ts` checks every producer prompt, every catalog entry in `archaeology.ts` and every label in all six languages. A prompt that asks for doubt, a find described as "debated" or a heading like "What remains open" fails the build. The test also proves it would have caught the original prompt.
+3. **A filter on what the model writes.** `keepInVoice` removes any sentence that breaks the rule before a note is saved, and again when it is served. Each removal is recorded on the saved note under `check_issues`, so a prompt that drifts shows up in the data.
+
+The filter is a backstop, not the fix. On 29 December the new prompt was run on all 103 chapters three times. The model wrote no doubting sentences and the filter removed one sentence in about 4,400. The prompt does the work.
+
+## When you add a producer or a catalog entry
+
+- Writing about a place, a find, a date or the world around the text? Put `TANACH_VOICE` in the system prompt.
+- Do not add an output field whose job is to hold caveats, limits or open questions. A field asks to be filled.
+- Describe a find by what it is and what it shows. If its identification is disputed among archaeologists, give the excavator's identification and name the excavator.
+- Run the prompt on real chapters and read the output before you ship. The archaeology notes cost under two cents for the whole set, so run all of them.
+- If the test flags a sentence that is fine, fix the rule in `voice.ts` and add the sentence to the `IN_VOICE` list in the test. Do not delete the check.
+
+## Not decided yet
+
+These are in the catalog today and are Shaun's call:
+
+- **Scrolls that differ from our text.** Five Dead Sea Scroll entries mention readings that differ from the Masoretic text, for example a line for the letter nun in Psalm 145.
+- **The four-letter Name in English.** Four entries quote inscriptions with the Name spelled "YHWH" in English (the Mesha stele, Kuntillet Ajrud, the Arad letters, the Ketef Hinnom amulets).
+- **Pagan texts beside the Torah.** The Babylonian creation and flood stories are listed for Genesis 1 and 6 to 9. They are framed as a contrast with the Torah.

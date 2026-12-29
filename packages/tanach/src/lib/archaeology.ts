@@ -115,9 +115,9 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Nippur & Ur, Iraq · Penn Museum & Louvre',
     whereHe: 'ניפור ואור, עיראק · מוזיאון פן והלובר',
     factEn:
-      'Sumerian city-lament mourning the destruction of Ur and the abandonment of its temple—the classic Ancient Near Eastern literary genre whose personified weeping city and broken sanctuaries form the backdrop to the Book of Lamentations.',
+      'Sumerian lament over the destruction of the city of Ur and the ruin of its temple. It shows how the ancient world mourned a fallen city: the city weeps like a woman, her streets lie empty, and her sanctuary is broken, the same pictures with which Lamentations mourns Jerusalem.',
     factHe:
-      'קינת עיר שומרית המקוננת על חורבן אור ועזיבת מקדשה — הסוגה הספרותית הקלאסית של המזרח הקדום שעיצבה את דמות העיר הבוכייה ברקע מגילת איכה.',
+      'קינה שומרית על חורבן העיר אור ועל מקדשה החרב. היא מראה כיצד קונן העולם הקדום על עיר שנפלה: העיר בוכה כאישה, רחובותיה ריקים ומקדשה הרוס, אותן תמונות שבהן מגילת איכה מקוננת על ירושלים.',
     quote: {
       en: 'O city, a bitter lament has been set up as your lament; in its streets where feasts were held, scattered they lay.',
       he: 'הוי עיר, קינה מרה הוקמה לך; ברחובותיה שבהם נערכו משתאות, מוטלים הם פזורים.',
@@ -461,9 +461,9 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Ugarit, Syria · Louvre & National Museum of Damascus',
     whereHe: 'אוגרית, סוריה · הלובר ומוזיאון דמשק',
     factEn:
-      'West Semitic poetic texts sharing rhythmic parallelism, rare vocabulary, and mythic imagery of the sea-monster Leviathan ("Litan, the fleeing serpent") and storm-theophany over Lebanon and Sirion—recast in praise of the God of Israel.',
+      'Poems in Ugaritic, a language so close to the Hebrew of Tanach that they have helped explain some of its rarest words. They are built of the same paired poetic lines, name the sea-monster Leviathan ("Litan, the fleeing serpent"), and picture a storm breaking over Lebanon and Sirion. In Psalms, Isaiah, and Job these images praise the God of Israel alone, who rules the sea and everything in it.',
     factHe:
-      'כתבי שירה שמיים־מערביים החולקים תקבולת שירית, אוצר מילים נדיר ודימויי "לויתן נחש בריח" וסערה בלבנון ובשריון — המופנים בתנ״ך אל ה׳.',
+      'שירים באוגריתית, שפה קרובה כל כך ללשון התנ״ך עד שסייעה לבאר כמה ממילותיו הנדירות. יש בהם אותה תקבולת שירית, "לויתן נחש בריח" ותיאור סערה מעל הלבנון ושריון. בתהלים, בישעיהו ובאיוב הדימויים האלה משבחים את ה׳ לבדו, המושל בים ובכל אשר בו.',
     quote: {
       en: 'Though you smote Litan the fleeing serpent, finished off the twisting serpent, the tyrant with seven heads…',
       he: 'כי הכית את לותן נחש בריח, כילית את נחש עקלתון, שליט שבעת הראשים…',
@@ -677,9 +677,9 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Mount Ebal (above Shechem), Samaria',
     whereHe: 'הר עיבל (מעל שכם), שומרון',
     factEn:
-      'Unhewn fieldstone hilltop structure with a ramp and central ash layer containing charred bones exclusively of young male sheep, goats, cattle, and fallow deer (zero pig or donkey bones)—debated by archaeologists as either an early Israelite altar (Joshua 8:30) or a highland watchtower/feasting site.',
+      'A large structure of unhewn fieldstones on Mount Ebal, with a ramp instead of steps and a thick layer of ash holding the charred bones of young male sheep, goats, cattle, and fallow deer (and not one pig or donkey bone). Its excavator, Adam Zertal, identified it as an Israelite altar from the days of Joshua (Joshua 8:30–31), built of whole stones as the Torah commands.',
     factHe:
-      'מבנה אבני גוויל בראש הר עיבל עם כבש ושכבת אפר ובה עצמות צאן, בקר ויחמור בלבד (ללא עצמות חזיר או חמור) — יש חוקרים המזהים אותו כמזבח ישראלי קדום (יהושע ח׳:ל) ואחרים רואים בו מגדל או אתר סעודות.',
+      'מבנה גדול מאבני גוויל בהר עיבל, ובו כבש במקום מדרגות ושכבת אפר עבה עם עצמות שרופות של צאן, בקר ויחמור צעירים (ואף לא עצם אחת של חזיר או חמור). חופר האתר, אדם זרטל, זיהה אותו כמזבח ישראלי מימי יהושע (יהושע ח׳:ל–ל״א), הבנוי אבנים שלמות כמצוות התורה.',
     chapters: [
       {
         book: 'Deuteronomy',
@@ -2421,7 +2421,7 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Rural Babylonia (near Nippur) · Bible Lands Museum, Jerusalem',
     whereHe: 'אזור בבל (ליד ניפור) · מוזיאון ארצות המקרא, ירושלים',
     factEn:
-      'Over 200 Akkadian business and family contracts from "Al-Yahudu" ("Judahtown") and neighboring canal settlements near Nippur, documenting daily life, Hebrew Yahwistic names, and economic integration of the Babylonian exiles.',
+      'Over 200 Akkadian business and family contracts from "Al-Yahudu" ("Judahtown") and neighboring canal settlements near Nippur, documenting the daily life of the Babylonian exiles: their business dealings, their families, and Hebrew names that still carry the Name of God.',
     factHe:
       'למעלה מ־200 חוזים אכדיים מ"אל־יהודו" ("עיר יהודה") ומיישובי תעלות סמוכים לניפור, המתעדים את חיי היומיום, השמות העבריים וההתבססות הכלכלית של גולי בבל.',
     chapters: [
@@ -2495,9 +2495,9 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Babylon · British Museum',
     whereHe: 'בבל · המוזיאון הבריטי',
     factEn:
-      'Baked-clay foundation barrel in Akkadian recording Cyrus the Great’s policy after conquering Babylon: returning displaced peoples and restoring local sanctuaries—historical corroboration of the imperial policy behind Ezra 1 (though Judah itself is not named on the cylinder).',
+      'Baked-clay foundation barrel in Akkadian recording what Cyrus the Great did after conquering Babylon: he sent displaced peoples home and restored their sanctuaries. It is the same royal policy that opens the book of Ezra, where Cyrus sends the exiles of Judah back to rebuild the Temple (Ezra 1:1–4).',
     factHe:
-      'גליל חרס באכדית המתעד את מדיניות כורש לאחר כיבוש בבל: השבת עמים גולים ושיקום מקדשיהם — אישוש היסטורי למדיניות האימפריאלית שברקע עזרא א׳ (אם כי יהודה עצמה אינה נזכרת בגליל).',
+      'גליל חרס באכדית המתעד את מעשי כורש לאחר כיבוש בבל: השבת עמים גולים לארצם ושיקום מקדשיהם. זו אותה מדיניות מלכותית הפותחת את ספר עזרא, שבו כורש משיב את גולי יהודה לבנות את בית המקדש (עזרא א׳:א–ד).',
     quote: {
       en: 'I returned the images of the gods to the sanctuaries on the other side of the Tigris, whose shrines had long been in ruins… I also gathered all their former inhabitants and returned them to their habitations.',
       he: 'השבתי את מקדשי העמים שחרבו זה מכבר על כנם… ואספתי את כל יושביהם והשבותים למקומם.',
@@ -2740,9 +2740,9 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Sehel Island (Aswan), Egypt',
     whereHe: 'האי סהל (אסואן), מצרים',
     factEn:
-      'Granite cliff inscription recounting a seven-year failure of the Nile flood during King Djoser’s reign, a troubled royal dream, and the king consulting his wise vizier Imhotep—showing that the "seven lean years" motif of Genesis 41 was an authentic Egyptian literary tradition.',
+      'Granite cliff inscription telling of seven years in which the Nile failed to rise in the days of King Djoser, of the king turning in his distress to his wise adviser Imhotep, and of a dream that brings the answer. Egypt itself remembered a seven-year famine and a ruler who needed a wise man to meet it: the world of Pharaoh’s dreams and Joseph in Genesis 41.',
     factHe:
-      'כתובת סלע מצרית המספרת על שבע שנות בצורת בנילוס, חלום מלך נסער והתייעצות עם המשנה החכם אימחותפ — מוטיב מצרי מובהק שברקע חלומות פרעה בבראשית מ״א.',
+      'כתובת סלע מצרית המספרת על שבע שנים שבהן הנילוס לא עלה בימי המלך ג׳וסר, על המלך הפונה בצרתו אל יועצו החכם אימחותפ, ועל חלום שמביא את הפתרון. מצרים עצמה זכרה רעב של שבע שנים ושליט הנזקק לאיש חכם: זה עולמם של חלומות פרעה ויוסף בבראשית מ״א.',
     chapters: [
       {
         book: 'Genesis',

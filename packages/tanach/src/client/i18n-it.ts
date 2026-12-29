@@ -36,7 +36,6 @@ export const IT: Record<MessageKey, string> = {
   archKindManuscript: 'Manoscritto antico',
   archKindBackground: 'Vicino Oriente antico',
   archFindsHeading: 'Reperti e fonti verificati',
-  archLimitsHeading: 'Cosa resta aperto o dibattuto',
   archReference: 'Riferimento',
   archHighlightVerses: 'Evidenzia {verses}',
   archExploreAll: 'Esplora tutti i {n} reperti (cronologia e mappa)',

@@ -64,6 +64,7 @@ import {
   sectionInParsha,
   type WeeklyParsha,
 } from '../lib/parsha.ts';
+import { keepInVoice, type VoiceKept } from '../lib/voice.ts';
 import type { ArchaeologyConnection, ChapterArchaeologyNote } from './producers/archaeology.ts';
 import type { TanachEnrichmentDef, TanachMarkDef } from './producers/defs.ts';
 import { enrichRunDefOf, markRunDefOf } from './producers/defs.ts';
@@ -172,8 +173,11 @@ const KEY_TEMPLATES: Record<string, KeyTemplate> = {
     key: (a: TanachAddress) => `tidbit:v2:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
   },
   // Chapter-scoped external history and archaeology grounded in the curated catalog.
+  // v2: the v1 prompt asked for a closing paragraph on what archaeology does
+  // not prove, and that doubting voice ran through the whole note. Nothing
+  // written by it may be served again, so the key moves (src/lib/voice.ts).
   archaeology: {
-    key: (a: TanachAddress) => `archaeology:v1:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
+    key: (a: TanachAddress) => `archaeology:v2:${a.unit?.work}:${a.unit?.unit}${langSuffix(a)}`,
   },
   synthesis: {
     key: (a: TanachAddress) =>
@@ -378,32 +382,60 @@ const archaeologyCatalogResolver: SourceResolver<TanachRunCtx> = async ({
   recordSource(out, 'archaeology-catalog', catalogText);
 };
 
-/** Drop any AI connection whose findId is not in the chapter's curated catalog. */
+/**
+ * Make a generated archaeology note safe to save and to serve:
+ *  - drop any connection whose findId is not in the chapter's curated catalog,
+ *    and keep one entry per find;
+ *  - drop any sentence that breaks the site's voice (doubt about the text,
+ *    "scholars debate", "cannot be confirmed" — see src/lib/voice.ts);
+ *  - return only the fields the reader shows. An old note's "limits" paragraph
+ *    is never passed through.
+ * Runs on the write path and again in the route, so even a stored note that
+ * predates a rule cannot put that sentence in front of a reader. Pass `dropped`
+ * to learn which sentences were removed.
+ */
 export function groundArchaeologyNote(
   parsed: unknown,
   allowedIds: readonly string[],
+  dropped?: VoiceKept['dropped'],
 ): ChapterArchaeologyNote {
   const obj = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
+  const inVoice = (value: unknown): string => {
+    const kept = keepInVoice(String(value ?? '').trim());
+    dropped?.push(...kept.dropped);
+    return kept.text;
+  };
   const allowed = new Set(allowedIds);
   const seen = new Set<string>();
   const connections: ArchaeologyConnection[] = [];
-  for (const item of Array.isArray(obj.connections) ? obj.connections : []) {
-    if (!item || typeof item !== 'object') continue;
-    const rec = item as Record<string, unknown>;
-    const findId = String(rec.findId ?? '').trim();
+  const items = (Array.isArray(obj.connections) ? obj.connections : []).filter(
+    (item): item is Record<string, unknown> => !!item && typeof item === 'object',
+  );
+  const writtenIds = items.map((rec) => String(rec.findId ?? '').trim());
+  const repeated = new Set(writtenIds.filter((id, i) => writtenIds.indexOf(id) !== i));
+  // The model is asked for one entry per find, in the order supplied. Now and
+  // then it writes the right number of entries in the right order but puts one
+  // id on two of them (Genesis 12: the Beni Hasan entry labelled "mari-letters").
+  // Then the position says which find an entry is about, as long as every
+  // entry with an unrepeated id already sits in its own place. Without this,
+  // one find's text would be shown under another find's card.
+  const byPosition =
+    repeated.size > 0 &&
+    items.length === allowedIds.length &&
+    writtenIds.every((id, i) => repeated.has(id) || id === allowedIds[i]);
+  for (const [i, rec] of items.entries()) {
+    const findId = byPosition ? allowedIds[i] : writtenIds[i];
     if (!findId || !allowed.has(findId) || seen.has(findId)) continue;
-    const en = String(rec.en ?? '').trim();
-    const he = String(rec.he ?? '').trim();
+    const en = inVoice(rec.en);
+    const he = inVoice(rec.he);
     if (!en && !he) continue;
     seen.add(findId);
     connections.push({ findId, en, he });
   }
   return {
-    summaryEn: String(obj.summaryEn ?? '').trim(),
-    summaryHe: String(obj.summaryHe ?? '').trim(),
+    summaryEn: inVoice(obj.summaryEn),
+    summaryHe: inVoice(obj.summaryHe),
     connections,
-    limitsEn: String(obj.limitsEn ?? '').trim(),
-    limitsHe: String(obj.limitsHe ?? '').trim(),
   };
 }
 
@@ -1056,11 +1088,17 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
       } catch {
         // Missing catalog metadata rejects every connection.
       }
-      const normalized = groundArchaeologyNote(a.parsed, allowedIds);
-      const issues =
-        normalized.summaryEn || normalized.summaryHe || normalized.connections.length > 0
-          ? []
-          : [{ severity: 'hard', message: 'Archaeology note has no grounded content' }];
+      const dropped: VoiceKept['dropped'] = [];
+      const normalized = groundArchaeologyNote(a.parsed, allowedIds, dropped);
+      // Recorded on the saved note (check_issues) so a prompt that drifts back
+      // toward the doubting voice shows up in the data, not only in the reader.
+      const issues: { severity: string; message: string }[] = dropped.map((d) => ({
+        severity: 'soft',
+        message: `Removed out-of-voice sentence (${d.rules.join(', ')}): ${d.sentence}`,
+      }));
+      if (!normalized.summaryEn && !normalized.summaryHe && normalized.connections.length === 0) {
+        issues.push({ severity: 'hard', message: 'Archaeology note has no grounded content' });
+      }
       return { parsed: normalized, issues };
     }
     return { parsed: a.parsed, issues: [] };

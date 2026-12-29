@@ -54,7 +54,6 @@ const messages = {
   archKindManuscript: { en: 'Ancient manuscript', he: 'כתב יד קדום' },
   archKindBackground: { en: 'Ancient Near East', he: 'המזרח הקדום' },
   archFindsHeading: { en: 'Verified finds and sources', he: 'ממצאים ומקורות מאומתים' },
-  archLimitsHeading: { en: 'What remains open or debated', he: 'מה נשאר פתוח או במחלוקת' },
   archReference: { en: 'Reference', he: 'מקור' },
   archHighlightVerses: { en: 'Highlight {verses}', he: 'הדגשת {verses}' },
   archExploreAll: {

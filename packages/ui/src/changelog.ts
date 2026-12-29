@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-29',
+    title: 'Places & Finds notes now simply show what each find adds to the chapter',
+    body: 'On tanach.dev, the notes under the Places & Finds map were written like a history paper. Each one ended with a paragraph on what the evidence does not prove and where scholars disagree. That is not what this site is for. The notes are rewritten to do one thing: show you the city, the seal or the inscription, and what it helps you see in the verse. The "What remains open or debated" box is gone.',
+  },
+  {
     date: '2026-12-28',
     title: 'Geography and Archaeology combined on one Tanach map',
     body: 'On tanach.dev, Geography and Archaeology now open in one Places & Finds drawer. Biblical places appear as crimson dots and real archaeological finds appear as ochre diamonds at the sites where they were dug up, with dashed lines linking distant finds (such as Sennacherib’s prism in Nineveh) to the cities they describe in the chapter, plus a Full map / Land of Israel switch and click-to-highlight verses.',
@@ -53,7 +58,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-27',
     title: 'Archaeology and ancient history notes on Tanach chapters',
-    body: 'Chapters with verified inscriptions, excavations, manuscripts, or Ancient Near Eastern parallels now show an Archaeology button beside Geography. Opening it lists the real finds with museum links, explains how they connect to the chapter, and notes what remains open or debated.',
+    body: 'Chapters with verified inscriptions, excavations, manuscripts, or Ancient Near Eastern parallels now show an Archaeology button beside Geography. Opening it lists the real finds with museum links and explains how they connect to the chapter.',
     pr: 1058,
   },
   {
