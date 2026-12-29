@@ -147,7 +147,7 @@ describe('the Worker', () => {
 
     it('serves cached chapters from KV without hitting Sefaria', async () => {
       const { kv } = memKv({
-        [`chapter:v1:${midChapterFixture.chapter.book}:${midChapterFixture.chapter.chapter}`]:
+        [`chapter:v2:${midChapterFixture.chapter.book}:${midChapterFixture.chapter.chapter}`]:
           JSON.stringify(midChapterFixture.chapter),
       });
       const fetchSpy = vi.fn();
@@ -168,7 +168,7 @@ describe('the Worker', () => {
 
     it('recovers from corrupt chapter JSON and writes the fresh chapter to KV', async () => {
       const { kv, puts } = memKv({
-        'chapter:v1:Genesis:1': '{not-json',
+        'chapter:v2:Genesis:1': '{not-json',
       });
       const pending: Promise<unknown>[] = [];
       const testCtx = {
@@ -197,7 +197,7 @@ describe('the Worker', () => {
       await Promise.all(pending);
       expect(res.status).toBe(200);
       expect(puts).toHaveLength(1);
-      expect(puts[0].key).toBe('chapter:v1:Genesis:1');
+      expect(puts[0].key).toBe('chapter:v2:Genesis:1');
     });
   });
 });

@@ -287,6 +287,27 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         },
       },
     },
+    '/api/essay/{parsha}': {
+      get: {
+        summary:
+          "Rabbi Jonathan Sacks's essay on a parsha, from Covenant & Conversation, unchanged.",
+        description:
+          'Returns { parsha, title, ref, licence, paragraphs[] (HTML), notes[] }. The licence is CC BY-NC: credit Rabbi Jonathan Sacks and do not use it commercially.',
+        parameters: [
+          {
+            name: 'parsha',
+            in: 'path',
+            required: true,
+            description: 'Sefaria\'s English name, e.g. "Shemot", "Lech Lecha", "Ki Tisa".',
+            schema: { type: 'string' },
+          },
+        ],
+        responses: {
+          '200': { description: '{ title, ref, licence, paragraphs[], notes[] }' },
+          '404': { description: 'Unknown parsha, or the licence does not allow showing it.' },
+        },
+      },
+    },
     '/api/haftarah/{which}': {
       get: {
         summary: "Why this week's haftarah is read with the parsha.",

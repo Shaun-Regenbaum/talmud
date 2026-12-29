@@ -238,7 +238,7 @@ describe('GET /api/translate-detail', () => {
 
   it('returns a validated single-word breakdown grounded in Sefaria chapter and lexicon, cached per verse context', async () => {
     const kv = mockKV({
-      'chapter:v1:Genesis:12': JSON.stringify({
+      'chapter:v2:Genesis:12': JSON.stringify({
         verses: [{ n: 1, he: 'וַיֹּאמֶר יְהוָה אֶל־אַבְרָם', en: 'The LORD said to Abram' }],
       }),
     });

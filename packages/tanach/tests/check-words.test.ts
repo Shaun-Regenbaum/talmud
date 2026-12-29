@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import * as lib from '../scripts/words-lib.mjs';
 // @ts-expect-error plain .mjs script, no types
 import * as measure from '../scripts/words-measure.mjs';
+import { stripFootnotes } from '../src/lib/footnotes';
 import { markVerseHtml, type WordMark } from '../src/lib/wordLens';
-import { stripFootnotes } from '../src/worker/sefaria-sources';
 // A few real verses and dictionary entries cut from the sources; see `source` and `why` in the file.
 import sample from './fixtures/words-sample.json';
 
