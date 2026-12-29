@@ -14,6 +14,8 @@
  *     brother), and the formatter cannot tell which is meant.
  *   - a name another name on the list would be taken for. The formatter treats
  *     a doubled letter as one, so Russian has Авраам and not Аврам.
+ *   - a name that is also a common word in that language. Spanish has no Dan
+ *     ("they give") and no Amán ("aman", they love), and Russian no Дан.
  *   - an ordinary word that is often something else, like "offering him" or
  *     "a blessing". The Parsha drawer has its own words for those.
  *
@@ -37,7 +39,7 @@ export const NAMES = `
 אברם|Abram|Abram|Abram/Avram||Abram
 אברהם|Abraham/Avraham|Abraham/Avraham|Abraham/Avraham|Авраам/Авраhам|Abramo/Abraham
 שרי|Sarai|Saraï|Sarai|Сарай|Sarai
-שרה|Sarah|Sara|Sara|Сара|Sara
+שרה|Sarah|Sara|Sara/Sará|Сара|Sara
 לוט|Lot|Loth/Lot|Lot|Лот|Lot
 הגר|Hagar|Agar/Hagar|Hagar/Agar|Агарь/Агар|Agar
 ישמעאל|Ishmael/Yishmael|Ismaël/Ichmaël|Ismael/Ishmael|Измаил/Ишмаэль|Ismaele/Ismael
@@ -51,7 +53,7 @@ export const NAMES = `
 עשו|Esau/Esav|Ésaü/Esaü|Esaú/Esav|Эсав/Исав|Esaù
 יעקב|Jacob/Yaakov|Jacob/Yaakov|Jacob/Yaakov/Iaacov/Yaacov|Яаков/Иаков/Йааков|Giacobbe/Yaakov
 לבן|Laban/Lavan|Laban|Labán/Laván|Лаван|Labano/Lavàn
-לאה|Leah|Léa|Lea/Leá|Лея/Лия/Леа|Lea
+לאה|Leah|Léa|Leá/Leah/Lía|Лея/Лия/Леа|Lea/Leà/Lia
 רחל|Rachel|Rachel|Raquel/Rajel|Рахель/Рахиль|Rachele
 בלהה|Bilhah|Bilha|Bilhá|Билха/Валла/Бильха|Bila/Bilhà
 זלפה|Zilpah|Zilpa|Zilpá|Зилпа|Zilpa/Zilpà
@@ -61,7 +63,7 @@ export const NAMES = `
 יהודה|Judah/Yehudah/Yehuda|Juda|Judá/Yehudá|Йеуда/Иуда|Giuda
 יששכר|Issachar|Issachar|Isacar/Isajar/Issajar|Иссахар|Issachar
 זבולון|Zebulun/Zevulun|Zabulon|Zabulón/Zebulún|Звулун/Завулон|Zabulon/Zebulun
-דן|Dan|Dan|Dan|Дан|Dan
+דן|Dan|Dan|||Dan
 נפתלי|Naphtali/Naftali|Nephtali/Naphtali|Neftalí/Naftalí|Нафтали|Neftali/Naftali
 גד|Gad|Gad|Gad|Гад|Gad
 אשר|Asher|Aser/Acher|Aser/Asher|Ашер|Asher/Aser
@@ -90,7 +92,7 @@ export const NAMES = `
 אביהוא|Abihu/Avihu|Abihou/Abihu|Abihú/Avihú|Авиу/Авиhу|Avihu/Abihu
 איתמר|Ithamar/Itamar|Ithamar/Itamar|Itamar|Итамар|Itamar
 פינחס|Phinehas/Pinchas|Pinhas/Phinéas|Pinjás/Finees|Пинхас|Pinchas/Fineas
-קרח|Korah/Korach|Korah/Coré|Kóraj/Coré/Koraj|Корах|Korach/Core
+קרח|Korah/Korach|Korah/Coré|Kóraj/Coré/Koraj|Корах|Korach/Qorach
 בלעם|Balaam/Bilam/Bileam|Balaam/Bilam|Balaam/Bilam|Билам/Валаам/Билеам|Balaam/Bilam
 בלק|Balak|Balak|Balak|Балак|Balak
 יהושע|Joshua/Yehoshua|Josué/Yehoshoua|Josué/Yehoshúa/Iehoshúa|Йеошуа/Иисус Навин/Йехошуа|Giosuè/Yehoshua
@@ -138,7 +140,7 @@ export const NAMES = `
 איוב|Job|Job|Job/Iyov/Iov|Иов|Giobbe
 אסתר|Esther|Esther|Ester|Эстер/Эсфирь|Ester
 מרדכי|Mordecai/Mordechai|Mardochée/Mordekhaï|Mardoqueo/Mordejai|Мордехай|Mardocheo/Mordechai/Mordocheo
-המן|Haman|Haman/Aman|Hamán/Amán|Аман|Haman/Aman
+המן|Haman|Haman/Aman|Hamán/Haman|Аман|Haman/Aman
 אחשורוש|Ahasuerus/Achashverosh/Achashveros|Assuérus|Asuero/Ajashverosh|Ахашверош|Assuero
 ושתי|Vashti|Vasti/Vachti/Vasthi|Vasti/Vashti|Вашти|Vashti/Vasti
 דניאל|Daniel|Daniel|Daniel|Даниэль/Даниил|Daniele
@@ -292,7 +294,13 @@ export function tanachItems(lang: ContentLang): ProseItem[] {
   if (lang === 'he') return [];
   return [NAMES, TITLES, TERMS].flatMap((table) =>
     parseNames(table).flatMap(({ he, local }) => {
-      const written = local[lang];
+      // A note in Spanish sometimes keeps the English spelling: "Zipporah". Short
+      // ones are left out, since they are more likely to be a word there.
+      const english =
+        table === NAMES && lang !== 'en' && local[lang].length
+          ? local.en.filter((w) => w.length >= 6 && !local[lang].includes(w))
+          : [];
+      const written = [...local[lang], ...english];
       const lower = new Set(written.filter((w) => !/^\p{Lu}/u.test(w)));
       return written.map((word): ProseItem => {
         // A phrase also listed without its capital ("cave of Machpelah") does

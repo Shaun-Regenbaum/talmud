@@ -78,6 +78,26 @@ describe('Hebrew beside Tanach’s own names and words', () => {
   });
 });
 
+describe('ordinary words that look like a name', () => {
+  // Each of these starts a normal sentence. Taking one for a name would put the
+  // wrong Hebrew beside it.
+  it.each([
+    ['it', 'Sarà un segno per tutti.', '"it will be", not Sarah'],
+    ['es', 'Aman a Dios con todo el corazón.', '"they love", not Haman'],
+    ['es', 'Lea el versículo otra vez.', '"read", not Leah'],
+    ['es', 'Dan gracias por el pan.', '"they give", not Dan'],
+    ['ru', 'Дан закон народу.', '"is given", not Dan'],
+    ['ru', 'Дана ему сила.', '"is given", not Dan'],
+    ['fr', 'Il a dit cela.', 'nothing to mark'],
+  ] as const)('%s: %s (%s)', (lang, note) => {
+    expect(noteText(note, lang)).toBe(note);
+  });
+
+  it('knows an English spelling inside another language', () => {
+    expect(noteText('Se casa con Zipporah.', 'es')).toBe('Se casa con צפורה (Zipporah).');
+  });
+});
+
 describe('the list itself', () => {
   const lines = [NAMES, TITLES, TERMS].flatMap(parseNames);
 

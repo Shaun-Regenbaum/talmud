@@ -142,6 +142,10 @@ const letters = (s: string): string =>
     .normalize('NFD')
     .replace(/[\p{M}'’]/gu, '');
 
+/** The same word, accents and all: Italian "Sarà" (it will be) is not Sara.
+ *  Only capitals and the style of the apostrophe may differ. */
+const exactly = (s: string): string => s.normalize('NFC').toLowerCase().replace(/[’ʼ]/g, "'");
+
 /** A fixed romanization of one word is close to ordinary words, so it needs
  *  more than the fold: Rema needs its capital, and challa its exact letters
  *  (Spanish "halla" is "finds"). */
@@ -209,7 +213,7 @@ export function hebrewFirst(
       if (item.localOnly) {
         // Its exact letters: the fold that joins two spellings of a sage's name
         // also joins Авраам to Аврам, who are two names here.
-        if (!item.spellings.some((entry) => letters(written) === letters(entry))) continue;
+        if (!item.spellings.some((entry) => exactly(written) === exactly(entry))) continue;
         // A book and its place ("Isaiah 6:1", "Shabbat 119b") is a reference,
         // and "Nile-fed" is one word.
         if (/^\s+\d/.test(text.slice(end)) || /^-\p{L}/u.test(text.slice(end))) continue;
