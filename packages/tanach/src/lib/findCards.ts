@@ -49,7 +49,7 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
     'Beni Hasan wall painting',
     'An Egyptian tomb painting of 37 Semitic travelers arriving in Egypt.',
     'ציור הקבר בבני חסן',
-    'ציור קבר מצרי של 37 נוודים שמיים המגיעים למצרים.',
+    'ציור קבר מצרי של שיירת 37 שמיים המגיעה למצרים.',
   ),
   'etemenanki-ziggurat': card(
     'The tower of Babylon',
@@ -131,9 +131,9 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
   ),
   'mount-ebal-altar': card(
     'Mount Ebal altar',
-    'A structure of whole stones with a ramp and the ash of offerings.',
+    'A structure of whole stones with a ramp, and ash holding burnt animal bones.',
     'המזבח בהר עיבל',
-    'מבנה אבנים שלמות ובו כבש ואפר קורבנות.',
+    'מבנה אבנים שלמות ובו כבש, ושכבת אפר עם עצמות בעלי חיים שרופות.',
   ),
   'egyptian-love-poetry': card(
     'Egyptian love songs',
@@ -155,9 +155,9 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
   ),
   'ashkelon-philistine': card(
     'Philistine Ashkelon',
-    'A Philistine city: its pottery, looms and wineries, and its fall to Babylon.',
+    'A Philistine city: its pottery, loom weights and wineries, and its fall to Babylon.',
     'אשקלון הפלישתית',
-    'עיר פלישתית: כלי החרס, הנולים והיקבים, וחורבנה בידי בבל.',
+    'עיר פלישתית: כלי החרס, משקולות הנול והיקבים, וחורבנה בידי בבל.',
   ),
   'instruction-of-amenemope': card(
     'Sayings of Amenemope',
@@ -173,9 +173,9 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
   ),
   'tel-shiloh': card(
     'Shiloh',
-    'Storerooms, bones from sacrificial meals, and the great fire that ended it.',
+    'Storerooms, bones that point to sacrificial meals, and the great fire that ended it.',
     'שילה',
-    'מחסנים, עצמות מסעודות זבח, והשריפה הגדולה שהחריבה אותה.',
+    'מחסנים, עצמות המעידות על סעודות זבח, והשריפה הגדולה שהחריבה אותה.',
   ),
   'khirbet-qeiyafa': card(
     'Fort over the Elah Valley',
@@ -287,7 +287,7 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
   ),
   'hezekiah-bulla': card(
     "Hezekiah's seal",
-    'A clay seal impression: "Belonging to Hezekiah son of Ahaz, king of Judah".',
+    'A clay seal impression: "Belonging to Hezekiah [son of] Ahaz, king of Judah".',
     'חותם חזקיהו',
     'טביעת חותם בחרס: "לחזקיהו [בן] אחז מלך יהודה".',
   ),
@@ -299,9 +299,9 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
   ),
   'siloam-inscription': card(
     "Hezekiah's tunnel",
-    'The water tunnel under Jerusalem, and the inscription where the diggers met.',
+    'The water tunnel under Jerusalem, and the inscription telling how the diggers met.',
     'נקבת חזקיהו',
-    'נקבת המים מתחת לירושלים, והכתובת במקום מפגש החוצבים.',
+    'נקבת המים מתחת לירושלים, והכתובת המספרת על מפגש החוצבים.',
   ),
   'tel-lachish-ramp': card(
     'Siege ramp at Lachish',
@@ -407,7 +407,7 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
   ),
   'behistun-inscription': card(
     "Darius's cliff inscription",
-    'Darius tells in three languages how he took the throne, in the days of Haggai.',
+    'Darius tells in three languages how he took the throne, in the days of Haggai and Zechariah.',
     'כתובת דריווש בביסותון',
     'דריווש מספר בשלוש לשונות כיצד עלה למלוכה, בימי חגי וזכריה.',
   ),
@@ -485,9 +485,9 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
   ),
   'en-gedi-scroll': card(
     'En-Gedi scroll',
-    'A burnt scroll read by scanner: Leviticus, letter for letter as ours.',
+    'A burnt scroll read by scanner: the start of Leviticus, letter for letter as ours.',
     'מגילת עין גדי',
-    'מגילה שרופה שנקראה בסריקה: ויקרא, אות באות כבספרינו.',
+    'מגילה שרופה שנקראה בסריקה: תחילת ויקרא, אות באות כבספרינו.',
   ),
 };
 
