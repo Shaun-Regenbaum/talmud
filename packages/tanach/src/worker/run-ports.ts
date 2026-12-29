@@ -1109,7 +1109,10 @@ function checkDvar(raw: unknown, vars: Record<string, unknown>) {
   const source = teachings.find(({ ref }) => ref === String(parsed.sourceRef ?? '').trim());
   const fields = Object.fromEntries(
     DVAR_FIELDS.map((field) => {
-      const value = String(parsed[field] ?? '').trim();
+      // People copy and print these, so God's name is written the usual way.
+      const value = String(parsed[field] ?? '')
+        .replace(/יהוה/g, 'ה׳')
+        .trim();
       return [field, field.endsWith('He') ? tidyHebrew(value) : value];
     }),
   );

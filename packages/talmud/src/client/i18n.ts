@@ -2715,6 +2715,8 @@ const CATALOG = {
     he: 'לאילו פסוקים יש פירושים',
   },
   'usage.route.parsha': { en: 'This week’s portion', he: 'פרשת השבוע' },
+  'usage.route.dvarTorah': { en: 'Dvar Torah', he: 'דבר תורה' },
+  'usage.route.haftarah': { en: 'Haftarah', he: 'הפטרה' },
   'usage.route.parshaStudy': {
     en: 'Study notes for this week’s portion',
     he: 'חומר לימוד לפרשת השבוע',

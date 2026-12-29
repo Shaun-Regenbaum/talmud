@@ -1376,6 +1376,8 @@ export const RU: Record<string, string> = {
   'usage.route.chapterSearch': 'Поиск стихов в Танахе',
   'usage.route.chapterSources': 'К каким стихам есть комментарии',
   'usage.route.parsha': 'Недельная глава Торы',
+  'usage.route.dvarTorah': 'Двар Тора',
+  'usage.route.haftarah': 'Афтара',
   'usage.route.parshaStudy': 'Учебные заметки к недельной главе',
   'usage.route.verseNote': 'Короткая заметка к нескольким стихам',
   'usage.route.verseCommentary': 'Комментарии к стиху',

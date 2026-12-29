@@ -1387,6 +1387,8 @@ export const IT: Record<string, string> = {
   'usage.route.chapterSearch': 'Cerca versetti nel Tanakh',
   'usage.route.chapterSources': 'Quali versetti hanno commenti',
   'usage.route.parsha': 'Parashà della settimana',
+  'usage.route.dvarTorah': 'Dvar Torà',
+  'usage.route.haftarah': 'Haftarà',
   'usage.route.parshaStudy': 'Note di studio per la parashà della settimana',
   'usage.route.verseNote': 'Nota breve su alcuni versetti',
   'usage.route.verseCommentary': 'Commentari su un versetto',

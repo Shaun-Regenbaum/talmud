@@ -1381,6 +1381,8 @@ export const ES: Record<string, string> = {
   'usage.route.chapterSearch': 'Búsqueda de versículos en el Tanaj',
   'usage.route.chapterSources': 'Qué versículos tienen comentarios',
   'usage.route.parsha': 'La porción de la semana',
+  'usage.route.dvarTorah': 'Dvar Torá',
+  'usage.route.haftarah': 'Haftará',
   'usage.route.parshaStudy': 'Notas de estudio de la porción de la semana',
   'usage.route.verseNote': 'Nota breve sobre unos versículos',
   'usage.route.verseCommentary': 'Comentarios sobre un versículo',
