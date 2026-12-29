@@ -36,7 +36,6 @@ export const RU: Record<MessageKey, string> = {
   archKindManuscript: 'Древняя рукопись',
   archKindBackground: 'Древний Ближний Восток',
   archFindsHeading: 'Проверенные находки и источники',
-  archLimitsHeading: 'Что остаётся открытым или спорным',
   archReference: 'Источник',
   archHighlightVerses: 'Подсветить {verses}',
   archExploreAll: 'Все {n} находок (лента времени и карта)',

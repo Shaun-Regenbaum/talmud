@@ -8,7 +8,7 @@ import {
   GeoMap,
   type GeoPoint,
 } from '@corpus/ui/GeoMap';
-import { ChoiceCard, SourceCard, StatusMessage } from '@corpus/ui/Study';
+import { ChoiceCard, StatusMessage } from '@corpus/ui/Study';
 import { StudyOverview } from '@corpus/ui/StudyOverview';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
@@ -37,8 +37,6 @@ export interface ArchaeologyChapterNote {
   summaryEn: string;
   summaryHe: string;
   connections: { findId: string; en: string; he: string }[];
-  limitsEn: string;
-  limitsHe: string;
 }
 
 export interface PlacesAndFindsDrawerProps {
@@ -653,7 +651,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
         </Show>
       </Show>
 
-      {/* Historical summary & scholarly limits from /api/archaeology when present */}
+      {/* The chapter's historical setting, from /api/archaeology when present */}
       <Show when={hasFinds()}>
         <Show when={props.archaeologyLoading}>
           <StatusMessage>{t('loadingArchaeology', props.lang)}</StatusMessage>
@@ -682,13 +680,6 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                     )}
                   </For>
                 </StudyOverview>
-              </Show>
-              <Show when={arch().limitsEn || arch().limitsHe}>
-                <SourceCard title={t('archLimitsHeading', props.lang)}>
-                  <p class="ui-prose" dir={isRtl() ? 'rtl' : 'ltr'}>
-                    <BidiText text={proseIn(props.lang, arch().limitsEn, arch().limitsHe)} />
-                  </p>
-                </SourceCard>
               </Show>
             </>
           )}

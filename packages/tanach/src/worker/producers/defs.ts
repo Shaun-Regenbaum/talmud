@@ -202,7 +202,9 @@ const archaeologyExtractor: TanachLLMExtractor = {
   system_prompt: ARCHAEOLOGY_SYSTEM,
   user_prompt_template: ARCHAEOLOGY_USER_TEMPLATE,
   output_schema: ARCHAEOLOGY_SCHEMA,
-  max_tokens: 2400,
+  // II Kings 18 carries six finds; at up to four sentences each, in two
+  // languages, that came within a few hundred tokens of the old 2400 cap.
+  max_tokens: 3200,
   temperature: 0.25,
   tag: 'tanach:archaeology',
 };
@@ -381,15 +383,15 @@ export const TANACH_PRODUCERS: Record<TanachProducerId, Producer> = {
     id: 'archaeology',
     label: 'Archaeology & history',
     description:
-      'External archaeological finds and Ancient Near Eastern context grounded in the curated catalog',
+      'How the real finds linked to a chapter help a reader picture it, grounded in the curated catalog',
     kind: 'enrichment',
     inputs: [{ source: 'chapter-verses' }, { source: 'archaeology-catalog' }],
     recipe: { extractor: archaeologyExtractor },
     anchoring: { behavior: 'inherits', precision: 'unit', spine: 'tanach' },
     cardinality: 'one',
     scope: 'local',
-    key_shape: 'enrich', // nominal — template owns archaeology:v1:{book}:{chapter}
-    cacheVersion: '1',
+    key_shape: 'enrich', // nominal — template owns archaeology:v2:{book}:{chapter}
+    cacheVersion: '2',
     passes: ['archaeology-grounding'],
     source: 'code',
   },
