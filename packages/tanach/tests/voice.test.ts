@@ -406,6 +406,11 @@ describe('the Name, and scrolls beside the text we read', () => {
     expect(writeTheName('Hezekiah son of Ahaz, king of Judah.')).toBe(
       'Hezekiah son of Ahaz, king of Judah.',
     );
+    expect(writeTheName("YHWH's house stood there. It was YHWH's house.")).toBe(
+      "The LORD's house stood there. It was the LORD's house.",
+    );
+    expect(writeTheName('The YHWH of Teman is named too.')).toBe('The LORD of Teman is named too.');
+    expect(writeTheName('בית יהוה הא ישב')).toBe('בית יהוה הא ישב');
   });
 
   it('a note never shows the Name spelled out', () => {
@@ -444,6 +449,9 @@ describe('the Name, and scrolls beside the text we read', () => {
       'The En-Gedi scroll is letter for letter the text of Leviticus in a Torah scroll today.',
       'The Name of God is written each time in the ancient Hebrew script.',
       'The Mari archives are an earlier text from the same world.',
+      'The inscription names the king Ikausu, a variant of the name Achish in I Samuel.',
+      'The missing words of the seal are restored from a second copy.',
+      'A longer version of the town list survives at Karnak.',
       'מגילת ישעיהו קרובה מאוד לספר ישעיהו כפי שאנו קוראים אותו היום.',
     ];
     for (const sentence of fine) {
