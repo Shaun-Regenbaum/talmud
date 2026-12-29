@@ -55,6 +55,7 @@ import type { UsageEntry } from '@corpus/core/telemetry/types';
 import { ARCHAEOLOGY_CATALOG, archaeologyForChapter } from '../lib/archaeology.ts';
 import { BOOKS } from '../lib/books.ts';
 import { type DvarKind, isDvarKind } from '../lib/dvar.ts';
+import { englishFields, isTranslatedLang } from '../lib/noteLanguage.ts';
 import {
   formatParshaRange,
   type Haftarah,
@@ -347,7 +348,19 @@ async function readArtifactOrLegacy(env: TanachEnv, key: string): Promise<Stored
   // JSON); the envelope check decides whether a wrap is needed.
   const stored = await tanachArtifactStore(env).get(key);
   if (!stored) return null;
-  return isStoredArtifact(stored) ? stored : wrapLegacyValue(stored);
+  const artifact = isStoredArtifact(stored) ? stored : wrapLegacyValue(stored);
+  // A note saved in English under another language counts as missing, so the
+  // next reader who opens it gets it written properly. A person's own edit is
+  // never second-guessed.
+  const lang = /:([a-z]{2})$/.exec(key)?.[1] ?? '';
+  if (
+    isTranslatedLang(lang) &&
+    artifact.provenance?.authority !== 'human' &&
+    englishFields(artifact.parsed, lang).length > 0
+  ) {
+    return null;
+  }
+  return artifact;
 }
 
 // ---------------------------------------------------------------------------
@@ -1106,6 +1119,39 @@ function bilingualLangNote(lang: ContentLang): string {
   );
 }
 
+/** The same request again as the last thing the model reads. In the middle of a
+ *  long set of rules it lost to a recipe's own "give BOTH English and Hebrew". */
+function languageReminder(lang: ContentLang): string {
+  const name = BILINGUAL_LANG_NAMES[lang];
+  return name
+    ? `\n\nWrite "en" and every field whose name ends in "En" in ${name}. None of them may be in English.`
+    : '';
+}
+
+/** Ask for a note until it comes back in the reader's language. One that never
+ *  does is an error, because nothing in the wrong language should be saved. */
+async function inReaderLanguage<R extends { content: string }>(
+  lang: ContentLang,
+  what: string,
+  bypassCache: boolean,
+  ask: (bypass: boolean) => Promise<R>,
+): Promise<R> {
+  if (!isTranslatedLang(lang)) return ask(bypassCache);
+  for (let attempt = 0; attempt < WRITING_ATTEMPTS; attempt++) {
+    const result = await ask(bypassCache || attempt > 0);
+    let parsed: unknown = null;
+    try {
+      parsed = JSON.parse(result.content.replace(/^\s*```(?:json)?|```\s*$/g, ''));
+    } catch {
+      return result; // The run itself repairs or rejects broken JSON.
+    }
+    const wrong = englishFields(parsed, lang);
+    if (wrong.length === 0) return result;
+    console.warn(`[${what}] attempt ${attempt + 1} for ${lang} is in English: ${wrong.join(', ')}`);
+  }
+  throw new TanachSourceError(502, `${what} could not be written in the reader's language`);
+}
+
 /** Producers whose Hebrew quotations are checked before anything is saved. */
 const QUOTES_HEBREW: ReadonlySet<string> = new Set([
   'parsha-section',
@@ -1236,37 +1282,41 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
   markLLM: async (rc, a) => {
     const ext = a.def.extractor;
     const systemPrompt = renderTanachTemplate(a.sysTpl, a.vars) + bilingualLangNote(a.lang);
-    const userPrompt = renderTanachTemplate(a.usrTpl, a.vars);
-    const result = await runLLM(rc.env, {
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-      max_tokens: ext.max_tokens,
-      temperature: ext.temperature,
-      response_format: { type: 'json_schema', json_schema: ext.output_schema },
-      bypass_cache: a.bypassCache,
-      tag: ext.tag,
-      attribution: { producerId: a.def.id, kind: 'mark', tractate: rc.ref, lang: a.lang },
-    });
+    const userPrompt = renderTanachTemplate(a.usrTpl, a.vars) + languageReminder(a.lang);
+    const result = await inReaderLanguage(a.lang, a.def.id, a.bypassCache, (bypass) =>
+      runLLM(rc.env, {
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+        max_tokens: ext.max_tokens,
+        temperature: ext.temperature,
+        response_format: { type: 'json_schema', json_schema: ext.output_schema },
+        bypass_cache: bypass,
+        tag: ext.tag,
+        attribution: { producerId: a.def.id, kind: 'mark', tractate: rc.ref, lang: a.lang },
+      }),
+    );
     return { result, systemPrompt, userPrompt };
   },
   // The enrichment LLM call — knobs per producer, exactly as the legacy
   // sectionNote / synthesize / midrashSynthesis functions passed them.
   enrichmentLLM: async (rc, a) => {
     const def = a.def;
-    return runLLM(rc.env, {
-      messages: [
-        { role: 'system', content: a.systemPrompt + bilingualLangNote(a.lang) },
-        { role: 'user', content: a.userPrompt },
-      ],
-      max_tokens: def.max_tokens,
-      temperature: def.temperature,
-      response_format: { type: 'json_schema', json_schema: def.output_schema },
-      bypass_cache: a.bypassCache,
-      tag: def.tag,
-      attribution: { producerId: def.id, kind: 'enrichment', tractate: rc.ref, lang: a.lang },
-    });
+    return inReaderLanguage(a.lang, def.id, a.bypassCache, (bypass) =>
+      runLLM(rc.env, {
+        messages: [
+          { role: 'system', content: a.systemPrompt + bilingualLangNote(a.lang) },
+          { role: 'user', content: a.userPrompt + languageReminder(a.lang) },
+        ],
+        max_tokens: def.max_tokens,
+        temperature: def.temperature,
+        response_format: { type: 'json_schema', json_schema: def.output_schema },
+        bypass_cache: bypass,
+        tag: def.tag,
+        attribution: { producerId: def.id, kind: 'enrichment', tractate: rc.ref, lang: a.lang },
+      }),
+    );
   },
   runChecks: async (_rc, a) => {
     if (a.def.id === 'parsha-overview') {

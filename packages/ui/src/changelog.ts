@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title: 'Tanach notes always come in the language you chose',
+    body: 'On tanach.dev, some "Did you notice?" notes appeared in English for people reading in Russian or Italian. Every note is now checked before it is saved, and one in the wrong language is written again. Notes that were already wrong fix themselves the next time someone opens them.',
+  },
+  {
+    date: '2026-12-29',
     title:
       'Tanach "why this verse" notes now explain the right verse, and only say what the sources say',
     body: 'On tanach.dev, the note that explains why the Gemara or a Midrash brings a verse was often written about the wrong verse: it was handed the first verse of the chapter instead of the one you opened. Many notes then said things like "the supplied sources do not cite this verse". That is fixed. The notes are rewritten to say what each source does with the verse, by name, and nothing about what is missing. Where the sources say nothing about a verse, no explanation box is shown.',
