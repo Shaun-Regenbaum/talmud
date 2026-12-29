@@ -278,6 +278,13 @@ const ANCHOR_GAP = 26;
 const ICON_SIZE = 14;
 const ICON_GAP = 4;
 
+/** How much of the window's top the site's header covers. On a phone it scrolls
+ *  away with the page. Where it stays, it can wrap onto several rows. */
+function stuckHeader(): number {
+  const header = document.querySelector<HTMLElement>('.ui-reader-header');
+  return header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
+}
+
 /** A reading area narrower than this puts each translation under its verse. */
 const STACK_BELOW = 700;
 /** The translation's part of the width, as in styles.css (.passage). */
@@ -797,11 +804,12 @@ export function App(props: AppProps = {}): JSX.Element {
     nextTarget = chapter;
     goto(book, chapter);
   };
-  // Kept with the chapter they belong to: a resource holds the last chapter's
+  // Kept with the chapter and language they belong to: a resource holds the last
   // value while the next one loads.
   const [chapterEvents] = createResource(eventsKey, async (key) => ({
     book: key.book,
     chapter: key.chapter,
+    lang: key.lang,
     sections: await fetchEvents(key),
   }));
   const events = () => (chapterEvents.error ? undefined : chapterEvents()?.sections);
@@ -1134,7 +1142,7 @@ export function App(props: AppProps = {}): JSX.Element {
     const start = Number(a.v);
     // With the Chapter panel open, its own line is where the note belongs.
     if (perekPill() === 'chapter') {
-      choosePoint(loc().chapter, start);
+      showPoint(loc().chapter, start);
       return;
     }
     const secs = (events() ?? []).slice().sort((x, y) => x.verse - y.verse);
@@ -1156,7 +1164,10 @@ export function App(props: AppProps = {}): JSX.Element {
   const chapterPoints = createMemo(() => {
     if (chapterEvents.error) return [];
     const found = currentChapter(chapterEvents(), loc().book, loc().chapter);
-    return found ? found.sections.slice().sort((a, b) => a.verse - b.verse) : null;
+    // Another language can divide the chapter at other verses.
+    return found?.lang === contentLang()
+      ? found.sections.slice().sort((a, b) => a.verse - b.verse)
+      : null;
   });
   const openSection = createMemo<{ start: number; end: number; label: string } | null>(
     () => {
@@ -1196,15 +1207,12 @@ export function App(props: AppProps = {}): JSX.Element {
       return null;
     },
   );
-  createEffect(chapterKey, (key) => {
+  createEffect(chapterKey, () => {
     setSelected(null);
-    // Moving on by any other way than the panel's own points closes the note.
-    setOpenPoint((at) =>
-      at && key && at.book === key.book && at.chapter === key.chapter ? at : null,
-    );
   });
   createEffect(contentLang, () => {
     setSelected(null);
+    setOpenPoint(null);
   });
   /** The note itself, for the popover beside the text and for the panel. */
   const SectionNoteBody = () => (
@@ -1869,9 +1877,7 @@ export function App(props: AppProps = {}): JSX.Element {
     // chapter ends, so that the last points are reached too.
     const room = document.documentElement.scrollHeight - window.innerHeight;
     const done = room > 0 ? Math.min(1, window.scrollY / room) : 0;
-    // The site's header can stay at the top of the window, over the text.
-    const header = document.querySelector('.ui-reader-header')?.getBoundingClientRect();
-    const top = Math.max(0, header?.bottom ?? 0) + 40;
+    const top = stuckHeader() + 40;
     const readingLine = top + done * Math.max(0, bottom - 40 - top);
     let verse = 1;
     for (const point of chapterPoints() ?? []) {
@@ -1889,7 +1895,8 @@ export function App(props: AppProps = {}): JSX.Element {
     const letGo = (e: Event) => {
       if (!(e.target instanceof Element && e.target.closest('.ui-drawer'))) pointChosen = false;
     };
-    const signs = ['wheel', 'touchmove', 'keydown'] as const;
+    // A press outside the panel is the only sign of a dragged scrollbar.
+    const signs = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
     window.addEventListener('scroll', scrolled, { passive: true });
     for (const sign of signs) window.addEventListener(sign, letGo, { passive: true });
     return () => {
@@ -1898,22 +1905,45 @@ export function App(props: AppProps = {}): JSX.Element {
       for (const sign of signs) window.removeEventListener(sign, letGo);
     };
   });
+  // Moving on in any way other than the panel's own points closes the note and
+  // starts from the top of the new chapter.
+  createEffect(chapterKey, (key) => {
+    const at = untrack(openPoint);
+    if (at && key && at.book === key.book && at.chapter === key.chapter) return;
+    pointChosen = false;
+    setOpenPoint(null);
+    setReadingVerse(1);
+  });
   createEffect(
     () => [perekPill(), chapterPoints(), loadedChapter()] as const,
     () => {
-      if (!untrack(openPoint)) pointChosen = false;
       requestAnimationFrame(followReading);
     },
   );
+  // Another chapter opened on the line to look at, while this one is read. It
+  // counts only for the chapter it was opened from.
+  const [lookedAt, setLookedAt] = createSignal<{ from: string; chapter: number | null } | null>(
+    null,
+  );
+  const placeNow = () => `${loc().book} ${loc().chapter}`;
+  const openStop = createMemo(() => {
+    const looked = lookedAt();
+    return looked?.from === placeNow() ? looked.chapter : loc().chapter;
+  });
+  /** Choosing the open point again closes its note. */
   const choosePoint = (chapter: number, verse: number) => {
     const at = openPoint();
-    const here = chapter === loc().chapter;
-    if (here && at?.chapter === chapter && at.verse === verse) {
+    if (chapter === loc().chapter && at?.chapter === chapter && at.verse === verse) {
       setOpenPoint(null);
       return;
     }
+    showPoint(chapter, verse);
+  };
+  const showPoint = (chapter: number, verse: number) => {
+    const here = chapter === loc().chapter;
     const target = { book: loc().book, chapter, verse };
     pointChosen = true;
+    setLookedAt(null);
     setOpenPoint(target);
     setReadingVerse(verse);
     setJumpTo({ ...target, toTop: true });
@@ -2003,6 +2033,8 @@ export function App(props: AppProps = {}): JSX.Element {
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
           if (readerMoved || jumpTo() !== j) return;
+          // How much of the window the site's header covers, for styles.css.
+          document.documentElement.style.setProperty('--stuck-header', `${stuckHeader()}px`);
           scrollBand
             ?.querySelector(`.vtext[data-vn="${j.verse}"]`)
             ?.scrollIntoView({ behavior: 'smooth', block: j.toTop ? 'start' : 'center' });
@@ -2016,7 +2048,10 @@ export function App(props: AppProps = {}): JSX.Element {
   });
   createEffect(perekPill, (pill) => {
     clearPlace();
-    if (pill !== 'chapter') setOpenPoint(null);
+    if (pill !== 'chapter') {
+      setOpenPoint(null);
+      setLookedAt(null);
+    }
   });
   const currentParshaStudy = createMemo(() => {
     if (parshaStudy.error) return null;
@@ -2788,7 +2823,8 @@ export function App(props: AppProps = {}): JSX.Element {
                 book={loc().book}
                 chapter={loc().chapter}
                 lang={loc().lang}
-                parsha={loadedChapter() ? chapterParsha() : undefined}
+                // This week's portion decides a chapter that two of them share.
+                parsha={loadedChapter() && !parsha.loading ? chapterParsha() : undefined}
                 title={
                   currentOverview()
                     ? proseIn(loc().lang, currentOverview()!.titleEn, currentOverview()!.titleHe)
@@ -2796,6 +2832,8 @@ export function App(props: AppProps = {}): JSX.Element {
                 }
                 points={chapterPoints()}
                 verse={readingVerse()}
+                open={openStop()}
+                onOpen={(chapter) => setLookedAt({ from: placeNow(), chapter })}
                 openVerse={openSection()?.start ?? null}
                 onChoose={choosePoint}
                 about={

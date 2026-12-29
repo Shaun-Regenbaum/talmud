@@ -10,7 +10,7 @@ import type { ContentLang } from '@corpus/core/cache/lang';
 import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, Show, untrack } from 'solid-js';
+import { createEffect, createMemo, For, Show } from 'solid-js';
 import {
   type ChapterLine,
   type ChapterTitles,
@@ -35,6 +35,9 @@ export interface ChapterTimelineProps {
   points: readonly StoryPoint[] | null;
   /** The verse being read. */
   verse: number;
+  /** The chapter whose points show, which need not be the one on screen. */
+  open: number | null;
+  onOpen: (chapter: number | null) => void;
   /** The verse of the point whose note is open, in the chapter on screen. */
   openVerse: number | null;
   onChoose: (chapter: number, verse: number) => void;
@@ -70,6 +73,8 @@ export function ChapterTimeline(props: ChapterTimelineProps): JSX.Element {
   );
   const langQuery = (): Record<string, string> =>
     props.lang !== 'en' && props.lang !== 'he' ? { lang: props.lang } : {};
+  const langKey = () => langQuery().lang ?? '';
+  const langOf = (url: string) => new URLSearchParams(url.split('?')[1]).get('lang') ?? '';
   // The addresses are memos, so a move that leaves one the same fetches nothing.
   const titlesUrl = createMemo(() => {
     const at = line();
@@ -81,10 +86,14 @@ export function ChapterTimeline(props: ChapterTimelineProps): JSX.Element {
     });
     return `/api/chapter-titles/${encodeURIComponent(at.book)}?${qs}`;
   });
-  const [titles] = createResource(titlesUrl, async (url): Promise<ChapterTitles | null> => {
-    const res = await fetch(url);
-    return res.ok ? ((await res.json()) as ChapterTitles) : null;
-  });
+  const [titles] = createResource(
+    titlesUrl,
+    async (url): Promise<(ChapterTitles & { lang: string }) | null> => {
+      const lang = langOf(url);
+      const res = await fetch(url);
+      return res.ok ? { ...((await res.json()) as ChapterTitles), lang } : null;
+    },
+  );
   /** The stops. Just this chapter until the list arrives, or if it cannot. */
   const stops = createMemo<number[]>(
     () => {
@@ -96,7 +105,9 @@ export function ChapterTimeline(props: ChapterTimelineProps): JSX.Element {
   );
   const titleOf = (chapter: number): string => {
     const list = titles.error ? null : titles();
-    const row = list?.book === props.book && list.chapters.find((c) => c.chapter === chapter);
+    // The last language's titles are still here while the new ones load.
+    const ours = list?.book === props.book && list.lang === langKey();
+    const row = ours && list.chapters.find((c) => c.chapter === chapter);
     return (
       (row && proseIn(props.lang, row.titleEn ?? '', row.titleHe ?? '')) ||
       (chapter === props.chapter && props.title) ||
@@ -104,32 +115,27 @@ export function ChapterTimeline(props: ChapterTimelineProps): JSX.Element {
     );
   };
 
-  // The chapter whose points show. It follows the reader to a new chapter, and
-  // a tap opens another one without leaving the text.
-  const [open, setOpen] = createSignal<number | null>(untrack(() => props.chapter));
-  createEffect(
-    () => `${props.book} ${props.chapter}`,
-    () => {
-      setOpen(untrack(() => props.chapter));
-    },
-  );
   const othersUrl = createMemo(() => {
-    const chapter = open();
+    const chapter = props.open;
     if (chapter === null || chapter === props.chapter) return null;
     const qs = new URLSearchParams(langQuery()).toString();
     return `/api/events/${encodeURIComponent(props.book)}/${chapter}${qs ? `?${qs}` : ''}`;
   });
   const [others] = createResource(othersUrl, async (url) => {
+    const lang = langOf(url);
     const res = await fetch(url);
     if (!res.ok) return null;
-    return (await res.json()) as { book: string; chapter: number; sections: StoryPoint[] };
+    const found = (await res.json()) as { book: string; chapter: number; sections: StoryPoint[] };
+    return { ...found, lang };
   });
   /** Null while they load. */
   const pointsOf = (chapter: number): readonly StoryPoint[] | null => {
     if (chapter === props.chapter) return props.points;
     if (others.error) return [];
     const found = others();
-    if (found?.book === props.book && found.chapter === chapter) return found.sections;
+    if (found?.book === props.book && found.chapter === chapter && found.lang === langKey()) {
+      return found.sections;
+    }
     return others.loading ? null : [];
   };
   const reading = createMemo(() => pointAt(props.points ?? [], props.verse));
@@ -195,13 +201,13 @@ export function ChapterTimeline(props: ChapterTimelineProps): JSX.Element {
               <button
                 type="button"
                 class="ct-row ct-chapter"
-                aria-expanded={open() === chapter ? 'true' : 'false'}
-                onClick={() => setOpen((was) => (was === chapter ? null : chapter))}
+                aria-expanded={props.open === chapter ? 'true' : 'false'}
+                onClick={() => props.onOpen(props.open === chapter ? null : chapter)}
               >
                 <span class="ct-number">{number(chapter)}</span>
                 <span class="ct-name">{titleOf(chapter)}</span>
               </button>
-              <Show when={open() === chapter}>
+              <Show when={props.open === chapter}>
                 <Show when={chapter === props.chapter}>{props.about}</Show>
                 <Points chapter={chapter} />
               </Show>

@@ -1703,13 +1703,7 @@ body {
 /* On a phone the panel covers the lower part of the page. A verse that is
    brought into view belongs in the part still showing. */
 html:has(.chapter-timeline) {
-  scroll-padding-top: 20px;
-}
-/* The site's header stays at the top at these widths. */
-@media (min-width: 768px) {
-  html:has(.chapter-timeline) {
-    scroll-padding-top: 88px;
-  }
+  scroll-padding-top: calc(var(--stuck-header, 0px) + 20px);
 }
 @media (max-width: 700px) {
   html:has(.ui-drawer) {
