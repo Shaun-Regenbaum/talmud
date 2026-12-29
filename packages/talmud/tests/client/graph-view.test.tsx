@@ -36,7 +36,9 @@ afterEach(() => {
   Reflect.deleteProperty(SVGElement.prototype, 'scrollIntoView');
 });
 
-describe('shared full-screen graph', () => {
+// These draw two whole maps and search them by role, which takes about three
+// seconds alone. On a busy test server that passed the usual five.
+describe('shared full-screen graph', { timeout: 20_000 }, () => {
   it('clears inline inspection before opening a separate full-screen map', () => {
     const connection = vi.fn();
     const { container } = render(() => (
