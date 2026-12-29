@@ -190,15 +190,15 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
     '/api/archaeology/{book}/{chapter}': {
       get: {
         summary:
-          'Curated archaeological finds and Ancient Near Eastern context for the chapter (EN + HE).',
+          'Curated archaeological finds for the chapter and how each one helps picture it (EN + HE).',
         description:
-          'Returns { book, chapter, finds[], summaryEn, summaryHe, connections[], limitsEn, limitsHe }. ' +
+          'Returns { book, chapter, finds[], summaryEn, summaryHe, connections[] }. ' +
           'Grounded strictly in a curated catalog of real finds; returns 404 for chapters with no cataloged finds.' +
           AI,
         parameters: [book, chapter],
         responses: {
           '200': {
-            description: '{ finds[], summaryEn, summaryHe, connections[], limitsEn, limitsHe }',
+            description: '{ finds[], summaryEn, summaryHe, connections[] }',
           },
           '404': { description: 'No cataloged archaeological finds for this chapter.' },
         },

@@ -121,7 +121,7 @@ describe('the sixteen producers as core Producer objects', () => {
     });
     expect(archaeology.cardinality).toBe('one');
     expect(archaeology.scope).toBe('local');
-    expect(archaeology.cacheVersion).toBe('1');
+    expect(archaeology.cacheVersion).toBe('2');
 
     const translate = TANACH_PRODUCERS.translate;
     expect(translate.anchoring.behavior).toBe('inherits');
@@ -147,7 +147,7 @@ describe('the sixteen producers as core Producer objects', () => {
       // shorter one. The reader-facing cap lives in locatePlaces.
       geography: { max_tokens: 8000, temperature: 0.2, tag: 'tanach:geography' },
       tidbit: { max_tokens: 1800, temperature: 0.45, tag: 'tanach:tidbit' },
-      archaeology: { max_tokens: 2400, temperature: 0.25, tag: 'tanach:archaeology' },
+      archaeology: { max_tokens: 3200, temperature: 0.25, tag: 'tanach:archaeology' },
       synthesis: { max_tokens: 800, temperature: 0.3, tag: 'tanach:synthesis' },
       'gemara-question': { max_tokens: 2400, temperature: 0.2, tag: 'tanach:gemara-question' },
       'midrash-question': { max_tokens: 2400, temperature: 0.2, tag: 'tanach:midrash-question' },

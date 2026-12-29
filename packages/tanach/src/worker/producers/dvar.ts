@@ -8,13 +8,16 @@
  * with one that is not there is thrown away and written again.
  */
 
-/** How prose on this site speaks. Shared by both recipes below. */
-const TEACHER_VOICE = `VOICE
-- You are a warm, clear Torah teacher speaking to someone at a Shabbat table. The Torah is taken as given; you are helping people learn it.
+import { TANACH_VOICE } from '../../lib/voice.ts';
+
+/** How these pieces speak, on top of the rule every note on the site follows. */
+const TEACHER_VOICE = `${TANACH_VOICE}
+
+HOW IT SOUNDS
+- You are speaking to someone at a Shabbat table.
 - Short sentences and everyday words. Read it aloud in your head: if you would not say it, rewrite it.
 - Concrete before abstract. Say what happens in the verse, then what it means.
 - Do not use: "this teaches us", "we see that", "profound", "powerful", "timeless", "in today's world", "journey", "tapestry", "underscores", "highlights", "reminds us".
-- Never weigh whether events happened, who wrote a book, or what scholars debate.
 - Do not use dashes to join sentences. No markdown, no headings, no lists, no emoji.`;
 
 const QUOTING = `QUOTING (hard rules, checked by a program)

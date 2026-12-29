@@ -565,8 +565,6 @@ interface PerekArchaeologyResp {
   summaryEn: string;
   summaryHe: string;
   connections: { findId: string; en: string; he: string }[];
-  limitsEn: string;
-  limitsHe: string;
 }
 interface GeoPlace {
   en: string;
@@ -1723,7 +1721,9 @@ export function App(props: AppProps = {}): JSX.Element {
       return k ? { ...k, lang: contentLang() } : undefined;
     },
     (k) => {
-      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?lang=${k.lang}` : '';
+      // `v=2` keeps a browser from showing its saved copy of a first-version
+      // note (those were written in a doubting voice and are retired).
+      const qs = k.lang !== 'en' && k.lang !== 'he' ? `?v=2&lang=${k.lang}` : '?v=2';
       return fetchPill<PerekArchaeologyResp>(
         `/api/archaeology/${encodeURIComponent(k.book)}/${k.chapter}${qs}`,
       );

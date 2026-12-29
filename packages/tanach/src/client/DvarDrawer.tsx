@@ -46,7 +46,7 @@ function DvarCard(props: { parsha: Parsha; kind: DvarKind; lang: ContentLang }):
   const copy = async (d: DvarResponse) => {
     const body = full() ? say(d.fullEn, d.fullHe) : say(d.shortEn, d.shortHe);
     const from = t('dvarBasedOn', props.lang).replace(
-      '{source}',
+      '{teaching}',
       sourceName(d, props.parsha, props.lang),
     );
     await navigator.clipboard.writeText(`${say(d.titleEn, d.titleHe)}\n\n${body}\n\n${from}`);

@@ -14,6 +14,7 @@ Start with the question you have. Each row points at the one document that answe
 | Connect an AI assistant to the corpus, or extend the MCP server and API | [mcp.md](mcp.md) |
 | Contribute with an AI coding assistant | [contributing-with-ai.md](contributing-with-ai.md) |
 | Change how notes show Hebrew names and terms, in any language | [prose.md](prose.md) |
+| Write a prompt, a catalog entry or a label about history, places or finds | [voice.md](voice.md) |
 | Match the house code style | [code-style.md](code-style.md) |
 | Pick something to work on | [roadmap.md](roadmap.md) |
 | Understand how request costs are recorded | [cost-accounting.md](cost-accounting.md) |

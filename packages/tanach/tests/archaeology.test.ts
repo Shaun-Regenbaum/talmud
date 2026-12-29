@@ -80,7 +80,7 @@ describe('archaeology catalog', () => {
 });
 
 describe('archaeology cache key and grounding', () => {
-  it('derives archaeology:v1:{book}:{chapter}', () => {
+  it('derives archaeology:v2:{book}:{chapter}', () => {
     const def = enrichRunDefOf('archaeology');
     const info: ProducerKeyInfo = {
       id: def.id,
@@ -90,7 +90,7 @@ describe('archaeology cache key and grounding', () => {
     };
     expect(
       TANACH_KEY_SCHEME.key(info, enrichmentAddress('archaeology', 'perek', 'II Kings', '18')),
-    ).toBe('archaeology:v1:II Kings:18');
+    ).toBe('archaeology:v2:II Kings:18');
   });
 
   it('drops invented or duplicate findIds during grounding', () => {
@@ -115,13 +115,105 @@ describe('archaeology cache key and grounding', () => {
             he: 'כפילות.',
           },
         ],
-        limitsEn: 'Neither side records how the siege ended.',
-        limitsHe: 'שני הצדדים אינם מסבירים באותו אופן את סיום המצור.',
       },
       ['sennacherib-prism'],
     );
     expect(grounded.connections).toHaveLength(1);
     expect(grounded.connections[0].findId).toBe('sennacherib-prism');
+  });
+
+  it('files an entry under the find in its position when the model repeats an id', () => {
+    // Seen on Genesis 12: two entries in the supplied order, both labelled
+    // "mari-letters". The first is about the Beni Hasan painting.
+    const grounded = groundArchaeologyNote(
+      {
+        summaryEn: 'Abram leaves Haran for Canaan and goes down to Egypt.',
+        summaryHe: 'אברם יוצא מחרן לכנען ויורד מצרימה.',
+        connections: [
+          {
+            findId: 'mari-letters',
+            en: 'A wall painting at Beni Hasan shows travelers arriving in Egypt.',
+            he: '',
+          },
+          { findId: 'mari-letters', en: 'The archives of Mari name Haran and Nahor.', he: '' },
+        ],
+      },
+      ['beni-hasan-tomb', 'mari-letters'],
+    );
+    expect(grounded.connections.map((c) => [c.findId, c.en])).toEqual([
+      ['beni-hasan-tomb', 'A wall painting at Beni Hasan shows travelers arriving in Egypt.'],
+      ['mari-letters', 'The archives of Mari name Haran and Nahor.'],
+    ]);
+  });
+
+  it('does not move an entry that is really about the find it names', () => {
+    // Two entries about Mari and none about Beni Hasan. Position alone would
+    // file the first under Beni Hasan; its text does not name that find.
+    const grounded = groundArchaeologyNote(
+      {
+        summaryEn: 'Abram leaves Haran for Canaan.',
+        summaryHe: '',
+        connections: [
+          { findId: 'mari-letters', en: 'The archives of Mari name Haran.', he: '' },
+          { findId: 'mari-letters', en: 'Mari also records covenant rituals.', he: '' },
+        ],
+      },
+      ['beni-hasan-tomb', 'mari-letters'],
+    );
+    expect(grounded.connections).toEqual([
+      { findId: 'mari-letters', en: 'The archives of Mari name Haran.', he: '' },
+    ]);
+  });
+
+  it('never turns a repeated invented id into a real find', () => {
+    const grounded = groundArchaeologyNote(
+      {
+        summaryEn: 'Abram leaves Haran for Canaan.',
+        summaryHe: '',
+        connections: [
+          { findId: 'made-up', en: 'A painting at Beni Hasan shows travelers.', he: '' },
+          { findId: 'made-up', en: 'The archives of Mari name Haran.', he: '' },
+        ],
+      },
+      ['beni-hasan-tomb', 'mari-letters'],
+    );
+    expect(grounded.connections).toEqual([]);
+  });
+
+  it('keeps the first entry when one find is written up twice', () => {
+    const grounded = groundArchaeologyNote(
+      {
+        summaryEn: 'Joseph is brought down to Egypt.',
+        summaryHe: '',
+        connections: [
+          { findId: 'papyrus-brooklyn', en: 'An estate register lists Semitic servants.', he: '' },
+          { findId: 'papyrus-brooklyn', en: 'The same register names a steward.', he: '' },
+        ],
+      },
+      ['papyrus-brooklyn'],
+    );
+    expect(grounded.connections).toEqual([
+      { findId: 'papyrus-brooklyn', en: 'An estate register lists Semitic servants.', he: '' },
+    ]);
+  });
+
+  it('does not guess from position when the entries are out of order', () => {
+    const grounded = groundArchaeologyNote(
+      {
+        summaryEn: 'Abram leaves Haran.',
+        summaryHe: '',
+        connections: [
+          { findId: 'mari-letters', en: 'First.', he: '' },
+          { findId: 'ebla-tablets', en: 'Second.', he: '' },
+          { findId: 'mari-letters', en: 'Third.', he: '' },
+        ],
+      },
+      ['ebla-tablets', 'beni-hasan-tomb', 'mari-letters'],
+    );
+    expect(grounded.connections.map((c) => [c.findId, c.en])).toEqual([
+      ['mari-letters', 'First.'],
+      ['ebla-tablets', 'Second.'],
+    ]);
   });
 
   it('returns 404 from /api/archaeology/:book/:chapter when a chapter has no catalog finds', async () => {

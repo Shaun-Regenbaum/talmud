@@ -37,7 +37,7 @@ const messages = {
   dvarShort: { en: 'One-minute version', he: 'גרסה של דקה' },
   dvarCopy: { en: 'Copy', he: 'העתקה' },
   dvarSource: { en: 'Based on', he: 'על פי' },
-  dvarBasedOn: { en: 'Based on {source}', he: 'על פי {source}' },
+  dvarBasedOn: { en: 'Based on {teaching}', he: 'על פי {teaching}' },
   dvarOnSefaria: { en: 'Read on Sefaria', he: 'לקריאה בספריא' },
   haftarah: { en: 'Haftarah', he: 'הפטרה' },
   haftarahAshkenazi: { en: 'Ashkenazi', he: 'אשכנזים' },
@@ -81,7 +81,6 @@ const messages = {
   archKindManuscript: { en: 'Ancient manuscript', he: 'כתב יד קדום' },
   archKindBackground: { en: 'Ancient Near East', he: 'המזרח הקדום' },
   archFindsHeading: { en: 'Verified finds and sources', he: 'ממצאים ומקורות מאומתים' },
-  archLimitsHeading: { en: 'What remains open or debated', he: 'מה נשאר פתוח או במחלוקת' },
   archReference: { en: 'Reference', he: 'מקור' },
   archHighlightVerses: { en: 'Highlight {verses}', he: 'הדגשת {verses}' },
   archExploreAll: {
