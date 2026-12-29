@@ -31,7 +31,7 @@ Now everything the function needs is there before the first draw:
 
 - the text itself;
 - the lists built into the app (`hebraize.ts`, `hebrewTerms.ts`, `knownPairs.ts`);
-- the page's own names and terms. The Talmud reader builds this list from the same `/api/daf-view` response that carries the notes (`pageProse` in `dafViewStore.ts`). Tanach uses the terms that come with the weekly portion.
+- the page's own names and terms. The Talmud reader builds this list from the same `/api/daf-view` response that carries the notes (`pageProse` in `dafViewStore.ts`). Tanach uses its own list of people, places and standing words, the same for every chapter (`packages/tanach/src/lib/tanachNames.ts`), and the terms that come with the weekly portion.
 
 While a new page is still being written, its list grows. A paragraph already drawn keeps its wording (`packages/talmud/src/client/prose.ts`), and new paragraphs use the longer list.
 
@@ -53,10 +53,17 @@ All in `packages/core/src/text/`:
 | `hebraize.ts` | Known spellings of terms, works and commentators, and small repairs. |
 | `knownPairs.ts` | Phrases and their Hebrew, collected from our own saved notes. |
 
-Each app has one small file that calls it: `packages/talmud/src/client/prose.ts` and `packages/tanach/src/lib/prose.ts`. Components use `proseText` for a paragraph. For a name standing alone as a label, the Talmud reader has `nameText`, which fixes the spelling and adds no Hebrew.
+Each app has one small file that calls it: `packages/talmud/src/client/prose.ts` and `packages/tanach/src/lib/prose.ts`. In Talmud, components use `proseText` for a paragraph. In Tanach they use `noteText` or `noteIn` for a paragraph, and `proseText` or `proseIn` for a title, a button or a map label, where "משה (Moses)" would not fit. For a name standing alone as a label, the Talmud reader has `nameText`, which fixes the spelling and adds no Hebrew.
+
+## Tanach's names
+
+Tanach's list works in one direction. "Moses" in a note gets משה, but משה standing in a note is not taken for Moses, because the letters of a name are often an ordinary word: אדם is Adam, and אָדֹם is "red". These entries carry `localOnly`. They also need their exact letters, so Авраам is never taken for Аврам, and they skip references ("Isaiah 6:1") and joined words ("Nile-fed").
+
+Leave a name off the list if it has two Hebrew forms, like Haran (חרן the city, הרן the brother), or if it is usually an ordinary word.
 
 ## Common changes
 
+- **A person, place or word in Tanach has no Hebrew.** Add a line to `packages/tanach/src/lib/tanachNames.ts`, with its spelling in all five languages.
 - **A commentator or work is missing.** Add it to `COMMENTATORS` in `hebraize.ts`.
 - **A term's Hebrew lands on the wrong words.** Add the right words to its line in `knownPairs.ts`.
 - **A name is spelled two ways in French or Spanish.** Add a line to `spellings` in `languages.ts`.

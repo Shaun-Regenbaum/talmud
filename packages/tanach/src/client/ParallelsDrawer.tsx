@@ -7,7 +7,7 @@ import { createMemo, createSignal, For, Show } from 'solid-js';
 import { bookTitle } from '../lib/books.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import type { ParallelPassage, TanachParallel } from '../lib/parallels.ts';
-import { proseIn } from '../lib/prose.ts';
+import { noteIn, proseIn } from '../lib/prose.ts';
 import { t } from './i18n.ts';
 
 interface ChapterVerse {
@@ -123,7 +123,7 @@ function ParallelCard(props: {
       }
     >
       <p class="ui-prose" dir={props.lang === 'he' ? 'rtl' : 'ltr'}>
-        <BidiText text={proseIn(props.lang, props.parallel.diffEn, props.parallel.diffHe)} />
+        <BidiText text={noteIn(props.lang, props.parallel.diffEn, props.parallel.diffHe)} />
       </p>
 
       <Show when={twins().length > 1}>
