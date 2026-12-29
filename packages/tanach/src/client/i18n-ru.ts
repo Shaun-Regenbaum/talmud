@@ -21,7 +21,6 @@ export const RU: Record<MessageKey, string> = {
   haftarah: 'Афтара',
   haftarahAshkenazi: 'Ашкеназы',
   haftarahSephardi: 'Сефарды',
-  essayMore: 'Читать эссе полностью',
   essayLess: 'Свернуть',
   essayCredit: 'Из Covenant & Conversation раввина Джонатана Сакса, текст без изменений, лицензия',
   haftarahWhyShort: 'Почему?',

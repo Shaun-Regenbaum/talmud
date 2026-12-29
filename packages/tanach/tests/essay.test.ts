@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { openingCount } from '../src/lib/essay';
 import { splitFootnotes, stripFootnotes } from '../src/lib/footnotes';
 import { PARSHIYOT } from '../src/lib/parshiyot';
 import { translationText } from '../src/lib/translationText';
@@ -72,15 +71,5 @@ describe('the essay on a parsha', () => {
     expect(await parshaEssay(cache, shemot, () => {})).toEqual(first);
     expect(fetched).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
-  });
-
-  it('opens with enough to be drawn in', () => {
-    const long = 'word '.repeat(120);
-    const short = 'word '.repeat(30);
-    expect(openingCount([long, long, long])).toBe(1);
-    expect(openingCount([short, short, short, short, short, short])).toBe(4);
-    expect(openingCount([short])).toBe(1);
-    // Not on a line that only introduces the next one.
-    expect(openingCount([short, `${long.trim()}:`, long])).toBe(1);
   });
 });

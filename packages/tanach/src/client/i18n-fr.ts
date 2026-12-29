@@ -21,7 +21,6 @@ export const FR: Record<MessageKey, string> = {
   haftarah: 'Haftara',
   haftarahAshkenazi: 'Ashkénaze',
   haftarahSephardi: 'Séfarade',
-  essayMore: "Lire tout l'essai",
   essayLess: 'Réduire',
   essayCredit:
     'Extrait de Covenant & Conversation du rabbin Jonathan Sacks, texte original, sous licence',
