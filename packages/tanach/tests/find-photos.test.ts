@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ARCHAEOLOGY_CATALOG } from '../src/lib/archaeology';
-import { findDetailPhoto, findForm, findListPhoto } from '../src/lib/findCards';
+import {
+  findDetailPhoto,
+  findForm,
+  findListPhoto,
+  findPhotoCaption,
+  PHOTO_CAPTION_IDS,
+} from '../src/lib/findCards';
 import { FIND_PHOTOS } from '../src/lib/findPhotos';
+import { findVoiceBreaches } from '../src/lib/voice';
 
 const byId = (id: string) => {
   const find = ARCHAEOLOGY_CATALOG.find((f) => f.id === id);
@@ -56,6 +63,41 @@ describe('a photo is shown only after a model looked at it', () => {
     const changed = { ...byId('hezekiah-bulla'), imageUrl: 'https://example.org/another.jpg' };
     expect(findListPhoto(changed)).toBeNull();
     expect(findDetailPhoto(changed)).toBeNull();
+  });
+});
+
+describe('a photo of something near the find says what it shows', () => {
+  it('every shown photo that is not the find itself has a caption in English and Hebrew', () => {
+    // Without one, a picture of the Qumran cliffs would be labelled as a scroll.
+    for (const find of ARCHAEOLOGY_CATALOG) {
+      const verdict = FIND_PHOTOS[find.id];
+      if (verdict?.match !== 'related' || verdict.use === 'none') continue;
+      expect(
+        findPhotoCaption(find, 'en'),
+        `${find.id}: add a caption in findCards.ts`,
+      ).toBeTruthy();
+      expect(findPhotoCaption(find, 'he'), find.id).toMatch(/[א-ת]/);
+    }
+  });
+
+  it("a photo of the find itself keeps the find's own name", () => {
+    expect(findPhotoCaption(byId('mesha-stele'), 'en')).toBeNull();
+    expect(findPhotoCaption(byId('samaria-ivories'), 'en')).toContain('ruins of Samaria');
+    // Other languages read the English line, as the short titles do.
+    expect(findPhotoCaption(byId('samaria-ivories'), 'fr')).toContain('ruins of Samaria');
+  });
+
+  it('has no caption for a find that is gone, and none that breaks the site voice', () => {
+    const ids = new Set(ARCHAEOLOGY_CATALOG.map((f) => f.id));
+    for (const id of PHOTO_CAPTION_IDS) {
+      expect(ids.has(id), id).toBe(true);
+      const find = byId(id);
+      for (const lang of ['en', 'he']) {
+        const caption = findPhotoCaption(find, lang);
+        expect(caption, `${id}: a caption for a photo that is no longer "related"`).toBeTruthy();
+        expect(findVoiceBreaches(caption ?? ''), `${id} ${lang}`).toEqual([]);
+      }
+    }
   });
 });
 

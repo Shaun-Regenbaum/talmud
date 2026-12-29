@@ -21,7 +21,7 @@
  *   OPENROUTER_API_KEY=... bun packages/tanach/scripts/check-find-photos.mjs
  *
  * It only checks photos it has not checked (by address). `--all` rechecks
- * every one. `--dry` prints the verdicts without saving. About half a cent a
+ * every one, and so drops any verdict changed by hand. `--dry` prints the verdicts without saving. About half a cent a
  * photo. tests/find-photos.test.ts fails while any photo is unchecked.
  */
 import { execFileSync } from 'node:child_process';

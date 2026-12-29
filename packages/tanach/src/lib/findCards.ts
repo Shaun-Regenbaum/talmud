@@ -501,6 +501,7 @@ export type FindForm = 'text' | 'scroll' | 'site' | 'object';
 
 const FIND_FORMS: Readonly<Record<string, FindForm>> = {
   // site
+  'beni-hasan-tomb': 'site',
   'etemenanki-ziggurat': 'site',
   'pi-ramesses-delta': 'site',
   'tel-hazor': 'site',
@@ -539,7 +540,6 @@ const FIND_FORMS: Readonly<Record<string, FindForm>> = {
   'lmlk-seals': 'object',
   'city-of-david-bullae': 'object',
   'yehud-coinage': 'object',
-  'beni-hasan-tomb': 'object',
   // text
   'ebla-tablets': 'text',
   'lament-for-ur': 'text',
@@ -635,6 +635,93 @@ function photoVerdict(find: ArchaeologyFind) {
 export function findListPhoto(find: ArchaeologyFind): string | null {
   return photoVerdict(find)?.use === 'list' ? findThumb(find, 120) : null;
 }
+
+/**
+ * What a photo shows, when it is not the find itself: the ruins an object came
+ * from, a drawing of it, a carving of the same event. Under the opened photo
+ * the reader sees this line, not the find's name, so a picture of a cliff is
+ * never labelled as a scroll. Written by hand from each photo's Wikimedia page.
+ * A test requires one for every shown photo the check marked "related".
+ */
+const PHOTO_CAPTIONS: Readonly<Record<string, { en: string; he: string }>> = {
+  'beni-hasan-tomb': {
+    en: 'Tombs cut into the cliff at Beni Hasan in Egypt. The painting is inside one of the tombs here.',
+    he: 'קברים חצובים בצוק בבני חסן שבמצרים. הציור נמצא בתוך אחד הקברים שבמקום.',
+  },
+  'etemenanki-ziggurat': {
+    en: 'A reconstruction drawing of the temple tower of Babylon.',
+    he: 'שחזור מצויר של מגדל המקדש של בבל.',
+  },
+  'mari-letters': {
+    en: 'The ruins of Mari on the Euphrates, where the letters were found.',
+    he: 'חורבות מארי שעל הפרת, המקום שבו נמצאו המכתבים.',
+  },
+  'hittite-laws': {
+    en: 'A Hittite clay tablet in cuneiform, like the ones the laws were written on.',
+    he: 'לוח חרס חתי בכתב יתדות, כמו הלוחות שעליהם נכתבו החוקים.',
+  },
+  'timna-copper-mines': {
+    en: 'Sandstone cliffs in the Timna Valley, where the copper was mined.',
+    he: 'צוקי אבן חול בבקעת תמנע, המקום שבו נכרתה הנחושת.',
+  },
+  'enuma-elish': {
+    en: 'A drawing of an Assyrian wall carving in which a god fights a monster. The story itself is written on clay tablets.',
+    he: 'ציור של תבליט אשורי ובו אל נלחם במפלצת. הסיפור עצמו כתוב על לוחות חרס.',
+  },
+  'instruction-of-amenemope': {
+    en: 'A limestone flake with the opening lines of the Sayings of Amenemope. Metropolitan Museum of Art.',
+    he: 'שבר אבן גיר ועליו שורות הפתיחה של משלי אמנ־אם־אופה. מוזיאון המטרופוליטן לאמנות.',
+  },
+  'samaria-ivories': {
+    en: 'The ruins of Samaria, capital of the kingdom of Israel, where the ivories were found.',
+    he: 'חורבות שומרון, בירת ממלכת ישראל, המקום שבו נמצאו השנהבים.',
+  },
+  'deir-alla-balaam': {
+    en: 'A drawing of the plaster pieces fitted back together, with the writing in black and red ink.',
+    he: 'ציור של שברי הטיח לאחר שחוברו מחדש, והכתב בדיו שחורה ואדומה.',
+  },
+  'samaria-ostraca': {
+    en: 'A drawing of five of the sherds, with a chart of their letters.',
+    he: 'ציור של חמישה מן החרסים, ולצדו טבלה של צורות האותיות.',
+  },
+  'sargon-samaria': {
+    en: 'Sargon II, king of Assyria, on a stone wall carving. Iraq Museum, Baghdad.',
+    he: 'סרגון השני מלך אשור בתבליט אבן. מוזיאון עיראק, בגדאד.',
+  },
+  'khirbet-el-qom': {
+    en: 'A burial inscription from Khirbet el-Qom.',
+    he: 'כתובת קבורה מחורבת אל־כום.',
+  },
+  'tel-beersheba-altar': {
+    en: 'The town uncovered at Tel Beersheba, where the altar stones were found built into a wall.',
+    he: 'העיר שנחשפה בתל באר שבע, המקום שבו נמצאו אבני המזבח בנויות בתוך קיר.',
+  },
+  'hezekiah-bulla': {
+    en: "Two clay seal impressions bearing King Hezekiah's name.",
+    he: 'שתי טביעות חותם בחמר הנושאות את שמו של חזקיהו המלך.',
+  },
+  'tel-lachish-ramp': {
+    en: "A wall carving from Sennacherib's palace at Nineveh: a siege engine climbs a ramp to the wall of Lachish. British Museum.",
+    he: 'תבליט מארמון סנחריב בנינוה: מכונת מצור עולה בסוללה אל חומת לכיש. המוזיאון הבריטי.',
+  },
+  '4qdeut-q': {
+    en: 'The caves at Qumran by the Dead Sea, where the scroll was found.',
+    he: 'המערות בקומראן שליד ים המלח, המקום שבו נמצאה המגילה.',
+  },
+};
+
+/**
+ * The line under an opened find's photo, in the reader's language, or null
+ * when the photo is the find itself and its own name is the right caption.
+ */
+export function findPhotoCaption(find: ArchaeologyFind, lang: string): string | null {
+  const caption = PHOTO_CAPTIONS[find.id];
+  if (!caption || photoVerdict(find)?.match !== 'related') return null;
+  return lang === 'he' ? caption.he : caption.en;
+}
+
+/** Every find that has a hand-written photo caption. For the tests. */
+export const PHOTO_CAPTION_IDS: readonly string[] = Object.keys(PHOTO_CAPTIONS);
 
 /** The photo for an opened find, or null. Shown when it helps at full size,
  *  even if it is too fine to read as a thumbnail. */

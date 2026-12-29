@@ -60,6 +60,8 @@ So a photo is shown only after a model that can see has looked at it. `packages/
 - `detail`: it helps only at full size (a wide scroll, the site an object came from). Shown in the opened find; the list shows an icon.
 - `none`: it is not the find, or does not help. The reader shows an icon for the kind of thing it is: something written, a scroll, a dig site or a small object.
 
+When a shown photo is of something near the find (the ruins an object came from, a drawing of it), the opened find captions it with what it shows, not with the find's name. Those captions are written by hand in `packages/tanach/src/lib/findCards.ts`, in English and Hebrew, and a test asks for one for every such photo.
+
 After adding a find or changing a photo, run the script (it needs `OPENROUTER_API_KEY`, and costs under a cent a photo). A test fails while any photo is unchecked. To overrule a verdict, change its `use` in `findPhotos.ts` and say why in `why`.
 
 ## Licenses of the sources

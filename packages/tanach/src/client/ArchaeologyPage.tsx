@@ -15,7 +15,7 @@ import {
   archaeologyStats,
 } from '../lib/archaeology.ts';
 import { bookTitle } from '../lib/books.ts';
-import { findDetailPhoto } from '../lib/findCards.ts';
+import { findDetailPhoto, findPhotoCaption } from '../lib/findCards.ts';
 import { noteIn, proseIn } from '../lib/prose.ts';
 import { chapterHref } from '../lib/routes.ts';
 import { type MessageKey, t, UI_LANGS } from './i18n.ts';
@@ -218,7 +218,11 @@ export default function ArchaeologyPage(props: RouteSectionProps): JSX.Element {
                       <img
                         class="arch-photo"
                         src={src()}
-                        alt={proseIn(lang(), find.nameEn, find.nameHe)}
+                        alt={
+                          findPhotoCaption(find, lang()) ??
+                          proseIn(lang(), find.nameEn, find.nameHe)
+                        }
+                        title={findPhotoCaption(find, lang()) ?? undefined}
                         loading="lazy"
                         referrerpolicy="no-referrer"
                         onError={(e) => {

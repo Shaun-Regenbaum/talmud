@@ -21,6 +21,7 @@ import {
   findDetailPhoto,
   findForm,
   findListPhoto,
+  findPhotoCaption,
 } from '../lib/findCards.ts';
 import type { LocatedPlace } from '../lib/geography.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
@@ -384,14 +385,20 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                       <img
                         class="arch-photo"
                         src={src()}
-                        alt={proseIn(props.lang, f().nameEn, f().nameHe)}
+                        alt={
+                          findPhotoCaption(f(), props.lang) ??
+                          proseIn(props.lang, f().nameEn, f().nameHe)
+                        }
                         loading="lazy"
                         referrerpolicy="no-referrer"
                         onError={() => setBrokenPhotoUrl(f().imageUrl ?? null)}
                       />
-                      {/* The formal name a museum uses, for anyone who wants to look it up. */}
+                      {/* A photo of the find carries the formal name a museum uses,
+                          for anyone who wants to look it up. A photo of something
+                          near it (the ruins, a drawing) says what it shows. */}
                       <figcaption class="paf-photo-cap">
-                        {proseIn(props.lang, f().nameEn, f().nameHe)}
+                        {findPhotoCaption(f(), props.lang) ??
+                          proseIn(props.lang, f().nameEn, f().nameHe)}
                       </figcaption>
                     </figure>
                   )}
