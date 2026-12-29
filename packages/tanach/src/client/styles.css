@@ -1343,6 +1343,10 @@ body {
   line-height: 1.6;
   color: var(--ink);
 }
+/* The one-sentence answer that opens a "why this verse" note. */
+.comm-synth-lead {
+  font-weight: 600;
+}
 .comm-synth-text[dir="rtl"] {
   font-family: var(--font-hebrew);
   font-size: 16px;

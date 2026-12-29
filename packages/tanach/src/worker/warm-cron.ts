@@ -27,9 +27,10 @@ import {
   runTanachEvents,
   type TanachEnv,
   type TanachRunCtx,
+  TanachSourceError,
 } from './run-ports.ts';
 import { asVerses, bookChapterLengths, sefaria } from './sefaria-sources.ts';
-import { computeSourcesIndex, readSourcesIndex } from './sources-index.ts';
+import { computeSourcesIndex, readSourcesIndex, type SrcIndex } from './sources-index.ts';
 import { warmVerseWords } from './translate-detail.ts';
 
 // v12: the sections were rewritten from the Hebrew (parsha-section v3), and the
@@ -42,7 +43,9 @@ import { warmVerseWords } from './translate-detail.ts';
 // This week's done-set lists them as finished, so the cron would have skipped
 // their replacements until the parsha changed.
 // v14: archaeology:v3 (the catalog was reworded), for the same reason as v13.
-const CURSOR_KEY = 'tanach-warm-cursor:v14';
+// v15: gemara-question:v4 and midrash-question:v4 (written with a translation
+// beside the source), for the same reason as v13.
+const CURSOR_KEY = 'tanach-warm-cursor:v15';
 const CORPUS_CURSOR_KEY = 'tanach-corpus-warm:v1';
 /** Which of this week's verses have every word prepared. */
 const WORDS_CURSOR_KEY = 'tanach-words-warm:v1';
@@ -62,6 +65,17 @@ const MAX_FAILURES = 3;
 const WORDS_PER_TICK = 72;
 /** Chapters warmed per idle tick once this week's parsha is complete. */
 const CORPUS_CHAPTERS_PER_TICK = 2;
+/** New "why this verse" notes written per idle tick across the rest of Tanach.
+ *  Tanach needs about 24,000 of them (a sample of 100 chapters averaged 26), so
+ *  at 18 a tick and six ticks an hour the walk takes about ten days of idle
+ *  ticks. Before this, only this week's parsha was written ahead, and every
+ *  other verse made its first reader wait five to ten seconds. */
+const VERSE_NOTES_PER_TICK = 18;
+/** Notes looked at per tick, new or already saved, so a stretch of saved
+ *  chapters cannot hold a tick open. */
+const VERSE_NOTES_SEEN_PER_TICK = 120;
+/** Where the walk over every verse's notes has reached. */
+const VERSE_CURSOR_KEY = 'tanach-verse-notes-warm:v1';
 
 /** High-traffic books warmed first once the weekly parsha is done, followed by
  *  every remaining book of Tanach. */
@@ -242,6 +256,52 @@ async function buildWorkList(cache: KVNamespace, parsha: WeeklyParsha): Promise<
   return [...surfaces, ...talks, ...threads, ...indexes, ...notes, ...verses];
 }
 
+/** The Torah first, since that is where the weekly reading is, then the rest
+ *  in the same order the chapter walk uses. */
+const TORAH = ['Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy'];
+export const VERSE_WARM_ORDER: readonly string[] = [
+  ...TORAH,
+  ...CORPUS_WARM_ORDER.filter((name) => !TORAH.includes(name)),
+];
+
+export interface VerseNote {
+  verse: number;
+  producer: 'gemara-question' | 'midrash-question';
+}
+
+/** The "why this verse" notes a chapter needs: one for each verse the Gemara
+ *  brings, one for each verse a Midrash brings, in verse order. */
+export function verseNotesFor(index: SrcIndex): VerseNote[] {
+  const notes: VerseNote[] = [];
+  for (const v of [...index.verses].sort((a, b) => a.verse - b.verse)) {
+    if (v.gemara > 0) notes.push({ verse: v.verse, producer: 'gemara-question' });
+    if (v.midrash > 0) notes.push({ verse: v.verse, producer: 'midrash-question' });
+  }
+  return notes;
+}
+
+interface VerseCursor {
+  bookIndex: number;
+  chapter: number;
+  /** How many of this chapter's notes (verseNotesFor order) are finished. */
+  done: number;
+}
+
+export function parseVerseCursor(raw: string | null): VerseCursor {
+  const start: VerseCursor = { bookIndex: 0, chapter: 1, done: 0 };
+  if (!raw) return start;
+  try {
+    const parsed = JSON.parse(raw) as Partial<VerseCursor>;
+    const whole = (n: unknown, min: number): n is number =>
+      Number.isInteger(n) && (n as number) >= min;
+    return whole(parsed.bookIndex, 0) && whole(parsed.chapter, 1) && whole(parsed.done, 0)
+      ? { bookIndex: parsed.bookIndex, chapter: parsed.chapter, done: parsed.done }
+      : start;
+  } catch {
+    return start;
+  }
+}
+
 export function classifyWarmError(err: unknown): 'transient' | 'failed' {
   if (classifyAiUnavailable(err)) return 'transient';
   const msg = err instanceof Error ? err.message : String(err);
@@ -344,6 +404,97 @@ async function warmEntry(
     console.error(`[tanach-warm] ${entryId(e)} ${outcome}:`, err);
     return outcome;
   }
+}
+
+/** Write one "why this verse" note. "new" cost a model call; "saved" did not. */
+async function warmVerseNote(
+  env: TanachEnv,
+  ctx: ExecutionContext,
+  book: string,
+  chapter: number,
+  note: VerseNote,
+): Promise<'new' | 'saved' | WarmOutcome> {
+  try {
+    const rc: TanachRunCtx = { env, ctx, ref: `${book} ${chapter}:${note.verse}` };
+    const artifact = await runTanachEnrichment(rc, note.producer, book, String(chapter), {
+      id: String(note.verse),
+      verse: String(note.verse),
+    });
+    return artifact.cache_hit ? 'saved' : 'new';
+  } catch (err) {
+    // A verse whose sources Sefaria no longer lists has nothing to write.
+    if (err instanceof TanachSourceError && err.status === 404) return 'saved';
+    const outcome = classifyWarmError(err);
+    console.error(
+      `[tanach-warm] ${book} ${chapter}:${note.verse} ${note.producer} ${outcome}:`,
+      err,
+    );
+    return outcome;
+  }
+}
+
+/**
+ * Walk every chapter of Tanach and write the "why this verse" notes its verses
+ * need, a few each idle tick, so a reader finds the note already there.
+ * A note that fails for a reason of its own is skipped; it is written when a
+ * reader opens the verse. Stops at once if AI is paused or rate-limited, and
+ * picks up at the same note next tick.
+ */
+async function warmCorpusVerseNotes(env: TanachEnv, ctx: ExecutionContext): Promise<void> {
+  let cursor = parseVerseCursor(await env.CACHE.get(VERSE_CURSOR_KEY));
+  if (cursor.bookIndex >= VERSE_WARM_ORDER.length) return;
+  let written = 0;
+  let seen = 0;
+  let paused = false;
+
+  while (
+    !paused &&
+    written < VERSE_NOTES_PER_TICK &&
+    seen < VERSE_NOTES_SEEN_PER_TICK &&
+    cursor.bookIndex < VERSE_WARM_ORDER.length
+  ) {
+    const book = VERSE_WARM_ORDER[cursor.bookIndex];
+    const lengths = await bookChapterLengths(env.CACHE, book, (p) => ctx.waitUntil(p));
+    if (!lengths || lengths.length === 0) break;
+    if (cursor.chapter > lengths.length) {
+      cursor = { bookIndex: cursor.bookIndex + 1, chapter: 1, done: 0 };
+      continue;
+    }
+    let plan: VerseNote[];
+    try {
+      plan = verseNotesFor(await computeSourcesIndex(env.CACHE, book, String(cursor.chapter)));
+    } catch (err) {
+      console.error(
+        `[tanach-warm] verse notes: no source list for ${book} ${cursor.chapter}:`,
+        err,
+      );
+      break;
+    }
+    if (cursor.done >= plan.length) {
+      cursor = { bookIndex: cursor.bookIndex, chapter: cursor.chapter + 1, done: 0 };
+      continue;
+    }
+    const group = plan.slice(cursor.done, cursor.done + PARALLEL);
+    const results = await Promise.all(
+      group.map((note) => warmVerseNote(env, ctx, book, cursor.chapter, note)),
+    );
+    if (results.includes('transient')) {
+      paused = true;
+      break;
+    }
+    written += results.filter((r) => r === 'new').length;
+    seen += group.length;
+    cursor = { ...cursor, done: cursor.done + group.length };
+  }
+
+  await env.CACHE.put(VERSE_CURSOR_KEY, JSON.stringify(cursor));
+  const at =
+    cursor.bookIndex < VERSE_WARM_ORDER.length
+      ? `${VERSE_WARM_ORDER[cursor.bookIndex]} ${cursor.chapter}`
+      : 'the end';
+  console.log(
+    `[tanach-warm] verse notes: wrote ${written}, now at ${at}${paused ? ' (paused: AI unavailable)' : ''}`,
+  );
 }
 
 /** Warm chapter-level surfaces across the rest of Tanach once this week's
@@ -479,6 +630,7 @@ async function warmParshaNotes(
 
   if (todo.length === 0) {
     await warmCorpusChapters(env, ctx);
+    await warmCorpusVerseNotes(env, ctx);
     return;
   }
 

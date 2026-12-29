@@ -381,6 +381,17 @@ const INPUT_TALK_RULES: readonly VoiceRule[] = [
     re: /\b(?:supplied|provided|available|attached)\s+(?:\w+\s+)?(?:texts?|sources?|excerpts?|materials?|passages?|notes?|cards?|context)\b|\b(?:texts?|sources?|excerpts?|materials?|passages?)\s+(?:supplied|provided|given here|made available)\b|\b(?:the|this|that|these|those|each|either|neither|other|same|bounded|given)\s+(?:[\w'’-]+\s+){0,3}?excerpts?\b|\bfocal verse\b|\bverse[- ]cards?\b|\b(?:Megillah|Sotah|Talmud|saved)\s+cards?\b|\bsaved\s+(?:\w+\s+)?(?:notes?|context)\b|\bas (?:printed|supplied|given) in the (?:question|prompt)\b|\bthe prompt\b/i,
   },
   {
+    // "Rabbi Shmuel bar Nachmani's statement is cut off." The words that say a
+    // SOURCE stops short. Bare "cut off" is left alone: it is how the Torah
+    // speaks of karet, and of Adoni-bezek's thumbs.
+    id: 'source-cut-off',
+    re: /\b(?:statement|saying|answer|reply|passage|text|quotation|quote|source|sentence|discussion|line|teaching|opinion|view|reading|explanation)\b[^.]{0,40}\b(?:is|are|was|were|gets?|got)\s+(?:cut (?:off|short)|truncated|incomplete|missing|not (?:given|preserved|included|shown))\b|\b(?:cuts?|breaks?|trails?)\s+off (?:here|there|before|mid|in the middle)\b|\b(?:the rest|the remainder|what follows)\s+(?:is|are)\s+(?:missing|not (?:given|included|shown|preserved))\b|\btruncated\b/i,
+  },
+  {
+    id: 'he-source-cut-off',
+    re: /(?:דברי\S*|המאמר|המימרה|המשפט|הציטוט|הדברים|התשובה|ההמשך|המקור|הטקסט)\s+(?:\S+\s+){0,6}?(?:נקטע(?:ים|ת|ו)?|קטוע(?:ה|ים)?|נפסק(?:ים|ת|ו)?|חסר(?:ה|ים)?|אינו מובא|אינם מובאים|לא הובא(?:ו)?)(?![א-ת])/,
+  },
+  {
     id: 'he-input-talk',
     // "שסופק" is "that was supplied". Bare "מסופק" also means "in doubt", as
     // the commentators use it, so it only counts beside a word for the material.

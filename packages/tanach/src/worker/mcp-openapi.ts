@@ -497,7 +497,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
         summary:
           'Why the Talmud or Midrash uses this verse, grounded in the linked source texts (EN + HE).',
         description:
-          'Returns { book, chapter, verse, en, he }. Uses separate per-verse caches; existing thematic summaries are unchanged.' +
+          'Returns { book, chapter, verse, en, he, answerEn, answerHe }. `en`/`he` are the whole note; its first paragraph is the one-sentence answer, also given alone as `answerEn`/`answerHe`. 404 when no source quotes the verse. Uses separate per-verse caches; existing thematic summaries are unchanged.' +
           AI,
         parameters: [
           {

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title: 'Tanach "why this verse" notes open with the answer, and are ready before you ask',
+    body: 'On tanach.dev, the note that explains why the Gemara or a Midrash brings a verse now opens with one sentence that answers the question, then explains. It is written with a translation beside the Aramaic, so hard lines are no longer misread, and a saying that was split across two pages is given whole. A note is only written from a source that really quotes the verse. And the notes are now prepared ahead of time for all of Tanach, starting with the Torah, so they open at once.',
+  },
+  {
+    date: '2026-12-29',
     title: 'A quieter side panel on Tanach',
     body: 'On tanach.dev, the side panel no longer has big buttons and boxes in it. The haftarah is one line for each custom, and buttons like Copy and Read the whole essay are small links. Lists of passages are plain rows, so more fits on the screen.',
   },
