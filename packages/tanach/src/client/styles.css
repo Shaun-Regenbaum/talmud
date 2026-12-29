@@ -1532,21 +1532,189 @@ body {
 .ui-drawer[dir="rtl"] .chapter-tidbit-title {
   font-family: var(--font-hebrew);
 }
-.chapter-tidbit-flavor {
-  display: inline-block;
-  margin-bottom: 6px;
-  padding: 1px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+/* The Chapter panel: one line, with a stop for each chapter and a dot for each
+   point in the one that is open. */
+.chapter-timeline {
+  --ct-done: color-mix(in srgb, var(--accent) 45%, var(--line));
+  padding-top: 8px;
   font-family: var(--font-ui);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+}
+.ct-portion {
+  margin: 0 0 6px;
+  font-size: 12px;
   color: var(--muted);
 }
-.chapter-passages {
-  display: grid;
-  gap: 6px;
+.ct-line,
+.ct-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ct-stop {
+  position: relative;
+  padding-inline-start: 36px;
+}
+.ct-stop::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 11px;
+  width: 2px;
+  background: var(--line);
+}
+.ct-stop.past::before {
+  background: var(--ct-done);
+}
+.ct-stop:first-child::before {
+  top: 18px;
+}
+.ct-stop:last-child::before {
+  bottom: auto;
+  height: 18px;
+}
+.ct-row {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  cursor: pointer;
+}
+.ct-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.ct-row:hover .ct-name {
+  color: var(--accent);
+}
+.ct-chapter {
+  padding: 8px 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.ct-number {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: -36px;
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1.5px solid #c9c4b8;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 11.5px / 21px var(--font-ui);
+  text-align: center;
+}
+.ct-stop.past > .ct-chapter > .ct-number {
+  border-color: var(--ct-done);
+  background: var(--ct-done);
+  color: #fff;
+}
+.ct-stop.current > .ct-chapter > .ct-number {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.ct-stop.current > .ct-chapter > .ct-name {
+  font-weight: 600;
+}
+.ct-points {
+  padding-bottom: 10px;
+}
+/* A longer scene leaves a longer gap before the next point. */
+.ct-point {
+  position: relative;
+  min-height: calc(26px + (var(--verses, 1) - 1) * 3px);
+  padding-inline-start: 18px;
+}
+.ct-point > .ct-row {
+  padding: 3px 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.ct-point > .ct-row::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  inset-inline-start: -18px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #c9c4b8;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.ct-point.past > .ct-row::before {
+  border-color: var(--ct-done);
+  background: var(--ct-done);
+}
+.ct-point > .ct-now::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.ct-now .ct-name,
+.ct-row[aria-expanded="true"]:not(.ct-chapter) .ct-name {
+  font-weight: 600;
+  color: var(--accent);
+}
+.ct-verse {
+  margin-inline-start: auto;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ct-note {
+  padding: 2px 0 12px;
+}
+.ct-note .note-pop-body {
+  font: 400 14.5px / 1.6 var(--font-serif);
+}
+.ct-note .note-pop-body[dir="rtl"] {
+  font-family: var(--font-hebrew);
+  font-size: 16px;
+}
+.chapter-about {
+  padding-bottom: 8px;
+}
+.chapter-about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.chapter-about .ui-prose,
+.chapter-about .timeline-era,
+.chapter-about .chapter-tidbit-title {
+  margin-top: 8px;
+}
+@media (pointer: coarse) {
+  .ct-point > .ct-row {
+    padding-block: 8px;
+  }
+  .ct-point > .ct-row::before {
+    top: 14px;
+  }
+}
+/* On a phone the panel covers the lower part of the page. A verse that is
+   brought into view belongs in the part still showing. */
+html:has(.chapter-timeline) {
+  scroll-padding-top: 20px;
+}
+/* The site's header stays at the top at these widths. */
+@media (min-width: 768px) {
+  html:has(.chapter-timeline) {
+    scroll-padding-top: 88px;
+  }
+}
+@media (max-width: 700px) {
+  html:has(.ui-drawer) {
+    scroll-padding-bottom: 65dvh;
+  }
 }
 .lens-card {
   position: fixed;

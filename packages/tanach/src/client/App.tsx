@@ -14,8 +14,7 @@ import { ReaderHeader } from '@corpus/ui/ReaderHeader';
 import { createResource } from '@corpus/ui/resource';
 import { SegmentedSwitch } from '@corpus/ui/SegmentedSwitch';
 import { Select } from '@corpus/ui/Select';
-import { ChoiceCard, SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
-import { StudyOverview } from '@corpus/ui/StudyOverview';
+import { SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
 import {
   countsEnabled,
   resourceOutcome,
@@ -51,6 +50,7 @@ import {
   type Section,
 } from '../lib/books.ts';
 import { detectBrowserLang } from '../lib/browserLang.ts';
+import { pointEnd } from '../lib/chapterLine.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import { timelineForChapter } from '../lib/kingsTimeline.ts';
 import { hasParallels, parallelsForChapter } from '../lib/parallels.ts';
@@ -93,7 +93,9 @@ import {
   type WordSource,
   wordMeaning,
 } from '../lib/wordLens.ts';
+import { ChapterAbout } from './ChapterAbout.tsx';
 import { ChapterLoadProgress } from './ChapterLoadProgress.tsx';
+import { ChapterTimeline } from './ChapterTimeline.tsx';
 import { reportLoad, resetChapterLoad } from './chapterLoad.ts';
 import { currentChapter, currentReference } from './currentContent';
 import { DvarDrawer } from './DvarDrawer.tsx';
@@ -687,7 +689,13 @@ export function App(props: AppProps = {}): JSX.Element {
   // chapter is on screen: where the week's portion starts, a ?v= link, or a
   // place named in a word card.
   const initialVerse = readVerseParam(untrack(() => props.routeSearch) ?? window.location.search);
-  const [jumpTo, setJumpTo] = createSignal<{ book: string; chapter: number; verse: number } | null>(
+  const [jumpTo, setJumpTo] = createSignal<{
+    book: string;
+    chapter: number;
+    verse: number;
+    /** Bring the verse to the top of the page, so what follows it can be read. */
+    toTop?: boolean;
+  } | null>(
     routeBook && initialVerse
       ? { book: untrack(loc).book, chapter: untrack(loc).chapter, verse: initialVerse }
       : null,
@@ -789,7 +797,14 @@ export function App(props: AppProps = {}): JSX.Element {
     nextTarget = chapter;
     goto(book, chapter);
   };
-  const [events] = createResource(eventsKey, fetchEvents);
+  // Kept with the chapter they belong to: a resource holds the last chapter's
+  // value while the next one loads.
+  const [chapterEvents] = createResource(eventsKey, async (key) => ({
+    book: key.book,
+    chapter: key.chapter,
+    sections: await fetchEvents(key),
+  }));
+  const events = () => (chapterEvents.error ? undefined : chapterEvents()?.sections);
   const [parsha] = createResource(fetchParsha);
   createEffect(
     () => (!awaitingDefault() || parsha.loading ? null : { weekly: parsha() }),
@@ -1117,6 +1132,11 @@ export function App(props: AppProps = {}): JSX.Element {
   } | null>(null);
   const openAnchor = (a: { v: string; label: string; top: number; side: 'left' | 'right' }) => {
     const start = Number(a.v);
+    // With the Chapter panel open, its own line is where the note belongs.
+    if (perekPill() === 'chapter') {
+      choosePoint(loc().chapter, start);
+      return;
+    }
     const secs = (events() ?? []).slice().sort((x, y) => x.verse - y.verse);
     const idx = secs.findIndex((s) => s.verse === start);
     const end =
@@ -1125,9 +1145,42 @@ export function App(props: AppProps = {}): JSX.Element {
         : (data()?.verses.length ?? start);
     setSelected({ start, end, label: a.label, top: a.top, side: a.side });
   };
+  // The same note under a point in the Chapter panel. The panel can choose a
+  // point in another chapter, so where it ends waits for that chapter to load.
+  const [openPoint, setOpenPoint] = createSignal<{
+    book: string;
+    chapter: number;
+    verse: number;
+  } | null>(null);
+  /** The points of the chapter on screen, in order. Null while they load. */
+  const chapterPoints = createMemo(() => {
+    if (chapterEvents.error) return [];
+    const found = currentChapter(chapterEvents(), loc().book, loc().chapter);
+    return found ? found.sections.slice().sort((a, b) => a.verse - b.verse) : null;
+  });
+  const openSection = createMemo<{ start: number; end: number; label: string } | null>(
+    () => {
+      const at = openPoint();
+      const points = chapterPoints();
+      const chapter = loadedChapter();
+      if (!at || !points || !chapter) return null;
+      if (at.book !== chapter.book || at.chapter !== chapter.chapter) return null;
+      const index = points.findIndex((p) => p.verse === at.verse);
+      if (index < 0) return null;
+      return {
+        start: at.verse,
+        end: pointEnd(points, index, chapter.verses.length),
+        label: proseIn(loc().lang, points[index].en, points[index].he),
+      };
+    },
+    {
+      equals: (a, b) =>
+        a === b || (!!a && !!b && a.start === b.start && a.end === b.end && a.label === b.label),
+    },
+  );
   const [note, { refetch: retryNote }] = createResource(
     () => {
-      const sel = selected();
+      const sel = openSection() ?? selected();
       return sel ? { ...sel, lang: contentLang() } : null;
     },
     async (sel) => {
@@ -1143,12 +1196,40 @@ export function App(props: AppProps = {}): JSX.Element {
       return null;
     },
   );
-  createEffect(chapterKey, () => {
+  createEffect(chapterKey, (key) => {
     setSelected(null);
+    // Moving on by any other way than the panel's own points closes the note.
+    setOpenPoint((at) =>
+      at && key && at.book === key.book && at.chapter === key.chapter ? at : null,
+    );
   });
   createEffect(contentLang, () => {
     setSelected(null);
   });
+  /** The note itself, for the popover beside the text and for the panel. */
+  const SectionNoteBody = () => (
+    <>
+      <Show when={note.loading}>
+        <p class="note-pop-body muted">{t('loadingNote', loc().lang)}</p>
+      </Show>
+      <Show when={!note.loading && (note.error || note() === null)}>
+        <StatusMessage
+          tone="error"
+          onRetry={() => void retryNote()}
+          retryLabel={t('retry', loc().lang)}
+        >
+          {t('unavailable', loc().lang)}
+        </StatusMessage>
+      </Show>
+      <Show when={!note.loading && !note.error && note()}>
+        {(n) => (
+          <p class="note-pop-body" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
+            <BidiText text={noteIn(loc().lang, n().en, n().he)} />
+          </p>
+        )}
+      </Show>
+    </>
+  );
 
   // Word, phrase, clause, and verse translation with shoresh + grammar breakdown:
   // tap any word or drag across a phrase or sentence.
@@ -1773,25 +1854,70 @@ export function App(props: AppProps = {}): JSX.Element {
   const chapterFinds = createMemo(() => archaeologyForChapter(loc().book, loc().chapter));
   const chapterParallels = createMemo(() => parallelsForChapter(loc().book, loc().chapter));
   const chapterTimeline = createMemo(() => timelineForChapter(loc().book, loc().chapter));
-  const chapterSections = createMemo(() =>
-    (events() ?? []).slice().sort((a, b) => a.verse - b.verse),
+  // The verse being read, for the Chapter panel's line. A point the reader has
+  // just chosen stays the current one until they scroll the text themselves.
+  const [readingVerse, setReadingVerse] = createSignal(1);
+  let pointChosen = false;
+  const followReading = () => {
+    if (pointChosen || !scrollBand || perekPill() !== 'chapter') return;
+    // Two columns side by side have no one place that is being read.
+    if (!beside() && Number(getComputedStyle(scrollBand).columnCount) > 1) return;
+    // On a phone the panel covers the bottom of the page.
+    const panel = document.querySelector('.ui-drawer')?.getBoundingClientRect();
+    const bottom = panel && panel.left <= 0 ? panel.top : window.innerHeight;
+    // The reading line starts near the top of the window and moves down as the
+    // chapter ends, so that the last points are reached too.
+    const room = document.documentElement.scrollHeight - window.innerHeight;
+    const done = room > 0 ? Math.min(1, window.scrollY / room) : 0;
+    // The site's header can stay at the top of the window, over the text.
+    const header = document.querySelector('.ui-reader-header')?.getBoundingClientRect();
+    const top = Math.max(0, header?.bottom ?? 0) + 40;
+    const readingLine = top + done * Math.max(0, bottom - 40 - top);
+    let verse = 1;
+    for (const point of chapterPoints() ?? []) {
+      const start = scrollBand.querySelector(`.vtext[data-vn="${point.verse}"]`);
+      if (start && start.getBoundingClientRect().top <= readingLine) verse = point.verse;
+    }
+    setReadingVerse(verse);
+  };
+  onSettled(() => {
+    let frame = 0;
+    const scrolled = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(followReading);
+    };
+    const letGo = (e: Event) => {
+      if (!(e.target instanceof Element && e.target.closest('.ui-drawer'))) pointChosen = false;
+    };
+    const signs = ['wheel', 'touchmove', 'keydown'] as const;
+    window.addEventListener('scroll', scrolled, { passive: true });
+    for (const sign of signs) window.addEventListener(sign, letGo, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', scrolled);
+      for (const sign of signs) window.removeEventListener(sign, letGo);
+    };
+  });
+  createEffect(
+    () => [perekPill(), chapterPoints(), loadedChapter()] as const,
+    () => {
+      if (!untrack(openPoint)) pointChosen = false;
+      requestAnimationFrame(followReading);
+    },
   );
-  const openSectionFromDrawer = (sec: EventSection) => {
-    setPerekPill(null);
-    const secs = chapterSections();
-    const idx = secs.findIndex((s) => s.verse === sec.verse);
-    const end =
-      idx >= 0 && idx + 1 < secs.length
-        ? secs[idx + 1].verse - 1
-        : (data()?.verses.length ?? sec.verse);
-    const label = proseIn(loc().lang, sec.en, sec.he);
-    const anchorEl = scrollBand?.querySelector<HTMLElement>(`.vtext[data-vn="${sec.verse}"]`);
-    const top =
-      anchorEl && scrollMain
-        ? Math.max(0, anchorEl.getBoundingClientRect().top - scrollMain.getBoundingClientRect().top)
-        : 80;
-    setSelected({ start: sec.verse, end, label, top, side: 'right' });
-    requestAnimationFrame(() => anchorEl?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  const choosePoint = (chapter: number, verse: number) => {
+    const at = openPoint();
+    const here = chapter === loc().chapter;
+    if (here && at?.chapter === chapter && at.verse === verse) {
+      setOpenPoint(null);
+      return;
+    }
+    const target = { book: loc().book, chapter, verse };
+    pointChosen = true;
+    setOpenPoint(target);
+    setReadingVerse(verse);
+    setJumpTo({ ...target, toTop: true });
+    if (!here) update({ chapter });
   };
   // Drawer copy for a failed pill fetch. "Try reopening" is only honest advice
   // for a transient blip — while AI is paused (banner up), reopening cannot
@@ -1879,7 +2005,7 @@ export function App(props: AppProps = {}): JSX.Element {
           if (readerMoved || jumpTo() !== j) return;
           scrollBand
             ?.querySelector(`.vtext[data-vn="${j.verse}"]`)
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            ?.scrollIntoView({ behavior: 'smooth', block: j.toTop ? 'start' : 'center' });
         }),
       );
     },
@@ -1888,8 +2014,9 @@ export function App(props: AppProps = {}): JSX.Element {
   createEffect(chapterKey, () => {
     clearPlace();
   });
-  createEffect(perekPill, () => {
+  createEffect(perekPill, (pill) => {
     clearPlace();
+    if (pill !== 'chapter') setOpenPoint(null);
   });
   const currentParshaStudy = createMemo(() => {
     if (parshaStudy.error) return null;
@@ -1902,7 +2029,7 @@ export function App(props: AppProps = {}): JSX.Element {
   // compute half runs as soon as the effect is created.
   createEffect(
     () => {
-      const sel = selected();
+      const sel = openSection() ?? selected();
       const src = source();
       const hovered = iconHoverVerse();
       const pv = new Set(placeVerses());
@@ -1948,12 +2075,10 @@ export function App(props: AppProps = {}): JSX.Element {
       setInspectOpen(false);
     }
   });
-  // A chapter change invalidates the chapter-scoped pills (overview /
-  // geography / tidbit) — but NOT the parsha drawer, which is parsha-scoped
-  // and deliberately navigates the reader across its chapters (a flow move's
-  // range highlight) while staying open.
+  // A chapter change closes the panels that are about one chapter. The Parsha
+  // and Chapter panels stay: both are for moving between chapters.
   createEffect(chapterKey, () => {
-    setPerekPill((cur) => (cur === 'parsha' ? cur : null));
+    setPerekPill((cur) => (cur === 'parsha' || cur === 'chapter' ? cur : null));
     setInspectOpen(false);
   });
 
@@ -1977,8 +2102,8 @@ export function App(props: AppProps = {}): JSX.Element {
   );
   createEffect(
     () => {
-      if (events.loading) return 'loading';
-      if (events.error) return 'error';
+      if (chapterEvents.loading) return 'loading';
+      if (chapterEvents.error) return 'error';
       return events() ? 'ok' : null;
     },
     (status) => {
@@ -2358,25 +2483,7 @@ export function App(props: AppProps = {}): JSX.Element {
                     ×
                   </button>
                   <div class="note-pop-label">{sel().label}</div>
-                  <Show when={note.loading}>
-                    <p class="note-pop-body muted">{t('loadingNote', loc().lang)}</p>
-                  </Show>
-                  <Show when={!note.loading && (note.error || note() === null)}>
-                    <StatusMessage
-                      tone="error"
-                      onRetry={() => void retryNote()}
-                      retryLabel={t('retry', loc().lang)}
-                    >
-                      {t('unavailable', loc().lang)}
-                    </StatusMessage>
-                  </Show>
-                  <Show when={!note.error && note()}>
-                    {(n) => (
-                      <p class="note-pop-body" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                        <BidiText text={noteIn(loc().lang, n().en, n().he)} />
-                      </p>
-                    )}
-                  </Show>
+                  <SectionNoteBody />
                 </div>
               )}
             </Show>
@@ -2677,164 +2784,40 @@ export function App(props: AppProps = {}): JSX.Element {
             onClose={() => setPerekPill(null)}
           >
             <Show when={pill === 'chapter'}>
-              <Show when={chapterTimeline()}>
-                {(tl) => (
-                  <SourceCard
-                    title={t('timelineHeading', loc().lang)}
-                    reference={proseIn(loc().lang, tl().dateEn, tl().dateHe)}
-                  >
-                    <div class="timeline-era" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                      {proseIn(loc().lang, tl().eraEn, tl().eraHe)}
-                    </div>
-                    <dl class="timeline-facts" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                      <Show when={tl().judahEn}>
-                        <div>
-                          <dt>{t('timelineJudah', loc().lang)}</dt>
-                          <dd>{proseIn(loc().lang, tl().judahEn!, tl().judahHe ?? '')}</dd>
-                        </div>
-                      </Show>
-                      <Show when={tl().israelEn}>
-                        <div>
-                          <dt>{t('timelineIsrael', loc().lang)}</dt>
-                          <dd>{proseIn(loc().lang, tl().israelEn!, tl().israelHe ?? '')}</dd>
-                        </div>
-                      </Show>
-                      <Show when={tl().prophetsEn}>
-                        <div>
-                          <dt>{t('timelineProphets', loc().lang)}</dt>
-                          <dd>{proseIn(loc().lang, tl().prophetsEn!, tl().prophetsHe ?? '')}</dd>
-                        </div>
-                      </Show>
-                      <div>
-                        <dt>{t('timelineEmpire', loc().lang)}</dt>
-                        <dd>{proseIn(loc().lang, tl().empireEn, tl().empireHe)}</dd>
-                      </div>
-                    </dl>
-                    <p class="ui-prose timeline-note" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                      <BidiText text={noteIn(loc().lang, tl().noteEn, tl().noteHe)} />
-                    </p>
-                  </SourceCard>
-                )}
-              </Show>
-              <Show when={overview.loading}>
-                <StatusMessage>{t('loadingOverview', loc().lang)}</StatusMessage>
-              </Show>
-              <Show when={currentOverview()}>
-                {(ov) => (
-                  <StudyOverview
-                    reference={
-                      loc().lang === 'he'
-                        ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}`
-                        : `${loc().book} ${loc().chapter}`
-                    }
-                    title={proseIn(loc().lang, ov().titleEn, ov().titleHe)}
-                  >
-                    <For
-                      each={noteIn(loc().lang, ov().en, ov().he)
-                        .split(/\n\s*\n/)
-                        .filter(Boolean)}
-                    >
-                      {(para) => (
-                        <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                          <BidiText text={para} />
-                        </p>
-                      )}
-                    </For>
-                  </StudyOverview>
-                )}
-              </Show>
-              <Show when={!overview.loading && (overview.error || overview() === null)}>
-                <StatusMessage
-                  tone="error"
-                  onRetry={() => void retryOverview()}
-                  retryLabel={t('retry', loc().lang)}
-                >
-                  {pillError('chapter overview')}
-                </StatusMessage>
-              </Show>
-
-              <SourceCard title={t('tidbit', loc().lang)}>
-                <Show when={tidbit.loading}>
-                  <StatusMessage>{t('loadingTidbit', loc().lang)}</StatusMessage>
-                </Show>
-                <Show when={currentTidbit()}>
-                  {(tb) => {
-                    const flavorKey = `flavor.${tb().flavor}` as Parameters<typeof t>[0];
-                    const flavorLabel =
-                      tb().flavor &&
-                      [
-                        'wordplay',
-                        'structure',
-                        'echo',
-                        'gap',
-                        'irony',
-                        'character',
-                        'image',
-                        'name-number',
-                      ].includes(tb().flavor)
-                        ? t(flavorKey, loc().lang)
-                        : null;
-                    return (
-                      <>
-                        <Show when={flavorLabel}>
-                          {(fl) => <span class="chapter-tidbit-flavor">{fl()}</span>}
-                        </Show>
-                        <Show when={tb().titleEn || tb().titleHe}>
-                          <h5 class="chapter-tidbit-title">
-                            {proseIn(loc().lang, tb().titleEn, tb().titleHe)}
-                          </h5>
-                        </Show>
-                        <For
-                          each={noteIn(loc().lang, tb().en, tb().he)
-                            .split(/\n\s*\n/)
-                            .filter(Boolean)}
-                        >
-                          {(para) => (
-                            <p class="ui-prose" dir={loc().lang === 'he' ? 'rtl' : 'ltr'}>
-                              <BidiText text={para} />
-                            </p>
-                          )}
-                        </For>
-                      </>
-                    );
-                  }}
-                </Show>
-                <Show when={!tidbit.loading && (tidbit.error || tidbit() === null)}>
-                  <StatusMessage
-                    tone="error"
-                    onRetry={() => void retryTidbit()}
-                    retryLabel={t('retry', loc().lang)}
-                  >
-                    {pillError('chapter note')}
-                  </StatusMessage>
-                </Show>
-              </SourceCard>
-
-              <Show when={chapterSections().length > 0}>
-                <div class="parsha-section">
-                  <SectionHeading title={t('chapterPassages', loc().lang)} />
-                  <div class="chapter-passages panel-list">
-                    <For each={chapterSections()}>
-                      {(sec, idx) => {
-                        const next = () => chapterSections()[idx() + 1];
-                        const end = () =>
-                          next() ? next().verse - 1 : (data()?.verses.length ?? sec.verse);
-                        const rangeLabel = () =>
-                          end() > sec.verse
-                            ? `${loc().chapter}:${sec.verse}-${end()}`
-                            : `${loc().chapter}:${sec.verse}`;
-                        return (
-                          <ChoiceCard
-                            title={proseIn(loc().lang, sec.en, sec.he)}
-                            detail={rangeLabel()}
-                            onClick={() => openSectionFromDrawer(sec)}
-                          />
-                        );
-                      }}
-                    </For>
-                  </div>
-                </div>
-              </Show>
+              <ChapterTimeline
+                book={loc().book}
+                chapter={loc().chapter}
+                lang={loc().lang}
+                parsha={loadedChapter() ? chapterParsha() : undefined}
+                title={
+                  currentOverview()
+                    ? proseIn(loc().lang, currentOverview()!.titleEn, currentOverview()!.titleHe)
+                    : undefined
+                }
+                points={chapterPoints()}
+                verse={readingVerse()}
+                openVerse={openSection()?.start ?? null}
+                onChoose={choosePoint}
+                about={
+                  <ChapterAbout
+                    lang={loc().lang}
+                    overview={{
+                      loading: overview.loading,
+                      piece: currentOverview(),
+                      errorText: pillError('chapter overview'),
+                      retry: () => void retryOverview(),
+                    }}
+                    tidbit={{
+                      loading: tidbit.loading,
+                      piece: currentTidbit(),
+                      errorText: pillError('chapter note'),
+                      retry: () => void retryTidbit(),
+                    }}
+                    reigns={chapterTimeline()}
+                  />
+                }
+                note={<SectionNoteBody />}
+              />
             </Show>
             <Show when={pill === 'parsha'}>
               <Show when={parsha.loading}>
