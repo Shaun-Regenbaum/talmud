@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title: 'Tanach notes always come in the language you chose',
+    body: 'On tanach.dev, some "Did you notice?" notes appeared in English for people reading in Russian or Italian. Every note is now checked before it is saved, and one in the wrong language is written again. Notes that were already wrong fix themselves the next time someone opens them.',
+  },
+  {
+    date: '2026-12-29',
     title: 'Tanach notes now give names and key words in Hebrew',
     body: 'On tanach.dev, notes used to say Moses, Pharaoh or covenant with no Hebrew. Now the first mention in a paragraph reads משה (Moses), and after that a name appears in Hebrew, the way talmud.dev already does it. It covers about 200 people, places and words, in English, French, Spanish, Russian and Italian.',
   },
