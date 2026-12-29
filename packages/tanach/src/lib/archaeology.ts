@@ -1897,7 +1897,6 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
       },
     ],
     url: 'https://en.wikipedia.org/wiki/Royal_Steward_inscription',
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/f/f3/Cippus_-_Louvre.jpg',
   },
   {
     id: 'sennacherib-prism',
@@ -2783,7 +2782,8 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
       },
     ],
     url: 'https://en.wikipedia.org/wiki/Isaiah_Scroll',
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/1/13/1QIsa_b.jpg',
+    imageUrl:
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Great_Isaiah_Scroll.jpg/960px-Great_Isaiah_Scroll.jpg',
   },
   {
     id: '4qpaleoexod-m',

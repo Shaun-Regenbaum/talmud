@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title: 'A simpler Places & Finds panel, with a photo and a plain title for each find',
+    body: 'On tanach.dev, the Places & Finds panel is simpler. The row of map buttons is gone (they are still in the full-screen map), and the map stays one size when you open a find. Each find in the list now has a small photo, a short plain title such as "Hezekiah\'s seal", and one line saying what it is. An opened find shows its photo and what it means for the chapter, without the labels and boxes that were there before.',
+  },
+  {
+    date: '2026-12-29',
     title: 'Tanach notes always come in the language you chose',
     body: 'On tanach.dev, some "Did you notice?" notes appeared in English for people reading in Russian or Italian. Every note is now checked before it is saved, and one in the wrong language is written again. Notes that were already wrong fix themselves the next time someone opens them.',
   },

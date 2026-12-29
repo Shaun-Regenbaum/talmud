@@ -3,6 +3,7 @@ import { archaeologyForChapter } from '../src/lib/archaeology';
 import type { LocatedPlace } from '../src/lib/geography';
 import {
   findsLinkedToPlace,
+  frameToAspect,
   hasLocalAndWidePoints,
   haversineKm,
   inBasemap,
@@ -98,5 +99,35 @@ describe('linking archaeological finds to a chapter’s mapped places', () => {
         { lat: 32.2761, lng: 35.195 },
       ]),
     ).toBe(false);
+  });
+});
+
+describe('one shape for every map frame', () => {
+  const drawn = (b: { latMin: number; latMax: number; lonMin: number; lonMax: number }) =>
+    ((b.lonMax - b.lonMin) * Math.cos((((b.latMin + b.latMax) / 2) * Math.PI) / 180)) /
+    (b.latMax - b.latMin);
+
+  it('widens a tall frame and keeps everything that was inside', () => {
+    const judah = { latMin: 30.8, latMax: 32.6, lonMin: 34.6, lonMax: 35.6 };
+    const out = frameToAspect(judah, 2);
+    expect(drawn(out)).toBeCloseTo(2, 5);
+    expect(out.latMin).toBe(judah.latMin);
+    expect(out.latMax).toBe(judah.latMax);
+    expect(out.lonMin).toBeLessThan(judah.lonMin);
+    expect(out.lonMax).toBeGreaterThan(judah.lonMax);
+  });
+
+  it('heightens a wide frame the same way', () => {
+    const wide = { latMin: 30, latMax: 33, lonMin: 30, lonMax: 48 };
+    const out = frameToAspect(wide, 2);
+    expect(drawn(out)).toBeCloseTo(2, 2);
+    expect(out.lonMin).toBe(wide.lonMin);
+    expect(out.latMin).toBeLessThan(wide.latMin);
+    expect(out.latMax).toBeGreaterThan(wide.latMax);
+  });
+
+  it('leaves an empty or broken frame alone', () => {
+    const flat = { latMin: 31, latMax: 31, lonMin: 34, lonMax: 36 };
+    expect(frameToAspect(flat, 2)).toBe(flat);
   });
 });

@@ -12,16 +12,14 @@ import { ChoiceCard, StatusMessage } from '@corpus/ui/Study';
 import { StudyOverview } from '@corpus/ui/StudyOverview';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
-import {
-  ARCHAEOLOGY_CATALOG,
-  type ArchaeologyFind,
-  type ArchaeologyKind,
-} from '../lib/archaeology.ts';
+import { ARCHAEOLOGY_CATALOG, type ArchaeologyFind } from '../lib/archaeology.ts';
 import { bookTitle } from '../lib/books.ts';
+import { findCard, findThumb } from '../lib/findCards.ts';
 import type { LocatedPlace } from '../lib/geography.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import {
   findsLinkedToPlace,
+  frameToAspect,
   hasLocalAndWidePoints,
   ISRAEL_FOCUS_BBOX,
   inBasemap,
@@ -57,22 +55,17 @@ export interface PlacesAndFindsDrawerProps {
   onSelect: (id: string | undefined, verses: number[], kind: 'place' | 'find') => void;
 }
 
-function archaeologyKindLabel(kind: ArchaeologyKind, lang: ContentLang): string {
-  if (kind === 'direct') return t('archKindDirect', lang);
-  if (kind === 'manuscript') return t('archKindManuscript', lang);
-  return t('archKindBackground', lang);
-}
-
+/** A find's name on the map: its short card title, cut at a word if needed. */
 function shortFindLabel(name: string): string {
-  const clean = name.split('(')[0].split('&')[0].trim();
-  if (clean.length <= 24) return clean;
+  const clean = name.replace(/["“”]/g, '').trim();
+  if (clean.length <= 26) return clean;
   const words = clean.split(/\s+/);
   let out = '';
   for (const w of words) {
-    if (out && out.length + 1 + w.length > 24) break;
+    if (out && out.length + 1 + w.length > 26) break;
     out = out ? `${out} ${w}` : w;
   }
-  return out || clean.slice(0, 24);
+  return out || clean.slice(0, 26);
 }
 
 function formatVerseRuns(chapter: number, verses: readonly number[], lang: ContentLang): string {
@@ -101,6 +94,8 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
   const [frame, setFrame] = createSignal<'full' | 'israel'>('full');
   const [tab, setTab] = createSignal<'finds' | 'places'>('finds');
   const [brokenPhotoUrl, setBrokenPhotoUrl] = createSignal<string | null>(null);
+  /** Finds whose small photo failed to load: they get the plain tile instead. */
+  const [brokenThumbs, setBrokenThumbs] = createSignal<ReadonlySet<string>>(new Set());
   let detailEl: HTMLDivElement | undefined;
 
   // Reset tab, frame, and broken-photo state cleanly when switching chapters.
@@ -110,6 +105,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
       setFrame('full');
       setTab(hasFinds() ? 'finds' : 'places');
       setBrokenPhotoUrl(null);
+      setBrokenThumbs(new Set<string>());
     },
   );
 
@@ -143,14 +139,22 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
 
   const showFrameSwitch = createMemo(() => hasLocalAndWidePoints(allMapCoords()));
 
+  /** The map's drawn size. One shape for every frame, so the map does not
+   *  change height when the reader opens a find or switches the view. */
+  const mapHeight = () => (hasFinds() ? 190 : 300);
+  const mapAspect = () => 380 / mapHeight();
+
   const mapBbox = createMemo(() => {
-    if (showFrameSwitch() && frame() === 'israel') {
-      const local = allMapCoords().filter((c) => inIsraelFocus(c.lat, c.lng));
-      return local.length
-        ? fitBbox(local, ISRAEL_FOCUS_BBOX, { padFrac: 0.2, minSpan: 0.9 })
-        : ISRAEL_FOCUS_BBOX;
-    }
-    return fitBbox(allMapCoords(), GEO_BBOX.israel, { padFrac: 0.22, minSpan: 0.8 });
+    const fitted = (() => {
+      if (showFrameSwitch() && frame() === 'israel') {
+        const local = allMapCoords().filter((c) => inIsraelFocus(c.lat, c.lng));
+        return local.length
+          ? fitBbox(local, ISRAEL_FOCUS_BBOX, { padFrac: 0.2, minSpan: 0.9 })
+          : ISRAEL_FOCUS_BBOX;
+      }
+      return fitBbox(allMapCoords(), GEO_BBOX.israel, { padFrac: 0.22, minSpan: 0.8 });
+    })();
+    return frameToAspect(fitted, mapAspect());
   });
 
   const activePlaceTarget = createMemo(() => selectedFind()?.aboutPlace?.en ?? null);
@@ -180,8 +184,8 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
       if (!item.mappable) continue;
       pts.push({
         id: `find:${item.find.id}`,
-        name: shortFindLabel(item.find.nameEn),
-        nameHe: shortFindLabel(item.find.nameHe),
+        name: shortFindLabel(findCard(item.find, 'en').title),
+        nameHe: shortFindLabel(findCard(item.find, 'he').title),
         lat: item.find.lat,
         lng: item.find.lng,
         kind: 'find',
@@ -265,14 +269,6 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
     if (place) selectPlace(place, true);
   };
 
-  const relationLabel = (rel: LinkedFind['relation']) => {
-    if (rel === 'onsite') return t('geoRelOnsite', props.lang);
-    if (rel === 'remote') return t('geoRelRemote', props.lang);
-    return t('geoRelUnlisted', props.lang);
-  };
-
-  const hasUnlistedFind = createMemo(() => linkedFinds().some((f) => f.relation === 'unlisted'));
-  const hasRemoteFind = createMemo(() => mapArcs().length > 0);
   const canRenderMap = () => mapPoints().length > 0;
 
   return (
@@ -283,63 +279,55 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
 
       <Show when={canRenderMap()}>
         <div class="paf-map-section">
-          <Show when={showFrameSwitch()}>
-            <div class="paf-frame-row">
-              <div class="ui-segmented paf-frame-switch">
-                <button
-                  type="button"
-                  aria-pressed={frame() === 'full' ? 'true' : 'false'}
-                  class={{ active: frame() === 'full' }}
-                  onClick={() => setFrame('full')}
-                >
-                  {t('geoFrameFull', props.lang)}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={frame() === 'israel' ? 'true' : 'false'}
-                  class={{ active: frame() === 'israel' }}
-                  onClick={() => setFrame('israel')}
-                >
-                  {t('geoFrameIsrael', props.lang)}
-                </button>
-              </div>
-            </div>
-          </Show>
-
           <GeoMap
             bbox={mapBbox()}
             points={mapPoints()}
             arcs={mapArcs()}
             lang={props.lang}
-            height={hasFinds() ? 270 : 420}
+            height={mapHeight()}
             expandable
+            // The six layer buttons live in the full-screen map only. In this
+            // narrow drawer they were a second row of controls nobody needed.
+            layerToggle={false}
             layerLabels={layerLabels()}
             selected={props.selectedId}
             onSelect={handleMapSelect}
           />
 
-          <Show when={hasFinds()}>
-            <div class="paf-legend" dir={isRtl() ? 'rtl' : 'ltr'}>
-              <Show when={props.places.length > 0}>
-                <span class="paf-legend-item">
-                  <span class="paf-leg-circle" />
-                  {t('geoLegendPlace', props.lang)}
+          <Show when={hasFinds() || showFrameSwitch()}>
+            <div class="paf-mapbar" dir={isRtl() ? 'rtl' : 'ltr'}>
+              <Show when={hasFinds()}>
+                <span class="paf-legend">
+                  <Show when={props.places.length > 0}>
+                    <span class="paf-legend-item">
+                      <span class="paf-leg-circle" />
+                      {t('geoLegendPlace', props.lang)}
+                    </span>
+                  </Show>
+                  <span class="paf-legend-item">
+                    <span class="paf-leg-diamond" />
+                    {t('geoLegendFind', props.lang)}
+                  </span>
                 </span>
               </Show>
-              <span class="paf-legend-item">
-                <span class="paf-leg-diamond" />
-                {t('geoLegendFind', props.lang)}
-              </span>
-              <Show when={hasUnlistedFind()}>
-                <span class="paf-legend-item">
-                  <span class="paf-leg-diamond-open" />
-                  {t('geoLegendFindUnlisted', props.lang)}
-                </span>
-              </Show>
-              <Show when={hasRemoteFind()}>
-                <span class="paf-legend-item">
-                  <span class="paf-leg-dash" />
-                  {t('geoLegendArc', props.lang)}
+              <Show when={showFrameSwitch()}>
+                <span class="paf-frame">
+                  <button
+                    type="button"
+                    aria-pressed={frame() === 'full' ? 'true' : 'false'}
+                    class={['paf-frame-btn', { active: frame() === 'full' }]}
+                    onClick={() => setFrame('full')}
+                  >
+                    {t('geoFrameFull', props.lang)}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={frame() === 'israel' ? 'true' : 'false'}
+                    class={['paf-frame-btn', { active: frame() === 'israel' }]}
+                    onClick={() => setFrame('israel')}
+                  >
+                    {t('geoFrameIsrael', props.lang)}
+                  </button>
                 </span>
               </Show>
             </div>
@@ -370,39 +358,17 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
             const verseText = () => formatVerseRuns(props.chapter, item().verses, props.lang);
             return (
               <section class="paf-detail paf-detail-find" dir={isRtl() ? 'rtl' : 'ltr'}>
-                <div class="paf-detail-top">
-                  <span class={['paf-rel-badge', `paf-rel-${item().relation}`]}>
-                    {relationLabel(item().relation)}
-                  </span>
-                  <span class={['arch-kind', `arch-kind-${f().kind}`]}>
-                    {archaeologyKindLabel(f().kind, props.lang)}
-                  </span>
+                <h3 class="paf-detail-title">{findCard(f(), props.lang).title}</h3>
+                <div class="paf-detail-meta">
+                  {proseIn(props.lang, f().dateEn, f().dateHe)}
+                  {' · '}
+                  {proseIn(props.lang, f().whereEn, f().whereHe)}
                 </div>
-                <h3 class="paf-detail-title">{proseIn(props.lang, f().nameEn, f().nameHe)}</h3>
-                <div class="paf-detail-where">
-                  <span class="paf-where-label">{t('geoFoundAt', props.lang)}:</span>{' '}
-                  <strong>{proseIn(props.lang, f().whereEn, f().whereHe)}</strong>
-                  <Show when={item().relation === 'remote' && item().aboutPlace}>
-                    {(about) => (
-                      <>
-                        <span class="paf-where-arrow">{isRtl() ? '←' : '→'}</span>
-                        <span class="paf-where-label">{t('geoAboutPlace', props.lang)}:</span>{' '}
-                        <strong>
-                          {props.lang === 'he' ? about().he || about().en : about().en}
-                        </strong>
-                        <span class="paf-where-dist">
-                          ({t('geoKmAway', props.lang).replace('{n}', String(item().distanceKm))})
-                        </span>
-                      </>
-                    )}
-                  </Show>
-                </div>
-                <div class="paf-detail-date">{proseIn(props.lang, f().dateEn, f().dateHe)}</div>
                 <Show
                   when={f().imageUrl && brokenPhotoUrl() !== f().imageUrl ? f().imageUrl : null}
                 >
                   {(src) => (
-                    <div class="arch-drawer-media">
+                    <figure class="arch-drawer-media">
                       <img
                         class="arch-photo"
                         src={src()}
@@ -411,12 +377,19 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                         referrerpolicy="no-referrer"
                         onError={() => setBrokenPhotoUrl(src())}
                       />
-                    </div>
+                      {/* The formal name a museum uses, for anyone who wants to look it up. */}
+                      <figcaption class="paf-photo-cap">
+                        {proseIn(props.lang, f().nameEn, f().nameHe)}
+                      </figcaption>
+                    </figure>
                   )}
                 </Show>
-                <p class="ui-prose">
-                  <BidiText text={noteIn(props.lang, f().factEn, f().factHe)} />
-                </p>
+                {/* The chapter's own note says what the find shows here, so the
+                    long catalog description is kept for when there is no note.
+                    It is added below the quote, never swapped in. */}
+                <Show when={findCard(f(), props.lang).line}>
+                  {(line) => <p class="paf-detail-line">{line()}</p>}
+                </Show>
                 <Show when={f().quote}>
                   {(q) => (
                     <blockquote class="arch-quote" dir={isRtl() ? 'rtl' : 'ltr'}>
@@ -445,6 +418,11 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                     </div>
                   )}
                 </Show>
+                <Show when={!props.archaeologyLoading && !conn()}>
+                  <p class="ui-prose">
+                    <BidiText text={noteIn(props.lang, f().factEn, f().factHe)} />
+                  </p>
+                </Show>
                 <div class="arch-actions">
                   <Show when={item().verses.length > 0}>
                     <button
@@ -470,16 +448,13 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
             const verseText = () => formatVerseRuns(props.chapter, place().verses, props.lang);
             return (
               <section class="paf-detail paf-detail-place" dir={isRtl() ? 'rtl' : 'ltr'}>
-                <div class="paf-detail-top">
-                  <span class="paf-rel-badge paf-rel-place">{t('geoLegendPlace', props.lang)}</span>
-                  <Show when={place().he}>
+                <h3 class="paf-detail-title">
+                  {props.lang === 'he' ? place().he || place().en : place().en}
+                  <Show when={props.lang !== 'he' && place().he}>
                     <span class="paf-place-he" dir="rtl" lang="he">
                       {place().he}
                     </span>
                   </Show>
-                </div>
-                <h3 class="paf-detail-title">
-                  {props.lang === 'he' ? place().he || place().en : place().en}
                 </h3>
                 <Show when={place().verses.length > 0}>
                   <div class="arch-actions">
@@ -511,11 +486,8 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                             onClick={() => selectFind(lf, true)}
                           >
                             <span class="paf-mini-copy">
-                              <strong>{proseIn(props.lang, lf.find.nameEn, lf.find.nameHe)}</strong>
-                              <span>
-                                {relationLabel(lf.relation)} ·{' '}
-                                {proseIn(props.lang, lf.find.dateEn, lf.find.dateHe)}
-                              </span>
+                              <strong>{findCard(lf.find, props.lang).title}</strong>
+                              <span>{proseIn(props.lang, lf.find.dateEn, lf.find.dateHe)}</span>
                             </span>
                             <span class="paf-mini-mark" aria-hidden="true">
                               &#9670;
@@ -564,39 +536,49 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
             <For each={linkedFinds()}>
               {(item) => {
                 const isActive = () => props.selectedId === `find:${item.find.id}`;
-                const stripe = () =>
-                  item.relation === 'onsite'
-                    ? 'var(--ink-teal)'
-                    : item.relation === 'remote'
-                      ? 'var(--ink-ochre)'
-                      : 'var(--ink-umber)';
-                const detail = () => {
-                  const whereShort = proseIn(props.lang, item.find.whereEn, item.find.whereHe)
-                    .split('·')[0]
-                    .trim();
-                  if (item.relation === 'remote' && item.aboutPlace) {
-                    const target =
-                      props.lang === 'he'
-                        ? item.aboutPlace.he || item.aboutPlace.en
-                        : item.aboutPlace.en;
-                    return `${whereShort} ${isRtl() ? '←' : '→'} ${target}`;
-                  }
-                  return `${relationLabel(item.relation)} · ${whereShort}`;
-                };
+                const shown = () => findCard(item.find, props.lang);
+                const thumb = () =>
+                  brokenThumbs().has(item.find.id) ? null : findThumb(item.find, 120);
                 return (
-                  <ChoiceCard
-                    class="paf-find-card"
-                    active={isActive()}
-                    stripe={stripe()}
-                    title={proseIn(props.lang, item.find.nameEn, item.find.nameHe)}
-                    detail={detail()}
-                    meta={
-                      item.verses.length
-                        ? formatVerseRuns(props.chapter, item.verses, props.lang)
-                        : proseIn(props.lang, item.find.dateEn, item.find.dateHe)
-                    }
+                  <button
+                    type="button"
+                    class={['paf-find', { active: isActive() }]}
+                    aria-pressed={isActive() ? 'true' : 'false'}
                     onClick={() => selectFind(item, true)}
-                  />
+                  >
+                    <Show
+                      when={thumb()}
+                      fallback={
+                        <span class="paf-find-thumb paf-find-thumb-none" aria-hidden="true">
+                          &#9670;
+                        </span>
+                      }
+                    >
+                      {(src) => (
+                        <img
+                          class="paf-find-thumb"
+                          src={src()}
+                          alt=""
+                          loading="lazy"
+                          referrerpolicy="no-referrer"
+                          onError={() =>
+                            setBrokenThumbs((prev) => new Set<string>([...prev, item.find.id]))
+                          }
+                        />
+                      )}
+                    </Show>
+                    <span class="paf-find-copy">
+                      <strong class="paf-find-title">{shown().title}</strong>
+                      <Show when={shown().line}>
+                        <span class="paf-find-line">{shown().line}</span>
+                      </Show>
+                    </span>
+                    <Show when={item.verses.length > 0}>
+                      <span class="paf-find-ref">
+                        {formatVerseRuns(props.chapter, item.verses, props.lang)}
+                      </span>
+                    </Show>
+                  </button>
                 );
               }}
             </For>
