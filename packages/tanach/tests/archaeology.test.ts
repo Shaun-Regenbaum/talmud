@@ -146,6 +146,40 @@ describe('archaeology cache key and grounding', () => {
     ]);
   });
 
+  it('does not move an entry that is really about the find it names', () => {
+    // Two entries about Mari and none about Beni Hasan. Position alone would
+    // file the first under Beni Hasan; its text does not name that find.
+    const grounded = groundArchaeologyNote(
+      {
+        summaryEn: 'Abram leaves Haran for Canaan.',
+        summaryHe: '',
+        connections: [
+          { findId: 'mari-letters', en: 'The archives of Mari name Haran.', he: '' },
+          { findId: 'mari-letters', en: 'Mari also records covenant rituals.', he: '' },
+        ],
+      },
+      ['beni-hasan-tomb', 'mari-letters'],
+    );
+    expect(grounded.connections).toEqual([
+      { findId: 'mari-letters', en: 'The archives of Mari name Haran.', he: '' },
+    ]);
+  });
+
+  it('never turns a repeated invented id into a real find', () => {
+    const grounded = groundArchaeologyNote(
+      {
+        summaryEn: 'Abram leaves Haran for Canaan.',
+        summaryHe: '',
+        connections: [
+          { findId: 'made-up', en: 'A painting at Beni Hasan shows travelers.', he: '' },
+          { findId: 'made-up', en: 'The archives of Mari name Haran.', he: '' },
+        ],
+      },
+      ['beni-hasan-tomb', 'mari-letters'],
+    );
+    expect(grounded.connections).toEqual([]);
+  });
+
   it('keeps the first entry when one find is written up twice', () => {
     const grounded = groundArchaeologyNote(
       {

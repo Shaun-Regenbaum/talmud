@@ -79,7 +79,7 @@ const VOICE_RULES: readonly VoiceRule[] = [
   },
   {
     id: 'never-mentions',
-    re: /\b(?:never|nowhere|not once)\s+(?:mention|name|refer|record|describe)(?:s|ed)?\b|\b(?:is|are|was|were|has been|have been)\s+(?:not|never|nowhere)\s+(?:[\w-]+\s+)?(?:named|mentioned|confirmed|corroborated|attested|recorded|identified|verified|supported|documented)\b/i,
+    re: /\b(?:never|nowhere|not once)\s+(?:mention|name|refer|record|describe)(?:s|ed)?\b|\b(?:is|are|was|were|has been|have been)\s+(?:not|never|nowhere)\s+(?:[\w-]+\s+)?(?:named|mentioned|confirmed|corroborated|attested|recorded|identified|verified|supported|documented)\s+(?:in|by|on|at|among|outside|anywhere|elsewhere|there|here)\b/i,
   },
   {
     id: 'not-found',
@@ -131,7 +131,10 @@ const VOICE_RULES: readonly VoiceRule[] = [
   },
   {
     id: 'dating-the-text',
-    re: /\b(?:book|chapter|text|passage|story|narrative|account|poem|psalm|Torah|Pentateuch|Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Samuel|Kings|Isaiah|Jeremiah|Ezekiel|Jonah|Psalms?|Proverbs|Job|Ruth|Esther|Daniel|Ezra|Nehemiah|Chronicles|Lamentations|Ecclesiastes|Song of Songs)\s+(?:was|were|is|are|may have been|might have been|must have been|had been|took|reached|received)\s+(?:probably\s+|likely\s+|first\s+|later\s+|finally\s+|originally\s+)?(?:composed|written|written down|redacted|edited|compiled|shaped|its (?:present|final) (?:form|shape)|authored|finali[sz]ed)\b|\b(?:Persian|Hellenistic|exilic|post-?exilic|monarchic)[- ](?:period|era)\s+or later\b|\bwho (?:wrote|composed) (?:it|the (?:psalm|book|chapter|song))\b/i,
+    // Needs a cue that the sentence is about WHEN or BY WHOM: "was composed in
+    // the late monarchy", "when the chapter was composed". A note on spelling
+    // ("the text is written אזכיר but read אזכור") has none and passes.
+    re: /\b(?:book|chapter|text|passage|story|narrative|account|poem|psalm|Torah|Pentateuch|Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Samuel|Kings|Isaiah|Jeremiah|Ezekiel|Jonah|Psalms?|Proverbs|Job|Ruth|Esther|Daniel|Ezra|Nehemiah|Chronicles|Lamentations|Ecclesiastes|Song of Songs)\s+(?:was|were|is|are|may have been|might have been|must have been|had been)\s+(?:probably\s+|likely\s+|first\s+|later\s+|finally\s+|originally\s+)?(?:composed|written|written down|redacted|edited|compiled|shaped|authored|finali[sz]ed)\s+(?:and \w+\s+)?(?:in|during|by|around|about|after|before|centuries|long|much|late|later|early|earlier|sometime|no earlier|no later|over|across|under)\b|\b(?:when|in which|by the time|after|before|whether)\s+(?:the|this|that)?\s*(?:book|chapter|text|passage|story|poem|psalm|song|Torah|Deuteronomy|Genesis)\s+(?:was|were)\s+(?:composed|written|written down|redacted|edited|compiled|authored)\b|\b(?:Persian|Hellenistic|exilic|post-?exilic|monarchic)[- ](?:period|era)\s+or later\b|\bwho (?:wrote|composed) (?:it|the (?:psalm|book|chapter|song))\b/i,
   },
   {
     id: 'authorship',
@@ -156,15 +159,15 @@ const VOICE_RULES: readonly VoiceRule[] = [
   // ── Hebrew ───────────────────────────────────────────────────────────────
   {
     id: 'he-cannot-confirm',
-    re: /(?<![א-ת–־\-׳״'"])[ושכ]?(?:לא ניתן|אי[־ -]?אפשר|אין אפשרות|קשה|לא נוכל|אין דרך|אין (?:ל\S+\s+)?יכולת|(?:אינו|אינה|אינם|אינן|לא)\s+(?:יכול|יכולה|יכולים|יכולות))\s+(?:\S+\s+)?(?:לאשר|לאמת|להוכיח|לאשש|לתארך|לקבוע|לדעת|לזהות|להכריע)/,
+    re: /(?<![א-ת–־\-׳״'"])(?<!פסוק\s)(?<!פסוקים\s)[ושכ]?(?:לא ניתן|אי[־ -]?אפשר|אין אפשרות|קשה|לא נוכל|אין דרך|אין (?:ל\S+\s+)?יכולת|(?:אינו|אינה|אינם|אינן|לא)\s+(?:יכול|יכולה|יכולים|יכולות))\s+(?:\S+\s+)?(?:לאשר|לאמת|להוכיח|לאשש|לתארך|לקבוע|לדעת|לזהות|להכריע)/,
   },
   {
     id: 'he-does-not-prove',
-    re: /(?<![א-ת–־\-׳״'"])ו?(?:אינו|אינה|אינם|אינן|איננו|איננה|לא)\s+(?:בהכרח\s+|במישרין\s+|ישירות\s+)?(?:מוכיח|מאשר|מאשש|מאמת|מזכיר|נזכר|מעיד|מתעד|מתאר(?!ך)|מתארכ|מתארך|מזה[הו]|מזהות|מזוה|מאושר|מותיר)\S*/,
+    re: /(?<![א-ת–־\-׳״'"])(?<!פסוק\s)(?<!פסוקים\s)ו?(?:אינו|אינה|אינם|אינן|איננו|איננה|לא)\s+(?:בהכרח\s+|במישרין\s+|ישירות\s+)?(?:מוכיח|מאשר|מאשש|מאמת|מזכיר|נזכר|מעיד|מתעד|מתאר(?!ך)|מתארכ|מתארך|מזה[הו]|מזהות|מזוה|מאושר|מותיר)\S*/,
   },
   {
     id: 'he-says-nothing',
-    re: /(?<![א-ת–־\-׳״'"])ו?(?:אינו|אינה|אינם|אינן|לא)\s+(?:אומר|אומרת|אומרים|אומרות|מלמד|מלמדת|מלמדים|מלמדות|מוסר|מוסרת|מוסרים)\s+(?:לנו\s+)?(?:דבר|מאומה|כלום)/,
+    re: /(?<![א-ת–־\-׳״'"])(?<!פסוק\s)(?<!פסוקים\s)ו?(?:אינו|אינה|אינם|אינן|לא)\s+(?:אומר|אומרת|אומרים|אומרות|מלמד|מלמדת|מלמדים|מלמדות|מוסר|מוסרת|מוסרים)\s+(?:לנו\s+)?(?:דבר|מאומה|כלום)/,
   },
   {
     id: 'he-none',
@@ -172,11 +175,11 @@ const VOICE_RULES: readonly VoiceRule[] = [
   },
   {
     id: 'he-no-evidence',
-    re: /(?<![א-ת–־\-׳״'"])[ושכ]?(?:אין|ללא|בלי|בהיעדר|חסרה|חסרות)\s+(?:בידינו\s+|לנו\s+|בו\s+|בה\s+|כל\s+|שום\s+)*(?:עדות|עדויות|ראיה|ראיות|הוכחה|הוכחות|אישוש|אישור|כתובת|תיעוד|זכר|מקור|תעודה|מקבילה)/,
+    re: /(?<![א-ת–־\-׳״'"])(?<!פסוק\s)(?<!פסוקים\s)[ושכ]?(?:אין|ללא|בלי|בהיעדר|חסרה|חסרות)\s+(?:בידינו\s+|לנו\s+|בו\s+|בה\s+|כל\s+|שום\s+)*(?:עדות|עדויות|ראיה|ראיות|הוכחה|הוכחות|אישוש|אישור|כתובת|תיעוד|זכר|מקור|תעודה|מקבילה)/,
   },
   {
     id: 'he-debated',
-    re: /(?:שנוי(?:ה|ים|ות)?\s+במחלוקת|במחלוקת\s+(?:בין\s+)?(?:ה?חוקרים|ה?ארכיאולוגים|ה?ארכאולוגים|מחקרית)|נתון(?:ה|ים|ות)?\s+(?:ב)?(?:ויכוח|וויכוח|מחלוקת|דיון)|(?:נותר|נותרת|נותרו|נשאר|נשארת|נשארו|עודנו|עודנה)\s+(?:\S+\s+)?(?:פתוח|פתוחה|פתוחים|פתוחות|בספק|לא ברור|לא ברורה|שנוי|שנויה|במחלוקת|נתון|נתונה|בלתי ודאי|בלתי ודאית)|אינו ודאי|אינה ודאית|לא ודאי|בלתי ודאי|לא ברור|אי[־ -]?ודאות|שאלה פתוחה|(?:ה)?דיון (?:ה)?מחקרי|(?:ה)?מחלוקת (?:ה)?מחקרית|(?<![א-ת–־\-׳״'"])ו?(?:אינו|אינה|אינם|אינן|לא)\s+\S+\s+בוודאות)/,
+    re: /(?:שנוי(?:ה|ים|ות)?\s+במחלוקת|במחלוקת\s+(?:בין\s+)?(?:ה?חוקרים|ה?ארכיאולוגים|ה?ארכאולוגים|מחקרית)|נתון(?:ה|ים|ות)?\s+(?:ב)?(?:ויכוח|וויכוח|מחלוקת|דיון)|(?:נותר|נותרת|נותרו|נשאר|נשארת|נשארו|עודנו|עודנה)\s+(?:\S+\s+)?(?:פתוח|פתוחה|פתוחים|פתוחות|בספק|לא ברור|לא ברורה|שנוי|שנויה|במחלוקת|נתון|נתונה|בלתי ודאי|בלתי ודאית)|אינו ודאי|אינה ודאית|לא ודאי|בלתי ודאי|לא ברור|אי[־ -]?ודאות|שאלה פתוחה|(?:ה)?דיון (?:ה)?מחקרי|(?:ה)?מחלוקת (?:ה)?מחקרית|(?<![א-ת–־\-׳״'"])(?<!פסוק\s)(?<!פסוקים\s)ו?(?:אינו|אינה|אינם|אינן|לא)\s+\S+\s+בוודאות)/,
   },
   {
     id: 'he-scholars-debate',
@@ -184,7 +187,7 @@ const VOICE_RULES: readonly VoiceRule[] = [
   },
   {
     id: 'he-not-the-events',
-    re: /(?:ו|,\s*|—\s*|–\s*)לא\s+(?:את|על)\s+(?:ה)?(?:מאורעות|מאורע|אירועים|אירועי|אירוע|פרטי|סיפור|מעשה|מהימנות|נכונות)|ולא\s+(?:אישור|הוכחה|ראיה|עדות|התאמה)\s+(?:ישיר|ישירה)|(?:ידוע|ידועה|ידועים|ידועות)\s+(?:לנו\s+)?רק\s+מ|(?:לאשר|לאשש|לאמת|להוכיח)\s+או\s+(?:להפריך|לשלול|להכחיש)|(?<![א-ת–־\-׳״'"])ו?רק\s+(?:מראה|מראים|מעיד|מעידה|מעידים|מאשר|מאשרת)/,
+    re: /(?:ו|,\s*|—\s*|–\s*)לא\s+(?:את|על)\s+(?:ה)?(?:מאורעות|מאורע|אירועים|אירועי|אירוע|פרטי|סיפור|מעשה|מהימנות|נכונות)|ולא\s+(?:אישור|הוכחה|ראיה|עדות|התאמה)\s+(?:ישיר|ישירה)|(?:ידוע|ידועה|ידועים|ידועות)\s+(?:לנו\s+)?רק\s+מ|(?:לאשר|לאשש|לאמת|להוכיח)\s+או\s+(?:להפריך|לשלול|להכחיש)|(?<![א-ת–־\-׳״'"])(?<!פסוק\s)(?<!פסוקים\s)ו?רק\s+(?:מראה|מראים|מעיד|מעידה|מעידים|מאשר|מאשרת)/,
   },
   {
     id: 'he-historicity',

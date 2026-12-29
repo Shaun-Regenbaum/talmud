@@ -52,7 +52,7 @@ import type { StoredArtifact } from '@corpus/core/store/envelope';
 import type { ArtifactAddress, KeyTemplate, ProducerKeyInfo } from '@corpus/core/store/key-schemes';
 import { templateKeyScheme } from '@corpus/core/store/key-schemes';
 import type { UsageEntry } from '@corpus/core/telemetry/types';
-import { archaeologyForChapter } from '../lib/archaeology.ts';
+import { ARCHAEOLOGY_CATALOG, archaeologyForChapter } from '../lib/archaeology.ts';
 import {
   formatParshaRange,
   PARSHA_KINDS,
@@ -382,6 +382,52 @@ const archaeologyCatalogResolver: SourceResolver<TanachRunCtx> = async ({
   recordSource(out, 'archaeology-catalog', catalogText);
 };
 
+/** Words that appear in many finds' names and so identify none of them. */
+const COMMON_FIND_WORDS = new Set([
+  'ancient',
+  'archive',
+  'archives',
+  'code',
+  'excavations',
+  'from',
+  'great',
+  'inscription',
+  'inscriptions',
+  'king',
+  'kings',
+  'letters',
+  'painting',
+  'papyrus',
+  'royal',
+  'scroll',
+  'scrolls',
+  'seal',
+  'seals',
+  'site',
+  'stela',
+  'stele',
+  'tablet',
+  'tablets',
+  'temple',
+  'tomb',
+  'with',
+]);
+
+function findNameWords(id: string): string[] {
+  const name = ARCHAEOLOGY_CATALOG.find((find) => find.id === id)?.nameEn ?? '';
+  return (name.match(/[A-Za-z][A-Za-z'’-]{3,}/g) ?? []).map((word) => word.toLowerCase());
+}
+
+/** Does this English text name the find `id`, by a word of its name that none
+ *  of the chapter's other finds share? ("Hasan" for the Beni Hasan painting.) */
+function namesFind(text: string, id: string, otherIds: readonly string[]): boolean {
+  const taken = new Set(otherIds.flatMap(findNameWords));
+  const lower = text.toLowerCase();
+  return findNameWords(id).some(
+    (word) => !COMMON_FIND_WORDS.has(word) && !taken.has(word) && lower.includes(word),
+  );
+}
+
 /**
  * Make a generated archaeology note safe to save and to serve:
  *  - drop any connection whose findId is not in the chapter's curated catalog,
@@ -416,15 +462,30 @@ export function groundArchaeologyNote(
   // The model is asked for one entry per find, in the order supplied. Now and
   // then it writes the right number of entries in the right order but puts one
   // id on two of them (Genesis 12: the Beni Hasan entry labelled "mari-letters").
-  // Then the position says which find an entry is about, as long as every
-  // entry with an unrepeated id already sits in its own place. Without this,
-  // one find's text would be shown under another find's card.
-  const byPosition =
+  // Left alone, one find's text would be shown under another find's card. So an
+  // entry is moved to the find in its position, but only on all of this:
+  //  - there is one entry per supplied find, and every entry whose id is not
+  //    repeated already sits in its own place;
+  //  - the id it carries is a real find of this chapter, written twice;
+  //  - the find in its position has no entry of its own;
+  //  - its text names that find (two entries that really are about the same
+  //    find stay where they are, and the second is dropped below).
+  const inOrder =
     repeated.size > 0 &&
     items.length === allowedIds.length &&
     writtenIds.every((id, i) => repeated.has(id) || id === allowedIds[i]);
+  const idAt = (i: number): string => {
+    const written = writtenIds[i];
+    const here = allowedIds[i];
+    if (!inOrder || written === here || !repeated.has(written) || !allowed.has(written)) {
+      return written;
+    }
+    if (writtenIds.includes(here)) return written;
+    const others = allowedIds.filter((id) => id !== here);
+    return namesFind(String(items[i].en ?? ''), here, others) ? here : written;
+  };
   for (const [i, rec] of items.entries()) {
-    const findId = byPosition ? allowedIds[i] : writtenIds[i];
+    const findId = idAt(i);
     if (!findId || !allowed.has(findId) || seen.has(findId)) continue;
     const en = inVoice(rec.en);
     const he = inVoice(rec.he);

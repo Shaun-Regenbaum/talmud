@@ -69,6 +69,12 @@ const IN_VOICE = [
   // "רק" sits inside "והפרק".
   'סביב ישראל עמדו באותה תקופה מצרים וערי־המדינה של כנען, והפרק מראה את יהושע עובר מעיר לעיר.',
   'הכתובת איננה סיפור אלא מעידה על שם העיר ועל מלכה.',
+  // "פסוק לא" is "verse 31".
+  'פסוק לא מתאר את יהושע בונה מזבח בהר עיבל.',
+  // A note on spelling, not on when the text was written.
+  'The text is written אזכיר but read אזכור.',
+  // The opening of the Babylonian creation story, quoted in the catalog.
+  'It begins: "When on high heaven was not named, and earth beneath did not yet bear a name."',
 ];
 
 describe('the tanach.dev voice check', () => {
