@@ -56,18 +56,23 @@ import { timelineForChapter } from '../lib/kingsTimeline.ts';
 import { hasParallels, parallelsForChapter } from '../lib/parallels.ts';
 import {
   type ParshaFlowSection,
+  type ParshaRange,
   type ParshaStudy,
   parshaQuery,
   type WeeklyParsha,
 } from '../lib/parsha.ts';
+import { parshaForChapter } from '../lib/parshiyot.ts';
+import { groupPassages } from '../lib/passages.ts';
 import { proseIn, proseText } from '../lib/prose';
 import { alignHref, changelogHref, chapterHref, pageHref } from '../lib/routes.ts';
 import {
+  availableKinds,
   passageHref,
   type SourceKind,
   type SourceVerse,
   standoutMarginIcons,
 } from '../lib/sources.ts';
+import { type VerseTranslation, verseTranslation } from '../lib/translationText.ts';
 import { extractVerseScopes } from '../lib/verseScope.ts';
 import {
   type BookNotes,
@@ -91,6 +96,7 @@ import {
 import { ChapterLoadProgress } from './ChapterLoadProgress.tsx';
 import { reportLoad, resetChapterLoad } from './chapterLoad.ts';
 import { currentChapter, currentReference } from './currentContent';
+import { DvarDrawer } from './DvarDrawer.tsx';
 import { Inspector } from './Inspector.tsx';
 import {
   morePlacesLabel,
@@ -110,6 +116,7 @@ import { RelatedWord } from './RelatedWord.tsx';
 import { SearchModal } from './SearchModal.tsx';
 import { type AnchorRect, TranslationPopup } from './TranslationPopup.tsx';
 import { FEATURED_CHAPTER, setTourReader, setTourSeen } from './tutorial.ts';
+import { VerseSourceButtons } from './VerseSourceButtons.tsx';
 import { verseIconPosition } from './verseIconAnchor.ts';
 
 /**
@@ -269,6 +276,27 @@ const ANCHOR_GAP = 26;
 const ICON_SIZE = 14;
 const ICON_GAP = 4;
 
+/** A reading area narrower than this puts each translation under its verse. */
+const STACK_BELOW = 700;
+/** The translation's part of the width, as in styles.css (.passage). */
+const TRANSLATION_SHARE = 0.46;
+
+/** One verse of the translation. */
+function TranslatedVerse(props: { verse: VersePair }): JSX.Element {
+  return (
+    <Show when={props.verse.tr}>
+      {(tr) => (
+        <>
+          <span class="tr-verse" data-vn={props.verse.n} lang={tr().lang}>
+            <span class="tr-n">{props.verse.n}</span>
+            {tr().text}
+          </span>{' '}
+        </>
+      )}
+    </Show>
+  );
+}
+
 /**
  * Build the scroll's paragraphs from a chapter's verses, honouring the Masoretic
  * parsha breaks exactly as a Torah scroll lays them out (Sefaria marks them with
@@ -283,33 +311,73 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function buildParagraphs(
-  verses: Verse[],
-  nikud: boolean,
-  labels?: Map<number, string>,
-  words?: {
-    data: BookWords | null | undefined;
-    notes: BookNotes | null | undefined;
-    chapter: number;
-  },
-): string[] {
-  let joined = verses
-    .map((v) => {
-      const label = labels?.get(v.n);
-      // A section-start verse number doubles as the margin anchor's measurable
-      // point (.evt-pt); the label itself is positioned in the margin by App.
-      const cls = label ? 'vnum evt-pt' : 'vnum';
-      const attrs = label ? ` data-v="${v.n}" data-label="${escapeHtml(label)}"` : '';
-      return `<span class="vtext" data-vn="${v.n}"><span class="${cls}"${attrs}>${hebrewNumeral(v.n)}</span> ${markInteractiveVerseHtml(v.he, marksForVerse(words?.data, words?.chapter ?? 0, v.n), words?.notes?.notes[`${words.chapter}:${v.n}`])}</span>`;
-    })
-    .join(' ');
-  joined = joined
+interface VerseWords {
+  data: BookWords | null | undefined;
+  notes: BookNotes | null | undefined;
+  chapter: number;
+}
+
+/** One verse as the scroll prints it: its number, then its tappable words. */
+function verseHtml(v: Verse, labels?: Map<number, string>, words?: VerseWords): string {
+  const label = labels?.get(v.n);
+  // A section-start verse number doubles as the margin anchor's measurable
+  // point (.evt-pt); the label itself is positioned in the margin by App.
+  const cls = label ? 'vnum evt-pt' : 'vnum';
+  const attrs = label ? ` data-v="${v.n}" data-label="${escapeHtml(label)}"` : '';
+  return `<span class="vtext" data-vn="${v.n}"><span class="${cls}"${attrs}>${hebrewNumeral(v.n)}</span> ${markInteractiveVerseHtml(v.he, marksForVerse(words?.data, words?.chapter ?? 0, v.n), words?.notes?.notes[`${words.chapter}:${v.n}`])}</span>`;
+}
+
+/** Sefaria's paragraph-break marks as single characters. */
+function markBreaks(html: string): string {
+  return html
     .replace(/(?:&nbsp;|\s)*<span class="mam-spi-pe[^"]*">\{פ\}<\/span>/g, PETUCHA)
     .replace(/(?:&nbsp;|\s)*<span class="mam-spi-samekh[^"]*">\{ס\}<\/span>/g, SETUMA)
     .replace(/(?:&nbsp;|\s)*\{פ\}/g, PETUCHA)
     .replace(/(?:&nbsp;|\s)*\{[סש]\}/g, SETUMA)
-    .replace(/&nbsp;/g, ' ')
-    .replace(new RegExp(SETUMA, 'g'), '<span class="setuma"></span>');
+    .replace(/&nbsp;/g, ' ');
+}
+
+/** A verse with its translation beside it. */
+interface VersePair {
+  n: number;
+  he: string;
+  tr: VerseTranslation | null;
+  /** The scroll starts a new paragraph after this verse. */
+  ends: boolean;
+}
+
+/** The chapter verse by verse, for reading with a translation. The scroll's
+ *  paragraph breaks become a wider gap between verses. */
+function buildPairs(
+  verses: Verse[],
+  nikud: boolean,
+  lang: ContentLang,
+  labels?: Map<number, string>,
+  words?: VerseWords,
+): VersePair[] {
+  return verses.map((v) => {
+    const marked = markBreaks(verseHtml(v, labels, words));
+    const ends = marked.includes(PETUCHA) || marked.includes(SETUMA);
+    const html = marked.replace(new RegExp(`[${PETUCHA}${SETUMA}]`, 'g'), ' ');
+    return {
+      n: v.n,
+      he: nikud ? html : stripNikud(html),
+      tr: verseTranslation(v, lang),
+      ends,
+    };
+  });
+}
+
+function buildParagraphs(
+  verses: Verse[],
+  nikud: boolean,
+  labels?: Map<number, string>,
+  words?: VerseWords,
+): string[] {
+  const joined = markBreaks(verses.map((v) => verseHtml(v, labels, words)).join(' ')).replace(
+    new RegExp(SETUMA, 'g'),
+    '<span class="setuma"></span>',
+  );
   let paras = joined
     .split(PETUCHA)
     .map((s) => s.trim())
@@ -328,6 +396,26 @@ interface Loc {
 }
 
 const LANG_STORAGE_KEY = 'tanach:lang';
+
+/** Whether the translation is shown beside the Hebrew. On unless the reader
+ *  hid it, and remembered in this browser. */
+const TRANSLATION_STORAGE_KEY = 'tanach:translation';
+
+function readTranslationShown(): boolean {
+  try {
+    return window.localStorage.getItem(TRANSLATION_STORAGE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function saveTranslationShown(shown: boolean): void {
+  try {
+    window.localStorage.setItem(TRANSLATION_STORAGE_KEY, shown ? 'on' : 'off');
+  } catch {
+    /* The choice still applies to this page. */
+  }
+}
 
 function saveStoredLang(lang: ContentLang): void {
   try {
@@ -453,7 +541,7 @@ interface SectionNote {
   he: string;
 }
 /** A reader-level pill opened from the row above the text. */
-type PerekPill = 'chapter' | 'parsha' | 'geography' | 'parallels';
+type PerekPill = 'chapter' | 'parsha' | 'dvar' | 'geography' | 'parallels';
 interface PerekOverviewResp {
   book: string;
   chapter: number;
@@ -491,13 +579,13 @@ interface PerekGeography {
   chapter: number;
   places: GeoPlace[];
 }
-/** Reader pills for the current book and chapter: Parsha only appears on the
- *  five books of Torah. Geography and Archaeology share one map-first drawer
+/** Reader pills for the current book and chapter: Parsha and Dvar Torah only
+ *  appear on the five books of Torah. Geography and Archaeology share one map-first drawer
  *  ("Places & Finds" when the chapter has cataloged finds). */
 function pillsForBook(book: string, chapter: number): PerekPill[] {
   const pills: PerekPill[] =
     bookByName(book)?.section === 'Torah'
-      ? ['chapter', 'parsha', 'geography']
+      ? ['chapter', 'parsha', 'dvar', 'geography']
       : ['chapter', 'geography'];
   if (hasParallels(book, chapter)) pills.push('parallels');
   return pills;
@@ -829,17 +917,43 @@ export function App(props: AppProps = {}): JSX.Element {
     }
   };
 
+  const [translationShown, setTranslationShown] = createSignal(readTranslationShown());
+  const toggleTranslation = () => {
+    const next = !translationShown();
+    saveTranslationShown(next);
+    setTranslationShown(next);
+  };
+  // A Hebrew reader has no second language to show.
+  const beside = createMemo(() => translationShown() && loc().lang !== 'he');
+  const sectionLabels = createMemo(
+    () => new Map((events() ?? []).map((s) => [s.verse, proseIn(loc().lang, s.en, s.he)] as const)),
+  );
+  const verseWordMarks = (): VerseWords => ({
+    data: bookWords(),
+    notes: bookNotes(),
+    chapter: loc().chapter,
+  });
   const paragraphs = createMemo(() => {
     const ch = data();
-    if (!ch) return [];
-    const labels = new Map(
-      (events() ?? []).map((s) => [s.verse, proseIn(loc().lang, s.en, s.he)] as const),
-    );
-    return buildParagraphs(ch.verses, loc().nikud, labels, {
-      data: bookWords(),
-      notes: bookNotes(),
-      chapter: loc().chapter,
-    });
+    if (!ch || beside()) return [];
+    return buildParagraphs(ch.verses, loc().nikud, sectionLabels(), verseWordMarks());
+  });
+  const versePairs = createMemo(() => {
+    const ch = data();
+    if (!ch || !beside()) return [];
+    return buildPairs(ch.verses, loc().nikud, loc().lang, sectionLabels(), verseWordMarks());
+  });
+  const passages = createMemo(() =>
+    groupPassages(versePairs(), new Set((events() ?? []).map((s) => s.verse))),
+  );
+  /** Which edition the translation is, or that English is standing in for it. */
+  const translationNote = createMemo(() => {
+    const ch = data();
+    if (!ch || !beside()) return null;
+    if (loc().lang !== 'en' && ch.translationFallback) return t('translationFallback', loc().lang);
+    // Sefaria ends some titles with a language tag: "Bible du Rabbinat 1899 [fr]".
+    const edition = ch.translationVersion?.replace(/\s*\[[a-z]{2}\]$/i, '');
+    return edition ? t('translationEdition', loc().lang).replace('{edition}', edition) : null;
   });
 
   // Margin anchors: measure each section-start verse number (.evt-pt) and pin its
@@ -856,6 +970,11 @@ export function App(props: AppProps = {}): JSX.Element {
   const [iconHoverVerse, setIconHoverVerse] = createSignal<number | null>(null);
   const [reflow, setReflow] = createSignal(0);
   const bumpReflow = () => setReflow((n) => n + 1);
+  /** Too narrow for two columns: each verse's translation goes under it. */
+  const stacked = createMemo(() => {
+    reflow();
+    return (scrollMain?.clientWidth || window.innerWidth) < STACK_BELOW;
+  });
   // Re-measure on ANY geometry change of the text band. The reading column is
   // CSS multi-column (column-count: 2), which rebalances as fonts + content
   // settle — moving verses near the column break into the other column AFTER
@@ -865,6 +984,23 @@ export function App(props: AppProps = {}): JSX.Element {
   const bandObserver =
     typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => bumpReflow()) : null;
   onCleanup(() => bandObserver?.disconnect());
+
+  // Pointing at a verse on one side lights it up on the other.
+  let linkedVerse = '';
+  const linkVerse = (e: PointerEvent) => {
+    if (!beside() || !scrollBand) return;
+    const verse =
+      (e.target as HTMLElement).closest<HTMLElement>('.vtext, .tr-verse')?.dataset.vn ?? '';
+    if (e.type !== 'pointerleave' && verse === linkedVerse) return;
+    linkedVerse = e.type === 'pointerleave' ? '' : verse;
+    for (const el of scrollBand.querySelectorAll('.linked')) el.classList.remove('linked');
+    if (!linkedVerse) return;
+    for (const el of scrollBand.querySelectorAll(
+      `.vtext[data-vn="${linkedVerse}"], .tr-verse[data-vn="${linkedVerse}"]`,
+    )) {
+      el.classList.add('linked');
+    }
+  };
 
   const measure = () => {
     if (loc().view !== 'scroll' || !scrollMain || !scrollBand) {
@@ -883,7 +1019,9 @@ export function App(props: AppProps = {}): JSX.Element {
       // OUTSIDE the band on that side; skip it when the margin can't hold it (so
       // it never overlaps the text — at narrow widths the layout drops to one
       // column, which widens the margins and brings the anchors back).
-      const side: 'left' | 'right' = r.left + r.width / 2 < m.left + m.width / 2 ? 'left' : 'right';
+      // Beside a translation they are always on the Hebrew's side.
+      const side: 'left' | 'right' =
+        !beside() && r.left + r.width / 2 < m.left + m.width / 2 ? 'left' : 'right';
       const left =
         side === 'right' ? b.right - m.left + ANCHOR_GAP : b.left - m.left - ANCHOR_W - ANCHOR_GAP;
       if (left < 4 || left + ANCHOR_W > m.width - 4) return;
@@ -926,7 +1064,8 @@ export function App(props: AppProps = {}): JSX.Element {
           clientRects: Array.from(vt.getClientRects()),
           fallback: vt.getBoundingClientRect(),
           iconSize: ICON_SIZE,
-          iconGap: ICON_GAP,
+          iconGap: beside() ? ICON_GAP + 5 : ICON_GAP,
+          onlyRight: beside(),
         });
         if (!pos) return;
         for (const kind of kinds) icons.push({ v: vn, kind, x: pos.x, y: pos.y, side: pos.side });
@@ -955,6 +1094,7 @@ export function App(props: AppProps = {}): JSX.Element {
     () => {
       // dependencies that change the layout of .evt-pt points
       paragraphs();
+      versePairs();
       reflow();
       loc().view;
       loc().nikud;
@@ -1018,6 +1158,8 @@ export function App(props: AppProps = {}): JSX.Element {
     clause?: string | null;
     verse?: string | null;
     verseNum?: number;
+    /** The reader tapped a verse's translation, not one of its words. */
+    wholeVerse?: boolean;
     anchor: AnchorRect;
   } | null>(null);
   const [xlateOutcome, setXlateOutcome] = createSignal<'loading' | 'ready' | 'failed' | null>(null);
@@ -1038,6 +1180,15 @@ export function App(props: AppProps = {}): JSX.Element {
       verseNum: vn || undefined,
       anchor: rect,
     });
+  };
+  /** Tapping a verse's translation: the same box, about the whole verse. */
+  const openVerseAt = (vn: number, rect: AnchorRect) => {
+    const rawVerse = data()?.verses.find((v) => v.n === vn);
+    const scopes = rawVerse ? extractVerseScopes(rawVerse.he, 0) : null;
+    const he = scopes?.verse ?? scopes?.word;
+    if (!he) return;
+    setLens(null);
+    setWordSel({ he, ctx: he, verse: he, verseNum: vn, wholeVerse: true, anchor: rect });
   };
   const onTextSelect = () => {
     const g = window.getSelection();
@@ -1121,7 +1272,9 @@ export function App(props: AppProps = {}): JSX.Element {
     if (!scrollMain || !scrollBand) return;
     const overlay = resetOverlay(scrollMain, 'verse-hl-overlay');
     const ranges: Range[] = [];
-    for (const para of scrollBand.querySelectorAll<HTMLElement>('.scroll-para')) {
+    for (const para of scrollBand.querySelectorAll<HTMLElement>(
+      '.scroll-para, .passage-tr, .verse-pair-tr',
+    )) {
       let run: HTMLElement[] = [];
       const flush = () => {
         if (run.length === 0) return;
@@ -1131,7 +1284,7 @@ export function App(props: AppProps = {}): JSX.Element {
         ranges.push(range);
         run = [];
       };
-      for (const verse of para.querySelectorAll<HTMLElement>('.vtext')) {
+      for (const verse of para.querySelectorAll<HTMLElement>('.vtext, .tr-verse')) {
         if (verse.classList.contains('hl')) run.push(verse);
         else flush();
       }
@@ -1151,11 +1304,17 @@ export function App(props: AppProps = {}): JSX.Element {
       maxGap: lineHeight / 2,
       // The scroll is set in CSS columns: a run that crosses the column break
       // is two blocks, never one band stretched across the gap.
+      // Beside a translation the two columns are the two languages.
       column: (r) =>
-        Math.min(
-          columns - 1,
-          Math.max(0, Math.floor(((r.left + r.right) / 2 - band.left) / (band.width / columns))),
-        ),
+        beside() && !stacked()
+          ? Number((r.left + r.right) / 2 > band.left + band.width * TRANSLATION_SHARE)
+          : Math.min(
+              columns - 1,
+              Math.max(
+                0,
+                Math.floor(((r.left + r.right) / 2 - band.left) / (band.width / columns)),
+              ),
+            ),
     });
   };
   const hoveredFocus = () => {
@@ -1178,6 +1337,7 @@ export function App(props: AppProps = {}): JSX.Element {
       const focus = parshaFocus();
       const chapter = data();
       paragraphs();
+      versePairs();
       return { focus, chapter };
     },
     ({ focus, chapter }) => {
@@ -1203,6 +1363,8 @@ export function App(props: AppProps = {}): JSX.Element {
   // (it empties + repopulates rather than scrolling stale content).
   const [source, setSource] = createSignal<{ verse: number; kind: SourceKind } | null>(null);
   const openSource = (verse: number, kind: SourceKind) => setSource({ verse, kind });
+  const kindsForVerse = (verse: number | undefined): SourceKind[] =>
+    availableKinds(sourcesIndex()?.verses.find((v) => v.verse === verse));
   const onTextClick = (e: MouseEvent) => {
     // If the reader just dragged across text, let onTextSelect own the popup.
     if (window.getSelection()?.toString().trim()) return;
@@ -1239,6 +1401,13 @@ export function App(props: AppProps = {}): JSX.Element {
       const vt = num.closest('.vtext') as HTMLElement | null;
       const vn = vt ? Number(vt.dataset.vn) : NaN;
       if (vn) setSource({ verse: vn, kind: 'rishonim' });
+      return;
+    }
+    const tr = (e.target as HTMLElement).closest<HTMLElement>('.tr-verse');
+    if (tr) {
+      const r = tr.getBoundingClientRect();
+      const { top, left, bottom, right } = r;
+      openVerseAt(Number(tr.dataset.vn), { top, left, bottom, right });
       return;
     }
     const tw = (e.target as HTMLElement).closest<HTMLElement>('.tw, .rw');
@@ -1460,6 +1629,17 @@ export function App(props: AppProps = {}): JSX.Element {
     if (loc().book !== study.book || loc().chapter !== section.startChapter)
       goto(study.book, section.startChapter);
   };
+  const openHaftarah = (range: ParshaRange) => {
+    startStudy('haftarah')('opened');
+    setParshaFocus(range);
+    setPerekPill(null);
+    goto(range.book, range.startChapter);
+  };
+  // The parsha the chapter on screen belongs to, for the Dvar Torah pill. A
+  // chapter shared by two goes to this week's.
+  const chapterParsha = createMemo(() =>
+    parshaForChapter(loc().book, loc().chapter, data()?.verses.length ?? 1, parsha()),
+  );
   const openWeeklyParsha = () => {
     const weekly = parsha();
     if (!weekly) return;
@@ -1561,6 +1741,7 @@ export function App(props: AppProps = {}): JSX.Element {
         case 'geography':
           return resourceOutcome(geography);
         case 'parallels':
+        case 'dvar':
           return 'ready';
       }
     },
@@ -1669,6 +1850,7 @@ export function App(props: AppProps = {}): JSX.Element {
       const j = jumpTo();
       const chapter = data();
       paragraphs();
+      versePairs();
       return { j, chapter };
     },
     ({ j, chapter }) => {
@@ -1715,16 +1897,17 @@ export function App(props: AppProps = {}): JSX.Element {
       const focus = hoveredFocus() ?? parshaFocus();
       const jump = jumpTo();
       paragraphs();
+      versePairs();
       reflow();
       return { sel, src, hovered, pv, focus, jump };
     },
     ({ sel, src, hovered, pv, focus, jump }) => {
       requestAnimationFrame(() => {
         if (!scrollBand) return;
-        scrollBand.querySelectorAll('.vtext.hl').forEach((e) => {
+        scrollBand.querySelectorAll('.vtext.hl, .tr-verse.hl').forEach((e) => {
           e.classList.remove('hl');
         });
-        scrollBand.querySelectorAll<HTMLElement>('.vtext').forEach((e) => {
+        scrollBand.querySelectorAll<HTMLElement>('.vtext, .tr-verse').forEach((e) => {
           const vn = Number(e.dataset.vn);
           const inNote = sel && vn >= sel.start && vn <= sel.end;
           const inSource = src && vn === src.verse;
@@ -2029,10 +2212,17 @@ export function App(props: AppProps = {}): JSX.Element {
                 )}
               </For>
             </PillRow>
+            <Show when={loc().lang !== 'he' && !beside()}>
+              <div class="translation-bar">
+                <button type="button" class="translation-toggle" onClick={toggleTranslation}>
+                  {t('translationShow', loc().lang)}
+                </button>
+              </div>
+            </Show>
             {/* biome-ignore lint/a11y/noStaticElementInteractions: scripture prose surface; onMouseUp is text-selection word lookup and onClick is a pointer convenience delegated to verse-number spans inside innerHTML — a role would mis-announce running text */}
             {/* biome-ignore lint/a11y/useKeyWithClickEvents: the click target (.vnum spans inside innerHTML) is not focusable; the same verse drawers are keyboard-reachable via the gutter <button>s (evt-margin / vgutter) */}
             <div
-              class="scroll-band"
+              class={['scroll-band', { beside: beside() }]}
               dir="rtl"
               ref={(el) => {
                 scrollBand = el;
@@ -2040,9 +2230,52 @@ export function App(props: AppProps = {}): JSX.Element {
                 if (el) bandObserver?.observe(el);
               }}
               onMouseUp={onTextSelect}
+              onPointerOver={linkVerse}
+              onPointerLeave={linkVerse}
               onClick={onTextClick}
             >
-              <For each={paragraphs()}>{(p) => <p class="scroll-para" innerHTML={p} />}</For>
+              <Show
+                when={beside()}
+                fallback={
+                  <For each={paragraphs()}>{(p) => <p class="scroll-para" innerHTML={p} />}</For>
+                }
+              >
+                <div class="beside-head" dir="ltr" lang={loc().lang}>
+                  <span>{translationNote() ?? t('translationName', loc().lang)}</span>
+                  <button type="button" class="translation-toggle" onClick={toggleTranslation}>
+                    {t('translationHide', loc().lang)}
+                  </button>
+                </div>
+                <Show
+                  when={stacked()}
+                  fallback={
+                    <For each={passages()}>
+                      {(verses) => (
+                        <div class={['passage', { 'passage-ends': !!verses.at(-1)?.ends }]}>
+                          <p
+                            class="scroll-para passage-he"
+                            innerHTML={verses.map((v) => v.he).join(' ')}
+                          />
+                          <p class="passage-tr" dir="ltr">
+                            <For each={verses}>{(v) => <TranslatedVerse verse={v} />}</For>
+                          </p>
+                        </div>
+                      )}
+                    </For>
+                  }
+                >
+                  <For each={versePairs()}>
+                    {(v) => (
+                      <div class={['verse-pair', { 'verse-pair-ends': v.ends }]}>
+                        <div class="scroll-para" innerHTML={v.he} />
+                        <div class="verse-pair-tr" dir="ltr">
+                          <TranslatedVerse verse={v} />
+                        </div>
+                      </div>
+                    )}
+                  </For>
+                </Show>
+              </Show>
             </div>
             <For each={anchors()}>
               {(a) => (
@@ -2157,13 +2390,12 @@ export function App(props: AppProps = {}): JSX.Element {
             const vn = w().verseNum;
             if (!ch || !vn) return null;
             const verse = ch.verses.find((v) => v.n === vn);
-            if (!verse) return null;
             const l = loc().lang;
-            if (l === 'en' && verse.en) return { text: verse.en, version: 'Sefaria' };
-            if (l !== 'he' && ch.translationLang === l && verse.translation) {
-              return { text: verse.translation, version: ch.translationVersion ?? 'Sefaria' };
-            }
-            return null;
+            const tr = verse && verseTranslation(verse, l);
+            // Only the reader's own language: English standing in for a missing
+            // French edition is on the page already, and labelled there.
+            if (!tr || tr.lang !== l) return null;
+            return { text: tr.text, version: ch.translationVersion ?? 'Sefaria' };
           };
           return (
             <TranslationPopup
@@ -2178,6 +2410,15 @@ export function App(props: AppProps = {}): JSX.Element {
               verseNum={w().verseNum}
               lang={loc().lang}
               anchor={w().anchor}
+              wholeVerse={w().wholeVerse}
+              verseOnPage={beside()}
+              sourceKinds={kindsForVerse(w().verseNum)}
+              onOpenSource={(kind) => {
+                const verse = w().verseNum;
+                if (!verse) return;
+                setWordSel(null);
+                openSource(verse, kind);
+              }}
               onClose={() => setWordSel(null)}
               onOutcome={setXlateOutcome}
             />
@@ -2367,6 +2608,17 @@ export function App(props: AppProps = {}): JSX.Element {
                   {t('xlateBreakDownLink', loc().lang)}
                 </button>
               </Show>
+              <Show when={l().verse}>
+                <VerseSourceButtons
+                  kinds={kindsForVerse(l().verse)}
+                  lang={loc().lang}
+                  onOpen={(kind) => {
+                    const { verse } = l();
+                    setLens(null);
+                    openSource(verse, kind);
+                  }}
+                />
+              </Show>
             </div>
           );
         }}
@@ -2402,9 +2654,12 @@ export function App(props: AppProps = {}): JSX.Element {
                 ? loc().lang === 'he'
                   ? parsha()?.heName || parsha()?.name || t('parsha', 'he')
                   : parsha()?.name || t('parsha', loc().lang)
-                : loc().lang === 'he'
-                  ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}`
-                  : `${bookTitle(loc().book, loc().lang)} ${loc().chapter}`
+                : pill === 'dvar'
+                  ? ((loc().lang === 'he' ? chapterParsha()?.he : chapterParsha()?.en) ??
+                    t('parsha', loc().lang))
+                  : loc().lang === 'he'
+                    ? `${heBook(loc().book)} ${hebrewNumeral(loc().chapter)}`
+                    : `${bookTitle(loc().book, loc().lang)} ${loc().chapter}`
             }
             label={pillLabel(pill, loc().book, loc().chapter, loc().lang)}
             onClose={() => setPerekPill(null)}
@@ -2586,6 +2841,8 @@ export function App(props: AppProps = {}): JSX.Element {
                     lang={loc().lang}
                     location={inIsrael() ? 'israel' : 'diaspora'}
                     onOpenText={openParshaText}
+                    haftarot={parsha()?.haftarot ?? []}
+                    onOpenHaftarah={openHaftarah}
                     onFocusRange={focusParshaSection}
                     onHoverRange={setParshaHover}
                   />
@@ -2596,6 +2853,9 @@ export function App(props: AppProps = {}): JSX.Element {
                   {pillError(t('parshaOverviewName', loc().lang))}
                 </StatusMessage>
               </Show>
+            </Show>
+            <Show when={pill === 'dvar' && chapterParsha()}>
+              {(p) => <DvarDrawer parsha={p()} lang={loc().lang} />}
             </Show>
             <Show when={pill === 'parallels'}>
               <ParallelsDrawer

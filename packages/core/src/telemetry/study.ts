@@ -66,6 +66,8 @@ export const readerFeatures = {
     'translation',
     'chapter',
     'parsha',
+    'dvar',
+    'haftarah',
     'geography',
     'archaeology',
     'parallels',

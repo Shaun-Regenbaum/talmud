@@ -9,7 +9,9 @@ import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, For, Show } from 'solid-js';
 import { localizeRef } from '../lib/books.ts';
 import {
+  type Haftarah,
   type ParshaFlowSection,
+  type ParshaRange,
   type ParshaSectionStudy,
   type ParshaStudy,
   type ParshaThread,
@@ -17,6 +19,7 @@ import {
   sanitizeParshaTerms,
 } from '../lib/parsha.ts';
 import { proseIn } from '../lib/prose';
+import { HaftarahSection } from './HaftarahSection.tsx';
 import { t } from './i18n.ts';
 import { PARSHA_KIND_LABEL, ParshaMap } from './ParshaMap.tsx';
 import { TermedProse } from './TermedProse.tsx';
@@ -26,6 +29,10 @@ export interface ParshaDrawerProps {
   lang: ContentLang;
   location: 'israel' | 'diaspora';
   onOpenText: (book: string, chapter: number, verse: number) => void;
+  /** This week's haftarah, in each custom that has its own. */
+  haftarot: readonly Haftarah[];
+  /** Turn to a haftarah and mark its verses. */
+  onOpenHaftarah: (range: ParshaRange) => void;
   /** Highlight a flow section's verse range in the reader (null clears it).
    *  Fires on selecting a move — the drawer stays open. */
   onFocusRange: (section: ParshaFlowSection | null) => void;
@@ -166,6 +173,14 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
           terms={props.study.terms ?? []}
         />
       </StudyOverview>
+
+      <HaftarahSection
+        haftarot={props.haftarot}
+        parshaRef={props.study.ref}
+        location={props.location}
+        lang={props.lang}
+        onOpen={props.onOpenHaftarah}
+      />
 
       <section class="parsha-section">
         <SectionHeading

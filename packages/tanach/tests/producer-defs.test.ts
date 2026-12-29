@@ -22,17 +22,19 @@ describe('tanach spine registry', () => {
   });
 });
 
-describe('the fourteen producers as core Producer objects', () => {
-  it('declares all fourteen with their model shapes', () => {
+describe('the sixteen producers as core Producer objects', () => {
+  it('declares all sixteen with their model shapes', () => {
     expect(Object.keys(TANACH_PRODUCERS).sort()).toEqual([
       'archaeology',
       'events',
       'gemara-question',
       'geography',
+      'haftarah-note',
       'midrash-question',
       'midrash-synthesis',
       'note',
       'overview',
+      'parsha-dvar',
       'parsha-overview',
       'parsha-section',
       'parsha-thread',
@@ -98,7 +100,7 @@ describe('the fourteen producers as core Producer objects', () => {
       precision: 'segment',
       spine: 'tanach',
     });
-    expect(TANACH_PRODUCERS['parsha-thread'].cacheVersion).toBe('3'); // parsha-thread:v3:*
+    expect(TANACH_PRODUCERS['parsha-thread'].cacheVersion).toBe('4'); // parsha-thread:v4:*
 
     const tidbit = TANACH_PRODUCERS.tidbit;
     expect(tidbit.kind).toBe('enrichment');
@@ -138,6 +140,8 @@ describe('the fourteen producers as core Producer objects', () => {
       },
       'parsha-section': { max_tokens: 2800, temperature: 0.3, tag: 'tanach:parsha-section' },
       'parsha-thread': { max_tokens: 4200, temperature: 0.35, tag: 'tanach:parsha-thread' },
+      'parsha-dvar': { max_tokens: 5200, temperature: 0.5, tag: 'tanach:parsha-dvar' },
+      'haftarah-note': { max_tokens: 1200, temperature: 0.3, tag: 'tanach:haftarah-note' },
       // Roomy, not 900: the old budget truncated the JSON on a place-dense
       // chapter, and a truncated response is no map at all rather than a
       // shorter one. The reader-facing cap lives in locatePlaces.
