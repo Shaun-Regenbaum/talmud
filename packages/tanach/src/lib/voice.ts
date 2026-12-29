@@ -338,11 +338,13 @@ export const NO_INPUT_TALK = [
 const INPUT_TALK_RULES: readonly VoiceRule[] = [
   {
     id: 'input-talk',
-    re: /\b(?:supplied|provided|available|attached)\s+(?:\w+\s+)?(?:texts?|sources?|excerpts?|materials?|passages?|notes?|cards?|context)\b|\b(?:texts?|sources?|excerpts?|materials?|passages?)\s+(?:supplied|provided|given here|made available)\b|\bexcerpts?\b|\bbounded\b|\bfocal verse\b|\bverse[- ]cards?\b|\b(?:Megillah|Sotah|Talmud|saved)\s+cards?\b|\bsaved\s+(?:\w+\s+)?(?:notes?|context)\b|\bas (?:printed|supplied|given) in the (?:question|prompt)\b|\bthe prompt\b/i,
+    re: /\b(?:supplied|provided|available|attached)\s+(?:\w+\s+)?(?:texts?|sources?|excerpts?|materials?|passages?|notes?|cards?|context)\b|\b(?:texts?|sources?|excerpts?|materials?|passages?)\s+(?:supplied|provided|given here|made available)\b|\b(?:the|this|that|these|those|each|either|neither|other|same|bounded|given)\s+(?:[\w'’-]+\s+){0,3}?excerpts?\b|\bfocal verse\b|\bverse[- ]cards?\b|\b(?:Megillah|Sotah|Talmud|saved)\s+cards?\b|\bsaved\s+(?:\w+\s+)?(?:notes?|context)\b|\bas (?:printed|supplied|given) in the (?:question|prompt)\b|\bthe prompt\b/i,
   },
   {
     id: 'he-input-talk',
-    re: /ש?סופק(?:ו|ה)?(?![א-ת])|המסופק(?:ים|ת|ות)?(?![א-ת])|ה?טקסט(?:ים)? ה?זמי(?:ן|נים)(?![א-ת])|ה?חומר ה?זמין|ה?מקורות ה?זמינים|כרטיס(?:י)?\s+ה?(?:פסוק|פסוקים|תלמוד)|פסוק ה?מוקד|הקטע(?:ים)?\s+(?:ה)?(?:מצור(?:ף|פים)|שהובא|שהובאו|שניתן|שניתנו)(?![א-ת])/,
+    // "שסופק" is "that was supplied". Bare "מסופק" also means "in doubt", as
+    // the commentators use it, so it only counts beside a word for the material.
+    re: /(?<![א-ת])שסופק(?:ו|ה)?(?![א-ת])|(?:מקור|מקורות|קטע|קטעים|טקסט|טקסטים|חומר)\s+ה?מסופק(?:ים|ת|ות)?(?![א-ת])|ה?טקסט(?:ים)? ה?זמי(?:ן|נים)(?![א-ת])|ה?חומר ה?זמין|ה?מקורות ה?זמינים|כרטיס(?:י)?\s+ה?(?:פסוק|פסוקים|תלמוד)|פסוק ה?מוקד|הקטע(?:ים)?\s+(?:ה)?(?:מצור(?:ף|פים)|שהובא|שהובאו|שניתן|שניתנו)(?![א-ת])/,
   },
 ];
 

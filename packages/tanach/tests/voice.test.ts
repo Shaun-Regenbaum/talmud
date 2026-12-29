@@ -30,6 +30,7 @@ import {
   sourceQuestionSystem,
 } from '../src/worker/producers/source-question';
 import {
+  explanationToSave,
   groundArchaeologyNote,
   readerFacingExplanation,
   verseFromSefariaText,
@@ -271,6 +272,11 @@ const SOURCE_NOTE_IN_VOICE = [
   'Rabbi Elazar does not accept this reading and takes the word as "with a soft mouth".',
   'בסוטה יא ע״א שואלת הגמרא מדוע נאמר "כן ירבה וכן יפרוץ" בלשון עתיד.',
   'הגמרא אינה מקבלת את הפירוש הזה ומציעה קריאה אחרת.',
+  // Ordinary uses of words the rule watches.
+  'The land is bounded by the sea on the west, and the Midrash reads the border as a promise.',
+  'Rashi brings an excerpt from the Sifrei that reads the verse as a command.',
+  // "מסופק" here is "in doubt", the way the commentators use it.
+  'רד״ק כותב שהיה מסופק אם ימלוך שלמה, ולכן נשבע לו.',
 ];
 
 describe('notes never describe their own inputs', () => {
@@ -309,6 +315,22 @@ describe('notes never describe their own inputs', () => {
       he: 'ריש לקיש דורש.',
     });
     expect(readerFacingExplanation(null)).toEqual({ en: '', he: '' });
+  });
+
+  it('an answer that arrives in one language is not saved as "nothing to say"', () => {
+    // A broken generation. It is handed on untouched, so the save check
+    // rejects it and the verse is asked for again.
+    const broken = { en: 'Reish Lakish reads it as a promise.', he: '' };
+    expect(explanationToSave(broken)).toBe(broken);
+    // An answer with both sides is cleaned as usual.
+    expect(
+      explanationToSave({
+        en: 'Reish Lakish reads it as a promise. The supplied excerpt ends there.',
+        he: 'ריש לקיש דורש.',
+      }),
+    ).toEqual({ en: 'Reish Lakish reads it as a promise.', he: 'ריש לקיש דורש.' });
+    // Empty on both sides is a real answer and stays empty.
+    expect(explanationToSave({ en: '', he: '' })).toEqual({ en: '', he: '' });
   });
 
   it('the "why this verse" prompts carry the rule and no longer ask for what is missing', () => {

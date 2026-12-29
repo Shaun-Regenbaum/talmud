@@ -409,6 +409,21 @@ export function readerFacingExplanation(
   return en && he ? { en, he } : { en: '', he: '' };
 }
 
+/**
+ * The "why this verse" note as it should be saved.
+ *
+ * An answer that ARRIVED in one language only is a broken generation. It is
+ * returned untouched, so the save check rejects it and the verse is asked for
+ * again. Cleaning it first would blank both sides and save it for good as
+ * "nothing to say". Everything else is cleaned by readerFacingExplanation.
+ */
+export function explanationToSave(parsed: unknown, dropped?: VoiceKept['dropped']): unknown {
+  const raw = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
+  const has = (value: unknown): boolean => typeof value === 'string' && !!value.trim();
+  if (has(raw.en) !== has(raw.he)) return parsed;
+  return readerFacingExplanation(parsed, dropped);
+}
+
 /** Words that appear in many finds' names and so identify none of them. */
 const COMMON_FIND_WORDS = new Set([
   'ancient',
@@ -1189,12 +1204,12 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
     }
     if (a.def.id === 'gemara-question' || a.def.id === 'midrash-question') {
       const dropped: VoiceKept['dropped'] = [];
-      const normalized = readerFacingExplanation(a.parsed, dropped);
+      const parsed = explanationToSave(a.parsed, dropped);
       const issues = dropped.map((d) => ({
         severity: 'soft',
         message: `Removed a sentence about the note's own inputs (${d.rules.join(', ')}): ${d.sentence}`,
       }));
-      return { parsed: normalized, issues };
+      return { parsed, issues };
     }
     if (a.def.id === 'archaeology') {
       let allowedIds: string[] = [];
