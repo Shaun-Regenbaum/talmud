@@ -299,6 +299,24 @@ export async function parshaOverviewCacheKey(parsha: WeeklyParsha): Promise<stri
   );
 }
 
+/** A chapter's title from its saved overview, or null when none is saved yet.
+ *  Only reads: a list of twenty chapters must never set off twenty AI calls. */
+export async function savedChapterTitle(
+  env: TanachEnv,
+  book: string,
+  chapter: number,
+  lang: ContentLang,
+): Promise<{ titleEn: string; titleHe: string } | null> {
+  const def = enrichRunDefOf('overview');
+  const address = enrichmentAddress('overview', 'perek', book, String(chapter), storageLang(lang));
+  const key = await TANACH_KEY_SCHEME.key(keyInfoOf(def, 'enrich'), address);
+  const saved = await readArtifactOrLegacy(env, key);
+  const titles = saved?.parsed as { titleEn?: string; titleHe?: string } | null | undefined;
+  const titleEn = String(titles?.titleEn ?? '').trim();
+  const titleHe = String(titles?.titleHe ?? '').trim();
+  return titleEn || titleHe ? { titleEn, titleHe } : null;
+}
+
 /** Guard an index-keyed parsha piece (close reading / thread) against a
  *  regenerated overview moving that index to a different anchored passage. */
 export function enrichmentSectionRange(id: string, markInput: unknown): string | null {

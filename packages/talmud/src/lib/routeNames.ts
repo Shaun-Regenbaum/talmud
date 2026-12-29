@@ -78,6 +78,7 @@ const NAMES: Record<string, string> = {
   '/api/mikraot/:/:': 'chapterMikraot',
   '/api/events/:/:': 'chapterEvents',
   '/api/overview/:/:': 'chapterOverview',
+  '/api/chapter-titles/:': 'chapterOverview',
   '/api/geography/:/:': 'chapterPlaces',
   '/api/tidbit/:/:': 'chapterTidbit',
   '/api/archaeology/:/:': 'chapterArchaeology',

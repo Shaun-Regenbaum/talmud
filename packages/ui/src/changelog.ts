@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title: 'The Chapter button on Tanach is now a timeline',
+    body: 'On tanach.dev, the Chapter button used to open with two long pieces of writing. It now opens a line you can move along: every chapter of the portion, and the story points in the one you are reading. The point you have reached is marked as you scroll. Tap any point, even in another chapter, and the text goes there and a short note opens under it. The overview, "Did you notice?" and "Who is king right now?" are links under the chapter’s title.',
+  },
+  {
+    date: '2026-12-29',
     title: 'A simpler Places & Finds panel, with a photo and a plain title for each find',
     body: 'On tanach.dev, the Places & Finds panel is simpler. The row of map buttons is gone (they are still in the full-screen map). Each find in the list now has a small photo, a short plain title such as "Hezekiah\'s seal", and one line saying what it is. An opened find shows its photo and what it means for the chapter, without the labels and boxes that were there before.',
   },
