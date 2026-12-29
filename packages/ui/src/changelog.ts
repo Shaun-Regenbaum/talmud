@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title: 'A simpler Places & Finds panel, with a photo and a plain title for each find',
+    body: 'On tanach.dev, the Places & Finds panel is simpler. The row of map buttons is gone (they are still in the full-screen map). Each find in the list now has a small photo, a short plain title such as "Hezekiah\'s seal", and one line saying what it is. An opened find shows its photo and what it means for the chapter, without the labels and boxes that were there before.',
+  },
+  {
+    date: '2026-12-29',
     title: 'Dvar Torah on Tanach is now a list you open',
     body: 'On tanach.dev, the Dvar Torah button used to show the start of one essay and two more pieces under it. It now shows three titles and who each one is from. Tap a title to read it there, and tap again to close it. Rabbi Sacks’s essay opens whole.',
   },
