@@ -7,7 +7,6 @@
 
 import type { ContentLang } from '@corpus/core/cache/lang';
 import { sanitizeHtml } from '@corpus/core/text/sanitizeHtml';
-import { Button } from '@corpus/ui/Button';
 import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
 import type { JSX } from '@solidjs/web';
@@ -16,6 +15,7 @@ import { type Essay, openingCount } from '../lib/essay.ts';
 import type { Parsha } from '../lib/parshiyot.ts';
 import { sefariaHref } from '../lib/sources.ts';
 import { t } from './i18n.ts';
+import { PanelAction } from './PanelAction.tsx';
 
 const LICENCE_PAGE = 'https://creativecommons.org/licenses/by-nc/4.0/';
 
@@ -70,9 +70,9 @@ export function EssayCard(props: { parsha: Parsha; lang: ContentLang }): JSX.Ele
               </div>
               <Show when={shown().length < e().paragraphs.length || open()}>
                 <div class="dvar-actions">
-                  <Button onClick={() => (open() ? fold() : setOpen(true))}>
+                  <PanelAction expanded={open()} onClick={() => (open() ? fold() : setOpen(true))}>
                     {t(open() ? 'essayLess' : 'essayMore', props.lang)}
-                  </Button>
+                  </PanelAction>
                 </div>
               </Show>
             </>

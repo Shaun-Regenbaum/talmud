@@ -2808,7 +2808,7 @@ export function App(props: AppProps = {}): JSX.Element {
               <Show when={chapterSections().length > 0}>
                 <div class="parsha-section">
                   <SectionHeading title={t('chapterPassages', loc().lang)} />
-                  <div class="chapter-passages">
+                  <div class="chapter-passages panel-list">
                     <For each={chapterSections()}>
                       {(sec, idx) => {
                         const next = () => chapterSections()[idx() + 1];

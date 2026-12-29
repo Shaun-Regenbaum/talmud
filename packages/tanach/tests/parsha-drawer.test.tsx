@@ -62,7 +62,7 @@ it('puts the map above the overview, and keeps the haftarah notes closed', async
         lang="en"
         location="diaspora"
         haftarot={[
-          { custom: 'ashkenazi', refs: ['Isaiah 27:6-28:13'] },
+          { custom: 'ashkenazi', refs: ['Isaiah 27:6-28:13', 'Isaiah 29:22-23'] },
           { custom: 'sephardi', refs: ['Jeremiah 1:1-2:3'] },
         ]}
         onOpenText={() => {}}
@@ -77,10 +77,11 @@ it('puts the map above the overview, and keeps the haftarah notes closed', async
   expect(text.indexOf('move by move')).toBeLessThan(text.indexOf('From Bondage'));
   expect(text.indexOf('From Bondage')).toBeLessThan(text.indexOf('Haftarah'));
   // The passages can be opened straight away. The notes are neither shown nor asked for.
-  expect(document.querySelectorAll('.haftarah-refs button')).toHaveLength(2);
+  expect(document.querySelectorAll('.haftarah-refs button')).toHaveLength(3);
+  expect(document.querySelector('.haftarah-refs')?.textContent).toBe('Isaiah 27:6–28:1329:22–23');
   expect(requests).toEqual([]);
 
-  document.querySelectorAll<HTMLElement>('.haftarah-why')[1].click();
+  document.querySelectorAll<HTMLElement>('.haftarah-row [aria-expanded]')[1].click();
   await settle();
   expect(requests).toHaveLength(1);
   expect(requests[0]).toContain('/api/haftarah/1');

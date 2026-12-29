@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title: 'A quieter side panel on Tanach',
+    body: 'On tanach.dev, the side panel no longer has big buttons and boxes in it. The haftarah is one line for each custom, and buttons like Copy and Read the whole essay are small links. Lists of passages are plain rows, so more fits on the screen.',
+  },
+  {
+    date: '2026-12-29',
     title: 'Rabbi Sacks’s essays in full, the parsha map first, and cleaner translations on Tanach',
     body: 'On tanach.dev, the Dvar Torah button now opens with Rabbi Jonathan Sacks’s essay on the parsha, and you can read all of it there. The Parsha drawer starts with the map of the whole portion, and the notes on the haftarah stay closed until you open them. The English translation of 455 verses had part of a footnote mixed into the sentence, and that is fixed.',
   },
