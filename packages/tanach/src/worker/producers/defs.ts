@@ -32,6 +32,14 @@ import {
   ARCHAEOLOGY_SYSTEM,
   ARCHAEOLOGY_USER_TEMPLATE,
 } from './archaeology.ts';
+import {
+  DVAR_SCHEMA,
+  DVAR_SYSTEM,
+  DVAR_USER_TEMPLATE,
+  HAFTARAH_SCHEMA,
+  HAFTARAH_SYSTEM,
+  HAFTARAH_USER_TEMPLATE,
+} from './dvar.ts';
 import { EVENTS_SCHEMA, EVENTS_SYSTEM, EVENTS_USER_TEMPLATE } from './events.ts';
 import { GEOGRAPHY_SCHEMA, GEOGRAPHY_SYSTEM, GEOGRAPHY_USER_TEMPLATE } from './geography.ts';
 import {
@@ -68,6 +76,8 @@ export type TanachProducerId =
   | 'parsha-overview'
   | 'parsha-section'
   | 'parsha-thread'
+  | 'parsha-dvar'
+  | 'haftarah-note'
   | 'geography'
   | 'tidbit'
   | 'archaeology'
@@ -156,6 +166,27 @@ const parshaThreadExtractor: TanachLLMExtractor = {
   max_tokens: 4200,
   temperature: 0.35,
   tag: 'tanach:parsha-thread',
+};
+
+const parshaDvarExtractor: TanachLLMExtractor = {
+  kind: 'llm',
+  system_prompt: DVAR_SYSTEM,
+  user_prompt_template: DVAR_USER_TEMPLATE,
+  output_schema: DVAR_SCHEMA,
+  // A one-minute and a four-minute version, each in two languages.
+  max_tokens: 5200,
+  temperature: 0.5,
+  tag: 'tanach:parsha-dvar',
+};
+
+const haftarahNoteExtractor: TanachLLMExtractor = {
+  kind: 'llm',
+  system_prompt: HAFTARAH_SYSTEM,
+  user_prompt_template: HAFTARAH_USER_TEMPLATE,
+  output_schema: HAFTARAH_SCHEMA,
+  max_tokens: 1200,
+  temperature: 0.3,
+  tag: 'tanach:haftarah-note',
 };
 
 const geographyExtractor: TanachLLMExtractor = {
@@ -321,8 +352,10 @@ export const TANACH_PRODUCERS: Record<TanachProducerId, Producer> = {
     scope: 'local',
     key_shape: 'enrich',
     // v2: the tightened PARSHA_HEBREW_STYLE (dense Hebrew-first prose).
-    cacheVersion: '2',
-    passes: ['parsha-section-shape'],
+    // v3: the model is given the Hebrew verses (it had only the English, and
+    //     quoted the Hebrew from memory), and its quotations are checked.
+    cacheVersion: '3',
+    passes: ['parsha-section-shape', 'hebrew-quotes'],
     source: 'code',
   },
   'parsha-thread': {
@@ -338,8 +371,41 @@ export const TANACH_PRODUCERS: Record<TanachProducerId, Producer> = {
     key_shape: 'enrich',
     // v3: the tightened PARSHA_HEBREW_STYLE, so the whole drawer reads in
     // one voice.
-    cacheVersion: '3',
-    passes: ['parsha-thread-sources'],
+    // v4: given the Hebrew verses, and its quotations are checked. v3 told
+    //     readers of Exodus 1:14 "בחומר ובבנים" (with sons) for ובלבנים (bricks).
+    cacheVersion: '4',
+    passes: ['parsha-thread-sources', 'hebrew-quotes'],
+    source: 'code',
+  },
+  'parsha-dvar': {
+    id: 'parsha-dvar',
+    label: 'Dvar Torah',
+    description:
+      'A one-minute and a full dvar Torah on a parsha, built on one real teaching from a named teacher',
+    kind: 'enrichment',
+    inputs: [{ source: 'parsha-dvar-material' }],
+    recipe: { extractor: parshaDvarExtractor },
+    anchoring: { behavior: 'aggregates', precision: 'division', spine: 'tanach' },
+    cardinality: 'per-input',
+    scope: 'local',
+    key_shape: 'enrich', // nominal — template owns parsha-dvar:v1:{parsha}_{kind}
+    cacheVersion: '1',
+    passes: ['dvar-source', 'hebrew-quotes'],
+    source: 'code',
+  },
+  'haftarah-note': {
+    id: 'haftarah-note',
+    label: 'Haftarah note',
+    description: 'What happens in the haftarah and why it is read with this parsha',
+    kind: 'enrichment',
+    inputs: [{ source: 'haftarah-material' }],
+    recipe: { extractor: haftarahNoteExtractor },
+    anchoring: { behavior: 'aggregates', precision: 'division', spine: 'tanach' },
+    cardinality: 'per-input',
+    scope: 'local',
+    key_shape: 'enrich', // nominal — template owns haftarah-note:v1:{parsha}_{haftarah}
+    cacheVersion: '1',
+    passes: ['hebrew-quotes'],
     source: 'code',
   },
   geography: {
@@ -573,6 +639,8 @@ export function enrichRunDefOf(
     | 'parsha-overview'
     | 'parsha-section'
     | 'parsha-thread'
+    | 'parsha-dvar'
+    | 'haftarah-note'
     | 'geography'
     | 'tidbit'
     | 'archaeology'

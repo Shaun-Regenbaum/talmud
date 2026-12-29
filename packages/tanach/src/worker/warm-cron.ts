@@ -10,13 +10,19 @@
  * `failed`, and resumes cleanly on the next tick once AI is back.
  */
 
+import { CONTENT_LANGS, type ContentLang } from '@corpus/core/cache/lang';
 import { classifyAiUnavailable } from '@corpus/core/llm/ai-status';
 import { hasArchaeology } from '../lib/archaeology.ts';
 import { BOOKS } from '../lib/books.ts';
+import { DVAR_KINDS, type DvarKind } from '../lib/dvar.ts';
 import type { ParshaFlowSection, WeeklyParsha } from '../lib/parsha.ts';
+import { type Parsha, parshiyotIn } from '../lib/parshiyot.ts';
 import { currentParsha } from './parsha-calendar.ts';
 import {
+  haftarahInput,
   parshaOverviewCacheKey,
+  runCheckedEnrichment,
+  runDvar,
   runTanachEnrichment,
   runTanachEvents,
   type TanachEnv,
@@ -24,16 +30,21 @@ import {
 } from './run-ports.ts';
 import { asVerses, bookChapterLengths, sefaria } from './sefaria-sources.ts';
 import { computeSourcesIndex, readSourcesIndex } from './sources-index.ts';
+import { warmVerseWords } from './translate-detail.ts';
 
+// v12: the sections were rewritten from the Hebrew (parsha-section v3), and the
+// divrei Torah and haftarah notes joined the list.
 // v11: dropped unused midrash-synthesis (40% of spend, no longer shown in UI)
 // and stopped counting transient AI pauses toward MAX_FAILURES so stuck
 // gaveUp lists clear cleanly. Already-cached entries cost nothing to skip.
-// v12: the archaeology notes and the two "why this verse" notes were rewritten
+// v13: the archaeology notes and the two "why this verse" notes were rewritten
 // under new cache keys (archaeology:v2, gemara-question:v3, midrash-question:v3).
 // This week's done-set lists them as finished, so the cron would have skipped
 // their replacements until the parsha changed.
-const CURSOR_KEY = 'tanach-warm-cursor:v12';
+const CURSOR_KEY = 'tanach-warm-cursor:v13';
 const CORPUS_CURSOR_KEY = 'tanach-corpus-warm:v1';
+/** Which of this week's verses have every word prepared. */
+const WORDS_CURSOR_KEY = 'tanach-words-warm:v1';
 
 /** Chapter-level enrichments the reader shows for a perek. Events come first
  *  because the section notes are planned from them. */
@@ -45,6 +56,9 @@ const BATCH = 24;
 const PARALLEL = 4;
 /** Give up on an entry after this many non-transient failures. */
 const MAX_FAILURES = 3;
+/** New word translations bought per tick. A portion has about 1,700 words, so
+ *  its words are ready within a few hours of the week turning over. */
+const WORDS_PER_TICK = 72;
 /** Chapters warmed per idle tick once this week's parsha is complete. */
 const CORPUS_CHAPTERS_PER_TICK = 2;
 
@@ -79,7 +93,10 @@ type WarmOutcome = 'ok' | 'transient' | 'failed';
 type WarmEntry =
   | { kind: 'parsha'; producer: 'parsha-overview' }
   | { kind: 'parsha-section'; index: number; section: Omit<ParshaFlowSection, 'ref'> }
+  | { kind: 'parsha-thread'; index: number; section: Omit<ParshaFlowSection, 'ref'> }
   | { kind: 'chapter'; producer: ChapterWarmProducer; chapter: number }
+  | { kind: 'dvar'; parsha: Parsha; dvar: DvarKind; lang: ContentLang }
+  | { kind: 'haftarah'; which: number; lang: ContentLang }
   | { kind: 'srcindex'; chapter: number }
   | { kind: 'note'; chapter: number; start: number; label: string; next: number | null }
   | {
@@ -93,7 +110,10 @@ type WarmEntry =
 function entryId(e: WarmEntry): string {
   if (e.kind === 'parsha') return `p:${e.producer}`;
   if (e.kind === 'parsha-section') return `s:${e.index}`;
+  if (e.kind === 'parsha-thread') return `t:${e.index}`;
   if (e.kind === 'chapter') return `c:${e.chapter}:${e.producer}`;
+  if (e.kind === 'dvar') return `d:${e.parsha.section}:${e.dvar}:${e.lang}`;
+  if (e.kind === 'haftarah') return `h:${e.which}:${e.lang}`;
   if (e.kind === 'srcindex') return `i:${e.chapter}`;
   if (e.kind === 'note') return `n:${e.chapter}:${e.start}`;
   return `v:${e.chapter}:${e.producer}:${e.verse}`;
@@ -172,10 +192,20 @@ async function buildWorkList(cache: KVNamespace, parsha: WeeklyParsha): Promise<
   const overview = (await cache.get(await parshaOverviewCacheKey(parsha), 'json')) as {
     parsed?: { flow?: Omit<ParshaFlowSection, 'ref'>[] };
   } | null;
+  const threads: WarmEntry[] = [];
   for (const [index, section] of (overview?.parsed?.flow ?? []).entries()) {
-    if (Number.isInteger(section?.startChapter))
-      surfaces.push({ kind: 'parsha-section', index, section });
+    if (!Number.isInteger(section?.startChapter)) continue;
+    surfaces.push({ kind: 'parsha-section', index, section });
+    threads.push({ kind: 'parsha-thread', index, section });
   }
+  // The divrei Torah and haftarah notes take about fifteen seconds to write, so
+  // they are ready before Shabbat in every language the reader offers.
+  const talks: WarmEntry[] = CONTENT_LANGS.filter((lang) => lang !== 'he').flatMap((lang) => [
+    ...parshiyotIn(parsha).flatMap((p) =>
+      DVAR_KINDS.map((dvar): WarmEntry => ({ kind: 'dvar', parsha: p, dvar, lang })),
+    ),
+    ...parsha.haftarot.map((_, which): WarmEntry => ({ kind: 'haftarah', which, lang })),
+  ]);
   const indexes: WarmEntry[] = [];
   const notes: WarmEntry[] = [];
   const verses: WarmEntry[] = [];
@@ -208,7 +238,7 @@ async function buildWorkList(cache: KVNamespace, parsha: WeeklyParsha): Promise<
         verses.push({ kind: 'verse', producer: 'midrash-question', chapter: ch, verse: v.verse });
     }
   }
-  return [...surfaces, ...indexes, ...notes, ...verses];
+  return [...surfaces, ...talks, ...threads, ...indexes, ...notes, ...verses];
 }
 
 export function classifyWarmError(err: unknown): 'transient' | 'failed' {
@@ -255,14 +285,25 @@ async function warmEntry(
       });
       return 'ok';
     }
-    if (e.kind === 'parsha-section') {
+    if (e.kind === 'parsha-section' || e.kind === 'parsha-thread') {
       const rc: TanachRunCtx = { env, ctx, ref: parsha.ref };
-      await runTanachEnrichment(rc, 'parsha-section', parsha.book, parsha.ref, {
+      await runCheckedEnrichment(rc, e.kind, parsha.book, parsha.ref, {
         id: `${parsha.ref}#${e.index}`,
         parshaName: parsha.name,
         parshaRef: parsha.ref,
         ...e.section,
       });
+      return 'ok';
+    }
+    if (e.kind === 'dvar') {
+      const rc: TanachRunCtx = { env, ctx, ref: `${e.parsha.book} ${e.parsha.section}` };
+      await runDvar(rc, e.parsha, e.dvar, e.lang);
+      return 'ok';
+    }
+    if (e.kind === 'haftarah') {
+      const input = haftarahInput(parsha, parsha.haftarot[e.which]);
+      const rc: TanachRunCtx = { env, ctx, ref: parsha.ref };
+      await runCheckedEnrichment(rc, 'haftarah-note', parsha.book, parsha.ref, input, e.lang);
       return 'ok';
     }
     if (e.kind === 'srcindex') {
@@ -342,6 +383,71 @@ async function warmCorpusChapters(env: TanachEnv, ctx: ExecutionContext): Promis
   await env.CACHE.put(CORPUS_CURSOR_KEY, JSON.stringify(cursor));
 }
 
+interface WordsCursor {
+  /** The parsha this cursor is for; a change starts over. */
+  ref: string;
+  /** The next verse to prepare. Null once the portion is finished. */
+  next: { chapter: number; verse: number } | null;
+}
+
+/**
+ * Prepare the tap-to-translate answers for this week's portion, verse by verse,
+ * in English. Runs beside the notes, not after them: a tap is the thing readers
+ * do most, and a new answer keeps them waiting 3 to 5 seconds.
+ */
+export async function warmParshaWords(
+  env: TanachEnv,
+  ctx: Pick<ExecutionContext, 'waitUntil'>,
+  parsha: WeeklyParsha,
+): Promise<void> {
+  const raw = await env.CACHE.get(WORDS_CURSOR_KEY);
+  let cursor: WordsCursor | null = null;
+  try {
+    cursor = raw ? (JSON.parse(raw) as WordsCursor) : null;
+  } catch {
+    // Start the portion again. Words already saved cost nothing.
+  }
+  if (!cursor || cursor.ref !== parsha.ref) {
+    cursor = {
+      ref: parsha.ref,
+      next: { chapter: parsha.startChapter, verse: parsha.startVerse },
+    };
+  }
+  let left = WORDS_PER_TICK;
+  const waitUntil = (p: Promise<unknown>) => ctx.waitUntil(p);
+  try {
+    while (cursor.next && left > 0) {
+      const { chapter } = cursor.next;
+      const verses = asVerses((await sefaria.getText(`${parsha.book} ${chapter}`)).he);
+      if (verses.length === 0) break;
+      const last = chapter === parsha.endChapter ? parsha.endVerse : verses.length;
+      while (cursor.next && cursor.next.chapter === chapter && left > 0) {
+        const { verse }: { verse: number } = cursor.next;
+        const result = await warmVerseWords(
+          env,
+          waitUntil,
+          { book: parsha.book, chapter, verse, he: verses[verse - 1] ?? '', lang: 'en' },
+          { parallel: PARALLEL, maxNew: left },
+        );
+        left -= result.made;
+        // Out of room partway through a verse: come back to it next tick.
+        if (result.ready < result.total && left <= 0) break;
+        cursor.next =
+          verse < last
+            ? { chapter, verse: verse + 1 }
+            : chapter < parsha.endChapter
+              ? { chapter: chapter + 1, verse: 1 }
+              : null;
+      }
+    }
+  } catch (err) {
+    console.error(`[tanach-warm] words ${classifyWarmError(err)}:`, err);
+  }
+  await env.CACHE.put(WORDS_CURSOR_KEY, JSON.stringify(cursor));
+  const at = cursor.next ? `up to ${cursor.next.chapter}:${cursor.next.verse}` : 'finished';
+  console.log(`[tanach-warm] words: ${WORDS_PER_TICK - left} new, ${at}`);
+}
+
 /** The portion to prepare: the new one as soon as it is Sunday anywhere, so its
  *  notes are ready when each reader's own week turns over. */
 function warmingParsha(cache: KVNamespace): Promise<WeeklyParsha | null> {
@@ -352,7 +458,14 @@ export async function runTanachWarm(env: TanachEnv, ctx: ExecutionContext): Prom
   if (!env.CACHE) return;
   const parsha = await warmingParsha(env.CACHE).catch(() => null);
   if (!parsha) return;
+  await Promise.all([warmParshaWords(env, ctx, parsha), warmParshaNotes(env, ctx, parsha)]);
+}
 
+async function warmParshaNotes(
+  env: TanachEnv,
+  ctx: ExecutionContext,
+  parsha: WeeklyParsha,
+): Promise<void> {
   const entries = await buildWorkList(env.CACHE, parsha);
   let cursor = await readCursor(env.CACHE);
   if (cursor.ref !== parsha.ref) cursor = { ref: parsha.ref, done: [] };

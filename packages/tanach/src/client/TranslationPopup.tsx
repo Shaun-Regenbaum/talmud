@@ -12,6 +12,7 @@ import type { ContentLang } from '@corpus/core/cache/lang';
 import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import type { SourceKind } from '../lib/sources.ts';
 import {
   markRootLetters,
   type PhraseBreakdown,
@@ -22,6 +23,7 @@ import {
   wordBreakdownEligible,
 } from '../lib/wordBreakdown.ts';
 import { type MessageKey, t } from './i18n.ts';
+import { VerseSourceButtons } from './VerseSourceButtons.tsx';
 
 export type BreakdownScope = 'word' | 'clause' | 'verse';
 
@@ -45,6 +47,14 @@ export interface TranslationPopupProps {
   sefariaVerseText?: string | null;
   /** Sefaria edition title for `sefariaVerseText`. */
   sefariaVerseVersion?: string | null;
+  /** The reader tapped a whole verse, so there is no word to look up first. */
+  wholeVerse?: boolean;
+  /** True when the page already shows this verse's translation beside it, so
+   *  the box need not repeat it under a word. */
+  verseOnPage?: boolean;
+  /** The kinds of source this verse has, offered as buttons at the bottom. */
+  sourceKinds?: readonly SourceKind[];
+  onOpenSource?: (kind: SourceKind) => void;
   book: string;
   chapter: number;
   verseNum?: number;
@@ -116,7 +126,22 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
     return props.he;
   });
 
+  // The whole verse's translation is already in hand. Show it at once, and ask
+  // for the word-by-word list only when the reader wants it.
+  const savedVerse = createMemo(() =>
+    (scope() === 'verse' || props.wholeVerse) && !drillWord()
+      ? (props.sefariaVerseText ?? null)
+      : null,
+  );
+  // While a word is being looked up, its verse is something to read right away.
+  const verseUnderWord = createMemo(() =>
+    scope() === 'word' && !drillWord() && !props.verseOnPage && !props.wholeVerse
+      ? (props.sefariaVerseText ?? null)
+      : null,
+  );
+
   const requestUrl = createMemo(() => {
+    if (savedVerse() && !wordsExpanded()) return null;
     const qs = new URLSearchParams({
       q: activeQuery(),
       lang: props.lang,
@@ -130,6 +155,12 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
 
   createEffect(requestUrl, (url) => {
     setError(null);
+    if (url === null) {
+      setData(null);
+      setLoading(false);
+      props.onOutcome?.('ready');
+      return;
+    }
     const cached = cacheGet(url);
     if (cached) {
       setData(cached);
@@ -303,6 +334,26 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
       </div>
 
       <div class="xlate-body">
+        <Show when={savedVerse()}>
+          {(text) => (
+            <>
+              <Show when={!props.verseOnPage}>
+                <div class="xlate-gloss xlate-gloss-phrase">{text()}</div>
+                <Show when={props.sefariaVerseVersion}>
+                  <div class="xlate-source-note">{props.sefariaVerseVersion}</div>
+                </Show>
+              </Show>
+              <button
+                type="button"
+                class="xlate-words-toggle"
+                aria-expanded={wordsExpanded() ? 'true' : 'false'}
+                onClick={() => setWordsExpanded((v) => !v)}
+              >
+                {t(wordsExpanded() ? 'xlateHideWords' : 'xlateShowWords', props.lang)}
+              </button>
+            </>
+          )}
+        </Show>
         <Show when={loading()}>
           <div class="xlate-gloss xlate-muted">{t('xlateLoading', props.lang)}</div>
         </Show>
@@ -392,35 +443,13 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         {/* Multi-word / clause / verse breakdown */}
         <Show when={!loading() && !error() && phraseData()}>
           {(p) => {
-            const collapsible = () => p().words.length > 6;
+            // The verse's own button (above) opens and closes its list.
+            const collapsible = () => !savedVerse() && p().words.length > 6;
             const showList = () => !collapsible() || wordsExpanded();
             return (
               <>
-                <div class="xlate-gloss xlate-gloss-phrase">
-                  {scope() === 'verse' && !drillWord() && props.sefariaVerseText
-                    ? props.sefariaVerseText
-                        .replace(/<[^>]+>/g, '')
-                        .replace(/&nbsp;/g, ' ')
-                        .replace(/&amp;/g, '&')
-                        .replace(/&quot;/g, '"')
-                        .replace(/&#39;|&apos;/g, "'")
-                        .replace(/&mdash;/g, '—')
-                        .replace(/&ndash;/g, '–')
-                        .replace(/&rsquo;/g, '’')
-                        .replace(/&lsquo;/g, '‘')
-                        .replace(/\s+/g, ' ')
-                        .trim()
-                    : p().translation}
-                </div>
-                <Show
-                  when={
-                    scope() === 'verse' &&
-                    !drillWord() &&
-                    props.sefariaVerseText &&
-                    props.sefariaVerseVersion
-                  }
-                >
-                  <div class="xlate-source-note">{props.sefariaVerseVersion}</div>
+                <Show when={!savedVerse()}>
+                  <div class="xlate-gloss xlate-gloss-phrase">{p().translation}</div>
                 </Show>
                 <Show when={p().words.length > 0}>
                   <Show when={collapsible()}>
@@ -477,6 +506,14 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
         </Show>
       </div>
 
+      <Show when={verseUnderWord()}>
+        {(text) => (
+          <p class="xlate-verse-line">
+            <span>{t('xlateScopeVerse', props.lang)}</span> {text()}
+          </p>
+        )}
+      </Show>
+
       {/* Scope switcher: Word / Half-verse / Verse */}
       <Show when={!drillWord() && availableScopes().length > 1}>
         <fieldset class="xlate-scopes" aria-label={t('xlateScopeLabel', props.lang)}>
@@ -505,6 +542,14 @@ export function TranslationPopup(props: TranslationPopupProps): JSX.Element {
             )}
           </For>
         </fieldset>
+      </Show>
+
+      <Show when={props.verseNum && props.onOpenSource && props.sourceKinds?.length}>
+        <VerseSourceButtons
+          kinds={props.sourceKinds ?? []}
+          lang={props.lang}
+          onOpen={(kind) => props.onOpenSource?.(kind)}
+        />
       </Show>
     </div>
   );

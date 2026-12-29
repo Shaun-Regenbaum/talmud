@@ -27,6 +27,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-29',
+    title: 'A Dvar Torah button, the haftarah, and a translation beside every verse on Tanach',
+    body: 'On tanach.dev, every parsha now has a Dvar Torah button with three choices: one on the plain meaning, one Chassidic, and a modern essay by Rabbi Jonathan Sacks. The first two come from a real teaching you can open and read, with a one-minute version and a full one. The Parsha drawer shows the haftarah and why it goes with the parsha. The translation now sits beside the Hebrew in your language, and one tap hides it. Tapping a word offers the commentary, Talmud and Midrash on its verse, which phones had no clear way to reach, and most words in the weekly parsha now open right away.',
+  },
+  {
+    date: '2026-12-29',
     title: 'Places & Finds notes now simply show what each find adds to the chapter',
     body: 'On tanach.dev, the notes under the Places & Finds map were written like a history paper. Each one ended with a paragraph on what the evidence does not prove and where scholars disagree. That is not what this site is for. The notes are rewritten to do one thing: show you the city, the seal or the inscription, and what it helps you see in the verse. The "What remains open or debated" box is gone.',
   },

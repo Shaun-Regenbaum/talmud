@@ -101,7 +101,7 @@ describe('the Worker', () => {
     it('redirects "/" to this week’s parsha without caching the redirect', async () => {
       const today = new Date().toISOString().slice(0, 10);
       const { kv } = memKv({
-        [`parsha:day:gola:${today}`]: JSON.stringify(weeklyFixture.response),
+        [`parsha:day2:gola:${today}`]: JSON.stringify(weeklyFixture.response),
       });
       const res = await worker.fetch(
         new Request('https://tanach.dev/?lang=he'),
@@ -119,7 +119,7 @@ describe('the Worker', () => {
     it('includes ?v= when this week’s parsha starts partway through a chapter', async () => {
       const today = new Date().toISOString().slice(0, 10);
       const { kv } = memKv({
-        [`parsha:day:gola:${today}`]: JSON.stringify(midChapterFixture.parsha),
+        [`parsha:day2:gola:${today}`]: JSON.stringify(midChapterFixture.parsha),
       });
       const res = await worker.fetch(
         new Request('https://tanach.dev/'),
