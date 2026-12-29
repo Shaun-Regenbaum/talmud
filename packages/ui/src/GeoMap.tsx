@@ -19,6 +19,7 @@ import {
   createSignal,
   createUniqueId,
   For,
+  onCleanup,
   onSettled,
   Show,
 } from 'solid-js';
@@ -102,6 +103,12 @@ export interface GeoMapProps {
   lang?: 'en' | 'he' | 'fr' | 'es' | 'ru' | 'it';
   /** Target pixel height; width follows the projection's aspect. */
   height?: number;
+  /** Width divided by height. With it the map keeps this shape whatever places
+   *  are on it, shows more land on the short side to fill it, and draws at the
+   *  size it is really shown, so dots and labels are the same on every screen.
+   *  Without it the map takes the shape of `bbox` and is stretched to the width
+   *  it is given: places in a tall thin line then fill the page. */
+  aspect?: number;
   /** Initial layer visibility (merged over the defaults). */
   layers?: Partial<Record<GeoLayer, boolean>>;
   /** Show the built-in layer-toggle chip bar (default true). */
@@ -161,6 +168,45 @@ export function fitBbox(
     lonMin: lngMin - padLng,
     lonMax: lngMax + padLng,
   };
+}
+
+/** What the built-in base map covers. Past it there is only empty sea. */
+const BASEMAP_EXTENT: GeoBBox = { lonMin: 26.5, lonMax: 51.5, latMin: 24.5, latMax: 40.5 };
+
+/** Grow [min, max] to `span`, evenly, then slide it so it shows as little as
+ *  possible past [lo, hi]. What was in it always stays in it. */
+function growSpan(min: number, max: number, span: number, lo: number, hi: number) {
+  let start = (min + max - span) / 2;
+  start = span <= hi - lo ? Math.min(Math.max(start, lo), hi - span) : (lo + hi - span) / 2;
+  start = Math.max(Math.min(start, min), max - span);
+  return [start, start + span] as const;
+}
+
+/** The nearest shape to `aspect` that the base map can fill for this area. A
+ *  wide area in an even wider frame would have empty sea down both sides. */
+export function landAspect(bbox: GeoBBox, aspect: number): number {
+  const k = Math.cos(((bbox.latMin + bbox.latMax) / 2) * (Math.PI / 180));
+  const e = BASEMAP_EXTENT;
+  const widest = ((e.lonMax - e.lonMin) * k) / (bbox.latMax - bbox.latMin);
+  const tallest = ((bbox.lonMax - bbox.lonMin) * k) / (e.latMax - e.latMin);
+  return Math.max(tallest, Math.min(widest, aspect));
+}
+
+/** Widen a bbox, on one side only, until the map drawn from it has this shape.
+ *  Nothing that was in it is left out. */
+export function frameBbox(bbox: GeoBBox, aspect: number): GeoBBox {
+  const k = Math.cos(((bbox.latMin + bbox.latMax) / 2) * (Math.PI / 180));
+  const lat = bbox.latMax - bbox.latMin;
+  const lon = bbox.lonMax - bbox.lonMin;
+  const e = BASEMAP_EXTENT;
+  const wantLon = (lat * aspect) / k;
+  if (wantLon >= lon) {
+    const [lonMin, lonMax] = growSpan(bbox.lonMin, bbox.lonMax, wantLon, e.lonMin, e.lonMax);
+    return { ...bbox, lonMin, lonMax };
+  }
+  const wantLat = (lon * k) / aspect;
+  const [latMin, latMax] = growSpan(bbox.latMin, bbox.latMax, wantLat, e.latMin, e.latMax);
+  return { ...bbox, latMin, latMax };
 }
 
 const LAYER_LABELS: Record<GeoLayer, string> = {
@@ -253,20 +299,37 @@ const lineD = (line: number[][], project: (a: number, b: number) => [number, num
     .join('L')}`;
 
 export function GeoMap(props: GeoMapProps): JSX.Element {
-  const height = () => props.height ?? 560;
+  // With a set shape, the drawing is as wide as the space it is given.
+  const [stageWidth, setStageWidth] = createSignal(0);
+  // The observer reports the size as soon as the map is on the page, and again
+  // when it changes.
+  const stageObserver =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver((entries) => {
+          const width = Math.round(entries[entries.length - 1].contentRect.width);
+          if (width > 0) setStageWidth(width);
+        });
+  onCleanup(() => stageObserver?.disconnect());
+  const height = () =>
+    props.aspect === undefined
+      ? (props.height ?? 560)
+      : Math.round((stageWidth() || 380) / landAspect(props.bbox, props.aspect));
+  const baseBbox = createMemo<GeoBBox>(() =>
+    props.aspect === undefined
+      ? props.bbox
+      : frameBbox(props.bbox, landAspect(props.bbox, props.aspect)),
+  );
   const he = () => props.lang === 'he';
 
   // Pan/zoom override (modal only): the wheel + drag mutate this bbox. Null =
   // follow props.bbox. Reset on every incoming bbox change (a preset/auto-fit
   // switch) so external framing always wins over a stale pan/zoom.
   const [dynBbox, setDynBbox] = createSignal<GeoBBox | null>(null);
-  createEffect(
-    () => props.bbox,
-    () => {
-      setDynBbox(null);
-    },
-  );
-  const activeBbox = (): GeoBBox => (props.panZoom ? (dynBbox() ?? props.bbox) : props.bbox);
+  createEffect(baseBbox, () => {
+    setDynBbox(null);
+  });
+  const activeBbox = (): GeoBBox => (props.panZoom ? (dynBbox() ?? baseBbox()) : baseBbox());
 
   const proj = createMemo(() => projection(activeBbox(), height()));
 
@@ -343,6 +406,14 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
   // Expand-to-modal (inline map only): an internal large, pannable copy.
   const [modalOpen, setModalOpen] = createSignal(false);
   const canExpand = () => props.expandable && !props.panZoom;
+  /** The pop-up takes the shape of the window, less its own buttons. Worked out
+   *  here, not inline: a condition written in a prop becomes a memo, and a map
+   *  that is still being put on the page may not create one. */
+  const modalAspect = (): number | undefined => {
+    if (props.aspect === undefined) return undefined;
+    const shape = window.innerWidth / Math.max(320, window.innerHeight - 150);
+    return Math.min(1.9, Math.max(0.7, shape));
+  };
   // Open on a click that isn't a pin/badge/control (those stopPropagation).
   const onMapClick = () => {
     if (canExpand()) setModalOpen(true);
@@ -559,7 +630,12 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
           </For>
         </div>
       </Show>
-      <div class="geomap-stage">
+      <div
+        class="geomap-stage"
+        ref={(el) => {
+          if (props.aspect !== undefined) stageObserver?.observe(el);
+        }}
+      >
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: clicking the empty map opens the expand modal as a mouse convenience; the labelled Expand button is the keyboard-accessible equivalent */}
         <svg
           ref={svgEl}
@@ -879,6 +955,7 @@ export function GeoMap(props: GeoMapProps): JSX.Element {
                 onTrajectoryStop={props.onTrajectoryStop}
                 panZoom={true}
                 height={680}
+                aspect={modalAspect()}
               />
             </div>
           </div>
