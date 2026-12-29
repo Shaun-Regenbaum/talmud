@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title:
+      'Tanach "why this verse" notes now explain the right verse, and only say what the sources say',
+    body: 'On tanach.dev, the note that explains why the Gemara or a Midrash brings a verse was often written about the wrong verse: it was handed the first verse of the chapter instead of the one you opened. Many notes then said things like "the supplied sources do not cite this verse". That is fixed. The notes are rewritten to say what each source does with the verse, by name, and nothing about what is missing. Where the sources say nothing about a verse, no explanation box is shown.',
+  },
+  {
+    date: '2026-12-29',
     title: 'Places & Finds notes now simply show what each find adds to the chapter',
     body: 'On tanach.dev, the notes under the Places & Finds map were written like a history paper. Each one ended with a paragraph on what the evidence does not prove and where scholars disagree. That is not what this site is for. The notes are rewritten to do one thing: show you the city, the seal or the inscription, and what it helps you see in the verse. The "What remains open or debated" box is gone.',
   },

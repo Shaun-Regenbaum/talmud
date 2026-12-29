@@ -278,6 +278,13 @@ export function findDoubtInstructions(prompt: string): VoiceBreach[] {
     );
   if (asksWhatIsNotProven)
     found.push({ rule: 'asks-what-is-not-proven', match: asksWhatIsNotProven[0] });
+  // "…say that the available text does not establish the connection."
+  const asksToReportAbsence =
+    /\b(?:say|state|note|write|tell the reader|mention|report|acknowledge)\s+(?:so|that|plainly that|honestly that)\b[^.\n]{0,80}\b(?:does not|do not|doesn't|cannot|can't|is not|are not|no)\b/i.exec(
+      prompt,
+    );
+  if (asksToReportAbsence)
+    found.push({ rule: 'asks-to-report-absence', match: asksToReportAbsence[0] });
   return found;
 }
 
@@ -302,6 +309,54 @@ export function splitSentences(text: string): string[] {
   return out;
 }
 
+/**
+ * A second way a note can talk past the reader: it describes its own inputs.
+ *
+ * The notes that explain why the Gemara or a Midrash brings a verse were told
+ * "if the excerpt does not show why the verse is cited, say that the available
+ * text does not establish the connection". Three in four of them then told the
+ * reader about "the supplied excerpt", "the saved verse card" or "the focal
+ * verse" (and a bug had handed many of them the wrong verse, so "the sources
+ * do not cite this verse" was often simply false). A reader sees a study note.
+ * They never see a prompt, so none of those words mean anything to them.
+ */
+export const NO_INPUT_TALK = [
+  'WRITE ONLY WHAT THE SOURCES DO SAY (hard rules).',
+  '- Some of the sources you are given will turn out not to discuss this verse,',
+  '  or will be cut off before the point. Leave those out and say nothing about',
+  '  them. Never tell the reader what a source does not say, does not quote or',
+  '  does not establish.',
+  '- Never mention how the material reached you. The reader sees a study note,',
+  '  not a prompt. Do not write "supplied", "provided", "available text",',
+  '  "excerpt", "focal verse", "verse card" or "saved notes". Name each source',
+  '  by its reference: "Sotah 11a", "Bereishit Rabbah 91:6".',
+  '- If nothing you were given says anything about this verse, return an empty',
+  '  string for every field. An empty note is better than a note about what is',
+  '  missing.',
+].join('\n');
+
+const INPUT_TALK_RULES: readonly VoiceRule[] = [
+  {
+    id: 'input-talk',
+    re: /\b(?:supplied|provided|available|attached)\s+(?:\w+\s+)?(?:texts?|sources?|excerpts?|materials?|passages?|notes?|cards?|context)\b|\b(?:texts?|sources?|excerpts?|materials?|passages?)\s+(?:supplied|provided|given here|made available)\b|\bexcerpts?\b|\bbounded\b|\bfocal verse\b|\bverse[- ]cards?\b|\b(?:Megillah|Sotah|Talmud|saved)\s+cards?\b|\bsaved\s+(?:\w+\s+)?(?:notes?|context)\b|\bas (?:printed|supplied|given) in the (?:question|prompt)\b|\bthe prompt\b/i,
+  },
+  {
+    id: 'he-input-talk',
+    re: /ש?סופק(?:ו|ה)?(?![א-ת])|המסופק(?:ים|ת|ות)?(?![א-ת])|ה?טקסט(?:ים)? ה?זמי(?:ן|נים)(?![א-ת])|ה?חומר ה?זמין|ה?מקורות ה?זמינים|כרטיס(?:י)?\s+ה?(?:פסוק|פסוקים|תלמוד)|פסוק ה?מוקד|הקטע(?:ים)?\s+(?:ה)?(?:מצור(?:ף|פים)|שהובא|שהובאו|שניתן|שניתנו)(?![א-ת])/,
+  },
+];
+
+/** Wording that describes a note's inputs instead of the text being studied. */
+export function findInputTalk(text: string): VoiceBreach[] {
+  const found: VoiceBreach[] = [];
+  if (!text) return found;
+  for (const rule of INPUT_TALK_RULES) {
+    const hit = rule.re.exec(text);
+    if (hit) found.push({ rule: rule.id, match: hit[0] });
+  }
+  return found;
+}
+
 export interface VoiceKept {
   /** The text with every out-of-voice sentence removed. */
   text: string;
@@ -315,6 +370,16 @@ export interface VoiceKept {
  * sure a model that ignores it still cannot show a reader the sentence.
  */
 export function keepInVoice(text: string): VoiceKept {
+  return keepSentences(text, findVoiceBreaches);
+}
+
+/** Remove any sentence that describes the note's own inputs ("the supplied
+ *  excerpt", "the saved verse card"). The backstop for NO_INPUT_TALK. */
+export function dropInputTalk(text: string): VoiceKept {
+  return keepSentences(text, findInputTalk);
+}
+
+function keepSentences(text: string, find: (sentence: string) => VoiceBreach[]): VoiceKept {
   const dropped: VoiceKept['dropped'] = [];
   if (!text) return { text: '', dropped };
   const kept = text
@@ -323,7 +388,7 @@ export function keepInVoice(text: string): VoiceKept {
       if (/^\n+$/.test(block)) return block;
       return splitSentences(block)
         .filter((sentence) => {
-          const breaches = findVoiceBreaches(sentence);
+          const breaches = find(sentence);
           if (breaches.length === 0) return true;
           dropped.push({ sentence: sentence.trim(), rules: breaches.map((b) => b.rule) });
           return false;
