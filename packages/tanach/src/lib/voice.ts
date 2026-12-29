@@ -43,6 +43,11 @@ export const TANACH_VOICE = [
   '  The text does not need proving. Show the find and what it lights up.',
   '- Use the tradition\'s words: "Tanach", "the Torah", "the Prophets". Never',
   '  "the Hebrew Bible", "the Old Testament" or "the biblical author".',
+  '- Write "God" or "the LORD". Never spell out the four-letter Name in English',
+  '  letters, even when an inscription has it.',
+  '- An old scroll or translation is shown for how old it is, how it is written',
+  '  and how closely it matches the text we read. Never say it has a different,',
+  '  fuller or better reading, or that our text is missing anything.',
   '- Warm, plain and concrete, like a teacher showing a class a photograph.',
 ].join('\n');
 
@@ -151,6 +156,21 @@ const VOICE_RULES: readonly VoiceRule[] = [
   {
     id: 'outsider-name-for-tanach',
     re: /\b(?:Hebrew Bible|Old Testament|Hebrew Scriptures|Yahweh|Jehovah|Yahwis[tm]\w*)\b/i,
+  },
+  {
+    // The four-letter Name spelled in English letters. Case matters: this is
+    // the acronym, not a word.
+    id: 'the-name-spelled-out',
+    re: /\b(?:YHWH|YHVH|JHWH|JHVH)\b/,
+  },
+  {
+    // A scroll or translation set against the text we read.
+    id: 'differs-from-our-text',
+    re: /\b(?:variant(?:s| readings?)?|textual (?:readings?|variants?|expansions?|differences?|tradition)|scribal (?:expansions?|additions?|errors?|changes?)|(?:missing|lost|omitted) (?:"?nun"?\s+)?(?:verse|line|paragraph|words?)|(?:differs?|departs?|diverges?) from the (?:Masoretic|received|traditional)|against the Masoretic|(?:longer|shorter|fuller|better|more original) (?:reading|version)|(?:fuller|better|more original) text|original (?:reading|wording))\b/i,
+  },
+  {
+    id: 'he-differs-from-our-text',
+    re: /חילופי? נוסח|שינויי נוסח|נוסח (?:אחר|שונה|ארוך|קצר|מקורי)(?![א-ת])|(?:פסוק|שורה|פסקה)\s+(?:ה)?(?:חסר|חסרה)(?![א-ת])|ה"נון" החסר|מסורות עריכה/,
   },
   {
     id: 'prompt-leak',
@@ -286,6 +306,18 @@ export function findDoubtInstructions(prompt: string): VoiceBreach[] {
   if (asksToReportAbsence)
     found.push({ rule: 'asks-to-report-absence', match: asksToReportAbsence[0] });
   return found;
+}
+
+/**
+ * Put "the LORD" where the four-letter Name is spelled out in English letters.
+ * An inscription may have the Name, and a model quoting it will copy what it
+ * is shown. The reader gets it the way the site writes it everywhere else.
+ */
+export function writeTheName(text: string): string {
+  return text
+    .replace(/\b(?:YHWH|YHVH|JHWH|JHVH|Yahweh|Jehovah)\b(?=['’]s\b)/g, 'the LORD')
+    .replace(/(^|[.!?]["”’)]*\s+)(?:YHWH|YHVH|JHWH|JHVH|Yahweh|Jehovah)\b/g, '$1The LORD')
+    .replace(/\b(?:the\s+)?(?:YHWH|YHVH|JHWH|JHVH|Yahweh|Jehovah)\b/g, 'the LORD');
 }
 
 /** Short tokens that end in a full stop without ending a sentence. */

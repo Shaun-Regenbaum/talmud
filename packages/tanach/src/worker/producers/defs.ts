@@ -456,8 +456,8 @@ export const TANACH_PRODUCERS: Record<TanachProducerId, Producer> = {
     anchoring: { behavior: 'inherits', precision: 'unit', spine: 'tanach' },
     cardinality: 'one',
     scope: 'local',
-    key_shape: 'enrich', // nominal — template owns archaeology:v2:{book}:{chapter}
-    cacheVersion: '2',
+    key_shape: 'enrich', // nominal — template owns archaeology:v3:{book}:{chapter}
+    cacheVersion: '3',
     passes: ['archaeology-grounding'],
     source: 'code',
   },

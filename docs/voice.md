@@ -86,10 +86,13 @@ The rule for any note built from sources:
 - Check what the model was actually given, not only what it wrote. Saved notes keep their prompt under `resolved.user_prompt`. That is how the wrong-verse bug was found.
 - If the test flags a sentence that is fine, fix the rule in `voice.ts` and add the sentence to the `IN_VOICE` list in the test. Do not delete the check.
 
+## Two more rules, added the same day
+
+- **The Name is not spelled out in English.** Inscriptions from Arad, Ketef Hinnom, Kuntillet Ajrud and Moab have the four-letter Name, and the catalog quoted them as "YHWH". The Hebrew side of the catalog always wrote ה׳. English now writes "the LORD". `writeTheName` in `voice.ts` does the same to any generated note before it is saved or served.
+- **A scroll is not set against the text we read.** Five Dead Sea Scroll entries spoke of "variants", "scribal expansions" and a "missing" verse. The notes written from them told readers that a scroll "supplies the missing nun verse, which is the line our printed Hebrew text leaves out". A scroll is shown for how old it is, how it is written and how closely it matches. The rules `differs-from-our-text` and `he-differs-from-our-text` enforce this in the catalog and in generated notes.
+
+These were made as the cautious default while Shaun had not answered. If he wants either back, change the catalog wording and the rule together.
+
 ## Not decided yet
 
-These are in the catalog today and are Shaun's call:
-
-- **Scrolls that differ from our text.** Five Dead Sea Scroll entries mention readings that differ from the Masoretic text, for example a line for the letter nun in Psalm 145.
-- **The four-letter Name in English.** Four entries quote inscriptions with the Name spelled "YHWH" in English (the Mesha stele, Kuntillet Ajrud, the Arad letters, the Ketef Hinnom amulets).
-- **Pagan texts beside the Torah.** The Babylonian creation and flood stories are listed for Genesis 1 and 6 to 9. They are framed as a contrast with the Torah.
+- **Pagan texts beside the Torah.** The Babylonian creation and flood stories are listed for Genesis 1 and 6 to 9. They are framed as a contrast with the Torah ("In Babylon the world begins with a war among gods. Here one God speaks."). Shaun's call whether they stay.

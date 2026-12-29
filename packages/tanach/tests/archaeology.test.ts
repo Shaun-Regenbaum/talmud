@@ -80,7 +80,7 @@ describe('archaeology catalog', () => {
 });
 
 describe('archaeology cache key and grounding', () => {
-  it('derives archaeology:v2:{book}:{chapter}', () => {
+  it('derives archaeology:v3:{book}:{chapter}', () => {
     const def = enrichRunDefOf('archaeology');
     const info: ProducerKeyInfo = {
       id: def.id,
@@ -90,7 +90,7 @@ describe('archaeology cache key and grounding', () => {
     };
     expect(
       TANACH_KEY_SCHEME.key(info, enrichmentAddress('archaeology', 'perek', 'II Kings', '18')),
-    ).toBe('archaeology:v2:II Kings:18');
+    ).toBe('archaeology:v3:II Kings:18');
   });
 
   it('drops invented or duplicate findIds during grounding', () => {

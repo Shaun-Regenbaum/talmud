@@ -121,7 +121,7 @@ describe('the sixteen producers as core Producer objects', () => {
     });
     expect(archaeology.cardinality).toBe('one');
     expect(archaeology.scope).toBe('local');
-    expect(archaeology.cacheVersion).toBe('2');
+    expect(archaeology.cacheVersion).toBe('3');
 
     const translate = TANACH_PRODUCERS.translate;
     expect(translate.anchoring.behavior).toBe('inherits');
