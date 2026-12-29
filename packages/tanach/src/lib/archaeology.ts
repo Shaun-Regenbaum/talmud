@@ -1537,9 +1537,9 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Tel Arad, Negev · Israel Museum',
     whereHe: 'תל ערד, הנגב · מוזיאון ישראל',
     factEn:
-      'Judean border citadel containing the only excavated Israelite temple (complete with courtyard altar and Holy of Holies) deliberately buried in the late 8th century BCE—plus over 100 Hebrew military ostraca, including Letter 18’s explicit mention of "the House of the LORD".',
+      'Judean border citadel containing an Israelite temple (complete with courtyard altar and Holy of Holies) that was deliberately buried in the late 8th century BCE—plus over 100 Hebrew military ostraca, including Letter 18’s explicit mention of "the House of the LORD".',
     factHe:
-      'מצודת גבול יהודאית ובה המקדש הישראלי היחיד שנחשף בחפירות, שנגנז במכוון בסוף המאה ה־8 לפנה״ס (ימי חזקיהו) — ולצדו למעלה מ־100 חרסים צבאיים, בהם מכתב 18 המזכיר במפורש את "בית ה׳".',
+      'מצודת גבול יהודאית ובה מקדש ישראלי, שנגנז במכוון בסוף המאה ה־8 לפנה״ס (ימי חזקיהו) — ולצדו למעלה מ־100 חרסים צבאיים, בהם מכתב 18 המזכיר במפורש את "בית ה׳".',
     quote: {
       original: 'בית יהוה הא ישב',
       en: 'As for the matter about which you commanded me, all is well: he is staying in the House of the LORD.',
@@ -2828,15 +2828,15 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Qumran Cave 4 · Israel Antiquities Authority',
     whereHe: 'מערה 4 בקומראן · רשות העתיקות',
     factEn:
-      'Small Dead Sea Scroll containing only the song of Ha’azinu (Deuteronomy 32), written out in short poetic lines: a scroll of the song by itself, most likely made for reciting it.',
+      'Small Dead Sea Scroll that most likely held the song of Ha’azinu by itself, for reciting. The end of the song survives (Deuteronomy 32:37–43), written out in short poetic lines.',
     factHe:
-      'מגילה קטנה ממערה 4 ובה שירת האזינו (דברים ל״ב) לבדה, כתובה שורות קצרות כדרך שירה: מגילה של השירה בפני עצמה, שנועדה כנראה לאמירתה.',
+      'מגילה קטנה ממערה 4 שהכילה כנראה את שירת האזינו בפני עצמה, לשם אמירתה. שרד בה סוף השירה (דברים ל״ב:ל״ז–מ״ג), כתוב שורות קצרות כדרך שירה.',
     chapters: [
       {
         book: 'Deuteronomy',
         chapters: [32],
         verses: {
-          '32': [1],
+          '32': [37, 38, 39, 40, 41, 42, 43],
         },
       },
     ],
@@ -2858,9 +2858,9 @@ export const ARCHAEOLOGY_CATALOG: readonly ArchaeologyFind[] = [
     whereEn: 'Qumran Cave 4 · Israel Antiquities Authority',
     whereHe: 'מערה 4 בקומראן · רשות העתיקות',
     factEn:
-      'A Samuel scroll from Qumran that tells, before the siege of Jabesh-Gilead, what Nahash king of Ammon had already done east of the Jordan: he had oppressed Gad and Reuben and put out right eyes, and seven thousand men had fled to Jabesh-Gilead. Josephus tells it the same way. It shows how the threat of I Samuel 11:2 was understood in Second Temple times.',
+      'A Samuel scroll from Qumran that tells, before the siege of Jabesh-Gilead, what Nahash king of Ammon had already done east of the Jordan: he had oppressed Gad and Reuben and put out right eyes, and seven thousand men had fled to Jabesh-Gilead. Josephus too tells that Nahash had been putting out the right eyes of those he subdued beyond the Jordan. It shows how the threat of I Samuel 11:2 was understood in Second Temple times.',
     factHe:
-      'מגילת שמואל מקומראן המספרת, לפני המצור על יבש גלעד, מה כבר עשה נחש מלך בני עמון בעבר הירדן: לחץ את בני גד ובני ראובן וניקר עין ימין, ושבעת אלפים איש נמלטו ליבש גלעד. כך מספר גם יוסף בן מתתיהו. מכאן כיצד הובן האיום שבשמואל א׳ י״א:ב בימי בית שני.',
+      'מגילת שמואל מקומראן המספרת, לפני המצור על יבש גלעד, מה כבר עשה נחש מלך בני עמון בעבר הירדן: לחץ את בני גד ובני ראובן וניקר עין ימין, ושבעת אלפים איש נמלטו ליבש גלעד. גם יוסף בן מתתיהו מספר שנחש נהג לנקר את עין ימין של אלה שהכניע בעבר הירדן. מכאן כיצד הובן האיום שבשמואל א׳ י״א:ב בימי בית שני.',
     quote: {
       en: 'Nahash king of the Ammonites severely oppressed the Gadites and Reubenites, gouging out every right eye… and seven thousand men escaped to Jabesh-Gilead.',
       he: 'ונחש מלך בני עמון לחץ את בני גד ואת בני ראובן בחוזקה וניקר להם כל עין ימין… וימלטו שבעת אלפים איש ויבואו יבש גלעד.',
