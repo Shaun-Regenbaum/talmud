@@ -74,6 +74,12 @@ const VERSE_NOTES_PER_TICK = 18;
 /** Notes looked at per tick, new or already saved, so a stretch of saved
  *  chapters cannot hold a tick open. */
 const VERSE_NOTES_SEEN_PER_TICK = 120;
+/** Chapters opened per tick, so a run of chapters with nothing to write
+ *  cannot hold a tick open either. */
+const VERSE_CHAPTERS_PER_TICK = 6;
+/** Ticks to wait on a chapter whose list of sources will not load before
+ *  walking past it. Its notes are then written when a reader opens them. */
+const VERSE_CHAPTER_TRIES = 3;
 /** Where the walk over every verse's notes has reached. */
 const VERSE_CURSOR_KEY = 'tanach-verse-notes-warm:v1';
 
@@ -285,6 +291,8 @@ interface VerseCursor {
   chapter: number;
   /** How many of this chapter's notes (verseNotesFor order) are finished. */
   done: number;
+  /** Ticks in a row on which this chapter's list of sources failed to load. */
+  tries?: number;
 }
 
 export function parseVerseCursor(raw: string | null): VerseCursor {
@@ -295,7 +303,12 @@ export function parseVerseCursor(raw: string | null): VerseCursor {
     const whole = (n: unknown, min: number): n is number =>
       Number.isInteger(n) && (n as number) >= min;
     return whole(parsed.bookIndex, 0) && whole(parsed.chapter, 1) && whole(parsed.done, 0)
-      ? { bookIndex: parsed.bookIndex, chapter: parsed.chapter, done: parsed.done }
+      ? {
+          bookIndex: parsed.bookIndex,
+          chapter: parsed.chapter,
+          done: parsed.done,
+          ...(whole(parsed.tries, 1) ? { tries: parsed.tries } : {}),
+        }
       : start;
   } catch {
     return start;
@@ -446,6 +459,7 @@ async function warmCorpusVerseNotes(env: TanachEnv, ctx: ExecutionContext): Prom
   let written = 0;
   let seen = 0;
   let paused = false;
+  const opened = new Set<string>();
 
   while (
     !paused &&
@@ -460,14 +474,23 @@ async function warmCorpusVerseNotes(env: TanachEnv, ctx: ExecutionContext): Prom
       cursor = { bookIndex: cursor.bookIndex + 1, chapter: 1, done: 0 };
       continue;
     }
+    opened.add(`${book} ${cursor.chapter}`);
+    if (opened.size > VERSE_CHAPTERS_PER_TICK) break;
     let plan: VerseNote[];
     try {
       plan = verseNotesFor(await computeSourcesIndex(env.CACHE, book, String(cursor.chapter)));
     } catch (err) {
+      // Wait a few ticks for it, then walk on. Without this, one chapter whose
+      // sources never load would stop the walk for good.
+      const tries = (cursor.tries ?? 0) + 1;
       console.error(
-        `[tanach-warm] verse notes: no source list for ${book} ${cursor.chapter}:`,
+        `[tanach-warm] verse notes: no source list for ${book} ${cursor.chapter} (try ${tries}):`,
         err,
       );
+      cursor =
+        tries >= VERSE_CHAPTER_TRIES
+          ? { bookIndex: cursor.bookIndex, chapter: cursor.chapter + 1, done: 0 }
+          : { ...cursor, tries };
       break;
     }
     if (cursor.done >= plan.length) {
@@ -484,7 +507,11 @@ async function warmCorpusVerseNotes(env: TanachEnv, ctx: ExecutionContext): Prom
     }
     written += results.filter((r) => r === 'new').length;
     seen += group.length;
-    cursor = { ...cursor, done: cursor.done + group.length };
+    cursor = {
+      bookIndex: cursor.bookIndex,
+      chapter: cursor.chapter,
+      done: cursor.done + group.length,
+    };
   }
 
   await env.CACHE.put(VERSE_CURSOR_KEY, JSON.stringify(cursor));

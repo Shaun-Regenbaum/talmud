@@ -74,5 +74,12 @@ describe('writing "why this verse" notes ahead of readers', () => {
       chapter: 7,
       done: 12,
     });
+    // How many ticks it has waited on a chapter whose sources would not load.
+    expect(parseVerseCursor('{"bookIndex":2,"chapter":7,"done":0,"tries":2}')).toEqual({
+      bookIndex: 2,
+      chapter: 7,
+      done: 0,
+      tries: 2,
+    });
   });
 });
