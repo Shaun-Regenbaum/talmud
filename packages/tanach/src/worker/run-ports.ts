@@ -70,6 +70,7 @@ import {
 } from '../lib/parsha.ts';
 import { type Parsha, parshaBySection, parshaRange } from '../lib/parshiyot.ts';
 import { misquotes } from '../lib/quoteCheck.ts';
+import { whereVerseIsQuoted, windowAround } from '../lib/verseQuote.ts';
 import { dropInputTalk, keepInVoice, type VoiceKept, writeTheName } from '../lib/voice.ts';
 import {
   type BilingualVerse,
@@ -219,13 +220,16 @@ const KEY_TEMPLATES: Record<string, KeyTemplate> = {
   // "the sources do not cite this verse" about sources that do. The v2 prompt
   // also told the model to report what its inputs lacked. None of it may be
   // served again.
+  // v4: the note now opens with the answer, is written with an English
+  // translation beside the Aramaic (v3 misread hard lines), brings along a
+  // saying that Sefaria's segments cut in two, and never says "cut off".
   'gemara-question': {
     key: (a: TanachAddress) =>
-      `gemara-question:v3:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
+      `gemara-question:v4:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
   },
   'midrash-question': {
     key: (a: TanachAddress) =>
-      `midrash-question:v3:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
+      `midrash-question:v4:${a.unit?.work}:${a.unit?.unit}:${a.verse}${langSuffix(a)}`,
   },
   // This legacy producer intentionally uses the shorter midrash-synth prefix.
   'midrash-synthesis': {
@@ -446,16 +450,45 @@ const archaeologyCatalogResolver: SourceResolver<TanachRunCtx> = async ({
 export function readerFacingExplanation(
   parsed: unknown,
   dropped?: VoiceKept['dropped'],
-): { en: string; he: string } {
+): WhyThisVerse {
   const obj = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
   const clean = (value: unknown): string => {
     const kept = dropInputTalk(String(value ?? '').trim());
     dropped?.push(...kept.dropped);
     return kept.text;
   };
-  const en = clean(obj.en);
-  const he = clean(obj.he);
-  return en && he ? { en, he } : { en: '', he: '' };
+  const note = {
+    answerEn: clean(obj.answerEn),
+    answerHe: clean(obj.answerHe),
+    en: clean(obj.en),
+    he: clean(obj.he),
+  };
+  return (note.answerEn || note.en) && (note.answerHe || note.he) ? note : NOTHING_TO_EXPLAIN;
+}
+
+/** The note as saved: one sentence that answers, then the explanation. */
+export interface WhyThisVerse {
+  answerEn: string;
+  answerHe: string;
+  en: string;
+  he: string;
+}
+
+const NOTHING_TO_EXPLAIN: WhyThisVerse = { answerEn: '', answerHe: '', en: '', he: '' };
+
+/** Does a raw answer have anything in English, and anything in Hebrew? */
+function explanationSides(parsed: unknown): { en: boolean; he: boolean } {
+  const raw = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
+  const has = (...values: unknown[]): boolean =>
+    values.some((value) => typeof value === 'string' && !!value.trim());
+  return { en: has(raw.answerEn, raw.en), he: has(raw.answerHe, raw.he) };
+}
+
+/** The whole note in one language, as the reader and the API get it: the
+ *  answer first, then the explanation. */
+export function wholeExplanation(note: WhyThisVerse): { en: string; he: string } {
+  const join = (...parts: string[]) => parts.filter(Boolean).join('\n\n');
+  return { en: join(note.answerEn, note.en), he: join(note.answerHe, note.he) };
 }
 
 /**
@@ -467,9 +500,8 @@ export function readerFacingExplanation(
  * "nothing to say". Everything else is cleaned by readerFacingExplanation.
  */
 export function explanationToSave(parsed: unknown, dropped?: VoiceKept['dropped']): unknown {
-  const raw = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
-  const has = (value: unknown): boolean => typeof value === 'string' && !!value.trim();
-  if (has(raw.en) !== has(raw.he)) return parsed;
+  const sides = explanationSides(parsed);
+  if (sides.en !== sides.he) return parsed;
   return readerFacingExplanation(parsed, dropped);
 }
 
@@ -977,41 +1009,152 @@ const midrashPassagesResolver: SourceResolver<TanachRunCtx> = async ({
   recordSource(out, 'midrash-passages', mtext);
 };
 
+/** A source's text in the original and in English, tags removed. */
+async function bothLanguages(ref: string): Promise<{ he: string; en: string }> {
+  const full = await sefaria.getTextV3(ref);
+  const plain = (lang: 'he' | 'en') =>
+    flattenPieces(pickV3Version(full.versions, lang))
+      .join(' ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  return { he: plain('he'), en: plain('en') };
+}
+
+/** Does this text stop on a lead-in ("…said:") with nothing after it? */
+export function endsMidStatement(hebrew: string): boolean {
+  const bare = hebrew.replace(/[\u0591-\u05C7]/g, '').trim();
+  return /(?::|(?:^|\s)(?:אמר|אומר|אמרי|אמרו|תניא|דתניא|תנן|דתנן|שנאמר|דכתיב))$/.test(bare);
+}
+
+/**
+ * Where a Talmud segment's text goes on: the next segment of the same side,
+ * then the first segment of the next side ("Sotah 12a:23" -> "Sotah 12a:24",
+ * "Sotah 12b:1"). Empty for a reference that is not a Bavli segment.
+ */
+export function nextSegmentRefs(ref: string): string[] {
+  const m = /^(.+) (\d+)([ab]):(\d+)$/.exec(ref.trim());
+  if (!m) return [];
+  const daf = Number(m[2]);
+  const nextSide = m[3] === 'a' ? `${daf}b` : `${daf + 1}a`;
+  return [`${m[1]} ${daf}${m[3]}:${Number(m[4]) + 1}`, `${m[1]} ${nextSide}:1`];
+}
+
+/**
+ * One source as the model reads it: the original, and an English translation
+ * when Sefaria has one. The note used to be written from the Aramaic alone,
+ * and the model misread it ("so that the infants would be tested together"
+ * for babies made to cry so a hidden one would cry back). The translation is
+ * there to be understood, not quoted.
+ */
+export function sourceForWriting(ref: string, he: string, en: string, at = 0): string {
+  // `at` is where the verse is quoted, as a fraction of the way through. A
+  // passage longer than fits is cut around that point, not from its start.
+  const original = windowAround(he.replace(/<[^>]+>/g, '').trim(), at, 3500);
+  const english = windowAround(en.replace(/<[^>]+>/g, '').trim(), at, 1800);
+  if (!original) return `${ref}\nEnglish: ${english}`;
+  return english
+    ? `${ref}\nOriginal: ${original}\nEnglish: ${english}`
+    : `${ref}\nOriginal: ${original}`;
+}
+
+/** How long "no source quotes this verse" is remembered, so a reader opening
+ *  the verse does not make the same dozen requests to Sefaria every time. */
+const NO_QUOTE_TTL_SECONDS = 30 * 24 * 60 * 60;
+
 function questionSources(kind: 'gemara' | 'midrash'): SourceResolver<TanachRunCtx> {
   return async ({ ctx: rc, out, tractate: book, page: chapter, markInput }) => {
     const verse = verseOf(markInput);
+    const ref = `${book} ${chapter}:${verse}`;
+    const noQuoteKey = `no-quote:v1:${kind}:${book}:${chapter}:${verse}`;
+    if (await rc.env.CACHE.get(noQuoteKey)) {
+      throw new TanachSourceError(404, 'No source quotes this verse');
+    }
     const key = `${kind}:v1:${book}:${chapter}:${verse}`;
     const cached = await rc.env.CACHE.get(key);
     const source = cached
       ? JSON.parse(cached)
-      : await fetchPassages(
-          `${book} ${chapter}:${verse}`,
-          kind === 'gemara' ? 'Talmud' : 'Midrash',
-          12,
-          kind === 'gemara',
-        );
-    const passages = primaryPassages(source.passages as SourcePassage[])
-      .filter((p) => p.he || p.en)
-      .slice(0, 6);
+      : await fetchPassages(ref, kind === 'gemara' ? 'Talmud' : 'Midrash', 12, kind === 'gemara');
+    // Every listed passage is checked, and the first six that quote the verse
+    // are written from. Checking only the first six left a verse with no note
+    // when its quotation was in the seventh.
+    const passages = primaryPassages(source.passages as SourcePassage[]).filter(
+      (p) => p.he || p.en,
+    );
     if (!passages.length) throw new TanachSourceError(404, 'No source text available');
+    // The verse in Hebrew, to check each passage against. Without it nothing
+    // can be checked, and an unchecked passage is how a note comes to invent a
+    // link, so there is no note this time. A 404 and not a 502: some lists of
+    // sources name a verse the chapter does not have (Exodus 2:31), and a
+    // "try again" answer for those would hold up the walk that writes notes
+    // ahead. Nothing is saved, so a real hiccup is tried again on the next open.
+    const verseHe = await sefaria
+      .getText(ref, { context: 0 })
+      .then((t) => verseFromSefariaText(t.he, verse))
+      .catch(() => '');
+    if (!verseHe) throw new TanachSourceError(404, 'Verse text unavailable');
     const texts = await Promise.all(
       passages.map(async (p) => {
-        let text = p.he || p.en;
+        let he = p.he;
+        let en = p.en;
+        let label = p.ref;
         try {
-          const full = await sefaria.getTextV3(p.ref);
-          text =
-            flattenPieces(pickV3Version(full.versions, 'he')).join(' ') ||
-            flattenPieces(pickV3Version(full.versions, 'en')).join(' ') ||
-            text;
+          const full = await bothLanguages(p.ref);
+          he = full.he || he;
+          en = full.en || en;
+          // Sefaria cuts the Talmud into short segments, and a segment can end
+          // on "Rabbi Shmuel bar Nachmani said:" with the saying itself in the
+          // next one, sometimes over the page. Bring the next one along.
+          if (endsMidStatement(he)) {
+            const more = await continuationOf(p.ref);
+            if (more) {
+              he = `${he} ${more.he}`;
+              if (en && more.en) en = `${en} ${more.en}`;
+              label = `${p.ref} and ${more.ref}`;
+            }
+          }
         } catch {
-          /* The saved excerpt still provides attributable evidence. */
+          /* The saved text still provides attributable evidence. */
         }
-        return `${p.ref}: ${text.replace(/<[^>]+>/g, '').slice(0, 6000)}`;
+        // A passage has to show the verse's own words to be written from
+        // (see lib/verseQuote.ts). A long one is cut around them.
+        const at = whereVerseIsQuoted({ he, en }, verseHe, ref);
+        return at === null ? null : sourceForWriting(label, he, en, at);
       }),
     );
-    out.vars.question_sources = texts.join('\n\n');
+    const quoting = texts.filter((text): text is string => text !== null).slice(0, 6);
+    if (!quoting.length) {
+      await rc.env.CACHE.put(noQuoteKey, '1', { expirationTtl: NO_QUOTE_TTL_SECONDS });
+      throw new TanachSourceError(404, 'No source quotes this verse');
+    }
+    out.vars.question_sources = quoting.join('\n\n');
     recordSource(out, `${kind}-question-sources`, out.vars.question_sources);
   };
+}
+
+/**
+ * The text a Talmud segment goes on into: the next segment on the same side,
+ * or the first on the next side when the same side has no more. Null when
+ * there is none, and also when a request merely failed: taking the next page
+ * because the right segment did not load would bring in unrelated text.
+ */
+async function continuationOf(
+  ref: string,
+): Promise<{ ref: string; he: string; en: string } | null> {
+  for (const next of nextSegmentRefs(ref)) {
+    try {
+      const more = await bothLanguages(next);
+      if (more.he) return { ref: next, ...more };
+      // Loaded and empty: this side has no such segment. Try the next side.
+    } catch (err) {
+      // Sefaria answers "Bad Request" or "Not Found" for a segment past the
+      // end of a side. Anything else is a failure, not an absence.
+      if (!/bad request|not found/i.test(err instanceof Error ? err.message : String(err))) {
+        return null;
+      }
+    }
+  }
+  return null;
 }
 
 const talmudVerseContextResolver: SourceResolver<TanachRunCtx> = async ({
@@ -1118,7 +1261,7 @@ function bilingualLangNote(lang: ContentLang): string {
   return (
     `\n\nTANACH BILINGUAL FIELDS (overrides any conflicting wording above): ` +
     `This is a bilingual Tanach JSON response. Keep every JSON key name exact. ` +
-    `Write every English-named prose field ("en", "titleEn", "overviewEn", "summaryEn", "labelEn", "questionEn", "insightEn", "dvarEn", "contributionEn", "shortEn", "fullEn") in natural ${name}, ` +
+    `Write every English-named prose field ("en", "titleEn", "overviewEn", "summaryEn", "labelEn", "questionEn", "insightEn", "dvarEn", "contributionEn", "shortEn", "fullEn", "answerEn") in natural ${name}, ` +
     `instead of English. Keep "he" / "*He" fields in Hebrew (do not translate Hebrew fields into ${name}). ` +
     `Ignore Talmud-only rules about daf/Gemara terminology unless the passage quotes the Talmud. ` +
     `For quoted Hebrew words from Tanach, keep Hebrew script first with the ${name} gloss in parentheses when helpful.`
@@ -1586,6 +1729,7 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
     enrichmentPostParse: (_rc, a) => {
       if (a.def.id === 'gemara-question' || a.def.id === 'midrash-question') {
         const result = a.parsed as { en?: unknown; he?: unknown } | null;
+        const sides = explanationSides(a.parsed);
         // Both sides empty is a real answer: nothing the sources say bears on
         // this verse, and the reader is shown no card. It is saved like any
         // other, so the verse is not paid for again on every visit. One side
@@ -1594,7 +1738,7 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
           a.parse_error ||
           typeof result?.en !== 'string' ||
           typeof result?.he !== 'string' ||
-          !result.en.trim() !== !result.he.trim()
+          sides.en !== sides.he
         ) {
           throw new Error(`${a.def.id}: incomplete explanation (not caching)`);
         }

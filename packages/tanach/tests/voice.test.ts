@@ -31,10 +31,14 @@ import {
   sourceQuestionSystem,
 } from '../src/worker/producers/source-question';
 import {
+  endsMidStatement,
   explanationToSave,
   groundArchaeologyNote,
+  nextSegmentRefs,
   readerFacingExplanation,
+  sourceForWriting,
   verseFromSefariaText,
+  wholeExplanation,
 } from '../src/worker/run-ports';
 import { isPrimarySource, primaryPassages } from '../src/worker/sefaria-sources';
 
@@ -266,6 +270,10 @@ const INPUT_TALK_WAS_LIVE = [
   'הטקסט הזמין אינו מבסס קשר בין המדרש לפסוק.',
   'כרטיס הפסוק השמור אינו מוסיף על כך.',
   'אך הקטע המצורף אינו מראה זאת.',
+  // Live on 2026-12-29, after the first fix (Exodus 2:3).
+  'On "she placed it among the reeds," Rabbi Elazar says this means the Red Sea; Rabbi Shmuel bar Nachmani\'s statement is cut off.',
+  'The passage breaks off here, before the answer.',
+  'דברי רבי שמואל בר נחמני נקטעים.',
 ];
 
 const SOURCE_NOTE_IN_VOICE = [
@@ -277,6 +285,9 @@ const SOURCE_NOTE_IN_VOICE = [
   // Ordinary uses of words the rule watches.
   'The land is bounded by the sea on the west, and the Midrash reads the border as a promise.',
   'Rashi brings an excerpt from the Sifrei that reads the verse as a command.',
+  // "Cut off" is the Torah's own phrase for karet, and for a punishment.
+  'The Gemara reads "that soul shall be cut off" as a penalty at the hands of Heaven.',
+  "Adoni-bezek's thumbs were cut off, and the Midrash reads it as measure for measure.",
   // "מסופק" here is "in doubt", the way the commentators use it.
   'רד״ק כותב שהיה מסופק אם ימלוך שלמה, ולכן נשבע לו.',
 ];
@@ -304,35 +315,76 @@ describe('notes never describe their own inputs', () => {
   });
 
   it('a note left with one language has nothing to say and shows no card', () => {
+    const nothing = { answerEn: '', answerHe: '', en: '', he: '' };
     expect(
       readerFacingExplanation({
+        answerEn: '',
+        answerHe: 'הגמרא דורשת את הפסוק.',
         en: 'The supplied excerpt does not cite this verse.',
         he: 'בסוטה יא ע״א הגמרא דורשת את הפסוק.',
       }),
-    ).toEqual({ en: '', he: '' });
+    ).toEqual(nothing);
     expect(
-      readerFacingExplanation({ en: 'Reish Lakish reads it as a promise.', he: 'ריש לקיש דורש.' }),
+      readerFacingExplanation({
+        answerEn: 'Reish Lakish reads the verse as a promise.',
+        answerHe: 'ריש לקיש דורש את הפסוק כהבטחה.',
+        en: 'The verse speaks in the future tense.',
+        he: 'הפסוק מדבר בלשון עתיד.',
+      }),
     ).toEqual({
-      en: 'Reish Lakish reads it as a promise.',
-      he: 'ריש לקיש דורש.',
+      answerEn: 'Reish Lakish reads the verse as a promise.',
+      answerHe: 'ריש לקיש דורש את הפסוק כהבטחה.',
+      en: 'The verse speaks in the future tense.',
+      he: 'הפסוק מדבר בלשון עתיד.',
     });
-    expect(readerFacingExplanation(null)).toEqual({ en: '', he: '' });
+    expect(readerFacingExplanation(null)).toEqual(nothing);
+  });
+
+  it('gives the reader the answer first, then the explanation', () => {
+    expect(
+      wholeExplanation({
+        answerEn: 'Reish Lakish reads the verse as a promise.',
+        answerHe: 'ריש לקיש דורש את הפסוק כהבטחה.',
+        en: 'The verse speaks in the future tense.',
+        he: 'הפסוק מדבר בלשון עתיד.',
+      }),
+    ).toEqual({
+      en: 'Reish Lakish reads the verse as a promise.\n\nThe verse speaks in the future tense.',
+      he: 'ריש לקיש דורש את הפסוק כהבטחה.\n\nהפסוק מדבר בלשון עתיד.',
+    });
   });
 
   it('an answer that arrives in one language is not saved as "nothing to say"', () => {
     // A broken generation. It is handed on untouched, so the save check
     // rejects it and the verse is asked for again.
-    const broken = { en: 'Reish Lakish reads it as a promise.', he: '' };
+    const broken = {
+      answerEn: 'Reish Lakish reads it as a promise.',
+      answerHe: '',
+      en: 'More.',
+      he: '',
+    };
     expect(explanationToSave(broken)).toBe(broken);
     // An answer with both sides is cleaned as usual.
     expect(
       explanationToSave({
-        en: 'Reish Lakish reads it as a promise. The supplied excerpt ends there.',
-        he: 'ריש לקיש דורש.',
+        answerEn: 'Reish Lakish reads it as a promise.',
+        answerHe: 'ריש לקיש דורש.',
+        en: 'The verse is in the future tense. The supplied excerpt ends there.',
+        he: 'הפסוק בלשון עתיד.',
       }),
-    ).toEqual({ en: 'Reish Lakish reads it as a promise.', he: 'ריש לקיש דורש.' });
+    ).toEqual({
+      answerEn: 'Reish Lakish reads it as a promise.',
+      answerHe: 'ריש לקיש דורש.',
+      en: 'The verse is in the future tense.',
+      he: 'הפסוק בלשון עתיד.',
+    });
     // Empty on both sides is a real answer and stays empty.
-    expect(explanationToSave({ en: '', he: '' })).toEqual({ en: '', he: '' });
+    expect(explanationToSave({ answerEn: '', answerHe: '', en: '', he: '' })).toEqual({
+      answerEn: '',
+      answerHe: '',
+      en: '',
+      he: '',
+    });
   });
 
   it('the "why this verse" prompts carry the rule and no longer ask for what is missing', () => {
@@ -489,5 +541,35 @@ describe('the "In the Talmud" tab lists sources, not books about them', () => {
         { ref: 'Sotah 11a:20' },
       ]),
     ).toEqual([{ ref: 'Sotah 11a:20' }]);
+  });
+});
+
+describe('what the model is given to write a "why this verse" note', () => {
+  it('knows when a source stops on a lead-in', () => {
+    // Sotah 12a:23 as Sefaria cuts it: the saying itself is over the page.
+    expect(endsMidStatement('״וַתָּשֶׂם בַּסּוּף״, רַבִּי אֶלְעָזָר אוֹמֵר: יַם סוּף. רַבִּי שְׁמוּאֵל בַּר נַחְמָנִי אָמַר:')).toBe(
+      true,
+    );
+    expect(endsMidStatement('רבי שמואל בר נחמני אמר')).toBe(true);
+    expect(endsMidStatement('כְּדֵי שֶׁלֹּא יָרִיחַ אוֹתוֹ צַדִּיק רֵיחַ רַע.')).toBe(false);
+  });
+
+  it('knows where a Talmud segment goes on, over the page too', () => {
+    expect(nextSegmentRefs('Sotah 12a:23')).toEqual(['Sotah 12a:24', 'Sotah 12b:1']);
+    expect(nextSegmentRefs('Bava Batra 123b:6')).toEqual([
+      'Bava Batra 123b:7',
+      'Bava Batra 124a:1',
+    ]);
+    expect(nextSegmentRefs('Jerusalem Talmud Taanit 1:1:14')).toEqual([]);
+    expect(nextSegmentRefs('Bereshit Rabbah 91:6')).toEqual([]);
+  });
+
+  it('gives the original and, when there is one, a translation to understand it by', () => {
+    expect(sourceForWriting('Sotah 12a:19', 'אַמַּאי? תִּצְפְּנֵיהּ', 'Why? Let her hide him.')).toBe(
+      'Sotah 12a:19\nOriginal: אַמַּאי? תִּצְפְּנֵיהּ\nEnglish: Why? Let her hide him.',
+    );
+    expect(sourceForWriting('Midrash Sekhel Tov 46:14', 'ובני זבולון', '')).toBe(
+      'Midrash Sekhel Tov 46:14\nOriginal: ובני זבולון',
+    );
   });
 });

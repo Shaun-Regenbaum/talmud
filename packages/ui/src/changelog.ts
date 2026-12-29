@@ -22,7 +22,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
     title: 'A simpler Places & Finds panel, with a photo and a plain title for each find',
-    body: 'On tanach.dev, the Places & Finds panel is simpler. The row of map buttons is gone (they are still in the full-screen map), and the map stays one size when you open a find. Each find in the list now has a small photo, a short plain title such as "Hezekiah\'s seal", and one line saying what it is. An opened find shows its photo and what it means for the chapter, without the labels and boxes that were there before.',
+    body: 'On tanach.dev, the Places & Finds panel is simpler. The row of map buttons is gone (they are still in the full-screen map). Each find in the list now has a small photo, a short plain title such as "Hezekiah\'s seal", and one line saying what it is. An opened find shows its photo and what it means for the chapter, without the labels and boxes that were there before.',
+  },
+  {
+    date: '2026-12-29',
+    title: 'Tanach "why this verse" notes open with the answer, and are ready before you ask',
+    body: 'On tanach.dev, the note that explains why the Gemara or a Midrash brings a verse now opens with one sentence that answers the question, then explains. It is written with a translation beside the Aramaic, so hard lines are no longer misread, and a saying that was split across two pages is given whole. A note is only written from a source that really quotes the verse. And the notes are now prepared ahead of time for all of Tanach, starting with the Torah, so they open at once.',
   },
   {
     date: '2026-12-29',
