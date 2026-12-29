@@ -53,8 +53,11 @@ import type { ArtifactAddress, KeyTemplate, ProducerKeyInfo } from '@corpus/core
 import { templateKeyScheme } from '@corpus/core/store/key-schemes';
 import type { UsageEntry } from '@corpus/core/telemetry/types';
 import { archaeologyForChapter } from '../lib/archaeology.ts';
+import { BOOKS } from '../lib/books.ts';
+import { type DvarKind, isDvarKind } from '../lib/dvar.ts';
 import {
   formatParshaRange,
+  type Haftarah,
   PARSHA_KINDS,
   type ParshaRange,
   type ParshaSectionKind,
@@ -64,13 +67,29 @@ import {
   sectionInParsha,
   type WeeklyParsha,
 } from '../lib/parsha.ts';
+import { type Parsha, parshaBySection, parshaRange } from '../lib/parshiyot.ts';
+import { misquotes } from '../lib/quoteCheck.ts';
+import {
+  type BilingualVerse,
+  bilingualVerses,
+  parshaTeachings,
+  plainHebrew,
+  teachingsForWriting,
+  versesForWriting,
+} from './dvar-sources.ts';
 import type { ArchaeologyConnection, ChapterArchaeologyNote } from './producers/archaeology.ts';
 import type { TanachEnrichmentDef, TanachMarkDef } from './producers/defs.ts';
 import { enrichRunDefOf, markRunDefOf } from './producers/defs.ts';
 import type { EventSection } from './producers/events.ts';
 import { versesForPrompt } from './producers/events.ts';
 import type { SourcePassage, VerseCommentary } from './sefaria-sources.ts';
-import { asVerses, fetchPassages, fetchVerseCommentaries, sefaria } from './sefaria-sources.ts';
+import {
+  asVerses,
+  bookChapterLengths,
+  fetchPassages,
+  fetchVerseCommentaries,
+  sefaria,
+} from './sefaria-sources.ts';
 import { linkedTalmudRefs, readTalmudVerseContext } from './talmud-verse-context.ts';
 import { recordUsage as recordUsageEntry } from './usage.ts';
 
@@ -145,6 +164,7 @@ const KEY_TEMPLATES: Record<string, KeyTemplate> = {
   // for the passage's key words and quoted phrases (dense Form A; the English
   // quote + Hebrew-in-parens inversion is rejected). One weekly parsha, so
   // each bump re-pays cents, not dollars.
+  // section v3 / thread v4: written from the Hebrew verses, quotations checked.
   // overview v4: the composition estimate is gone (the route counts the split
   // off the anchored units instead), `kind` gains poetry + records, and unit
   // titles are capped at 2-5 words to fit the map's bands.
@@ -152,10 +172,16 @@ const KEY_TEMPLATES: Record<string, KeyTemplate> = {
     key: (a: TanachAddress) => `parsha-overview:v4:${a.instanceId}${langSuffix(a)}`,
   },
   'parsha-section': {
-    key: (a: TanachAddress) => `parsha-section:v2:${a.instanceId}${langSuffix(a)}`,
+    key: (a: TanachAddress) => `parsha-section:v3:${a.instanceId}${langSuffix(a)}`,
   },
   'parsha-thread': {
-    key: (a: TanachAddress) => `parsha-thread:v3:${a.instanceId}${langSuffix(a)}`,
+    key: (a: TanachAddress) => `parsha-thread:v4:${a.instanceId}${langSuffix(a)}`,
+  },
+  'parsha-dvar': {
+    key: (a: TanachAddress) => `parsha-dvar:v1:${a.instanceId}${langSuffix(a)}`,
+  },
+  'haftarah-note': {
+    key: (a: TanachAddress) => `haftarah-note:v1:${a.instanceId}${langSuffix(a)}`,
   },
   // Chapter-scoped like overview (one geography per chapter; instance ignored).
   // Coordinates come from the English OpenBible gazetteer, so geography stays
@@ -228,7 +254,13 @@ export function enrichmentAddress(
     return { unit, instanceId, start, end, lang };
   }
   // Parsha pieces key on their explicit ref/range instance rather than chapter.
-  if (id === 'parsha-overview' || id === 'parsha-section' || id === 'parsha-thread') {
+  if (
+    id === 'parsha-overview' ||
+    id === 'parsha-section' ||
+    id === 'parsha-thread' ||
+    id === 'parsha-dvar' ||
+    id === 'haftarah-note'
+  ) {
     return { unit, instanceId, lang };
   }
   // Chapter-scoped (overview / geography / tidbit / archaeology): key uses only {work}:{unit}.
@@ -469,6 +501,7 @@ interface ThreadSource {
   ref: string;
   label: string;
   text: string;
+  he: string;
 }
 
 /** The markInput shape every per-section parsha producer receives: the route
@@ -483,13 +516,28 @@ interface ParshaSectionInput {
   endVerse?: number;
 }
 
+/** A range's verses in Hebrew and English. Anything that quotes the Hebrew has
+ *  to be given the Hebrew. */
+async function rangeVerses(range: ParshaRange): Promise<BilingualVerse[]> {
+  try {
+    return await bilingualVerses(range);
+  } catch (e) {
+    throw new TanachSourceError(502, `Sefaria fetch failed: ${(e as Error).message}`);
+  }
+}
+
+/** The texts a piece may quote, kept for the check after it is written. */
+function quotable(verses: readonly BilingualVerse[], ...others: string[]): string {
+  return JSON.stringify([verses.map((v) => v.he).join(' '), ...others]);
+}
+
 /** Resolve + bound-check one flow section against its parsha, then fetch its
  *  verse text — the shared front half of the section and thread resolvers. */
 async function resolveSectionPassage(input: ParshaSectionInput): Promise<{
   parsha: ParshaRange;
   sectionRange: ParshaRange;
   sectionRef: string;
-  verses: NumberedVerse[];
+  verses: BilingualVerse[];
   versesText: string;
 }> {
   const parsha = input.parshaRef ? parseParshaRef(input.parshaRef) : null;
@@ -504,9 +552,9 @@ async function resolveSectionPassage(input: ParshaSectionInput): Promise<{
   }
   const sectionRange: ParshaRange = { book: parsha.book, ...section };
   const sectionRef = formatParshaRange(parsha.book, sectionRange);
-  const verses = await versesInRange(sectionRange);
+  const verses = await rangeVerses(sectionRange);
   if (!verses.length) throw new TanachSourceError(404, 'No section text found');
-  const versesText = verses.map((v) => `${v.chapter}:${v.verse}. ${v.text}`).join('\n');
+  const versesText = versesForWriting(verses);
   return { parsha, sectionRange, sectionRef, verses, versesText };
 }
 
@@ -514,7 +562,8 @@ async function resolveSectionPassage(input: ParshaSectionInput): Promise<{
  *  source packet — the deep dive stays on p'shat; sources join at the thread). */
 const parshaSectionVersesResolver: SourceResolver<TanachRunCtx> = async ({ out, markInput }) => {
   const input = markInput as ParshaSectionInput;
-  const { sectionRef, versesText } = await resolveSectionPassage(input);
+  const { sectionRef, verses, versesText } = await resolveSectionPassage(input);
+  out.vars.quotable = quotable(verses);
   out.vars.parsha_name = input.parshaName ?? '';
   out.vars.parsha_ref = input.parshaRef ?? '';
   out.vars.section_title = input.titleEn ?? '';
@@ -533,7 +582,7 @@ const parshaThreadResolver: SourceResolver<TanachRunCtx> = async ({ out, markInp
     verses[Math.floor(verses.length / 2)],
     verses.at(-1),
   ].filter(
-    (verse, index, all): verse is NumberedVerse =>
+    (verse, index, all): verse is BilingualVerse =>
       !!verse &&
       all.findIndex(
         (candidate) => candidate?.chapter === verse.chapter && candidate.verse === verse.verse,
@@ -561,17 +610,20 @@ const parshaThreadResolver: SourceResolver<TanachRunCtx> = async ({ out, markInp
         text: plainText(
           (commentary.enText.length ? commentary.enText : commentary.he).join(' '),
         ).slice(0, 900),
+        he: plainHebrew(commentary.he.join(' ')).slice(0, 900),
       })),
     ),
     ...talmud.passages.map((passage) => ({
       ref: passage.ref,
       label: passage.ref,
       text: plainText(passage.en || passage.he).slice(0, 900),
+      he: plainHebrew(passage.he).slice(0, 900),
     })),
     ...midrash.passages.map((passage) => ({
       ref: passage.ref,
       label: passage.ref,
       text: plainText(passage.en || passage.he).slice(0, 900),
+      he: plainHebrew(passage.he).slice(0, 900),
     })),
   ].filter((source) => source.ref && source.text);
   const unique = [...new Map(sources.map((source) => [source.ref, source])).values()].slice(0, 10);
@@ -579,7 +631,7 @@ const parshaThreadResolver: SourceResolver<TanachRunCtx> = async ({ out, markInp
     ? unique
         .map(
           (source, index) =>
-            `[S${index + 1}] REF: ${source.ref}\nSOURCE: ${source.label}\n${source.text}`,
+            `[S${index + 1}] REF: ${source.ref}\nSOURCE: ${source.label}\n${source.text}${source.he && source.he !== source.text ? `\nHEBREW: ${source.he}` : ''}`,
         )
         .join('\n\n')
     : 'No linked traditional sources were available. Build the idea from the Torah passage alone.';
@@ -591,7 +643,62 @@ const parshaThreadResolver: SourceResolver<TanachRunCtx> = async ({ out, markInp
   out.vars.verses_text = versesText;
   out.vars.sources_text = sourcesText;
   out.vars.source_refs = JSON.stringify(unique.map((source) => source.ref));
+  out.vars.quotable = quotable(verses, ...unique.map((source) => source.he));
   recordSource(out, 'parsha-thread-material', `${versesText}\n\n${sourcesText}`);
+};
+
+/** The parsha in both languages, and real teachings on it to choose from. */
+const parshaDvarResolver: SourceResolver<TanachRunCtx> = async ({ ctx: rc, out, markInput }) => {
+  const input = markInput as { section?: string; kind?: string };
+  const parsha = parshaBySection(input.section ?? '');
+  const kind = input.kind ?? '';
+  if (!parsha || !isDvarKind(kind)) throw new TanachSourceError(404, 'Unknown parsha');
+  const lengths = await bookChapterLengths(rc.env.CACHE, parsha.book, (p) => rc.ctx.waitUntil(p));
+  if (!lengths) throw new TanachSourceError(502, 'Chapter lengths unavailable');
+  const range = parshaRange(parsha, lengths);
+  const [verses, teachings] = await Promise.all([
+    rangeVerses(range),
+    parshaTeachings(parsha, range, kind),
+  ]);
+  if (!verses.length) throw new TanachSourceError(404, 'No parsha text found');
+  if (!teachings.length) throw new TanachSourceError(404, 'No teachings found for this parsha');
+  out.vars.parsha_name = parsha.en;
+  out.vars.parsha_ref = formatParshaRange(parsha.book, range);
+  out.vars.verses_text = versesForWriting(verses);
+  out.vars.teachings_text = teachingsForWriting(teachings);
+  out.vars.teachings = JSON.stringify(teachings.map(({ ref, he }) => ({ ref, he })));
+  out.vars.quotable = quotable(verses);
+  recordSource(
+    out,
+    'parsha-dvar-material',
+    `${out.vars.verses_text as string}\n\n${out.vars.teachings_text as string}`,
+  );
+};
+
+/** The parsha and its haftarah, in both languages. */
+const haftarahResolver: SourceResolver<TanachRunCtx> = async ({ out, markInput }) => {
+  const input = markInput as { parshaName?: string; parshaRef?: string; refs?: string[] };
+  const parsha = parseParshaRef(input.parshaRef ?? '');
+  const readings = (input.refs ?? []).map(parseParshaRef).filter((r): r is ParshaRange => !!r);
+  if (!parsha || !readings.length) throw new TanachSourceError(404, 'Unknown haftarah');
+  const [verses, ...haftarah] = await Promise.all([parsha, ...readings].map(rangeVerses));
+  if (!verses.length || !haftarah.some((part) => part.length)) {
+    throw new TanachSourceError(404, 'No haftarah text found');
+  }
+  out.vars.parsha_name = input.parshaName ?? '';
+  out.vars.parsha_ref = input.parshaRef ?? '';
+  out.vars.haftarah_ref = (input.refs ?? []).join('; ');
+  out.vars.verses_text = versesForWriting(verses);
+  out.vars.haftarah_text = haftarah.map(versesForWriting).join('\n');
+  out.vars.quotable = quotable(
+    verses,
+    haftarah.map((part) => part.map((v) => v.he).join(' ')).join(' '),
+  );
+  recordSource(
+    out,
+    'haftarah-material',
+    `${out.vars.verses_text as string}\n\n${out.vars.haftarah_text as string}`,
+  );
 };
 
 /** The [start..end] verse slice + header for the note prompt. */
@@ -767,6 +874,8 @@ const RESOLVE_PORTS: ResolveInputsPorts<TanachRunCtx, TanachEnrichmentDef, Tanac
     'parsha-verses': parshaVersesResolver,
     'parsha-section-verses': parshaSectionVersesResolver,
     'parsha-thread-material': parshaThreadResolver,
+    'parsha-dvar-material': parshaDvarResolver,
+    'haftarah-material': haftarahResolver,
     'section-verses': sectionVersesResolver,
     'verse-text': verseTextResolver,
     commentaries: commentariesResolver,
@@ -785,6 +894,8 @@ const RESOLVE_PORTS: ResolveInputsPorts<TanachRunCtx, TanachEnrichmentDef, Tanac
     id === 'parsha-overview' ||
     id === 'parsha-section' ||
     id === 'parsha-thread' ||
+    id === 'parsha-dvar' ||
+    id === 'haftarah-note' ||
     id === 'geography' ||
     id === 'tidbit' ||
     id === 'archaeology' ||
@@ -835,11 +946,93 @@ function bilingualLangNote(lang: ContentLang): string {
   return (
     `\n\nTANACH BILINGUAL FIELDS (overrides any conflicting wording above): ` +
     `This is a bilingual Tanach JSON response. Keep every JSON key name exact. ` +
-    `Write every English-named prose field ("en", "titleEn", "overviewEn", "summaryEn", "labelEn", "questionEn", "insightEn", "dvarEn", "contributionEn") in natural ${name}, ` +
+    `Write every English-named prose field ("en", "titleEn", "overviewEn", "summaryEn", "labelEn", "questionEn", "insightEn", "dvarEn", "contributionEn", "shortEn", "fullEn") in natural ${name}, ` +
     `instead of English. Keep "he" / "*He" fields in Hebrew (do not translate Hebrew fields into ${name}). ` +
     `Ignore Talmud-only rules about daf/Gemara terminology unless the passage quotes the Talmud. ` +
     `For quoted Hebrew words from Tanach, keep Hebrew script first with the ${name} gloss in parentheses when helpful.`
   );
+}
+
+/** Producers whose Hebrew quotations are checked before anything is saved. */
+const QUOTES_HEBREW: ReadonlySet<string> = new Set([
+  'parsha-section',
+  'parsha-thread',
+  'parsha-dvar',
+  'haftarah-note',
+]);
+
+interface CheckIssue {
+  severity: string;
+  message: string;
+}
+
+/** One hard issue for every quotation, in any field, that no source contains. */
+function quoteIssues(fields: Record<string, unknown>, quotableVar: unknown): CheckIssue[] {
+  let sources: string[] = [];
+  try {
+    sources = JSON.parse(String(quotableVar ?? '[]')) as string[];
+  } catch {
+    // With no sources to check against, every quotation fails.
+  }
+  return Object.entries(fields).flatMap(([field, value]) =>
+    typeof value === 'string'
+      ? misquotes(value, sources).map((quote) => ({
+          severity: 'hard',
+          message: `${field} quotes words that are not in its sources: ${quote}`,
+        }))
+      : [],
+  );
+}
+
+/** Hebrew prose without the two habits the instructions do not fully stop: Latin
+ *  letters in parentheses, and a quotation explained by a second copy of itself. */
+export function tidyHebrew(text: string): string {
+  return text
+    .replace(/\s*\([^()]*[A-Za-z][^()]*\)/g, '')
+    .replace(/(["”»])\s*\(([^()]+)\)/g, (whole, mark: string, inside: string) =>
+      BOOKS.some((b) => inside.trim().startsWith(b.he.replace(/[\u0591-\u05C7]/g, '')))
+        ? whole
+        : mark,
+    )
+    .trim();
+}
+
+const DVAR_FIELDS = [
+  'titleEn',
+  'titleHe',
+  'questionEn',
+  'questionHe',
+  'shortEn',
+  'shortHe',
+  'fullEn',
+  'fullHe',
+] as const;
+
+/** A dvar must be whole, name a teaching it was really given, and quote only
+ *  the parsha and that teaching. The teaching is kept beside it. */
+function checkDvar(raw: unknown, vars: Record<string, unknown>) {
+  const parsed = (raw ?? {}) as Record<string, unknown>;
+  const teachings = JSON.parse(String(vars.teachings ?? '[]')) as { ref: string; he: string }[];
+  const source = teachings.find(({ ref }) => ref === String(parsed.sourceRef ?? '').trim());
+  const fields = Object.fromEntries(
+    DVAR_FIELDS.map((field) => {
+      const value = String(parsed[field] ?? '').trim();
+      return [field, field.endsWith('He') ? tidyHebrew(value) : value];
+    }),
+  );
+  const issues: CheckIssue[] = [];
+  if (!source) {
+    issues.push({ severity: 'hard', message: `Not a supplied teaching: ${parsed.sourceRef}` });
+  }
+  for (const [field, value] of Object.entries(fields)) {
+    if (!value) issues.push({ severity: 'hard', message: `Dvar has no ${field}` });
+  }
+  const verses = JSON.parse(String(vars.quotable ?? '[]')) as string[];
+  issues.push(...quoteIssues(fields, JSON.stringify([...verses, source?.he ?? ''])));
+  return {
+    parsed: { sourceRef: source?.ref ?? '', sourceHe: source?.he ?? '', ...fields },
+    issues,
+  };
 }
 
 const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkDef> = {
@@ -1008,6 +1201,7 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
         normalized.en || normalized.he
           ? []
           : [{ severity: 'hard', message: 'Parsha close reading has no prose' }];
+      issues.push(...quoteIssues(normalized, a.inputs.vars.quotable));
       return { parsed: normalized, issues };
     }
     if (a.def.id === 'parsha-thread') {
@@ -1047,7 +1241,17 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
         normalized.dvarEn || normalized.dvarHe
           ? []
           : [{ severity: 'hard', message: 'Parsha thread has no dvar Torah' }];
+      issues.push(...quoteIssues(normalized, a.inputs.vars.quotable));
       return { parsed: normalized, issues };
+    }
+    if (a.def.id === 'parsha-dvar') return checkDvar(a.parsed, a.inputs.vars);
+    if (a.def.id === 'haftarah-note') {
+      const parsed = (a.parsed ?? {}) as Record<string, unknown>;
+      const note = { en: String(parsed.en ?? '').trim(), he: tidyHebrew(String(parsed.he ?? '')) };
+      const issues = quoteIssues(note, a.inputs.vars.quotable);
+      if (!note.en || !note.he)
+        issues.push({ severity: 'hard', message: 'Haftarah note is empty' });
+      return { parsed: note, issues };
     }
     if (a.def.id === 'archaeology') {
       let allowedIds: string[] = [];
@@ -1065,7 +1269,9 @@ const RUN_PORTS: RunProducerPorts<TanachRunCtx, TanachEnrichmentDef, TanachMarkD
     }
     return { parsed: a.parsed, issues: [] };
   },
-  lintGate: async () => true,
+  // Returning true saves a piece that failed its checks. That is right for a
+  // thin note and wrong for a misquoted verse, which must never be saved.
+  lintGate: async (_rc, _key, { producerId }) => !QUOTES_HEBREW.has(producerId),
   costStamp: (model, usage, lang, cacheVersion) => {
     const u = usage as LLMUsage | null | undefined;
     const { input, output } = normalizeUsage(u);
@@ -1234,6 +1440,8 @@ export async function runTanachEnrichment(
     | 'parsha-overview'
     | 'parsha-section'
     | 'parsha-thread'
+    | 'parsha-dvar'
+    | 'haftarah-note'
     | 'geography'
     | 'tidbit'
     | 'archaeology'
@@ -1252,4 +1460,62 @@ export async function runTanachEnrichment(
     bypassCache: false,
     lang: id === 'geography' ? 'en' : storageLang(lang),
   });
+}
+
+/** How many times a piece may be written before the reader is told it failed. */
+const WRITING_ATTEMPTS = 3;
+
+/**
+ * Run a producer whose quotations are checked, writing again when a check
+ * fails. A piece that never passes is an error, not something to show.
+ */
+export async function runCheckedEnrichment(
+  rc: TanachRunCtx,
+  id: 'parsha-section' | 'parsha-thread' | 'parsha-dvar' | 'haftarah-note',
+  book: string,
+  chapter: string,
+  markInput: Record<string, unknown> & { id: string },
+  lang: ContentLang = 'en',
+): Promise<StoredArtifact> {
+  let problem = '';
+  for (let attempt = 0; attempt < WRITING_ATTEMPTS; attempt++) {
+    const artifact = await runProducer(
+      RUN_PORTS,
+      rc,
+      'enrich',
+      enrichRunDefOf(id),
+      book,
+      chapter,
+      markInput,
+      // The model gateway remembers answers, so a second try has to ask past it.
+      { bypassCache: attempt > 0, lang: storageLang(lang) },
+    );
+    const issues = (artifact.lint_issues ?? []) as CheckIssue[];
+    if (artifact.parsed && !artifact.parse_error && issues.length === 0) return artifact;
+    problem = artifact.parse_error ?? issues.map(({ message }) => message).join('; ');
+    console.warn(`[${id}] ${rc.ref} attempt ${attempt + 1} failed its checks: ${problem}`);
+  }
+  throw new TanachSourceError(502, `${id} failed its checks: ${problem}`);
+}
+
+/** One of a parsha's two written divrei Torah. */
+export function runDvar(
+  rc: TanachRunCtx,
+  parsha: Parsha,
+  kind: DvarKind,
+  lang: ContentLang = 'en',
+): Promise<StoredArtifact> {
+  const id = `${parsha.section}#${kind}`;
+  const input = { id, section: parsha.section, kind };
+  return runCheckedEnrichment(rc, 'parsha-dvar', parsha.book, parsha.section, input, lang);
+}
+
+/** What the haftarah note is about: this parsha with these passages. */
+export function haftarahInput(parsha: WeeklyParsha, haftarah: Haftarah) {
+  return {
+    id: `${parsha.ref}#${haftarah.refs.join('+')}`,
+    parshaName: parsha.name,
+    parshaRef: parsha.ref,
+    refs: haftarah.refs,
+  };
 }

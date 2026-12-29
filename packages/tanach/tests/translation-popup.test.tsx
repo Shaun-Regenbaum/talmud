@@ -99,6 +99,7 @@ describe('Tanach tap-to-translate and word/clause/verse breakdown popup', () => 
   afterEach(() => {
     dispose?.();
     dispose = undefined;
+    localStorage.clear();
     document.body.replaceChildren();
     vi.clearAllTimers();
     vi.useRealTimers();
@@ -106,6 +107,64 @@ describe('Tanach tap-to-translate and word/clause/verse breakdown popup', () => 
     Reflect.deleteProperty(Range.prototype, 'getClientRects');
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  const open = async (search = '') => {
+    dispose = render(
+      () => <App routeBook="Genesis" routeChapter="12" routeSearch={search} />,
+      document.body,
+    );
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  const click = async (selector: string) => {
+    document.querySelector<HTMLElement>(selector)?.click();
+    flush();
+    await vi.advanceTimersByTimeAsync(0);
+  };
+
+  it('shows the translation beside each verse, and hides it for good in one tap', async () => {
+    await open();
+    expect(document.querySelector('.passage-tr')?.textContent).toContain('Go forth');
+    await click('.translation-toggle');
+    expect(document.querySelector('.passage')).toBeNull();
+    expect(document.querySelector('.scroll-para .vtext')).not.toBeNull();
+    expect(localStorage.getItem('tanach:translation')).toBe('off');
+
+    dispose?.();
+    document.body.replaceChildren();
+    await open();
+    expect(document.querySelector('.passage')).toBeNull();
+    await click('.translation-toggle');
+    expect(document.querySelector('.passage')).not.toBeNull();
+  });
+
+  it('gives a Hebrew reader the text alone, with no switch', async () => {
+    await open('?lang=he');
+    expect(document.querySelector('.scroll-para .vtext')).not.toBeNull();
+    expect(document.querySelector('.translation-toggle')).toBeNull();
+  });
+
+  it('shows the whole verse without asking the AI, and offers its commentary', async () => {
+    await open();
+    await click('.translation-toggle');
+    await click('.tw[data-wi="0"]');
+    // The verse is there under the word, whatever the word's own answer does.
+    expect(document.querySelector('.xlate-verse-line')?.textContent).toContain('Go forth');
+    const asked = requests.filter((u) => u.startsWith('/api/translate-detail?')).length;
+    await click('.xlate-scopes button:last-child');
+    expect(document.querySelector('.xlate-pop')?.textContent).toContain('Go forth');
+    expect(requests.filter((u) => u.startsWith('/api/translate-detail?'))).toHaveLength(asked);
+
+    await click('.verse-sources button[data-kind="rishonim"]');
+    expect(document.querySelector('.xlate-pop')).toBeNull();
+    expect(requests).toContain('/api/commentary/Genesis/12/1');
+  });
+
+  it('opens the same box from the translation itself', async () => {
+    await open();
+    await click('.tr-verse');
+    expect(document.querySelector('.xlate-pop .verse-sources')).not.toBeNull();
+    expect(requests.some((u) => u.startsWith('/api/translate-detail?'))).toBe(false);
   });
 
   it('tapping a word opens the shoresh breakdown and switches cleanly to Half-verse and back', async () => {

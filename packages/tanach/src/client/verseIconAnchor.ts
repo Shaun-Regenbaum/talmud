@@ -26,13 +26,15 @@ export function verseIconPosition(args: {
   fallback: RectLike;
   iconSize: number;
   iconGap: number;
+  /** The text is one column with something else to its left. */
+  onlyRight?: boolean;
 }): VerseIconAnchor | null {
   const { main, band, vnum, clientRects, fallback, iconSize, iconGap } = args;
   const nonEmpty = clientRects.filter((rect) => rect.width > 0 && rect.height > 0);
   const start = vnum && vnum.height > 0 ? vnum : (nonEmpty[0] ?? fallback);
   if (!start.height) return null;
 
-  const mid = main.left + main.width / 2;
+  const mid = args.onlyRight ? Number.NEGATIVE_INFINITY : main.left + main.width / 2;
   const side: 'left' | 'right' = start.left + start.width / 2 < mid ? 'left' : 'right';
   const left =
     side === 'right'

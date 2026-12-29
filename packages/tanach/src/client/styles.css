@@ -137,6 +137,152 @@ body {
   font-size: 0.7em;
   vertical-align: super;
 }
+/* The translation beside the Hebrew, set like a printed chumash. The Hebrew
+   leads: larger, on the right. The translation runs beside it, smaller and
+   quieter, with a rule between. Both flow as paragraphs and line up again at
+   each passage. */
+.scroll-main {
+  container: reader / inline-size;
+}
+.app.view-scroll .scroll-band.beside {
+  --tr-share: 46%;
+  position: relative;
+  column-count: 1;
+  column-rule: none;
+  max-width: 960px;
+}
+.passage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--tr-share) - 1.75rem);
+  column-gap: 3.5rem;
+  align-items: start;
+  padding-bottom: 0.7rem;
+}
+.passage-ends {
+  padding-bottom: 1.7rem;
+}
+/* The rule runs the whole chapter, not passage by passage. */
+@container reader (min-width: 644px) {
+  .scroll-band.beside::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 1.2rem;
+    left: var(--tr-share);
+    border-left: 1px solid var(--line);
+  }
+}
+.scroll-para.passage-he {
+  margin: 0;
+  font-size: 20.5px;
+  line-height: 1.72;
+}
+.passage-tr {
+  margin: 0;
+  /* Brings its first line level with the Hebrew's. */
+  padding-top: 0.42rem;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  line-height: 1.66;
+  color: color-mix(in srgb, var(--ink) 74%, var(--bg));
+  text-align: left;
+  text-wrap: pretty;
+}
+.tr-verse {
+  cursor: pointer;
+}
+.tr-n {
+  margin-inline-end: 0.35em;
+  font-family: var(--font-ui);
+  font-size: 0.66em;
+  font-weight: 500;
+  color: var(--accent);
+  vertical-align: 0.42em;
+}
+.scroll-band.beside .linked {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border-radius: 3px;
+}
+/* Which translation it is, over its own column, with the way to hide it. */
+.beside-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  width: calc(var(--tr-share) - 1.75rem);
+  margin: 0 auto 0.9rem 0;
+  font: 500 11.5px / 1.4 var(--font-ui);
+  color: var(--muted);
+}
+.beside-head > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.beside-head .translation-toggle {
+  flex: none;
+  padding: 0;
+}
+/* A little less room: keep the passage titles, and give the text the rest. */
+@container reader (max-width: 1300px) and (min-width: 880px) {
+  .app.view-scroll .scroll-band.beside {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 172px;
+  }
+}
+@container reader (max-width: 879px) {
+  .app.view-scroll .scroll-band.beside {
+    max-width: none;
+  }
+}
+/* A phone: each verse, then its translation. */
+@container reader (max-width: 643px) {
+  .beside-head {
+    width: auto;
+  }
+}
+.verse-pair {
+  padding-bottom: 1.05rem;
+}
+.verse-pair-ends {
+  padding-bottom: 2rem;
+}
+.verse-pair .scroll-para {
+  margin: 0 0 0.3rem;
+  font-size: 20px;
+  line-height: 1.65;
+}
+.verse-pair-tr {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--ink) 74%, var(--bg));
+  text-align: left;
+}
+/* The switch between Hebrew alone and Hebrew with its translation. */
+.translation-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 12px;
+  margin: -8px auto 16px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+.translation-toggle {
+  all: unset;
+  padding: 4px 2px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.translation-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 .scroll-caption {
   max-width: 1000px;
   margin: 20px auto 0;
@@ -443,6 +589,79 @@ body {
 .parsha-landmarks {
   display: grid;
   gap: 6px;
+}
+/* The Dvar Torah pill's three cards, and the haftarah in the Parsha drawer. */
+.dvar-card,
+.haftarah-card {
+  padding: 16px 0 18px;
+  border-top: 1px solid var(--line);
+}
+.dvar-card:first-child,
+.haftarah-card:first-of-type {
+  padding-top: 4px;
+  border-top: 0;
+}
+.dvar-kicker {
+  margin: 0 0 6px;
+  font: 600 11px / 1.4 var(--font-ui);
+  color: var(--accent);
+}
+.dvar-card > h4 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.dvar-card .ui-prose + .ui-prose {
+  margin-top: 0.8em;
+}
+.dvar-question {
+  margin-bottom: 10px;
+}
+.dvar-question .ui-prose {
+  font-style: italic;
+  color: color-mix(in srgb, var(--ink) 80%, var(--bg));
+}
+.dvar-question .ui-prose[dir="rtl"] {
+  font-style: normal;
+}
+.dvar-actions,
+.haftarah-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.haftarah-refs {
+  margin-top: 0;
+}
+.dvar-source-toggle {
+  all: unset;
+  font: 500 12px / 1.5 var(--font-ui);
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.dvar-source-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.dvar-source {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--surface-sunk);
+  border-radius: 8px;
+}
+.dvar-source p {
+  margin: 0 0 8px;
+  font-family: var(--font-hebrew);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.dvar-source a {
+  font: 500 12px / 1.4 var(--font-ui);
+  color: var(--accent);
 }
 .parsha-thread {
   margin-top: 22px;
@@ -833,6 +1052,53 @@ body {
   border-color: var(--accent);
   color: #fff;
   font-weight: 500;
+}
+/* The verse's translation under a word, there before the word's own answer. */
+.xlate-verse-line {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.xlate-verse-line > span {
+  margin-inline-end: 4px;
+  font: 600 10.5px / 1 var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* Commentary / In the Talmud / Midrash for the tapped verse. */
+.verse-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.verse-sources button {
+  all: unset;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 7px;
+  font: 500 12.5px / 1.2 var(--font-ui);
+  color: var(--accent);
+  cursor: pointer;
+}
+.verse-sources button:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.verse-sources button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .lens-breakdown-btn {
   all: unset;

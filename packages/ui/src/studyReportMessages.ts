@@ -176,6 +176,22 @@ const messages: Record<string, Record<ReportLanguage, string>> = {
     ru: 'Страница структуры текста открыта',
     it: 'Pagina della struttura del testo aperta',
   },
+  dvar: {
+    en: 'Dvar Torah opened',
+    he: 'פתיחת דבר תורה',
+    fr: 'Dvar Torah ouvert',
+    es: 'Dvar Torá abierto',
+    ru: 'Двар Тора открыт',
+    it: 'Dvar Torà aperto',
+  },
+  haftarah: {
+    en: 'Haftarah opened',
+    he: 'פתיחת ההפטרה',
+    fr: 'Haftara ouverte',
+    es: 'Haftará abierta',
+    ru: 'Афтара открыта',
+    it: 'Haftarà aperta',
+  },
   'word-lens': {
     en: 'Word details opened',
     he: 'פתיחת פרטי מילה',

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { currentParsha } from '../src/worker/parsha-calendar';
+import { currentParsha, haftarotOf } from '../src/worker/parsha-calendar';
 import captured from './fixtures/sefaria-week-change.json';
 
 // Sefaria's real answers for Saturday 26 and Sunday 27 December 2026.
@@ -41,9 +41,40 @@ describe('currentParsha', () => {
     expect(await portionAt(moment, undefined)).toBe('Vayechi');
   });
 
-  it('asks Sefaria once for a day', async () => {
+  it('asks Sefaria once for a day, in each of the two haftarah customs', async () => {
     await portionAt('2026-12-27T08:00:00Z', 'UTC');
     await portionAt('2026-12-27T20:00:00Z', 'UTC');
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('still gives the portion when only the second calendar fails', async () => {
+    // The captured answers have no Sephardi calendar, so that request is a 404.
+    const parsha = await currentParsha(cache, {
+      israel: false,
+      timeZone: 'UTC',
+      now: new Date('2026-12-27T08:00:00Z'),
+    });
+    expect(parsha?.name).toBe('Shemot');
+    expect(parsha?.haftarot.every(({ custom }) => custom !== 'sephardi')).toBe(true);
+  });
+});
+
+describe('haftarotOf', () => {
+  const isaiah = ['Isaiah 27:6-28:13', 'Isaiah 29:22-23'];
+
+  it('keeps the two customs apart when they read different passages', () => {
+    expect(haftarotOf(isaiah, ['Jeremiah 1:1-2:3'])).toEqual([
+      { custom: 'ashkenazi', refs: isaiah },
+      { custom: 'sephardi', refs: ['Jeremiah 1:1-2:3'] },
+    ]);
+  });
+
+  it('lists a shared haftarah once, with no custom named', () => {
+    expect(haftarotOf(isaiah, isaiah)).toEqual([{ custom: null, refs: isaiah }]);
+  });
+
+  it('does not call a haftarah shared when one calendar is missing', () => {
+    expect(haftarotOf(isaiah, [])).toEqual([{ custom: 'ashkenazi', refs: isaiah }]);
+    expect(haftarotOf([], [])).toEqual([]);
   });
 });

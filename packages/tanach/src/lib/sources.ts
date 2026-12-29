@@ -24,6 +24,16 @@ export function verseKinds(v: SourceVerse): SourceKind[] {
   return k;
 }
 
+/** Every kind of source a verse has at all, for the buttons in a tapped word's
+ *  box. Commentary is always offered: nearly every verse has some, and the list
+ *  of counts may not have arrived yet. */
+export function availableKinds(v: SourceVerse | undefined): SourceKind[] {
+  const kinds: SourceKind[] = ['rishonim'];
+  if (v && v.gemara > 0) kinds.push('gemara');
+  if (v && v.midrash > 0) kinds.push('midrash');
+  return kinds;
+}
+
 /**
  * Pick only the standout verses in a chapter for margin icons so the margin
  * stays calm instead of stamping a purple dot on every line. Clicking any
@@ -106,6 +116,11 @@ export function passageHref(ref: string): string {
     return `https://talmud.dev/daf/${slug}/${match[2]}`;
   }
   return `https://www.sefaria.org/${ref.replace(/ /g, '.').replace(/:/g, '.')}`;
+}
+
+/** Sefaria's page for any reference, whatever punctuation its title holds. */
+export function sefariaHref(ref: string): string {
+  return `https://www.sefaria.org/${encodeURIComponent(ref.replace(/ /g, '_')).replace(/%3A/g, '.').replace(/%2C/g, ',').replace(/%3B/g, ';')}`;
 }
 
 export const KIND_GLYPH: Record<SourceKind, string> = { rishonim: 'ר', gemara: 'ג', midrash: 'מ' };

@@ -33,6 +33,19 @@ export interface WeeklyParsha extends ParshaRange {
    *  `extraDetails.aliyot`. Empty when the calendar omits them (or when a
    *  pre-aliyot entry is still warm in KV). */
   aliyot: string[];
+  /** What is read from the Prophets with it. One entry when every community
+   *  reads the same, otherwise one for each custom. Empty when the calendar
+   *  did not say. */
+  haftarot: Haftarah[];
+}
+
+export type HaftarahCustom = 'ashkenazi' | 'sephardi';
+
+export interface Haftarah {
+  /** Whose custom this is, or null when both read the same. */
+  custom: HaftarahCustom | null;
+  /** The passages, in reading order. Some haftarot skip verses. */
+  refs: string[];
 }
 
 export interface ParshaFlowSection {

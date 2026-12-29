@@ -128,6 +128,8 @@ export async function analyzeHebrew(
   ctx: string,
   lang: ContentLang = 'en',
   verseCtx: BreakdownContext = {},
+  /** `live` is a reader waiting on the answer; `ahead` is preparing it early. */
+  mode: 'live' | 'ahead' = 'live',
 ): Promise<WordBreakdownResult> {
   const isSingleWord = wordBreakdownEligible(q);
   const wordCount = q.split(/[\s\u05BE]+/).filter(Boolean).length;
@@ -159,6 +161,12 @@ export async function analyzeHebrew(
     temperature: isSingleWord ? 0.1 : 0.15,
     thinking: false,
     response_format: { type: 'json_object' },
+    // The usual route is the cheapest host. With a reader waiting, ask for the
+    // quickest one our price ceiling allows: about 2.0 s a word instead of
+    // 2.9 s, for $0.00005 instead of $0.00001 (measured December 2026).
+    ...(mode === 'live'
+      ? { provider: { sort: 'throughput', allow_fallbacks: true, require_parameters: true } }
+      : {}),
     tag: 'tanach:translate-detail',
     attribution: {
       kind: 'translate',

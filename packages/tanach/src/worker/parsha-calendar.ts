@@ -1,6 +1,11 @@
 import { localDay } from '@corpus/core/sefaria/local-day';
 import { isBook } from '../lib/books.ts';
-import { parseParshaRef, type WeeklyParsha } from '../lib/parsha.ts';
+import {
+  type Haftarah,
+  type HaftarahCustom,
+  parseParshaRef,
+  type WeeklyParsha,
+} from '../lib/parsha.ts';
 
 interface CalendarItem {
   title?: { en?: string };
@@ -22,6 +27,52 @@ function normalizeAliyot(value: unknown): string[] {
   return value.slice(0, 8).map((ref) => (typeof ref === 'string' ? ref : ''));
 }
 
+/** The haftarah in one community's calendar: its passages, in order. */
+function haftarahRefs(items: CalendarItem[] | undefined): string[] {
+  return (items ?? [])
+    .filter((item) => item?.title?.en?.startsWith('Haftarah') && item.ref)
+    .map((item) => item.ref as string)
+    .filter((ref) => {
+      const range = parseParshaRef(ref);
+      return !!range && isBook(range.book);
+    });
+}
+
+/** Both customs, joined into one entry when they read the same passages. */
+export function haftarotOf(ashkenazi: string[], sephardi: string[]): Haftarah[] {
+  if (ashkenazi.length && ashkenazi.join() === sephardi.join()) {
+    return [{ custom: null, refs: ashkenazi }];
+  }
+  return (
+    [
+      { custom: 'ashkenazi', refs: ashkenazi },
+      { custom: 'sephardi', refs: sephardi },
+    ] as const
+  ).filter(({ refs }) => refs.length > 0);
+}
+
+function normalizeHaftarot(value: unknown): Haftarah[] {
+  if (!Array.isArray(value)) return [];
+  return (value as Partial<Haftarah>[])
+    .filter((h) => h && Array.isArray(h.refs) && h.refs.every((r) => typeof r === 'string'))
+    .map((h) => ({
+      custom: h.custom === 'ashkenazi' || h.custom === 'sephardi' ? h.custom : null,
+      refs: h.refs as string[],
+    }));
+}
+
+async function calendarFor(
+  day: { year: number; month: number; day: number },
+  israel: boolean,
+  custom?: HaftarahCustom,
+): Promise<{ calendar_items?: CalendarItem[] }> {
+  const response = await fetch(
+    `https://www.sefaria.org/api/calendars?diaspora=${israel ? 0 : 1}&year=${day.year}&month=${day.month}&day=${day.day}${custom ? `&custom=${custom}` : ''}`,
+  );
+  if (!response.ok) throw new Error(`Calendar fetch failed: HTTP ${response.status}`);
+  return (await response.json()) as { calendar_items?: CalendarItem[] };
+}
+
 function normalizeParsha(value: unknown): WeeklyParsha | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Partial<WeeklyParsha>;
@@ -35,6 +86,7 @@ function normalizeParsha(value: unknown): WeeklyParsha | null {
     ...range,
     chapter: range.startChapter,
     aliyot: normalizeAliyot(raw.aliyot),
+    haftarot: normalizeHaftarot(raw.haftarot),
   };
 }
 
@@ -59,7 +111,8 @@ export async function currentParsha(
   { israel, timeZone, now = new Date(), waitUntil }: ParshaAsk,
 ): Promise<WeeklyParsha | null> {
   const { year, month, day } = localDay(now, timeZone);
-  const cacheKey = `parsha:day:${israel ? 'il' : 'gola'}:${year}-${month}-${day}`;
+  // day2: the entry gained the haftarah.
+  const cacheKey = `parsha:day2:${israel ? 'il' : 'gola'}:${year}-${month}-${day}`;
   const cached = await cache.get(cacheKey);
   if (cached) {
     try {
@@ -70,11 +123,13 @@ export async function currentParsha(
     }
   }
 
-  const response = await fetch(
-    `https://www.sefaria.org/api/calendars?diaspora=${israel ? 0 : 1}&year=${year}&month=${month}&day=${day}`,
-  );
-  if (!response.ok) throw new Error(`Calendar fetch failed: HTTP ${response.status}`);
-  const calendar = (await response.json()) as { calendar_items?: CalendarItem[] };
+  // Sefaria answers with the Ashkenazi haftarah unless asked for another. The
+  // second calendar is only for the Sephardi one, so losing it loses only that.
+  const date = { year, month, day };
+  const [calendar, sephardi] = await Promise.all([
+    calendarFor(date, israel),
+    calendarFor(date, israel, 'sephardi').catch(() => null),
+  ]);
   const item = (calendar.calendar_items ?? []).find(
     (candidate) => candidate?.title?.en === 'Parashat Hashavua',
   );
@@ -88,6 +143,10 @@ export async function currentParsha(
     ...range,
     chapter: range.startChapter,
     aliyot: normalizeAliyot(item.extraDetails?.aliyot),
+    haftarot: haftarotOf(
+      haftarahRefs(calendar.calendar_items),
+      haftarahRefs(sephardi?.calendar_items),
+    ),
   };
   const write = cache.put(cacheKey, JSON.stringify(payload), { expirationTtl: 2 * 24 * 3600 });
   if (waitUntil) waitUntil(write);

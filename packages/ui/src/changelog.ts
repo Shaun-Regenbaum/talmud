@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-29',
+    title: 'A Dvar Torah button, the haftarah, and a translation beside every verse on Tanach',
+    body: 'On tanach.dev, every parsha now has a Dvar Torah button with three choices: one on the plain meaning, one Chassidic, and a modern essay by Rabbi Jonathan Sacks. The first two come from a real teaching you can open and read, with a one-minute version and a full one. The Parsha drawer shows the haftarah and why it goes with the parsha. The translation now sits beside the Hebrew in your language, and Hebrew only hides it. Tapping a word offers the commentary, Talmud and Midrash on its verse, which phones had no clear way to reach, and most words in the weekly parsha now open right away.',
+  },
+  {
     date: '2026-12-28',
     title: 'Geography and Archaeology combined on one Tanach map',
     body: 'On tanach.dev, Geography and Archaeology now open in one Places & Finds drawer. Biblical places appear as crimson dots and real archaeological finds appear as ochre diamonds at the sites where they were dug up, with dashed lines linking distant finds (such as Sennacherib’s prism in Nineveh) to the cities they describe in the chapter, plus a Full map / Land of Israel switch and click-to-highlight verses.',

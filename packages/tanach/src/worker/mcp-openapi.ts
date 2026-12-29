@@ -208,7 +208,7 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
       get: {
         summary: "This week's Torah portion: name + where it starts + its aliyot.",
         description:
-          "From Sefaria's calendar, for the caller's calendar day (the UTC day when asked through MCP). Returns the WeeklyParsha { name, heName, ref, book, startChapter, aliyot }.",
+          "From Sefaria's calendar, for the caller's calendar day (the UTC day when asked through MCP). Returns the WeeklyParsha { name, heName, ref, book, startChapter, aliyot, haftarot }.",
         parameters: [loc],
         responses: { '200': { description: 'WeeklyParsha' } },
       },
@@ -254,6 +254,60 @@ export const TANACH_OPENAPI: Record<string, unknown> = {
           AI,
         parameters: [section, lang],
         responses: { '200': { description: '{ …, sources[] }' } },
+      },
+    },
+    '/api/dvar/{parsha}/{kind}': {
+      get: {
+        summary: 'A dvar Torah on any parsha, built on one real teaching from a named teacher.',
+        description:
+          'Returns { parsha, kind, teacherEn, teacherHe, sourceRef, sourceHe, titleEn, titleHe, questionEn, questionHe, ' +
+          'shortEn, shortHe (about a minute aloud), fullEn, fullHe }. Every Hebrew quotation is checked against its source.' +
+          AI,
+        parameters: [
+          {
+            name: 'parsha',
+            in: 'path',
+            required: true,
+            description: 'Sefaria\'s English name, e.g. "Shemot", "Lech Lecha", "Ki Tisa".',
+            schema: { type: 'string' },
+          },
+          {
+            name: 'kind',
+            in: 'path',
+            required: true,
+            description:
+              'plain: Ramban, Kli Yakar, Or HaChaim or Sforno. chassidic: Sefat Emet or Kedushat Levi.',
+            schema: { type: 'string', enum: ['plain', 'chassidic'] },
+          },
+          lang,
+        ],
+        responses: {
+          '200': { description: '{ sourceRef, titleEn, questionEn, shortEn, fullEn, … }' },
+          '404': { description: 'Unknown parsha.' },
+        },
+      },
+    },
+    '/api/haftarah/{which}': {
+      get: {
+        summary: "Why this week's haftarah is read with the parsha.",
+        description:
+          'Returns { parsha, custom, refs[], en, he }. `which` indexes the `haftarot` list from /api/parsha.' +
+          AI,
+        parameters: [
+          {
+            name: 'which',
+            in: 'path',
+            required: true,
+            description: '0 for the first haftarah in the list, 1 for the second.',
+            schema: { type: 'integer', minimum: 0 },
+          },
+          loc,
+          lang,
+        ],
+        responses: {
+          '200': { description: '{ custom, refs[], en, he }' },
+          '404': { description: 'No such haftarah this week.' },
+        },
       },
     },
     '/api/note/{book}/{chapter}/{start}': {
