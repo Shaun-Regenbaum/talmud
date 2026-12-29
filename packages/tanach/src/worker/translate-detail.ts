@@ -89,7 +89,7 @@ async function savedVerseContext(
     return {};
   }
   const ref = `${book} ${chapter}:${verse}`;
-  const raw = await cache.get(`chapter:v1:${book}:${Number(chapter)}`);
+  const raw = await cache.get(`chapter:v2:${book}:${Number(chapter)}`);
   if (!raw) return { book, chapter, ref };
   try {
     const parsed = JSON.parse(raw) as { verses?: Array<{ n: number; he?: string; en?: string }> };
@@ -227,7 +227,7 @@ export async function warmTappedVerse(
 ): Promise<void> {
   if (!req.book || !req.chapter || !req.verse || !isBook(req.book)) return;
   try {
-    const raw = await env.CACHE.get(`chapter:v1:${req.book}:${Number(req.chapter)}`);
+    const raw = await env.CACHE.get(`chapter:v2:${req.book}:${Number(req.chapter)}`);
     if (!raw) return;
     const { verses } = JSON.parse(raw) as { verses?: Array<{ n: number; he?: string }> };
     const he = verses?.find((v) => v.n === req.verse)?.he;

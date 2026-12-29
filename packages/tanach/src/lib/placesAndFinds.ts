@@ -308,26 +308,3 @@ export function hasLocalAndWidePoints(points: readonly { lat: number; lng: numbe
   const lonSpan = Math.max(...lngs) - Math.min(...lngs);
   return lonSpan > 4.2 || latSpan > 3.6;
 }
-
-/**
- * Widen a map frame until it has the wanted shape (width over height, as drawn).
- *
- * The map fills the drawer's width, so its drawn height follows the frame's
- * shape. A frame fitted to a few towns in Judah is tall and thin, and the map
- * grew to three times its height when a reader opened one find, pushing the
- * text off the screen. With one shape for every frame the map stays put.
- * Only ever grows the frame, so every point inside stays inside.
- */
-export function frameToAspect(bbox: GeoBBox, aspect: number): GeoBBox {
-  const latSpan = bbox.latMax - bbox.latMin;
-  const lonSpan = bbox.lonMax - bbox.lonMin;
-  if (!(latSpan > 0) || !(lonSpan > 0) || !(aspect > 0)) return bbox;
-  const k = Math.cos((((bbox.latMin + bbox.latMax) / 2) * Math.PI) / 180);
-  const drawn = (lonSpan * k) / latSpan;
-  if (drawn < aspect) {
-    const grow = ((aspect * latSpan) / k - lonSpan) / 2;
-    return { ...bbox, lonMin: bbox.lonMin - grow, lonMax: bbox.lonMax + grow };
-  }
-  const grow = ((lonSpan * k) / aspect - latSpan) / 2;
-  return { ...bbox, latMin: bbox.latMin - grow, latMax: bbox.latMax + grow };
-}

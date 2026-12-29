@@ -9,6 +9,7 @@
 import type { ContentLang } from '@corpus/core/cache/lang';
 import { flattenPieces, pickV3Version, SefariaClient } from '@corpus/core/sefaria/client';
 import { COMMENTATORS } from '../lib/commentators.ts';
+import { stripFootnotes } from '../lib/footnotes.ts';
 
 export const sefaria = new SefariaClient();
 
@@ -187,16 +188,6 @@ export async function bookChapterLengths(
   if (waitUntil) waitUntil(write);
   else await write;
   return lengths;
-}
-
-/** Strip Sefaria's inline footnote apparatus (the marker + the expanded note
- *  text), which otherwise renders mid-verse. Keeps benign inline tags like the
- *  large/small-letter <big>/<small> markup. */
-export function stripFootnotes(html: string): string {
-  return html
-    .replace(/<sup class="footnote-marker">.*?<\/sup>/g, '')
-    .replace(/<i class="footnote">.*?<\/i>/g, '')
-    .trim();
 }
 
 /** Sefaria returns he/text as a per-verse string array for a chapter ref (or a

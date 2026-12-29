@@ -148,7 +148,7 @@ export default function ArchaeologyPage(props: RouteSectionProps): JSX.Element {
           bbox={mapBbox()}
           points={mapPoints()}
           lang={lang()}
-          height={260}
+          aspect={1.5}
           expandable
           selected={selectedId()}
           onSelect={(pt) => selectFromMap(pt.id)}

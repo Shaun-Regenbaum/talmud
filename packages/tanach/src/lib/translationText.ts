@@ -4,6 +4,8 @@
  * nothing from outside is ever placed on the page as HTML.
  */
 
+import { stripFootnotes } from './footnotes.ts';
+
 const ENTITIES: Record<string, string> = {
   amp: '&',
   lt: '<',
@@ -34,9 +36,7 @@ function decodeEntity(whole: string, body: string): string {
 }
 
 export function translationText(html: string | undefined): string {
-  return (html ?? '')
-    .replace(/<sup class="footnote-marker">.*?<\/sup>/g, '')
-    .replace(/<i class="footnote">.*?<\/i>/g, '')
+  return stripFootnotes(html ?? '')
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/<[^>]+>/g, '')
     .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, decodeEntity)

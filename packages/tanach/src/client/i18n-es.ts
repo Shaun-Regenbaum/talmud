@@ -21,6 +21,12 @@ export const ES: Record<MessageKey, string> = {
   haftarah: 'Haftará',
   haftarahAshkenazi: 'Asquenazí',
   haftarahSephardi: 'Sefardí',
+  essayMore: 'Leer el ensayo completo',
+  essayLess: 'Mostrar menos',
+  essayCredit:
+    'De Covenant & Conversation, del rabino Jonathan Sacks, texto original, con licencia',
+  haftarahWhyShort: '¿Por qué?',
+  haftarahWhy: '¿Por qué esta haftará?',
   haftarahLoading: 'Buscando la relación con la parashá…',
   chapterPill: 'Capítulo',
   geography: 'Lugares',

@@ -19,7 +19,6 @@ import type { LocatedPlace } from '../lib/geography.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import {
   findsLinkedToPlace,
-  frameToAspect,
   hasLocalAndWidePoints,
   ISRAEL_FOCUS_BBOX,
   inBasemap,
@@ -139,24 +138,14 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
 
   const showFrameSwitch = createMemo(() => hasLocalAndWidePoints(allMapCoords()));
 
-  /** The map's drawn size. One shape for every frame, so the map does not
-   *  change height when the reader opens a find or switches the view. */
-  // The map is drawn 500 units wide and shrunk to the drawer (about 380px), so
-  // its labels come out a little small and leave each other room.
-  const mapHeight = () => (hasFinds() ? 250 : 390);
-  const mapAspect = () => 500 / mapHeight();
-
   const mapBbox = createMemo(() => {
-    const fitted = (() => {
-      if (showFrameSwitch() && frame() === 'israel') {
-        const local = allMapCoords().filter((c) => inIsraelFocus(c.lat, c.lng));
-        return local.length
-          ? fitBbox(local, ISRAEL_FOCUS_BBOX, { padFrac: 0.2, minSpan: 0.9 })
-          : ISRAEL_FOCUS_BBOX;
-      }
-      return fitBbox(allMapCoords(), GEO_BBOX.israel, { padFrac: 0.22, minSpan: 0.8 });
-    })();
-    return frameToAspect(fitted, mapAspect());
+    if (showFrameSwitch() && frame() === 'israel') {
+      const local = allMapCoords().filter((c) => inIsraelFocus(c.lat, c.lng));
+      return local.length
+        ? fitBbox(local, ISRAEL_FOCUS_BBOX, { padFrac: 0.2, minSpan: 0.9 })
+        : ISRAEL_FOCUS_BBOX;
+    }
+    return fitBbox(allMapCoords(), GEO_BBOX.israel, { padFrac: 0.22, minSpan: 0.8 });
   });
 
   const activePlaceTarget = createMemo(() => selectedFind()?.aboutPlace?.en ?? null);
@@ -286,7 +275,8 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
             points={mapPoints()}
             arcs={mapArcs()}
             lang={props.lang}
-            height={mapHeight()}
+            // Finds have a list below them. Without any, the map is the main thing.
+            aspect={hasFinds() ? 1.4 : 1.1}
             expandable
             // The six layer buttons live in the full-screen map only. In this
             // narrow drawer they were a second row of controls nobody needed.
@@ -538,7 +528,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
         </Show>
 
         <Show when={hasFinds() && tab() === 'finds'}>
-          <div class="paf-list">
+          <div class="paf-list panel-list">
             <For each={linkedFinds()}>
               {(item) => {
                 const isActive = () => props.selectedId === `find:${item.find.id}`;
@@ -605,7 +595,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
             </StatusMessage>
           </Show>
           <Show when={props.places.length > 0}>
-            <div class="paf-list">
+            <div class="paf-list panel-list">
               <For each={props.places}>
                 {(place) => {
                   const isActive = () => props.selectedId === place.en;

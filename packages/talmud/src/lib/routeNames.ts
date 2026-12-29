@@ -87,6 +87,7 @@ const NAMES: Record<string, string> = {
   '/api/parsha-section/:': 'parshaStudy',
   '/api/parsha-thread/:': 'parshaStudy',
   '/api/dvar/:/:': 'dvarTorah',
+  '/api/essay/:': 'dvarTorah',
   '/api/haftarah/:': 'haftarah',
   '/api/note/:/:/:': 'verseNote',
   '/api/commentary/:/:/:': 'verseCommentary',
