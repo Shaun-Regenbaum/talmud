@@ -40,6 +40,7 @@ WHAT TO RETURN
 
 FAITHFUL TO THE TEACHER
 - Name the teacher when you give the idea, spelled exactly as supplied: the English spelling in the English fields, the Hebrew spelling in the Hebrew fields. Then say in the teacher's name only what the supplied teaching says. When a thought is your own, do not put it in the teacher's mouth.
+- Do not make a claim bigger than the teaching makes it. If it says "in another place", do not write "everywhere else". Write "only", "always", "never" or "nowhere else" about the Torah only when the teaching itself says so.
 - Do not bring any other commentator, midrash, story or source unless it appears inside the teaching you chose.
 
 ${QUOTING}
