@@ -141,8 +141,10 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
 
   /** The map's drawn size. One shape for every frame, so the map does not
    *  change height when the reader opens a find or switches the view. */
-  const mapHeight = () => (hasFinds() ? 190 : 300);
-  const mapAspect = () => 380 / mapHeight();
+  // The map is drawn 500 units wide and shrunk to the drawer (about 380px), so
+  // its labels come out a little small and leave each other room.
+  const mapHeight = () => (hasFinds() ? 250 : 390);
+  const mapAspect = () => 500 / mapHeight();
 
   const mapBbox = createMemo(() => {
     const fitted = (() => {
@@ -364,8 +366,12 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                   {' · '}
                   {proseIn(props.lang, f().whereEn, f().whereHe)}
                 </div>
+                {/* 500 pixels wide is plenty for this drawer and a fifth of the
+                    weight of the full rendering. */}
                 <Show
-                  when={f().imageUrl && brokenPhotoUrl() !== f().imageUrl ? f().imageUrl : null}
+                  when={
+                    f().imageUrl && brokenPhotoUrl() !== f().imageUrl ? findThumb(f(), 500) : null
+                  }
                 >
                   {(src) => (
                     <figure class="arch-drawer-media">
@@ -375,7 +381,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                         alt={proseIn(props.lang, f().nameEn, f().nameHe)}
                         loading="lazy"
                         referrerpolicy="no-referrer"
-                        onError={() => setBrokenPhotoUrl(src())}
+                        onError={() => setBrokenPhotoUrl(f().imageUrl ?? null)}
                       />
                       {/* The formal name a museum uses, for anyone who wants to look it up. */}
                       <figcaption class="paf-photo-cap">

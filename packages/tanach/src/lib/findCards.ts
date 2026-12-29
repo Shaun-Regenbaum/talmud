@@ -507,9 +507,9 @@ export function findCard(
 /**
  * A small version of a find's photo for a list. The catalog links Wikimedia's
  * 960-pixel rendering; the same address with another width gives a thumbnail
- * (Wikimedia serves a fixed set of widths, 120 and 250 among them).
+ * (Wikimedia serves a fixed set of widths; 120, 250 and 500 are among them).
  */
-export function findThumb(find: ArchaeologyFind, width: 120 | 250 = 120): string | null {
+export function findThumb(find: ArchaeologyFind, width: 120 | 250 | 500 = 120): string | null {
   const url = find.imageUrl;
   if (!url) return null;
   if (url.includes('/960px-')) return url.replace('/960px-', `/${width}px-`);
