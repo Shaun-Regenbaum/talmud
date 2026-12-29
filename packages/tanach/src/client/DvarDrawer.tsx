@@ -1,7 +1,8 @@
 /**
- * The Dvar Torah pill: three ways into one parsha. First an essay by Rabbi
- * Jonathan Sacks, in full (EssayCard). Then two written from a real teaching,
- * one on the plain meaning and one Chassidic, each with a one-minute version.
+ * The Dvar Torah pill: a short list of three ways into one parsha, each opening
+ * in place. First an essay by Rabbi Jonathan Sacks, in full (EssayCard). Then
+ * two written from a real teaching, one on the plain meaning and one Chassidic,
+ * each with a one-minute version.
  */
 
 import type { ContentLang } from '@corpus/core/cache/lang';
@@ -15,6 +16,7 @@ import { DVAR_KINDS, type DvarKind, type DvarResponse } from '../lib/dvar.ts';
 import type { Parsha } from '../lib/parshiyot.ts';
 import { noteIn, proseIn } from '../lib/prose';
 import { sefariaHref } from '../lib/sources.ts';
+import { DvarRow } from './DvarRow.tsx';
 import { EssayCard } from './EssayCard.tsx';
 import { t } from './i18n.ts';
 import { PanelAction } from './PanelAction.tsx';
@@ -23,6 +25,7 @@ import { TermedProse } from './TermedProse.tsx';
 const KIND_LABEL = { plain: 'dvarPlain', chassidic: 'dvarChassidic' } as const;
 
 function DvarCard(props: { parsha: Parsha; kind: DvarKind; lang: ContentLang }): JSX.Element {
+  const [open, setOpen] = createSignal(false);
   const [full, setFull] = createSignal(false);
   const [sourceOpen, setSourceOpen] = createSignal(false);
   const [copied, setCopied] = createSignal(false);
@@ -58,28 +61,40 @@ function DvarCard(props: { parsha: Parsha; kind: DvarKind; lang: ContentLang }):
     copiedTimer = setTimeout(() => setCopied(false), 1500);
   };
 
+  const ready = () => (dvar.loading || dvar.error ? null : dvar());
+  const from = () => {
+    const d = ready();
+    const kind = t(KIND_LABEL[props.kind], props.lang);
+    return d ? `${kind} · ${teacher(d)}` : kind;
+  };
+
   return (
-    <article class="dvar-card" data-kind={props.kind}>
-      <p class="dvar-kicker">
-        {t(KIND_LABEL[props.kind], props.lang)}
-        <Show when={!dvar.error && dvar()}>{(d) => <> · {teacher(d())}</>}</Show>
-      </p>
-      <Show when={dvar.loading}>
-        <StatusMessage>{t('dvarLoading', props.lang)}</StatusMessage>
-      </Show>
-      <Show when={!dvar.loading && (dvar.error || dvar() === null)}>
-        <StatusMessage
-          tone="error"
-          onRetry={() => void refetch()}
-          retryLabel={t('retry', props.lang)}
+    <DvarRow
+      kind={props.kind}
+      from={from()}
+      title={ready() ? say(ready()!.titleEn, ready()!.titleHe) : undefined}
+      open={open()}
+      onToggle={() => setOpen((was) => !was)}
+      status={
+        <Show
+          when={dvar.loading}
+          fallback={
+            <StatusMessage
+              tone="error"
+              onRetry={() => void refetch()}
+              retryLabel={t('retry', props.lang)}
+            >
+              {t(aiStatus() ? 'aiPausedShort' : 'dvarUnavailable', props.lang)}
+            </StatusMessage>
+          }
         >
-          {t(aiStatus() ? 'aiPausedShort' : 'dvarUnavailable', props.lang)}
-        </StatusMessage>
-      </Show>
-      <Show when={!dvar.loading && !dvar.error && dvar()}>
+          <StatusMessage>{t('dvarLoading', props.lang)}</StatusMessage>
+        </Show>
+      }
+    >
+      <Show when={ready()}>
         {(d) => (
           <>
-            <h4>{say(d().titleEn, d().titleHe)}</h4>
             <div class="dvar-question">
               <TermedProse en={d().questionEn} he={d().questionHe} lang={props.lang} />
             </div>
@@ -90,7 +105,7 @@ function DvarCard(props: { parsha: Parsha; kind: DvarKind; lang: ContentLang }):
               <TermedProse en={d().fullEn} he={d().fullHe} lang={props.lang} />
             </Show>
             <div class="dvar-actions">
-              <PanelAction expanded={full()} onClick={() => setFull((open) => !open)}>
+              <PanelAction expanded={full()} onClick={() => setFull((was) => !was)}>
                 {t(full() ? 'dvarShort' : 'dvarFull', props.lang)}
               </PanelAction>
               <PanelAction onClick={() => void copy(d())}>
@@ -101,7 +116,7 @@ function DvarCard(props: { parsha: Parsha; kind: DvarKind; lang: ContentLang }):
               type="button"
               class="dvar-source-toggle"
               aria-expanded={sourceOpen() ? 'true' : 'false'}
-              onClick={() => setSourceOpen((open) => !open)}
+              onClick={() => setSourceOpen((was) => !was)}
             >
               {t('dvarSource', props.lang)}: <bdi>{sourceName(d(), props.parsha, props.lang)}</bdi>
             </button>
@@ -118,7 +133,7 @@ function DvarCard(props: { parsha: Parsha; kind: DvarKind; lang: ContentLang }):
           </>
         )}
       </Show>
-    </article>
+    </DvarRow>
   );
 }
 
@@ -134,10 +149,17 @@ function sourceName(d: DvarResponse, parsha: Parsha, lang: ContentLang): string 
 export function DvarDrawer(props: { parsha: Parsha; lang: ContentLang }): JSX.Element {
   return (
     <section class="dvar-drawer" dir={props.lang === 'he' ? 'rtl' : 'ltr'}>
-      <EssayCard parsha={props.parsha} lang={props.lang} />
-      <For each={DVAR_KINDS}>
-        {(kind) => <DvarCard parsha={props.parsha} kind={kind} lang={props.lang} />}
-      </For>
+      {/* A new parsha is a new list, with everything closed again. */}
+      <Show when={props.parsha.section} keyed>
+        {(_section) => (
+          <>
+            <EssayCard parsha={props.parsha} lang={props.lang} />
+            <For each={DVAR_KINDS}>
+              {(kind) => <DvarCard parsha={props.parsha} kind={kind} lang={props.lang} />}
+            </For>
+          </>
+        )}
+      </Show>
     </section>
   );
 }
