@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title:
+      'Photos of finds on Tanach are checked, and an icon stands in where a photo does not help',
+    body: 'On tanach.dev, every photo in Places & Finds has now been looked at to see whether it really shows the find. Eight did not: a map of Israel stood for a fort, a modern town for a potsherd. Those, and finds with no photo, now show a small icon for the kind of thing it is: a quill for an inscription, a scroll, a city wall for a dig, a lamp for a small object. Nine more photos only make sense at full size, so they appear when you open the find.',
+  },
+  {
+    date: '2026-12-29',
     title: 'The Chapter button on Tanach is now a timeline',
     body: 'On tanach.dev, the Chapter button used to open with two long pieces of writing. It now opens a line you can move along: every chapter of the portion, and the story points in the one you are reading. The point you have reached is marked as you scroll. Tap any point, even in another chapter, and the text goes there and a short note opens under it. The overview, "Did you notice?" and "Who is king right now?" are links under the chapter’s title.',
   },

@@ -50,6 +50,20 @@ For the generated notes, the fix is usually to a producer's prompt, schema, or p
 
 What does not exist yet: a way to write a human correction directly into the cache. The store already refuses to overwrite an entry marked as human-authored (`packages/core/src/store/artifact-store.ts`), but nothing writes such entries. Building that path is on the [roadmap](roadmap.md).
 
+## Photos of the finds (tanach)
+
+Each archaeological find in `packages/tanach/src/lib/archaeology.ts` may have a photo. The photos first came from each Wikipedia article's lead image, and some were wrong: a map of Israel for a fort, a modern town for a potsherd, a Greek papyrus for Egyptian love songs.
+
+So a photo is shown only after a model that can see has looked at it. `packages/tanach/scripts/check-find-photos.mjs` sends each photo, with the find's name and description, and asks what the picture actually shows, whether that is the find, and whether it helps. The answers are saved in `packages/tanach/src/lib/findPhotos.ts`:
+
+- `list`: the photo shows the find and still reads as a thumbnail. Shown in the list and in the opened find.
+- `detail`: it helps only at full size (a wide scroll, the site an object came from). Shown in the opened find; the list shows an icon.
+- `none`: it is not the find, or does not help. The reader shows an icon for the kind of thing it is: something written, a scroll, a dig site or a small object.
+
+When a shown photo is of something near the find (the ruins an object came from, a drawing of it), the opened find captions it with what it shows, not with the find's name. Those captions are written by hand in `packages/tanach/src/lib/findCards.ts`, in English and Hebrew, and a test asks for one for every such photo.
+
+After adding a find or changing a photo, run the script (it needs `OPENROUTER_API_KEY`, and costs under a cent a photo). A test fails while any photo is unchecked. To overrule a verdict, change its `use` in `findPhotos.ts` and say why in `why`.
+
 ## Licenses of the sources
 
 - **Sefaria** texts and links: each text carries its own license from Sefaria (public domain, CC-BY, or CC-BY-NC, depending on the edition). The research snapshots are William Davidson Edition, CC-BY-NC.

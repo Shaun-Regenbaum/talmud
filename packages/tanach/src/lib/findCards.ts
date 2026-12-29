@@ -17,6 +17,7 @@
 
 import type { ContentLang } from '@corpus/core/cache/lang';
 import type { ArchaeologyFind } from './archaeology.ts';
+import { FIND_PHOTOS } from './findPhotos.ts';
 
 export interface FindCard {
   titleEn: string;
@@ -491,6 +492,100 @@ export const FIND_CARDS: Readonly<Record<string, FindCard>> = {
   ),
 };
 
+/**
+ * What kind of thing a find is, for the icon shown when it has no helpful
+ * photo: something written on stone or clay, a scroll or papyrus, a place that
+ * was dug, or a small object.
+ */
+export type FindForm = 'text' | 'scroll' | 'site' | 'object';
+
+const FIND_FORMS: Readonly<Record<string, FindForm>> = {
+  // site
+  'beni-hasan-tomb': 'site',
+  'etemenanki-ziggurat': 'site',
+  'pi-ramesses-delta': 'site',
+  'tel-hazor': 'site',
+  'timna-copper-mines': 'site',
+  'mount-ebal-altar': 'site',
+  'ashkelon-philistine': 'site',
+  'tel-shiloh': 'site',
+  'khirbet-qeiyafa': 'site',
+  'tell-es-safi-gath': 'site',
+  'tel-megiddo': 'site',
+  'tel-dan-high-place': 'site',
+  'arad-sanctuary': 'site',
+  'tel-beersheba-altar': 'site',
+  'siloam-inscription': 'site',
+  'tel-lachish-ramp': 'site',
+  'ramat-rahel': 'site',
+  'ishtar-gate-babylon': 'site',
+  'susa-palace': 'site',
+  // scroll
+  'great-isaiah-scroll': 'scroll',
+  '4qpaleoexod-m': 'scroll',
+  '4qdeut-q': 'scroll',
+  '4qsam-a-nahash': 'scroll',
+  'pesher-habakkuk': 'scroll',
+  'nahal-hever-minor-prophets': 'scroll',
+  '11qps-a-psalms': 'scroll',
+  'en-gedi-scroll': 'scroll',
+  'ketef-hinnom': 'scroll',
+  'elephantine-papyri': 'scroll',
+  'papyrus-brooklyn': 'scroll',
+  'egyptian-love-poetry': 'scroll',
+  'instruction-of-amenemope': 'scroll',
+  // object
+  'samaria-ivories': 'object',
+  'hezekiah-bulla': 'object',
+  'lmlk-seals': 'object',
+  'city-of-david-bullae': 'object',
+  'yehud-coinage': 'object',
+  // text
+  'ebla-tablets': 'text',
+  'lament-for-ur': 'text',
+  'mari-letters': 'text',
+  'code-of-hammurabi': 'text',
+  'gilgamesh-flood': 'text',
+  'hittite-laws': 'text',
+  'nuzi-tablets': 'text',
+  'amarna-letters': 'text',
+  'ugaritic-poetry': 'text',
+  'merneptah-stele': 'text',
+  'enuma-elish': 'text',
+  'ludlul-bel-nemeqi': 'text',
+  'izbet-sartah': 'text',
+  'gezer-calendar': 'text',
+  'shoshenq-karnak': 'text',
+  'kurkh-monolith': 'text',
+  'mesha-stele': 'text',
+  'tel-dan-stele': 'text',
+  'black-obelisk-jehu': 'text',
+  'deir-alla-balaam': 'text',
+  'kuntillet-ajrud': 'text',
+  'samaria-ostraca': 'text',
+  'sargon-samaria': 'text',
+  'khirbet-el-qom': 'text',
+  'royal-steward-inscription': 'text',
+  'sennacherib-prism': 'text',
+  'esarhaddon-treaty': 'text',
+  'ekron-inscription': 'text',
+  'mesad-hashavyahu': 'text',
+  'nebuchadnezzar-chronicle': 'text',
+  'nebo-sarsekim-tablet': 'text',
+  'babylonian-chronicles': 'text',
+  'lachish-letters': 'text',
+  'al-yahudu-tablets': 'text',
+  'nabonidus-cylinder': 'text',
+  'cyrus-cylinder': 'text',
+  'behistun-inscription': 'text',
+  'persepolis-fortification': 'text',
+  'famine-stela': 'text',
+};
+
+export function findForm(find: ArchaeologyFind): FindForm {
+  return FIND_FORMS[find.id] ?? (find.kind === 'manuscript' ? 'scroll' : 'text');
+}
+
 /** The short title and line for a find, in the reader's language. Falls back
  *  to the catalog's formal name if a find was added without a card. */
 export function findCard(
@@ -522,4 +617,115 @@ export function findThumb(find: ArchaeologyFind, width: 120 | 250 | 500 = 120): 
   return original
     ? `${original[1]}/thumb/${original[2]}/${original[3]}/${width}px-${original[3]}`
     : url;
+}
+
+/** The verdict on a find's photo, if the photo it was given for is still the
+ *  find's photo. A changed photo has not been looked at. */
+function photoVerdict(find: ArchaeologyFind) {
+  const verdict = FIND_PHOTOS[find.id];
+  return verdict && verdict.photo === find.imageUrl ? verdict : null;
+}
+
+/**
+ * The small photo for a find in a list, or null when the list should show the
+ * find's icon. A photo is shown only if a model that looked at it found that it
+ * shows the find and still reads at this size (scripts/check-find-photos.mjs).
+ * A photo nobody has checked is not shown.
+ */
+export function findListPhoto(find: ArchaeologyFind): string | null {
+  return photoVerdict(find)?.use === 'list' ? findThumb(find, 120) : null;
+}
+
+/**
+ * What a photo shows, when it is not the find itself: the ruins an object came
+ * from, a drawing of it, a carving of the same event. Under the opened photo
+ * the reader sees this line, not the find's name, so a picture of a cliff is
+ * never labelled as a scroll. Written by hand from each photo's Wikimedia page.
+ * A test requires one for every shown photo the check marked "related".
+ */
+const PHOTO_CAPTIONS: Readonly<Record<string, { en: string; he: string }>> = {
+  'beni-hasan-tomb': {
+    en: 'Tombs cut into the cliff at Beni Hasan in Egypt. The painting is inside one of the tombs here.',
+    he: 'קברים חצובים בצוק בבני חסן שבמצרים. הציור נמצא בתוך אחד הקברים שבמקום.',
+  },
+  'etemenanki-ziggurat': {
+    en: 'A reconstruction drawing of the temple tower of Babylon.',
+    he: 'שחזור מצויר של מגדל המקדש של בבל.',
+  },
+  'mari-letters': {
+    en: 'The ruins of Mari on the Euphrates, where the letters were found.',
+    he: 'חורבות מארי שעל הפרת, המקום שבו נמצאו המכתבים.',
+  },
+  'hittite-laws': {
+    en: 'A Hittite clay tablet in cuneiform, like the ones the laws were written on.',
+    he: 'לוח חרס חתי בכתב יתדות, כמו הלוחות שעליהם נכתבו החוקים.',
+  },
+  'timna-copper-mines': {
+    en: 'Sandstone cliffs in the Timna Valley, where the copper was mined.',
+    he: 'צוקי אבן חול בבקעת תמנע, המקום שבו נכרתה הנחושת.',
+  },
+  'enuma-elish': {
+    en: 'A drawing of an Assyrian wall carving in which a god fights a monster. The story itself is written on clay tablets.',
+    he: 'ציור של תבליט אשורי ובו אל נלחם במפלצת. הסיפור עצמו כתוב על לוחות חרס.',
+  },
+  'instruction-of-amenemope': {
+    en: 'A limestone flake with the opening lines of the Sayings of Amenemope. Metropolitan Museum of Art.',
+    he: 'שבר אבן גיר ועליו שורות הפתיחה של משלי אמנ־אם־אופה. מוזיאון המטרופוליטן לאמנות.',
+  },
+  'samaria-ivories': {
+    en: 'The ruins of Samaria, capital of the kingdom of Israel, where the ivories were found.',
+    he: 'חורבות שומרון, בירת ממלכת ישראל, המקום שבו נמצאו השנהבים.',
+  },
+  'deir-alla-balaam': {
+    en: 'A drawing of the plaster pieces fitted back together, with the writing in black and red ink.',
+    he: 'ציור של שברי הטיח לאחר שחוברו מחדש, והכתב בדיו שחורה ואדומה.',
+  },
+  'samaria-ostraca': {
+    en: 'A drawing of five of the sherds, with a chart of their letters.',
+    he: 'ציור של חמישה מן החרסים, ולצדו טבלה של צורות האותיות.',
+  },
+  'sargon-samaria': {
+    en: 'Sargon II, king of Assyria, on a stone wall carving. Iraq Museum, Baghdad.',
+    he: 'סרגון השני מלך אשור בתבליט אבן. מוזיאון עיראק, בגדאד.',
+  },
+  'khirbet-el-qom': {
+    en: 'A burial inscription from Khirbet el-Qom.',
+    he: 'כתובת קבורה מחורבת אל־כום.',
+  },
+  'tel-beersheba-altar': {
+    en: 'The town uncovered at Tel Beersheba, where the altar stones were found built into a wall.',
+    he: 'העיר שנחשפה בתל באר שבע, המקום שבו נמצאו אבני המזבח בנויות בתוך קיר.',
+  },
+  'hezekiah-bulla': {
+    en: "Two clay seal impressions bearing King Hezekiah's name.",
+    he: 'שתי טביעות חותם בחמר הנושאות את שמו של חזקיהו המלך.',
+  },
+  'tel-lachish-ramp': {
+    en: "A wall carving from Sennacherib's palace at Nineveh: a siege engine climbs a ramp to the wall of Lachish. British Museum.",
+    he: 'תבליט מארמון סנחריב בנינוה: מכונת מצור עולה בסוללה אל חומת לכיש. המוזיאון הבריטי.',
+  },
+  '4qdeut-q': {
+    en: 'The caves at Qumran by the Dead Sea, where the scroll was found.',
+    he: 'המערות בקומראן שליד ים המלח, המקום שבו נמצאה המגילה.',
+  },
+};
+
+/**
+ * The line under an opened find's photo, in the reader's language, or null
+ * when the photo is the find itself and its own name is the right caption.
+ */
+export function findPhotoCaption(find: ArchaeologyFind, lang: string): string | null {
+  const caption = PHOTO_CAPTIONS[find.id];
+  if (!caption || photoVerdict(find)?.match !== 'related') return null;
+  return lang === 'he' ? caption.he : caption.en;
+}
+
+/** Every find that has a hand-written photo caption. For the tests. */
+export const PHOTO_CAPTION_IDS: readonly string[] = Object.keys(PHOTO_CAPTIONS);
+
+/** The photo for an opened find, or null. Shown when it helps at full size,
+ *  even if it is too fine to read as a thumbnail. */
+export function findDetailPhoto(find: ArchaeologyFind): string | null {
+  const use = photoVerdict(find)?.use;
+  return use === 'list' || use === 'detail' ? findThumb(find, 500) : null;
 }

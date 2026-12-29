@@ -8,13 +8,21 @@ import {
   GeoMap,
   type GeoPoint,
 } from '@corpus/ui/GeoMap';
+import { ReaderIcon, type ReaderIconKind } from '@corpus/ui/ReaderIcon';
 import { ChoiceCard, StatusMessage } from '@corpus/ui/Study';
 import { StudyOverview } from '@corpus/ui/StudyOverview';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { ARCHAEOLOGY_CATALOG, type ArchaeologyFind } from '../lib/archaeology.ts';
 import { bookTitle } from '../lib/books.ts';
-import { findCard, findThumb } from '../lib/findCards.ts';
+import {
+  type FindForm,
+  findCard,
+  findDetailPhoto,
+  findForm,
+  findListPhoto,
+  findPhotoCaption,
+} from '../lib/findCards.ts';
 import type { LocatedPlace } from '../lib/geography.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import {
@@ -53,6 +61,19 @@ export interface PlacesAndFindsDrawerProps {
   selectedId: string | undefined;
   onSelect: (id: string | undefined, verses: number[], kind: 'place' | 'find') => void;
 }
+
+/**
+ * The icon for a find with no helpful photo, by what kind of thing it is. These
+ * are the reader's own glyphs: a quill for something written, a Torah scroll
+ * for a scroll or papyrus, a city wall for a place that was dug, an oil lamp
+ * for a small object.
+ */
+const FORM_ICON: Record<FindForm, ReaderIconKind> = {
+  text: 'rishonim',
+  scroll: 'pesuk',
+  site: 'yerushalmi',
+  object: 'aggadata',
+};
 
 /** A find's name on the map: its short card title, cut at a word if needed. */
 function shortFindLabel(name: string): string {
@@ -358,24 +379,26 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                 </div>
                 {/* 500 pixels wide is plenty for this drawer and a fifth of the
                     weight of the full rendering. */}
-                <Show
-                  when={
-                    f().imageUrl && brokenPhotoUrl() !== f().imageUrl ? findThumb(f(), 500) : null
-                  }
-                >
+                <Show when={brokenPhotoUrl() !== f().imageUrl ? findDetailPhoto(f()) : null}>
                   {(src) => (
                     <figure class="arch-drawer-media">
                       <img
                         class="arch-photo"
                         src={src()}
-                        alt={proseIn(props.lang, f().nameEn, f().nameHe)}
+                        alt={
+                          findPhotoCaption(f(), props.lang) ??
+                          proseIn(props.lang, f().nameEn, f().nameHe)
+                        }
                         loading="lazy"
                         referrerpolicy="no-referrer"
                         onError={() => setBrokenPhotoUrl(f().imageUrl ?? null)}
                       />
-                      {/* The formal name a museum uses, for anyone who wants to look it up. */}
+                      {/* A photo of the find carries the formal name a museum uses,
+                          for anyone who wants to look it up. A photo of something
+                          near it (the ruins, a drawing) says what it shows. */}
                       <figcaption class="paf-photo-cap">
-                        {proseIn(props.lang, f().nameEn, f().nameHe)}
+                        {findPhotoCaption(f(), props.lang) ??
+                          proseIn(props.lang, f().nameEn, f().nameHe)}
                       </figcaption>
                     </figure>
                   )}
@@ -534,7 +557,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                 const isActive = () => props.selectedId === `find:${item.find.id}`;
                 const shown = () => findCard(item.find, props.lang);
                 const thumb = () =>
-                  brokenThumbs().has(item.find.id) ? null : findThumb(item.find, 120);
+                  brokenThumbs().has(item.find.id) ? null : findListPhoto(item.find);
                 return (
                   <button
                     type="button"
@@ -546,7 +569,7 @@ export function PlacesAndFindsDrawer(props: PlacesAndFindsDrawerProps): JSX.Elem
                       when={thumb()}
                       fallback={
                         <span class="paf-find-thumb paf-find-thumb-none" aria-hidden="true">
-                          &#9670;
+                          <ReaderIcon kind={FORM_ICON[findForm(item.find)]} size={20} />
                         </span>
                       }
                     >

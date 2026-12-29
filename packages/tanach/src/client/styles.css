@@ -2607,12 +2607,13 @@ html:has(.chapter-timeline) {
   filter: sepia(0.18) saturate(0.9) contrast(1.03);
 }
 
+/* No helpful photo: an icon for the kind of thing it is, on the same tile. */
 .paf-find-thumb-none {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--ink-ochre);
-  font-size: 13px;
+  background: #f4eee1;
   filter: none;
 }
 
