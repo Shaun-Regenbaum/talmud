@@ -580,24 +580,18 @@ body {
 .parsha-flow-actions {
   flex-wrap: wrap;
   display: flex;
-  gap: 7px;
+  gap: 0 18px;
   padding: 3px 8px 7px;
 }
 .parsha-flow-deep .parsha-flow-actions {
   padding: 0 0 5px;
 }
-.parsha-landmarks {
-  display: grid;
-  gap: 6px;
-}
 /* The Dvar Torah pill's three cards, and the haftarah in the Parsha drawer. */
-.dvar-card,
-.haftarah-card {
+.dvar-card {
   padding: 16px 0 18px;
   border-top: 1px solid var(--line);
 }
-.dvar-card:first-child,
-.haftarah-card:first-of-type {
+.dvar-card:first-child {
   padding-top: 4px;
   border-top: 0;
 }
@@ -625,15 +619,11 @@ body {
 .dvar-question .ui-prose[dir="rtl"] {
   font-style: normal;
 }
-.dvar-actions,
-.haftarah-refs {
+.dvar-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0;
-}
-.haftarah-refs {
-  margin-top: 0;
+  gap: 0 18px;
+  margin: 8px 0 4px;
 }
 /* The drawer opens on the map, so it needs no line above it. */
 .parsha-map-first {
@@ -642,36 +632,106 @@ body {
   border-top: 0;
   border-bottom: 1px solid var(--line);
 }
-/* Opens and closes a haftarah's note. The mark turns with it. */
-.haftarah-why {
+/* The side panel is for reading. An action in it is a small text link, and a
+   list in it is plain rows: no boxes, no filled buttons. */
+.panel-action {
   all: unset;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 0;
-  font: 500 13px / 1.4 var(--font-ui);
+  gap: 6px;
+  padding: 3px 0;
+  font: 500 12.5px / 1.4 var(--font-ui);
   color: var(--accent);
   cursor: pointer;
 }
-.haftarah-why::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(-45deg);
-  transition: transform 0.15s ease;
+.panel-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-[dir="rtl"] .haftarah-why::before {
-  transform: rotate(135deg);
-}
-.haftarah-why[aria-expanded="true"]::before {
-  transform: rotate(45deg);
-}
-.haftarah-why:focus-visible {
+.panel-action:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 3px;
+}
+.panel-action[aria-expanded]::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.panel-action[aria-expanded="true"]::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+.panel-list {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel-list .ui-choice-card {
+  gap: 10px;
+  min-height: 0;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.panel-list .ui-choice-card.active,
+.panel-list .ui-choice-card:hover {
+  color: var(--accent);
+}
+.panel-list .ui-choice-copy {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+.panel-list .ui-choice-copy > strong {
+  font: 500 13.5px / 1.4 var(--font-ui);
+}
+.panel-list .ui-choice-copy > span {
+  flex: none;
+  font-size: 11.5px;
+}
+/* One line for each custom: whose it is, where to read it, and why. */
+.haftarah-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+.haftarah-custom {
+  min-width: 68px;
+  font: 400 12.5px / 1.4 var(--font-ui);
+  color: var(--muted);
+}
+.haftarah-refs {
+  display: inline-flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.haftarah-refs .panel-action:not(:last-child)::after {
+  content: "·";
+  color: var(--muted);
+}
+.haftarah-row + * {
+  margin-top: 6px;
+}
+/* A finger needs more room than a pointer. The words stay the same size. */
+@media (pointer: coarse) {
+  .panel-action,
+  .haftarah-custom {
+    padding-block: 9px;
+  }
+  .panel-list .ui-choice-card {
+    padding-block: 10px;
+  }
 }
 .essay .poetry {
   display: block;

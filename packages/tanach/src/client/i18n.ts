@@ -48,6 +48,7 @@ const messages = {
     en: 'From Covenant & Conversation by Rabbi Jonathan Sacks, shown as printed under',
     he: 'מתוך Covenant & Conversation מאת הרב יונתן זקס, כלשונו, ברישיון',
   },
+  haftarahWhyShort: { en: 'Why?', he: 'למה?' },
   haftarahWhy: { en: 'Why this haftarah?', he: 'למה ההפטרה הזאת?' },
   haftarahLoading: { en: 'Finding the link to the parsha…', he: 'מחפש את הקשר לפרשה…' },
   chapterPill: { en: 'Chapter', he: 'פרק' },

@@ -6,7 +6,6 @@
 
 import type { ContentLang } from '@corpus/core/cache/lang';
 import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
-import { Button } from '@corpus/ui/Button';
 import { createResource } from '@corpus/ui/resource';
 import { StatusMessage } from '@corpus/ui/Study';
 import type { JSX } from '@solidjs/web';
@@ -18,6 +17,7 @@ import { noteIn, proseIn } from '../lib/prose';
 import { sefariaHref } from '../lib/sources.ts';
 import { EssayCard } from './EssayCard.tsx';
 import { t } from './i18n.ts';
+import { PanelAction } from './PanelAction.tsx';
 import { TermedProse } from './TermedProse.tsx';
 
 const KIND_LABEL = { plain: 'dvarPlain', chassidic: 'dvarChassidic' } as const;
@@ -90,12 +90,12 @@ function DvarCard(props: { parsha: Parsha; kind: DvarKind; lang: ContentLang }):
               <TermedProse en={d().fullEn} he={d().fullHe} lang={props.lang} />
             </Show>
             <div class="dvar-actions">
-              <Button onClick={() => setFull((open) => !open)}>
+              <PanelAction expanded={full()} onClick={() => setFull((open) => !open)}>
                 {t(full() ? 'dvarShort' : 'dvarFull', props.lang)}
-              </Button>
-              <Button onClick={() => void copy(d())}>
+              </PanelAction>
+              <PanelAction onClick={() => void copy(d())}>
                 {t(copied() ? 'parshaCopied' : 'dvarCopy', props.lang)}
-              </Button>
+              </PanelAction>
             </div>
             <button
               type="button"

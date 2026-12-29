@@ -25,6 +25,7 @@ export const FR: Record<MessageKey, string> = {
   essayLess: 'Réduire',
   essayCredit:
     'Extrait de Covenant & Conversation du rabbin Jonathan Sacks, texte original, sous licence',
+  haftarahWhyShort: 'Pourquoi ?',
   haftarahWhy: 'Pourquoi cette haftara ?',
   haftarahLoading: 'Recherche du lien avec la paracha…',
   chapterPill: 'Chapitre',

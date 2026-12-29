@@ -24,6 +24,7 @@ export const IT: Record<MessageKey, string> = {
   essayMore: 'Leggi tutto il saggio',
   essayLess: 'Mostra meno',
   essayCredit: 'Da Covenant & Conversation di Rabbino Jonathan Sacks, testo originale, con licenza',
+  haftarahWhyShort: 'Perché?',
   haftarahWhy: 'Perché questa haftarà?',
   haftarahLoading: 'Ricerca del legame con la parashà…',
   chapterPill: 'Capitolo',

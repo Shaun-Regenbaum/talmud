@@ -1,6 +1,5 @@
 import type { ContentLang } from '@corpus/core/cache/lang';
 import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
-import { Button } from '@corpus/ui/Button';
 import { createResource } from '@corpus/ui/resource';
 import { revealInPanel } from '@corpus/ui/reveal';
 import { ChoiceCard, SectionHeading, SourceCard, StatusMessage } from '@corpus/ui/Study';
@@ -21,6 +20,7 @@ import {
 import { noteIn, proseIn } from '../lib/prose';
 import { HaftarahSection } from './HaftarahSection.tsx';
 import { t } from './i18n.ts';
+import { PanelAction } from './PanelAction.tsx';
 import { PARSHA_KIND_LABEL, ParshaMap } from './ParshaMap.tsx';
 import { TermedProse } from './TermedProse.tsx';
 
@@ -184,7 +184,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
         <Show
           when={drawColumn()}
           fallback={
-            <ol class="parsha-flow">
+            <ol class="parsha-flow panel-list">
               <For each={props.study.flow}>
                 {(section, index) => (
                   <li>
@@ -256,21 +256,16 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
                 )}
               </Show>
               <div class="parsha-flow-actions">
-                <Button
-                  type="button"
+                <PanelAction
                   onClick={() =>
                     props.onOpenText(props.study.book, section().startChapter, section().startVerse)
                   }
                 >
                   {t('parshaOpenInText', props.lang)}
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  onClick={() => buildThread(selected() ?? 0)}
-                >
+                </PanelAction>
+                <PanelAction onClick={() => buildThread(selected() ?? 0)}>
                   {t('parshaBuildDvar', props.lang)}
-                </Button>
+                </PanelAction>
               </div>
             </div>
           )}
@@ -302,7 +297,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
           title={t('parshaLandmarks', props.lang)}
           detail={t('parshaLandmarksDetail', props.lang)}
         />
-        <div class="parsha-landmarks">
+        <div class="parsha-landmarks panel-list">
           <For each={props.study.landmarks}>
             {(landmark) => (
               <ChoiceCard
@@ -387,9 +382,9 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
                     lang={props.lang}
                     class="parsha-dvar-copy"
                   />
-                  <Button type="button" onClick={copyDvar}>
+                  <PanelAction onClick={copyDvar}>
                     {copied() ? t('parshaCopied', props.lang) : t('parshaCopyDvar', props.lang)}
-                  </Button>
+                  </PanelAction>
                 </div>
               </>
             )}

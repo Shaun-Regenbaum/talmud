@@ -3,7 +3,6 @@
 
 import type { ContentLang } from '@corpus/core/cache/lang';
 import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
-import { Button } from '@corpus/ui/Button';
 import { createResource } from '@corpus/ui/resource';
 import { SectionHeading, StatusMessage } from '@corpus/ui/Study';
 import type { JSX } from '@solidjs/web';
@@ -11,6 +10,7 @@ import { createSignal, For, Show } from 'solid-js';
 import { localizeRef } from '../lib/books.ts';
 import { type Haftarah, type ParshaRange, parseParshaRef, parshaQuery } from '../lib/parsha.ts';
 import { t } from './i18n.ts';
+import { PanelAction } from './PanelAction.tsx';
 import { TermedProse } from './TermedProse.tsx';
 
 export interface HaftarahSectionProps {
@@ -20,6 +20,11 @@ export interface HaftarahSectionProps {
   lang: ContentLang;
   onOpen: (range: ParshaRange) => void;
 }
+
+/** "Isaiah 29:22-23" to "29:22–23", for a second passage from the same book. */
+const versesOnly = (ref: string): string => ref.replace(/^.* (?=\d)/, '').replace(/-/g, '–');
+const sameBook = (a: string, b: string): boolean =>
+  parseParshaRef(a)?.book === parseParshaRef(b)?.book;
 
 function HaftarahCard(
   props: Omit<HaftarahSectionProps, 'haftarot'> & { haftarah: Haftarah; which: number },
@@ -45,30 +50,33 @@ function HaftarahCard(
   };
   return (
     <article class="haftarah-card">
-      <Show when={props.haftarah.custom}>
-        {(custom) => (
-          <p class="dvar-kicker">
-            {t(custom() === 'ashkenazi' ? 'haftarahAshkenazi' : 'haftarahSephardi', props.lang)}
-          </p>
-        )}
-      </Show>
-      <div class="haftarah-refs">
-        <For each={props.haftarah.refs}>
-          {(ref) => (
-            <Button variant="primary" onClick={() => read(ref)}>
-              {localizeRef(ref, props.lang)}
-            </Button>
+      <div class="haftarah-row">
+        <Show when={props.haftarah.custom}>
+          {(custom) => (
+            <span class="haftarah-custom">
+              {t(custom() === 'ashkenazi' ? 'haftarahAshkenazi' : 'haftarahSephardi', props.lang)}
+            </span>
           )}
-        </For>
+        </Show>
+        <span class="haftarah-refs">
+          <For each={props.haftarah.refs}>
+            {(ref, i) => (
+              <PanelAction label={localizeRef(ref, props.lang)} onClick={() => read(ref)}>
+                {i() > 0 && sameBook(ref, props.haftarah.refs[i() - 1])
+                  ? versesOnly(ref)
+                  : localizeRef(ref, props.lang).replace(/-/g, '–')}
+              </PanelAction>
+            )}
+          </For>
+        </span>
+        <PanelAction
+          expanded={open()}
+          label={t('haftarahWhy', props.lang)}
+          onClick={() => setOpen((shown) => !shown)}
+        >
+          {t('haftarahWhyShort', props.lang)}
+        </PanelAction>
       </div>
-      <button
-        type="button"
-        class="haftarah-why"
-        aria-expanded={open() ? 'true' : 'false'}
-        onClick={() => setOpen((shown) => !shown)}
-      >
-        {t('haftarahWhy', props.lang)}
-      </button>
       <Show when={open()}>
         <Show when={note.loading}>
           <StatusMessage>{t('haftarahLoading', props.lang)}</StatusMessage>
