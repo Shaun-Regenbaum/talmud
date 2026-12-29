@@ -17,7 +17,7 @@ import { InlineHint } from '@corpus/ui/InlineHint';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { type ParshaTerm, tokenizeTermMentions } from '../lib/parsha.ts';
-import { proseText } from '../lib/prose';
+import { noteText } from '../lib/prose';
 
 export interface TermedProseProps {
   en?: string;
@@ -39,7 +39,7 @@ export function TermedProse(props: TermedProseProps): JSX.Element {
   const paragraphs = (): string[] =>
     text()
       .split(/\n\s*\n/)
-      .map((p) => proseText(p.trim(), shown(), props.terms ?? []))
+      .map((p) => noteText(p.trim(), shown(), props.terms ?? []))
       .filter(Boolean);
 
   return (

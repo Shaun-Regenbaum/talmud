@@ -26,6 +26,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-29',
+    title: 'Tanach notes now give names and key words in Hebrew',
+    body: 'On tanach.dev, notes used to say Moses, Pharaoh or covenant with no Hebrew. Now the first mention in a paragraph reads משה (Moses), and after that a name appears in Hebrew, the way talmud.dev already does it. It covers about 200 people, places and words, in English, French, Spanish, Russian and Italian.',
+  },
+  {
+    date: '2026-12-29',
     title:
       'Tanach "why this verse" notes now explain the right verse, and only say what the sources say',
     body: 'On tanach.dev, the note that explains why the Gemara or a Midrash brings a verse was often written about the wrong verse: it was handed the first verse of the chapter instead of the one you opened. Many notes then said things like "the supplied sources do not cite this verse". That is fixed. The notes are rewritten to say what each source does with the verse, by name, and nothing about what is missing. Where the sources say nothing about a verse, no explanation box is shown.',

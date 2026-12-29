@@ -18,7 +18,7 @@ import {
   parshaQuery,
   sanitizeParshaTerms,
 } from '../lib/parsha.ts';
-import { proseIn } from '../lib/prose';
+import { noteIn, proseIn } from '../lib/prose';
 import { HaftarahSection } from './HaftarahSection.tsx';
 import { t } from './i18n.ts';
 import { PARSHA_KIND_LABEL, ParshaMap } from './ParshaMap.tsx';
@@ -48,6 +48,7 @@ function sourceUrl(ref: string): string {
 export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
   const textFor = (language: ContentLang, en: string, he: string) =>
     proseIn(language, en, he, props.study.terms ?? []);
+  const noteFor = (en: string, he: string) => noteIn(props.lang, en, he, props.study.terms ?? []);
   const langSuffix = () =>
     props.lang !== 'en' && props.lang !== 'he' ? `&lang=${props.lang}` : '';
   const [selected, setSelected] = createSignal<number | null>(null);
@@ -138,7 +139,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
   const copyDvar = async () => {
     const value = thread();
     if (!value) return;
-    const text = textFor(props.lang, value.dvarEn, value.dvarHe);
+    const text = noteFor(value.dvarEn, value.dvarHe);
     await navigator.clipboard.writeText(text);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
@@ -250,9 +251,7 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
               <h5 class="parsha-flow-title">
                 {textFor(props.lang, section().titleEn, section().titleHe)}
               </h5>
-              <p class="parsha-flow-summary">
-                {textFor(props.lang, section().summaryEn, section().summaryHe)}
-              </p>
+              <p class="parsha-flow-summary">{noteFor(section().summaryEn, section().summaryHe)}</p>
               <Show when={deep.loading}>
                 <StatusMessage>{t('parshaReadingClosely', props.lang)}</StatusMessage>
               </Show>

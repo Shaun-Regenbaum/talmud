@@ -14,7 +14,7 @@ import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { localizeRef } from '../lib/books.ts';
 import { DVAR_KINDS, type DvarKind, type DvarResponse } from '../lib/dvar.ts';
 import type { Parsha } from '../lib/parshiyot.ts';
-import { proseIn } from '../lib/prose';
+import { noteIn, proseIn } from '../lib/prose';
 import { sefariaHref } from '../lib/sources.ts';
 import { t } from './i18n.ts';
 import { TermedProse } from './TermedProse.tsx';
@@ -44,7 +44,9 @@ function DvarCard(props: { parsha: Parsha; kind: DvarKind; lang: ContentLang }):
   const say = (en: string, he: string) => proseIn(props.lang, en, he);
   const teacher = (d: DvarResponse) => (props.lang === 'he' ? d.teacherHe : d.teacherEn);
   const copy = async (d: DvarResponse) => {
-    const body = full() ? say(d.fullEn, d.fullHe) : say(d.shortEn, d.shortHe);
+    const body = full()
+      ? noteIn(props.lang, d.fullEn, d.fullHe)
+      : noteIn(props.lang, d.shortEn, d.shortHe);
     const from = t('dvarBasedOn', props.lang).replace(
       '{teaching}',
       sourceName(d, props.parsha, props.lang),
