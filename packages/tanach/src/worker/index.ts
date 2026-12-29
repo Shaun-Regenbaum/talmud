@@ -74,6 +74,7 @@ import {
   fetchChapterTranslation,
   fetchPassages,
   fetchVerseCommentaries,
+  primaryPassages,
   sefaria,
 } from './sefaria-sources.ts';
 import { computeSourcesIndex } from './sources-index.ts';
@@ -1198,7 +1199,7 @@ app.get('/api/gemara/:book/:chapter/:verse', async (c) => {
 
   const key = `gemara:v1:${book}:${chapter}:${verse}`;
   const cached = await c.env.CACHE.get(key);
-  if (cached) return c.json(JSON.parse(cached));
+  if (cached) return c.json(withPrimarySources(JSON.parse(cached)));
 
   let res: Awaited<ReturnType<typeof fetchPassages>>;
   try {
@@ -1217,6 +1218,22 @@ app.get('/api/gemara/:book/:chapter/:verse', async (c) => {
   return c.json(payload);
 });
 
+/** A saved source list as the reader should get it: sources only, with the
+ *  count lowered by whatever was taken out (see isPrimarySource). */
+function withPrimarySources<T extends { count?: number; passages?: { ref: string }[] }>(
+  payload: T,
+): T {
+  if (!Array.isArray(payload.passages)) return payload;
+  const passages = primaryPassages(payload.passages);
+  const removed = payload.passages.length - passages.length;
+  if (removed === 0) return payload;
+  return {
+    ...payload,
+    passages,
+    count: typeof payload.count === 'number' ? Math.max(0, payload.count - removed) : payload.count,
+  };
+}
+
 // Midrash on a verse (Sefaria's link graph, category "Midrash"). Capped list of
 // sources; the synthesis (next endpoint) distills the volume. Cached per verse.
 app.get('/api/midrash/:book/:chapter/:verse', async (c) => {
@@ -1229,7 +1246,7 @@ app.get('/api/midrash/:book/:chapter/:verse', async (c) => {
 
   const key = `midrash:v1:${book}:${chapter}:${verse}`;
   const cached = await c.env.CACHE.get(key);
-  if (cached) return c.json(JSON.parse(cached));
+  if (cached) return c.json(withPrimarySources(JSON.parse(cached)));
 
   let res: Awaited<ReturnType<typeof fetchPassages>>;
   try {

@@ -32,6 +32,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
     title:
+      'Places & Finds: the Name written as on the rest of the site, and scrolls shown for what they are',
+    body: 'On tanach.dev, quotes from ancient inscriptions now write "the LORD" in English, as the rest of the site does. The Dead Sea Scroll entries now say how old each scroll is, how it is written and how closely it matches the text we read. And the "In the Talmud" tab no longer lists a modern academic introduction as if it were a page of Gemara.',
+  },
+  {
+    date: '2026-12-29',
+    title:
       'Tanach "why this verse" notes now explain the right verse, and only say what the sources say',
     body: 'On tanach.dev, the note that explains why the Gemara or a Midrash brings a verse was often written about the wrong verse: it was handed the first verse of the chapter instead of the one you opened. Many notes then said things like "the supplied sources do not cite this verse". That is fixed. The notes are rewritten to say what each source does with the verse, by name, and nothing about what is missing. Where the sources say nothing about a verse, no explanation box is shown.',
   },
