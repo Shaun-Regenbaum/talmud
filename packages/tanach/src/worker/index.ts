@@ -50,6 +50,7 @@ import {
 } from '../lib/parsha.ts';
 import { parshaBySection } from '../lib/parshiyot.ts';
 import { chapterHref, legacyPath } from '../lib/routes.ts';
+import { parshaEssay } from './essay.ts';
 import { lookupPlace } from './gazetteer.ts';
 import { aliasRedirect } from './host-redirect.ts';
 import { chapterRuns, chapterRunTree } from './inspect.ts';
@@ -326,7 +327,8 @@ app.get('/api/chapter/:book/:chapter', async (c) => {
   const chapterNum = Number(chapter);
   const lang = parseLang(c.req.query('lang'));
   const ref = `${book} ${chapterNum}`;
-  const cacheKey = `chapter:v1:${book}:${chapterNum}`;
+  // v2: v1 kept part of some footnotes as if they were the verse.
+  const cacheKey = `chapter:v2:${book}:${chapterNum}`;
 
   type BaseChapterPayload = {
     book: string;
@@ -939,6 +941,22 @@ app.get('/api/dvar/:parsha/:kind', async (c) => {
     teacherHe: teacher?.he ?? '',
     ...dvar,
   } satisfies DvarResponse);
+});
+
+// Rabbi Sacks's essay on a parsha, word for word (essay.ts has the licence).
+app.get('/api/essay/:parsha', async (c) => {
+  const parsha = parshaBySection(c.req.param('parsha'));
+  if (!parsha) return c.json({ error: `Unknown parsha: ${c.req.param('parsha')}` }, 404);
+  try {
+    const essay = await parshaEssay(c.env.CACHE, parsha, (p) =>
+      c.executionCtx.waitUntil(p.then(() => undefined)),
+    );
+    if (!essay) return c.json({ error: 'This essay can only be read on Sefaria' }, 404);
+    c.header('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    return c.json(essay);
+  } catch (e) {
+    return c.json({ error: `Essay fetch failed: ${(e as Error).message}` }, 502);
+  }
 });
 
 // Why this week's haftarah goes with the parsha. `which` is its place in the

@@ -21,6 +21,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    title: 'Rabbi Sacks’s essays in full, the parsha map first, and cleaner translations on Tanach',
+    body: 'On tanach.dev, the Dvar Torah button now opens with Rabbi Jonathan Sacks’s essay on the parsha, and you can read all of it there. The Parsha drawer starts with the map of the whole portion, and the notes on the haftarah stay closed until you open them. The English translation of 455 verses had part of a footnote mixed into the sentence, and that is fixed.',
+  },
+  {
+    date: '2026-12-29',
     title: 'Tanach notes always come in the language you chose',
     body: 'On tanach.dev, some "Did you notice?" notes appeared in English for people reading in Russian or Italian. Every note is now checked before it is saved, and one in the wrong language is written again. Notes that were already wrong fix themselves the next time someone opens them.',
   },

@@ -5,9 +5,10 @@
 
 import { pickV3Version } from '@corpus/core/sefaria/client';
 import { type DvarKind, TEACHERS } from '../lib/dvar.ts';
+import { stripFootnotes } from '../lib/footnotes.ts';
 import type { ParshaRange } from '../lib/parsha.ts';
 import type { Parsha } from '../lib/parshiyot.ts';
-import { sefaria, stripFootnotes } from './sefaria-sources.ts';
+import { sefaria } from './sefaria-sources.ts';
 
 /** A complete teaching. Shorter is a passing remark, longer is an essay, and a
  *  teaching cut off in the middle would misstate its teacher. */

@@ -1,7 +1,7 @@
 /**
- * The Dvar Torah pill: three ways into one parsha. Two are written from a real
- * teaching, one on the plain meaning and one Chassidic, each with a one-minute
- * version first. The third is a modern essay, named and linked.
+ * The Dvar Torah pill: three ways into one parsha. First an essay by Rabbi
+ * Jonathan Sacks, in full (EssayCard). Then two written from a real teaching,
+ * one on the plain meaning and one Chassidic, each with a one-minute version.
  */
 
 import type { ContentLang } from '@corpus/core/cache/lang';
@@ -16,6 +16,7 @@ import { DVAR_KINDS, type DvarKind, type DvarResponse } from '../lib/dvar.ts';
 import type { Parsha } from '../lib/parshiyot.ts';
 import { noteIn, proseIn } from '../lib/prose';
 import { sefariaHref } from '../lib/sources.ts';
+import { EssayCard } from './EssayCard.tsx';
 import { t } from './i18n.ts';
 import { TermedProse } from './TermedProse.tsx';
 
@@ -133,26 +134,10 @@ function sourceName(d: DvarResponse, parsha: Parsha, lang: ContentLang): string 
 export function DvarDrawer(props: { parsha: Parsha; lang: ContentLang }): JSX.Element {
   return (
     <section class="dvar-drawer" dir={props.lang === 'he' ? 'rtl' : 'ltr'}>
+      <EssayCard parsha={props.parsha} lang={props.lang} />
       <For each={DVAR_KINDS}>
         {(kind) => <DvarCard parsha={props.parsha} kind={kind} lang={props.lang} />}
       </For>
-      <article class="dvar-card" data-kind="modern">
-        <p class="dvar-kicker">
-          {t('dvarModern', props.lang)} · {t('dvarSacks', props.lang)}
-        </p>
-        <h4 dir="ltr" lang="en">
-          {props.parsha.essay.title}
-        </h4>
-        <p class="ui-prose">{t('dvarSacksNote', props.lang)}</p>
-        <a
-          class="ui-button"
-          href={sefariaHref(props.parsha.essay.ref)}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t('dvarOnSefaria', props.lang)}
-        </a>
-      </article>
     </section>
   );
 }

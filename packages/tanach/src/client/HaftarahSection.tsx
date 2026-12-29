@@ -2,12 +2,12 @@
  *  with the parsha. Shows each custom separately when they differ. */
 
 import type { ContentLang } from '@corpus/core/cache/lang';
-import { noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
+import { aiStatus, noteAiResponse, noteAiSuccess } from '@corpus/ui/aiStatus';
 import { Button } from '@corpus/ui/Button';
 import { createResource } from '@corpus/ui/resource';
 import { SectionHeading, StatusMessage } from '@corpus/ui/Study';
 import type { JSX } from '@solidjs/web';
-import { For, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { localizeRef } from '../lib/books.ts';
 import { type Haftarah, type ParshaRange, parseParshaRef, parshaQuery } from '../lib/parsha.ts';
 import { t } from './i18n.ts';
@@ -24,8 +24,10 @@ export interface HaftarahSectionProps {
 function HaftarahCard(
   props: Omit<HaftarahSectionProps, 'haftarot'> & { haftarah: Haftarah; which: number },
 ): JSX.Element {
-  const [note] = createResource(
-    () => ({ which: props.which, ref: props.parshaRef, lang: props.lang }),
+  const [open, setOpen] = createSignal(false);
+  // Asked for only when the reader opens it.
+  const [note, { refetch }] = createResource(
+    () => (open() ? { which: props.which, ref: props.parshaRef, lang: props.lang } : null),
     async ({ which, ref, lang }) => {
       const qs = lang !== 'en' && lang !== 'he' ? `&lang=${lang}` : '';
       const res = await fetch(`/api/haftarah/${which}?${parshaQuery(props.location, ref)}${qs}`);
@@ -37,7 +39,7 @@ function HaftarahCard(
       return null;
     },
   );
-  const open = (ref: string) => {
+  const read = (ref: string) => {
     const range = parseParshaRef(ref);
     if (range) props.onOpen(range);
   };
@@ -53,18 +55,36 @@ function HaftarahCard(
       <div class="haftarah-refs">
         <For each={props.haftarah.refs}>
           {(ref) => (
-            <Button variant="primary" onClick={() => open(ref)}>
+            <Button variant="primary" onClick={() => read(ref)}>
               {localizeRef(ref, props.lang)}
             </Button>
           )}
         </For>
       </div>
-      <Show when={note.loading}>
-        <StatusMessage>{t('haftarahLoading', props.lang)}</StatusMessage>
-      </Show>
-      {/* The passage is what matters. If the note fails, its buttons still work. */}
-      <Show when={!note.loading && !note.error && note()}>
-        {(n) => <TermedProse en={n().en} he={n().he} lang={props.lang} />}
+      <button
+        type="button"
+        class="haftarah-why"
+        aria-expanded={open() ? 'true' : 'false'}
+        onClick={() => setOpen((shown) => !shown)}
+      >
+        {t('haftarahWhy', props.lang)}
+      </button>
+      <Show when={open()}>
+        <Show when={note.loading}>
+          <StatusMessage>{t('haftarahLoading', props.lang)}</StatusMessage>
+        </Show>
+        <Show when={!note.loading && (note.error || note() === null)}>
+          <StatusMessage
+            tone="error"
+            onRetry={() => void refetch()}
+            retryLabel={t('retry', props.lang)}
+          >
+            {t(aiStatus() ? 'aiPausedShort' : 'unavailable', props.lang)}
+          </StatusMessage>
+        </Show>
+        <Show when={!note.loading && !note.error && note()}>
+          {(n) => <TermedProse en={n().en} he={n().he} lang={props.lang} />}
+        </Show>
       </Show>
     </article>
   );

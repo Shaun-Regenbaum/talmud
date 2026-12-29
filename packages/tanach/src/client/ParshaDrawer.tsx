@@ -163,27 +163,9 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
 
   return (
     <section class="parsha-study">
-      <StudyOverview
-        reference={localizeRef(props.study.ref, props.lang)}
-        title={textFor(props.lang, props.study.titleEn, props.study.titleHe)}
-      >
-        <TermedProse
-          en={props.study.overviewEn}
-          he={props.study.overviewHe}
-          lang={props.lang}
-          terms={props.study.terms ?? []}
-        />
-      </StudyOverview>
-
-      <HaftarahSection
-        haftarot={props.haftarot}
-        parshaRef={props.study.ref}
-        location={props.location}
-        lang={props.lang}
-        onOpen={props.onOpenHaftarah}
-      />
-
-      <section class="parsha-section">
+      {/* The map comes first: a reader sees the whole portion before reading
+          about any of it. */}
+      <section class="parsha-section parsha-map-first">
         <SectionHeading
           title={t('parshaMoveByMove', props.lang)}
           detail={
@@ -294,6 +276,26 @@ export function ParshaDrawer(props: ParshaDrawerProps): JSX.Element {
           )}
         </Show>
       </section>
+
+      <StudyOverview
+        reference={localizeRef(props.study.ref, props.lang)}
+        title={textFor(props.lang, props.study.titleEn, props.study.titleHe)}
+      >
+        <TermedProse
+          en={props.study.overviewEn}
+          he={props.study.overviewHe}
+          lang={props.lang}
+          terms={props.study.terms ?? []}
+        />
+      </StudyOverview>
+
+      <HaftarahSection
+        haftarot={props.haftarot}
+        parshaRef={props.study.ref}
+        location={props.location}
+        lang={props.lang}
+        onOpen={props.onOpenHaftarah}
+      />
 
       <section class="parsha-section">
         <SectionHeading
