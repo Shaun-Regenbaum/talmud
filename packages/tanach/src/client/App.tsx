@@ -1758,6 +1758,9 @@ export function App(props: AppProps = {}): JSX.Element {
   // Worked out on each click, so a page left open overnight opens the new day's chapter.
   const openNachYomi = () => {
     const { book, chapter } = nachYomi();
+    // Verses highlighted earlier (a haftarah, a ?v= link) can be in today's chapter.
+    setParshaFocus(null);
+    setJumpTo(null);
     openPassage(book, chapter);
   };
   const toggleInspect = () => {

@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Layout, Router } from '../src/client/router';
 import { BOOKS } from '../src/lib/books';
 import { NACH_YOMI_CYCLE, nachYomi } from '../src/lib/nachYomi';
+import calendar from './fixtures/weekly-parsha.json';
+import midChapter from './fixtures/weekly-parsha-midchapter.json';
 
 vi.hoisted(() => {
   // jsdom has no font loading API; these tests only use the navigation controls.
@@ -11,6 +13,9 @@ vi.hoisted(() => {
     configurable: true,
     value: { load: () => Promise.resolve([]), ready: Promise.resolve() },
   });
+  // Nor can it measure text or scroll to it, which showing a highlighted verse asks for.
+  Element.prototype.scrollIntoView = () => {};
+  Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value: () => [] });
 });
 
 /** The chapter for a calendar day, asked at noon in the machine's own time zone. */
@@ -53,17 +58,21 @@ describe('nachYomi', () => {
 describe('the Nach Yomi button', () => {
   let dispose: (() => void) | undefined;
   let requests: string[];
+  let replyTo: Map<string, (response: Response) => void>;
 
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date(2026, 11, 31, 12) });
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     requests = [];
-    // No reply ever comes: these tests only watch what the click asks for.
+    replyTo = new Map();
+    // A request waits until a test answers it with reply().
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>((input) => {
         requests.push(String(input));
-        return new Promise<Response>(() => {});
+        return new Promise<Response>((resolve) => {
+          replyTo.set(String(input).split('?')[0], resolve);
+        });
       }),
     );
   });
@@ -81,6 +90,13 @@ describe('the Nach Yomi button', () => {
   function mount(address: string) {
     window.history.replaceState(null, '', address);
     dispose = render(() => <Router>{(props) => <Layout {...props} />}</Router>, document.body);
+  }
+
+  async function reply(path: string, body: unknown) {
+    const resolve = replyTo.get(path);
+    if (!resolve) throw new Error(`No request to ${path}`);
+    resolve(Response.json(body));
+    await vi.advanceTimersByTimeAsync(100);
   }
 
   function click(title: string) {
@@ -104,10 +120,33 @@ describe('the Nach Yomi button', () => {
     expect(window.location.pathname).toBe('/chapter/Hosea/11');
   });
 
-  it('works while the weekly portion is still loading, and keeps the language', () => {
+  it('keeps today’s chapter when the weekly portion arrives after the click', async () => {
     mount('/?lang=he');
     click('מעבר לנ״ך היומי של היום');
+    await reply('/api/parsha', calendar.response);
     expect(window.location.pathname).toBe('/chapter/Hosea/10');
     expect(window.location.search).toContain('lang=he');
+    expect(requests.filter((url) => url.startsWith('/api/chapter/'))).toEqual([
+      '/api/chapter/Hosea/10',
+    ]);
+  });
+
+  it('clears a highlighted verse when today’s chapter is already open', async () => {
+    mount('/chapter/Hosea/10?v=2');
+    // Real verses from the saved chapter, under today's address.
+    await reply('/api/chapter/Hosea/10', { ...midChapter.chapter, book: 'Hosea', chapter: 10 });
+    expect(document.querySelectorAll('.vtext.hl').length).toBeGreaterThan(0);
+    click("Jump to today's Nach Yomi");
+    await vi.advanceTimersByTimeAsync(100);
+    expect(document.querySelectorAll('.vtext').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.vtext.hl')).toHaveLength(0);
+    expect(window.location.pathname).toBe('/chapter/Hosea/10');
+  });
+
+  it('leaves the tour’s address alone', () => {
+    mount('/tutorial');
+    click("Jump to today's Nach Yomi");
+    expect(requests).toContain('/api/chapter/Hosea/10');
+    expect(window.location.pathname).toBe('/tutorial');
   });
 });
