@@ -244,6 +244,8 @@ export const ES: Record<MessageKey, string> = {
   xlateFromLatin: 'del latín',
   xlateFromArabic: 'del árabe',
   weekly: 'Lectura de la semana',
+  nachYomi: 'Naj Yomí',
+  nachYomiTitle: 'Ir al Naj Yomí de hoy',
   'tour.help': 'Ayuda',
   'tour.help.title': 'Abrir el recorrido',
   'tour.next': 'Siguiente',
@@ -293,7 +295,7 @@ export const ES: Record<MessageKey, string> = {
     'Abram baja desde Jarán hasta Egipto. El botón {parsha} presenta la parashá de esta semana.',
   'tour.nav.title': 'Ve a cualquier capítulo',
   'tour.nav.body':
-    'Elige aquí un libro y un capítulo. El botón rojo abre la parashá de esta semana. Los botones de idioma cambian los menús y las notas.',
+    'Elige aquí un libro y un capítulo. Los botones rojos abren la parashá de esta semana y el capítulo de hoy del Naj Yomí. Los botones de idioma cambian los menús y las notas.',
   'tour.finish.title': 'Ya estás listo',
   'tour.finish.body':
     'Las notas están escritas por IA y pueden tener errores. Para ver este recorrido de nuevo, abre {more} y elige {help}.',
