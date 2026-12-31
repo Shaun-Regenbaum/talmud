@@ -20,6 +20,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-31',
+    title: 'A Nach Yomi button on Tanach',
+    body: 'On tanach.dev, there is now a Nach Yomi button at the top of the page, next to the button for the week’s portion. It opens today’s chapter, the way Today’s Daf does on talmud.dev. Nach Yomi is one chapter of the Prophets and Writings a day, on the Orthodox Union’s schedule.',
+  },
+  {
     date: '2026-12-29',
     title:
       'Photos of finds on Tanach are checked, and an icon stands in where a photo does not help',

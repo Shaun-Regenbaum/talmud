@@ -329,6 +329,8 @@ const messages = {
   xlateFromLatin: { en: 'from Latin', he: 'מלטינית' },
   xlateFromArabic: { en: 'from Arabic', he: 'מערבית' },
   weekly: { en: "This week's reading", he: 'קריאת השבוע' },
+  nachYomi: { en: 'Nach Yomi', he: 'נ״ך יומי' },
+  nachYomiTitle: { en: "Jump to today's Nach Yomi", he: 'מעבר לנ״ך היומי של היום' },
   // The guided tour (/tutorial): the card's buttons, the first-visit bar, then each step.
   'tour.help': { en: 'Help', he: 'עזרה' },
   'tour.help.title': { en: 'Open the tour', he: 'פתחו את הסיור' },
@@ -407,8 +409,8 @@ const messages = {
   },
   'tour.nav.title': { en: 'Go to any chapter', he: 'עברו לכל פרק' },
   'tour.nav.body': {
-    en: 'Choose a book and a chapter here. The red button opens this week’s Torah portion. The language buttons change the menus and the notes.',
-    he: 'כאן בוחרים ספר ופרק. הכפתור האדום פותח את פרשת השבוע. כפתורי השפה משנים את התפריטים ואת ההערות.',
+    en: 'Choose a book and a chapter here. The red buttons open this week’s Torah portion and today’s Nach Yomi chapter. The language buttons change the menus and the notes.',
+    he: 'כאן בוחרים ספר ופרק. הכפתורים האדומים פותחים את פרשת השבוע ואת הפרק של הנ״ך היומי. כפתורי השפה משנים את התפריטים ואת ההערות.',
   },
   'tour.finish.title': { en: 'You are ready', he: 'אתם מוכנים' },
   'tour.finish.body': {

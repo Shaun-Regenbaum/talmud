@@ -244,6 +244,8 @@ export const IT: Record<MessageKey, string> = {
   xlateFromLatin: 'dal latino',
   xlateFromArabic: 'dall’arabo',
   weekly: 'Lettura della settimana',
+  nachYomi: 'Nakh Yomi',
+  nachYomiTitle: 'Vai al Nakh Yomi di oggi',
   'tour.help': 'Guida',
   'tour.help.title': 'Apri la visita guidata',
   'tour.next': 'Avanti',
@@ -292,7 +294,7 @@ export const IT: Record<MessageKey, string> = {
     'Avram scende da Charan fino all’Egitto. Il pulsante {parsha} presenta la parashà di questa settimana.',
   'tour.nav.title': 'Vai a qualsiasi capitolo',
   'tour.nav.body':
-    'Scegli qui un libro e un capitolo. Il pulsante rosso apre la parashà di questa settimana. I pulsanti della lingua cambiano i menu e le note.',
+    'Scegli qui un libro e un capitolo. I pulsanti rossi aprono la parashà di questa settimana e il capitolo di oggi del Nakh Yomi. I pulsanti della lingua cambiano i menu e le note.',
   'tour.finish.title': 'Sei pronto',
   'tour.finish.body':
     'Le note sono scritte dall’IA e possono contenere errori. Per rivedere questa guida, apri {more} e scegli {help}.',

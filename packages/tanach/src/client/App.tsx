@@ -53,6 +53,7 @@ import { detectBrowserLang } from '../lib/browserLang.ts';
 import { pointEnd } from '../lib/chapterLine.ts';
 import { hebrewNumeral } from '../lib/hebrew.ts';
 import { timelineForChapter } from '../lib/kingsTimeline.ts';
+import { nachYomi } from '../lib/nachYomi.ts';
 import { hasParallels, parallelsForChapter } from '../lib/parallels.ts';
 import {
   type ParshaFlowSection,
@@ -1644,7 +1645,8 @@ export function App(props: AppProps = {}): JSX.Element {
   // the verse-source drawer.
   const [inspectOpen, setInspectOpen] = createSignal(false);
   const [searchOpen, setSearchOpen] = createSignal(false);
-  const jumpFromSearch = (book: string, chapter: number, verse?: number) => {
+  /** Go to a passage chosen outside the text, with the open panels closed. */
+  const openPassage = (book: string, chapter: number, verse?: number) => {
     setSource(null);
     setSelected(null);
     setPerekPill(null);
@@ -1752,6 +1754,11 @@ export function App(props: AppProps = {}): JSX.Element {
     jumpToPortion(weekly);
     if (alreadyThere) setPerekPill('parsha');
     else queueMicrotask(() => setPerekPill('parsha'));
+  };
+  // Worked out on each click, so a page left open overnight opens the new day's chapter.
+  const openNachYomi = () => {
+    const { book, chapter } = nachYomi();
+    openPassage(book, chapter);
   };
   const toggleInspect = () => {
     setSource(null);
@@ -2318,6 +2325,10 @@ export function App(props: AppProps = {}): JSX.Element {
             }}
           />
         </PageNavigation>
+        {/* Before the portion, which arrives later and would push this button along. */}
+        <Button variant="primary" onClick={openNachYomi} title={t('nachYomiTitle', loc().lang)}>
+          {t('nachYomi', loc().lang)}
+        </Button>
         <Show when={parsha()}>
           {(p) => (
             <Button variant="primary" onClick={openWeeklyParsha} title={t('weekly', loc().lang)}>
@@ -2780,11 +2791,7 @@ export function App(props: AppProps = {}): JSX.Element {
 
       {/* Search & jump modal (opened by header button or pressing /) */}
       <Show when={searchOpen()}>
-        <SearchModal
-          lang={loc().lang}
-          onClose={() => setSearchOpen(false)}
-          onJump={jumpFromSearch}
-        />
+        <SearchModal lang={loc().lang} onClose={() => setSearchOpen(false)} onJump={openPassage} />
       </Show>
 
       {/* Inspector drawer (what's cached for this chapter + cost) */}
@@ -2897,7 +2904,7 @@ export function App(props: AppProps = {}): JSX.Element {
                 currentChapter={loc().chapter}
                 currentVerses={data()?.verses ?? []}
                 lang={loc().lang}
-                onOpenChapter={jumpFromSearch}
+                onOpenChapter={openPassage}
               />
             </Show>
             <Show when={pill === 'geography'}>
